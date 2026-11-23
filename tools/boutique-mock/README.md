@@ -1,6 +1,6 @@
 # Serveur factice de la boutique
 
-Construit à partir de `docs/annexes/openapi-atelier.yaml` (contrat 0.2.1). État en mémoire, pour développer l'atelier sans la vraie boutique.
+Construit à partir de `docs/annexes/openapi-atelier.yaml` du dépôt parent (contrat 0.2.1). État en mémoire, pour développer l'atelier sans la vraie boutique.
 
 ## Lancer
     pip install -r requirements.txt

@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from mock_boutique.app import sign
 
@@ -9,7 +9,10 @@ KEY = "k" * 20
 
 def draft(**over):
     body = {
-        "external_id": "MOD-1", "name": "Hoodie oversize", "article_type": "TOP", "material": "MOLLETON",
+        "external_id": "MOD-1",
+        "name": "Hoodie oversize",
+        "article_type": "TOP",
+        "material": "MOLLETON",
         "price_minor": 89000,
         "variants": [{"sku": "HOOD-48", "size": 48, "color": "BLEU-POUSSIEREUX"}],
     }
@@ -18,7 +21,9 @@ def draft(**over):
 
 
 def create(client, key=KEY, **over):
-    return client.post("/api/workshop/articles", json=draft(**over), headers={**AUTH, "Idempotency-Key": key})
+    return client.post(
+        "/api/workshop/articles", json=draft(**over), headers={**AUTH, "Idempotency-Key": key}
+    )
 
 
 # ---- authentification
@@ -33,7 +38,9 @@ def test_reference_lists_etag_et_304(client):
     assert r.status_code == 200
     conforms("ReferenceLists", r.json())
     assert r.headers["ETag"] == r.json()["version"]
-    r2 = client.get("/api/workshop/reference-lists", headers={**AUTH, "If-None-Match": r.json()["version"]})
+    r2 = client.get(
+        "/api/workshop/reference-lists", headers={**AUTH, "If-None-Match": r.json()["version"]}
+    )
     assert r2.status_code == 304 and r2.content == b""
 
 
@@ -109,40 +116,54 @@ def test_entree_stock_201_rejeu_200_conflit_409(client):
     conforms("StockEntryResult", r.json())
     r2 = client.post("/api/workshop/stock/HOOD-48/entries", json=entry, headers=AUTH)
     assert r2.status_code == 200 and r2.json()["applied"] is False
-    r3 = client.post("/api/workshop/stock/HOOD-48/entries", json={**entry, "quantity": 9}, headers=AUTH)
+    r3 = client.post(
+        "/api/workshop/stock/HOOD-48/entries", json={**entry, "quantity": 9}, headers=AUTH
+    )
     assert r3.status_code == 409
 
 
 def test_entree_stock_sku_inconnu_404(client):
     entry = {"quantity": 1, "batch_id": "L1", "entered_at": "2026-11-23T10:00:00Z"}
-    assert client.post("/api/workshop/stock/NOPE/entries", json=entry, headers=AUTH).status_code == 404
+    assert (
+        client.post("/api/workshop/stock/NOPE/entries", json=entry, headers=AUTH).status_code == 404
+    )
 
 
 def test_entree_stock_quantite_nulle_422(client):
     create(client)
     entry = {"quantity": 0, "batch_id": "L1", "entered_at": "2026-11-23T10:00:00Z"}
-    assert client.post("/api/workshop/stock/HOOD-48/entries", json=entry, headers=AUTH).status_code == 422
+    assert (
+        client.post("/api/workshop/stock/HOOD-48/entries", json=entry, headers=AUTH).status_code
+        == 422
+    )
 
 
 # ---- commandes
 def test_commandes_pagination_et_curseur(client):
     for _ in range(3):
         client.post("/_mock/orders", json={"lines": [{"sku": "HOOD-48", "quantity": 1}]})
-    since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
-    p1 = client.get("/api/workshop/orders", params={"since": since, "limit": 2}, headers=AUTH).json()
+    since = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    p1 = client.get(
+        "/api/workshop/orders", params={"since": since, "limit": 2}, headers=AUTH
+    ).json()
     conforms("OrderPage", p1)
     assert len(p1["orders"]) == 2 and p1["next_cursor"]
-    p2 = client.get("/api/workshop/orders", params={"since": since, "limit": 2, "cursor": p1["next_cursor"]},
-                    headers=AUTH).json()
+    p2 = client.get(
+        "/api/workshop/orders",
+        params={"since": since, "limit": 2, "cursor": p1["next_cursor"]},
+        headers=AUTH,
+    ).json()
     assert len(p2["orders"]) == 1 and p2["next_cursor"] is None
     ids = [o["order_id"] for o in p1["orders"] + p2["orders"]]
     assert len(set(ids)) == 3
 
 
 def test_commande_statut_modifie_reapparait(client):
-    o = client.post("/_mock/orders", json={"lines": [{"sku": "HOOD-48", "quantity": 1}]}).json()["order"]
+    o = client.post("/_mock/orders", json={"lines": [{"sku": "HOOD-48", "quantity": 1}]}).json()[
+        "order"
+    ]
     client.patch(f"/_mock/orders/{o['order_id']}/status", params={"status": "paid"})
-    since = (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat()
+    since = (datetime.now(UTC) - timedelta(minutes=5)).isoformat()
     got = client.get("/api/workshop/orders", params={"since": since}, headers=AUTH).json()["orders"]
     assert got[0]["status"] == "paid"
 
@@ -153,7 +174,11 @@ def test_since_invalide_422(client):
 
 
 def test_curseur_invalide_422(client):
-    r = client.get("/api/workshop/orders", params={"since": "2026-01-01T00:00:00Z", "cursor": "zzz"}, headers=AUTH)
+    r = client.get(
+        "/api/workshop/orders",
+        params={"since": "2026-01-01T00:00:00Z", "cursor": "zzz"},
+        headers=AUTH,
+    )
     assert r.status_code == 422
 
 

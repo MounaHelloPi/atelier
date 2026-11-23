@@ -3,6 +3,7 @@
 Sert à développer et tester l'atelier sans la vraie boutique. L'état est en mémoire.
 Les routes /_mock/* ne font pas partie du contrat : elles servent à piloter le scénario.
 """
+
 from __future__ import annotations
 
 import base64
@@ -11,7 +12,7 @@ import hmac
 import json
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -28,13 +29,16 @@ WEBHOOK_KEY_ID = os.getenv("WEBHOOK_KEY_ID", "k1")
 
 # ---------------------------------------------------------------- état
 
+
 def _seed_lists() -> dict[str, dict[Any, dict]]:
     def vals(pairs):
         return {c: {"label": label, "active": True} for c, label in pairs}
 
     return {
         "article_types": vals([("TOP", "Haut"), ("BOTTOM", "Bas")]),
-        "colors": vals([("BLEU-POUSSIEREUX", "Bleu poussiéreux"), ("NOIR", "Noir"), ("BLEU-NUIT", "Bleu nuit")]),
+        "colors": vals(
+            [("BLEU-POUSSIEREUX", "Bleu poussiéreux"), ("NOIR", "Noir"), ("BLEU-NUIT", "Bleu nuit")]
+        ),
         "materials": vals([("MOLLETON", "Molleton"), ("CREPE", "Crêpe")]),
         "cuts": vals([("OVERSIZE", "Oversize"), ("DROIT", "Droit")]),
         "occasions": vals([("QUOTIDIEN", "Quotidien"), ("TRAVAIL", "Travail")]),
@@ -48,9 +52,9 @@ class Store:
 
     def reset(self) -> None:
         self.lists = _seed_lists()
-        self.idem: dict[str, dict] = {}          # Idempotency-Key -> {fp, resp}
-        self.articles: dict[str, dict] = {}      # external_id -> article
-        self.skus: dict[str, dict] = {}          # sku -> {article_id, variant_id, on_hand}
+        self.idem: dict[str, dict] = {}  # Idempotency-Key -> {fp, resp}
+        self.articles: dict[str, dict] = {}  # external_id -> article
+        self.skus: dict[str, dict] = {}  # sku -> {article_id, variant_id, on_hand}
         self.entries: dict[tuple[str, str], dict] = {}  # (sku, batch_id) -> entrée
         self.orders: dict[str, dict] = {}
         self.counter = 0
@@ -61,12 +65,17 @@ S = Store()
 
 # ---------------------------------------------------------------- erreurs RFC 7807
 
+
 class ProblemError(Exception):
-    def __init__(self, status: int, title: str, detail: str | None = None, errors: list[dict] | None = None):
+    def __init__(
+        self, status: int, title: str, detail: str | None = None, errors: list[dict] | None = None
+    ):
         self.status, self.title, self.detail, self.errors = status, title, detail, errors
 
 
-def problem(status: int, title: str, detail: str | None = None, errors: list[dict] | None = None) -> JSONResponse:
+def problem(
+    status: int, title: str, detail: str | None = None, errors: list[dict] | None = None
+) -> JSONResponse:
     body: dict[str, Any] = {"type": "about:blank", "title": title, "status": status}
     if detail:
         body["detail"] = detail
@@ -96,7 +105,10 @@ async def _problem_error(_: Request, exc: ProblemError):
 async def _validation_error(_: Request, exc: RequestValidationError):
     errors = []
     for e in exc.errors():
-        item: dict[str, Any] = {"field": loc_to_path(tuple(e["loc"])) or "body", "message": e["msg"]}
+        item: dict[str, Any] = {
+            "field": loc_to_path(tuple(e["loc"])) or "body",
+            "message": e["msg"],
+        }
         if e["type"] != "missing" and not isinstance(e.get("input"), (dict, list)):
             item["rejected_value"] = e.get("input")
         errors.append(item)
@@ -109,6 +121,7 @@ def require_key(authorization: str | None = Header(None)) -> None:
 
 
 # ---------------------------------------------------------------- modèles d'entrée
+
 
 class VariantDraft(BaseModel):
     sku: str = Field(min_length=1)
@@ -138,12 +151,13 @@ class StockEntry(BaseModel):
 
 # ---------------------------------------------------------------- utilitaires
 
+
 def now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def iso(dt: datetime) -> str:
-    return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def active(name: str) -> set:
@@ -159,15 +173,20 @@ def lists_payload() -> dict:
 
 
 def sign(secret: str, timestamp: str, raw_body: bytes) -> str:
-    mac = hmac.new(secret.encode(), timestamp.encode() + b"." + raw_body, hashlib.sha256).hexdigest()
+    mac = hmac.new(
+        secret.encode(), timestamp.encode() + b"." + raw_body, hashlib.sha256
+    ).hexdigest()
     return "sha256=" + mac
 
 
 def order_view(o: dict) -> dict:
     return {
-        "order_id": o["order_id"], "number": o["number"],
-        "created_at": iso(o["created_at"]), "updated_at": iso(o["updated_at"]),
-        "status": o["status"], "lines": o["lines"],
+        "order_id": o["order_id"],
+        "number": o["number"],
+        "created_at": iso(o["created_at"]),
+        "updated_at": iso(o["updated_at"]),
+        "status": o["status"],
+        "lines": o["lines"],
     }
 
 
@@ -180,12 +199,16 @@ def decode_cursor(cursor: str) -> tuple[datetime, str]:
         raw = base64.urlsafe_b64decode(cursor.encode()).decode()
         ts, order_id = raw.split("|", 1)
         return datetime.fromisoformat(ts.replace("Z", "+00:00")), order_id
-    except Exception:
-        raise ProblemError(422, "Données invalides", errors=[
-            {"field": "cursor", "rejected_value": cursor, "message": "Curseur invalide"}])
+    except Exception as exc:
+        raise ProblemError(
+            422,
+            "Données invalides",
+            errors=[{"field": "cursor", "rejected_value": cursor, "message": "Curseur invalide"}],
+        ) from exc
 
 
 # ---------------------------------------------------------------- routes du contrat
+
 
 @app.get("/api/workshop/reference-lists", dependencies=[Depends(require_key)])
 def reference_lists(if_none_match: str | None = Header(None)):
@@ -196,12 +219,24 @@ def reference_lists(if_none_match: str | None = Header(None)):
 
 
 @app.post("/api/workshop/articles", dependencies=[Depends(require_key)])
-def create_article(draft: ArticleDraft, idempotency_key: str | None = Header(None, alias="Idempotency-Key")):
+def create_article(
+    draft: ArticleDraft, idempotency_key: str | None = Header(None, alias="Idempotency-Key")
+):
     if idempotency_key is None or not 16 <= len(idempotency_key) <= 128:
-        raise ProblemError(422, "Données invalides", errors=[{
-            "field": "Idempotency-Key", "message": "En-tête obligatoire, 16 à 128 caractères",
-            **({"rejected_value": idempotency_key} if idempotency_key is not None else {})}])
-    fingerprint = hashlib.sha256(json.dumps(draft.model_dump(mode="json"), sort_keys=True).encode()).hexdigest()
+        raise ProblemError(
+            422,
+            "Données invalides",
+            errors=[
+                {
+                    "field": "Idempotency-Key",
+                    "message": "En-tête obligatoire, 16 à 128 caractères",
+                    **({"rejected_value": idempotency_key} if idempotency_key is not None else {}),
+                }
+            ],
+        )
+    fingerprint = hashlib.sha256(
+        json.dumps(draft.model_dump(mode="json"), sort_keys=True).encode()
+    ).hexdigest()
     record = S.idem.get(idempotency_key)
     if record:
         if record["fp"] != fingerprint:
@@ -212,8 +247,13 @@ def create_article(draft: ArticleDraft, idempotency_key: str | None = Header(Non
 
     def check(field: str, value: Any, list_name: str) -> None:
         if value not in active(list_name):
-            errors.append({"field": field, "rejected_value": value,
-                           "message": f"Code inactif ou inconnu dans la liste {list_name}"})
+            errors.append(
+                {
+                    "field": field,
+                    "rejected_value": value,
+                    "message": f"Code inactif ou inconnu dans la liste {list_name}",
+                }
+            )
 
     check("article_type", draft.article_type, "article_types")
     check("material", draft.material, "materials")
@@ -226,7 +266,13 @@ def create_article(draft: ArticleDraft, idempotency_key: str | None = Header(Non
         check(f"variants[{i}].size", v.size, "sizes")
         check(f"variants[{i}].color", v.color, "colors")
         if v.sku in S.skus or v.sku in seen:
-            errors.append({"field": f"variants[{i}].sku", "rejected_value": v.sku, "message": "SKU déjà utilisé"})
+            errors.append(
+                {
+                    "field": f"variants[{i}].sku",
+                    "rejected_value": v.sku,
+                    "message": "SKU déjà utilisé",
+                }
+            )
         seen.add(v.sku)
     if errors:
         raise ProblemError(422, "Données invalides", errors=errors)
@@ -251,33 +297,42 @@ def add_stock_entry(sku: str, entry: StockEntry):
     if sku not in S.skus:
         raise ProblemError(404, "SKU inconnu", detail=sku)
     key = (sku, entry.batch_id)
-    entered = iso(entry.entered_at if entry.entered_at.tzinfo else entry.entered_at.replace(tzinfo=timezone.utc))
+    entered = iso(
+        entry.entered_at if entry.entered_at.tzinfo else entry.entered_at.replace(tzinfo=UTC)
+    )
     existing = S.entries.get(key)
     if existing:
         if existing["quantity"] != entry.quantity or existing["entered_at"] != entered:
             raise ProblemError(409, "Entrée déjà enregistrée pour ce lot avec d'autres valeurs")
-        return JSONResponse({"sku": sku, "batch_id": entry.batch_id, "quantity": entry.quantity, "applied": False})
+        return JSONResponse(
+            {"sku": sku, "batch_id": entry.batch_id, "quantity": entry.quantity, "applied": False}
+        )
     S.entries[key] = {"quantity": entry.quantity, "entered_at": entered}
     S.skus[sku]["on_hand"] += entry.quantity
-    return JSONResponse({"sku": sku, "batch_id": entry.batch_id, "quantity": entry.quantity, "applied": True},
-                        status_code=201)
+    return JSONResponse(
+        {"sku": sku, "batch_id": entry.batch_id, "quantity": entry.quantity, "applied": True},
+        status_code=201,
+    )
 
 
 @app.get("/api/workshop/orders", dependencies=[Depends(require_key)])
 def list_orders(since: datetime, cursor: str | None = None, limit: int = Query(100, ge=1, le=200)):
     if since.tzinfo is None:
-        since = since.replace(tzinfo=timezone.utc)
+        since = since.replace(tzinfo=UTC)
     ordered = sorted(S.orders.values(), key=lambda o: (o["updated_at"], o["order_id"]))
     rows = [o for o in ordered if o["updated_at"] >= since]
     if cursor:
         after = decode_cursor(cursor)
         rows = [o for o in rows if (o["updated_at"], o["order_id"]) > after]
     page, more = rows[:limit], len(rows) > limit
-    next_cursor = encode_cursor(page[-1]["updated_at"], page[-1]["order_id"]) if (page and more) else None
+    next_cursor = (
+        encode_cursor(page[-1]["updated_at"], page[-1]["order_id"]) if (page and more) else None
+    )
     return {"orders": [order_view(o) for o in page], "next_cursor": next_cursor}
 
 
-# ---------------------------------------------------------------- pilotage du scénario (hors contrat)
+# ---------------------------------------------------------- pilotage du scénario (hors contrat)
+
 
 class MockOrderIn(BaseModel):
     lines: list[dict]
@@ -295,8 +350,14 @@ def mock_create_order(body: MockOrderIn):
     S.counter += 1
     order_id = f"ord-{S.counter:04d}"
     t = now()
-    order = {"order_id": order_id, "number": f"BQ-{t.year}-{S.counter:06d}", "created_at": t, "updated_at": t,
-             "status": body.status, "lines": body.lines}
+    order = {
+        "order_id": order_id,
+        "number": f"BQ-{t.year}-{S.counter:06d}",
+        "created_at": t,
+        "updated_at": t,
+        "status": body.status,
+        "lines": body.lines,
+    }
     S.orders[order_id] = order
     delivery = send_webhook(order) if WEBHOOK_URL else None
     return {"order": order_view(order), "webhook": delivery}
@@ -318,12 +379,20 @@ def mock_toggle_code(list_name: str, code: str, is_active: bool):
 
 
 def send_webhook(order: dict) -> dict:
-    event = {"event_id": f"evt-{order['order_id']}", "type": "order.created",
-             "occurred_at": iso(now()), "order": order_view(order)}
+    event = {
+        "event_id": f"evt-{order['order_id']}",
+        "type": "order.created",
+        "occurred_at": iso(now()),
+        "order": order_view(order),
+    }
     raw = json.dumps(event, separators=(",", ":")).encode()
     ts = str(int(time.time()))
-    headers = {"Content-Type": "application/json", "X-Timestamp": ts, "X-Key-Id": WEBHOOK_KEY_ID,
-               "X-Signature": sign(WEBHOOK_SECRET, ts, raw)}
+    headers = {
+        "Content-Type": "application/json",
+        "X-Timestamp": ts,
+        "X-Key-Id": WEBHOOK_KEY_ID,
+        "X-Signature": sign(WEBHOOK_SECRET, ts, raw),
+    }
     try:
         r = httpx.post(WEBHOOK_URL, content=raw, headers=headers, timeout=5)
         return {"status_code": r.status_code}
