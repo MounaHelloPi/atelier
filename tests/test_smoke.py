@@ -1,3 +1,4 @@
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -41,6 +42,14 @@ def test_env_example_has_no_anthropic_key():
     assert _env_example()["ANTHROPIC_API_KEY"] == ""
 
 
+def test_env_example_secrets_are_dev_placeholders():
+    env = _env_example()
+    assert env["BOUTIQUE_API_KEY"] in {"", "dev-key"}
+    for pair in filter(None, env["WEBHOOK_SECRETS"].split(",")):
+        _, _, secret = pair.partition(":")
+        assert secret.startswith("dev-"), pair
+
+
 def test_env_file_is_gitignored():
-    ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
-    assert ".env" in ignored
+    result = subprocess.run(["git", "check-ignore", "-q", ".env"], cwd=ROOT, check=False)
+    assert result.returncode == 0
