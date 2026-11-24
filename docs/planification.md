@@ -4,7 +4,7 @@ Légende : ☐ à faire · ◐ en cours · ☑ terminé. Un seul jalon en cours 
 Chaque tâche a ses critères d'acceptation ; elle n'est terminée que si ceux-ci sont vérifiés et que `pytest` et `ruff` sont verts.
 
 ## J0 Socle (en cours)
-- ☐ **0.1 Dépôt installable.** `pyproject.toml`, structure `src/atelier`, `ruff`, `pytest`, `.env.example`. *Critère :* `pip install -e ".[dev]"`, `pytest` et `ruff check .` passent sur un clone neuf.
+- ☑ **0.1 Dépôt installable.** `pyproject.toml`, structure `src/atelier`, `ruff`, `pytest`, `.env.example`. *Critère :* `pip install -e ".[dev]"`, `pytest` et `ruff check .` passent sur un clone neuf.
 - ☐ **0.2 Modèle de données de base.** Lot, bobine, matelas, article, variante, opération, personne (identifiant anonyme séparé du nom), événement. SQLAlchemy 2 et première migration Alembic. *Critère :* migration appliquée sur SQLite vide, tests de contraintes.
 - ☐ **0.3 Machine à états du lot.** États et transitions de la chaîne de 15 étapes. *Critère :* toute transition interdite est refusée, testée ; chaque transition écrit un événement.
 - ☐ **0.4 Journal d'événements en ajout seul.** *Critère :* aucune modification ni suppression possible depuis le code applicatif ; test qui le prouve.
