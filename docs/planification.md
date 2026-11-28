@@ -56,4 +56,4 @@ Chaque tâche a ses critères d'acceptation ; elle n'est terminée que si ceux-c
 - Lecture fiable des feuilles manuscrites par photo, à tester sur de vrais documents.
 
 ## Idées (hors jalon)
-_(vide)_
+- CI (ADR 0011) : ajouter la vérification des migrations Alembic sur SQLite vide avec la tâche 0.2, puis les tests de conformité contre `tools/boutique-mock` et l'annexe OpenAPI avec J5.
