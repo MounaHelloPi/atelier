@@ -3,7 +3,9 @@
 Légende : ☐ à faire · ◐ en cours · ☑ terminé. Un seul jalon en cours à la fois (voir `CLAUDE.md`).
 Chaque tâche a ses critères d'acceptation ; elle n'est terminée que si ceux-ci sont vérifiés et que `pytest` et `ruff` sont verts.
 
-## J0 Socle (en cours)
+## J0 Socle (en cours, suspendu)
+> Suspendu jusqu'après la démo Rana, prévue entre le 2026-12-25 et début janvier 2027 : aucun code atelier d'ici là (ADR 0010, proposé). Reprise à la tâche 0.2.
+
 - ☑ **0.1 Dépôt installable.** `pyproject.toml`, structure `src/atelier`, `ruff`, `pytest`, `.env.example`. *Critère :* `pip install -e ".[dev]"`, `pytest` et `ruff check .` passent sur un clone neuf.
 - ☐ **0.2 Modèle de données de base.** Lot, bobine, matelas, article, variante, opération, personne (identifiant anonyme séparé du nom), événement. SQLAlchemy 2 et première migration Alembic. *Critère :* migration appliquée sur SQLite vide, tests de contraintes.
 - ☐ **0.3 Machine à états du lot.** États et transitions de la chaîne de 15 étapes. *Critère :* toute transition interdite est refusée, testée ; chaque transition écrit un événement.
