@@ -3,8 +3,10 @@
 Légende : ☐ à faire · ◐ en cours · ☑ terminé. Un seul jalon en cours à la fois (voir `CLAUDE.md`).
 Chaque tâche a ses critères d'acceptation ; elle n'est terminée que si ceux-ci sont vérifiés et que `pytest` et `ruff` sont verts.
 
-## J0 Socle (en cours)
-- ☐ **0.1 Dépôt installable.** `pyproject.toml`, structure `src/atelier`, `ruff`, `pytest`, `.env.example`. *Critère :* `pip install -e ".[dev]"`, `pytest` et `ruff check .` passent sur un clone neuf.
+## J0 Socle (en cours, suspendu)
+> Suspendu jusqu'après la démo Rana, prévue entre le 2026-12-25 et début janvier 2027 : aucun code atelier d'ici là (ADR 0010). Reprise à la tâche 0.2, après la démo : retirer cette mention et remettre à jour la ligne « État » de `CLAUDE.md`.
+
+- ☑ **0.1 Dépôt installable.** `pyproject.toml`, structure `src/atelier`, `ruff`, `pytest`, `.env.example`. *Critère :* `pip install -e ".[dev]"`, `pytest` et `ruff check .` passent sur un clone neuf.
 - ☐ **0.2 Modèle de données de base.** Lot, bobine, matelas, article, variante, opération, personne (identifiant anonyme séparé du nom), événement. SQLAlchemy 2 et première migration Alembic. *Critère :* migration appliquée sur SQLite vide, tests de contraintes.
 - ☐ **0.3 Machine à états du lot.** États et transitions de la chaîne de 15 étapes. *Critère :* toute transition interdite est refusée, testée ; chaque transition écrit un événement.
 - ☐ **0.4 Journal d'événements en ajout seul.** *Critère :* aucune modification ni suppression possible depuis le code applicatif ; test qui le prouve.
@@ -54,4 +56,4 @@ Chaque tâche a ses critères d'acceptation ; elle n'est terminée que si ceux-c
 - Lecture fiable des feuilles manuscrites par photo, à tester sur de vrais documents.
 
 ## Idées (hors jalon)
-_(vide)_
+- CI (ADR 0011) : ajouter la vérification des migrations Alembic sur SQLite vide avec la tâche 0.2, puis les tests de conformité contre `tools/boutique-mock` et l'annexe OpenAPI avec J5.
