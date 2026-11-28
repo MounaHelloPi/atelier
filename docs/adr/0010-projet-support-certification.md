@@ -1,6 +1,6 @@
 # ADR 0010 : Le projet sert aussi de support à la certification Claude Certified Architect
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-11-28
 
 ## Contexte

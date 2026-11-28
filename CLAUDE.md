@@ -10,7 +10,7 @@ Système qui pilote un atelier de confection de 12 personnes au maximum, de la r
 - `docs/glossaire.md` : vocabulaire. Le respecter dans le code, les routes et les écrans.
 
 ## État
-Phase 0a : prototype avec données fictives. Jalon en cours : **J0 Socle**, suspendu jusqu'après la démo Rana (prévue entre le 2026-12-25 et début janvier 2027) : documentation seulement, aucun code atelier (ADR 0010, proposé). Mettre à jour cette ligne à chaque changement de jalon.
+Phase 0a : prototype avec données fictives. Jalon en cours : **J0 Socle**, suspendu jusqu'après la démo Rana (prévue entre le 2026-12-25 et début janvier 2027) : documentation seulement, aucun code atelier (ADR 0010). Mettre à jour cette ligne à chaque changement de jalon.
 
 ## Règles de travail
 1. Un seul jalon à la fois. Ne coder que les tâches du jalon en cours. Une idée hors jalon va dans `docs/planification.md` (section « Idées »), pas dans le code.
