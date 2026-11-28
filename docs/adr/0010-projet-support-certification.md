@@ -4,7 +4,7 @@
 - **Date :** 2026-11-28
 
 ## Contexte
-Décision de Mouna du 2026-11-28 : après la démo Rana, le projet atelier sert aussi à préparer la certification Claude Certified Architect – Foundations. La démo est prévue entre le 2026-12-25 et début janvier 2027.
+Décision du porteur du projet du 2026-11-28 : après la démo Rana, le projet atelier sert aussi à préparer la certification Claude Certified Architect – Foundations. La démo est prévue entre le 2026-12-25 et début janvier 2027.
 
 ## Décision
 - Le jalon J0 est suspendu jusqu'après la démo Rana : aucun code atelier d'ici là, seulement de la documentation.
