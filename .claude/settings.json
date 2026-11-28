@@ -11,10 +11,10 @@
       "Bash(git worktree:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(alembic:*)"
+      "Bash(alembic:*)",
+      "Bash(git push:*)"
     ],
     "deny": [
-      "Bash(git push:*)",
       "Bash(rm -rf:*)",
       "Read(./.env)",
       "Read(./.env.*)"
