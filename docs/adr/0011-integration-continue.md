@@ -1,6 +1,6 @@
 # ADR 0011 : Intégration continue avec GitHub Actions
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-11-28
 
 ## Contexte

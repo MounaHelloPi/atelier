@@ -15,4 +15,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0008 | Intégration boutique par le contrat 0.2.1 et un serveur factice | Accepté |
 | 0009 | Phase 0a avec données fictives, phase 0b avec valeurs mesurées | Accepté |
 | 0010 | Le projet sert aussi de support à la certification Claude Certified Architect | Accepté |
-| 0011 | Intégration continue avec GitHub Actions | Proposé |
+| 0011 | Intégration continue avec GitHub Actions | Accepté |
