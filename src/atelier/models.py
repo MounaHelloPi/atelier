@@ -233,6 +233,40 @@ class Assignment(Base):
     position: Mapped[int] = mapped_column(Integer)
 
 
+class ShipmentStatus(StrEnum):
+    PENDING = "pending"
+    SENT = "sent"
+
+
+class Shipment(Base):
+    """Envoi de stock vers la boutique ; `batch_id` fixé à la création, réutilisé au rejeu."""
+
+    __tablename__ = "shipment"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("production_order.id"))
+    batch_id: Mapped[str] = mapped_column(String(64), unique=True)
+    status: Mapped[ShipmentStatus] = mapped_column(
+        _enum(ShipmentStatus), default=ShipmentStatus.PENDING
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime)
+    order: Mapped[ProductionOrder] = relationship()
+    lines: Mapped[list["ShipmentLine"]] = relationship(cascade="all, delete-orphan")
+
+
+class ShipmentLine(Base):
+    __tablename__ = "shipment_line"
+    __table_args__ = (
+        UniqueConstraint("shipment_id", "variant_id"),
+        CheckConstraint("quantity > 0", name="ck_shipment_line_quantity"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shipment_id: Mapped[int] = mapped_column(ForeignKey("shipment.id"))
+    variant_id: Mapped[int] = mapped_column(ForeignKey("variant.id"))
+    quantity: Mapped[int] = mapped_column(Integer)
+    variant: Mapped[Variant] = relationship()
+
+
 class Event(Base):
     """Journal en ajout seul : ni modification ni suppression (voir `atelier.events`)."""
 
