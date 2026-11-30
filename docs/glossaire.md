@@ -2,17 +2,24 @@
 
 | Terme | Sens | Ne pas dire |
 |---|---|---|
-| Bobine | Rouleau de tissu reçu | rouleau |
-| Matelas | Couches de tissu étalées avant la coupe | tapis |
-| Lot | 10 pièces, une taille, un coloris, à assembler ensemble | paquet |
-| Kit | Pièces, fils, fermetures, élastiques et étiquettes d'un lot | |
-| Coupon | Papier QR d'une opération, déposé dans la boîte du poste quand le lot est terminé | ticket |
-| Gamme de montage | Liste ordonnée des opérations d'un article, avec machine et points de qualité | |
-| Temps standard | Temps de référence d'une opération, par chronométrage | |
-| Rendement net | Temps standard des pièces conformes divisé par les heures payées | productivité |
+| Propriétaire | Propriétaire-responsable de l'atelier : saisit, valide, contrôle, règle | gérant, responsable, assistante |
+| Ouvrière | Personne qui pointe et réalise les lots, identifiée par un code | opératrice, employée |
+| Code d'ouvrière | Identifiant opaque tapé au pointage, seul envoyé à l'agent | badge, matricule |
 | Article | Modèle vendu (côté boutique) | produit |
 | Variante | Article + taille + couleur, identifiée par un SKU | |
-| Responsable atelier | Exécute le plan du jour (réception, coupe, lots) | |
-| Assistante | Contrôle, scanne, corrige | |
-| Gérant | Valide les décisions critiques | |
-| Plan du jour | Liste des tâches envoyée à la responsable chaque jour par l'agent | planning |
+| Fiche technique | Dossier technique d'un article : opérations ordonnées, consigne, temps estimés | gamme |
+| Opération | Étape de fabrication choisie dans la liste gérée par la propriétaire | |
+| Ordre | Ordre de fabrication : quantités par variante, échéance, urgence, copie figée de la fiche | commande de fabrication |
+| Lot | Groupe de pièces coupées suivi ensemble ; taille par défaut réglable | paquet |
+| Carte | Carte de travail du plan : coupe, lot sur une opération ou retouche | tâche, ticket |
+| Plan | Affectation des cartes aux ouvrières, construite par l'agent, vérifiée par le code, validée par la propriétaire | planning |
+| Règles du plan | Règles de priorité en français, modifiables à l'écran | |
+| Pointage | Arrivée, sortie, retour, départ, début et fin de lot, par code | |
+| Sortie | Absence en cours de journée : seule la durée est enregistrée | pause |
+| Imprévu | Événement signalé en texte libre, reformulé par l'agent | incident |
+| Première pièce | Pièce validée par la propriétaire avant les autres lots d'une opération | |
+| Défaut | Type de défaut avec sa classe (critique, majeur, mineur) | |
+| Retouche | Carte de reprise d'une pièce défectueuse, finie en « vendable » ou « rebut » | |
+| Envoi | Entrée de stock vers la boutique, avec son propre identifiant | livraison |
+| Temps estimé | Temps par pièce saisi dans la fiche | |
+| Durée réelle | Médiane des durées mesurées après 5 lots d'une opération | |
