@@ -249,9 +249,10 @@ class Shipment(Base):
         _enum(ShipmentStatus), default=ShipmentStatus.PENDING
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    entered_at: Mapped[datetime] = mapped_column(DateTime)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime)
     order: Mapped[ProductionOrder] = relationship()
-    lines: Mapped[list["ShipmentLine"]] = relationship(cascade="all, delete-orphan")
+    lines: Mapped[list["ShipmentLine"]] = relationship(back_populates="shipment")
 
 
 class ShipmentLine(Base):
@@ -264,7 +265,9 @@ class ShipmentLine(Base):
     shipment_id: Mapped[int] = mapped_column(ForeignKey("shipment.id"))
     variant_id: Mapped[int] = mapped_column(ForeignKey("variant.id"))
     quantity: Mapped[int] = mapped_column(Integer)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime)
     variant: Mapped[Variant] = relationship()
+    shipment: Mapped[Shipment] = relationship(back_populates="lines")
 
 
 class Event(Base):
