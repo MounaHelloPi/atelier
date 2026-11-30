@@ -30,6 +30,27 @@ def test_unknown_route_returns_rfc7807_problem(client: TestClient) -> None:
     assert body["title"] == translate("fr", "error.not_found")
 
 
+def test_validation_error_has_no_raw_untranslated_text() -> None:
+    app = create_app(database_url="sqlite://")
+
+    @app.get("/probe/{n}")
+    def probe(n: int) -> int:
+        return n
+
+    response = TestClient(app).get("/probe/abc")
+    assert response.status_code == 422
+    body = response.json()
+    assert body["title"] == translate("fr", "error.validation")
+    assert "detail" not in body
+    assert body["errors"] == [{"loc": ["path", "n"], "type": "int_parsing"}]
+
+
+def test_importing_main_creates_no_app() -> None:
+    import atelier.main
+
+    assert not hasattr(atelier.main, "app")
+
+
 def test_home_page_is_french_from_catalog(client: TestClient) -> None:
     response = client.get("/")
     assert response.status_code == 200

@@ -69,7 +69,7 @@ Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par co
 ## Commandes
 - `pip install -e ".[dev]"` : installation.
 - `pytest` : tests. `ruff check . && ruff format --check .` : qualité.
-- `uvicorn atelier.main:app --reload` : serveur (à partir de la tâche 1.1).
+- `uvicorn --factory atelier.main:create_app --reload` : serveur (à partir de la tâche 1.1).
 - Serveur factice de la boutique : voir `tools/boutique-mock/README.md`.
 
 ## Commandes de session
