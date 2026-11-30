@@ -1,4 +1,4 @@
-# Planification avant la démo
+﻿# Planification avant la démo
 
 Légende : ☐ à faire · ◐ en cours · ☑ terminé. Une étape à la fois ; un plan validé par étape, puis les tâches s'enchaînent (ADR 0012).
 Une tâche n'est terminée que si ses critères d'acceptation sont vérifiés et que `pytest` et `ruff` sont verts.
@@ -13,7 +13,7 @@ Une tâche n'est terminée que si ses critères d'acceptation sont vérifiés et
 
 ## Étape 1 : parcours simple (en cours)
 ordre → pointage → plan validé → début et fin de lot → fin d'ordre → stock. Toutes les pièces sont conformes à cette étape.
-- ◐ **1.1 Socle.** Squelette FastAPI (`atelier.main:app`, route de santé, erreurs RFC 7807), configuration par variables d'environnement, i18n (catalogues JSON), SQLAlchemy 2 et première migration Alembic : article, variante, opération, fiche technique, ordre, ouvrière (code séparé du prénom), compétence, pointage, carte, plan, événement. *Critères :* migration appliquée sur SQLite vide ; journal en ajout seul prouvé par un test ; transitions interdites d'ordre et de carte refusées, chacune testée ; aucun texte d'interface hors catalogue.
+- ☑ **1.1 Socle.** Squelette FastAPI (`atelier.main:app`, route de santé, erreurs RFC 7807), configuration par variables d'environnement, i18n (catalogues JSON), SQLAlchemy 2 et première migration Alembic : article, variante, opération, fiche technique, ordre, ouvrière (code séparé du prénom), compétence, pointage, carte, plan, événement. *Critères :* migration appliquée sur SQLite vide ; journal en ajout seul prouvé par un test ; transitions interdites d'ordre et de carte refusées, chacune testée ; aucun texte d'interface hors catalogue.
 - ☐ **1.2 Interface boutique.** Interface Python à deux échanges (vérifier une référence, entrée de stock) et adaptateur factice. *Critères :* SKU existant accepté quel que soit le statut de l'article, SKU inconnu refusé ; chaque envoi a son propre `batch_id`, un rejeu réutilise le même et n'ajoute rien ; un ordre peut avoir plusieurs envois.
 - ☐ **1.3 Ordre et fiche technique.** Écrans de saisie : liste d'opérations, fiche par article, ordre (quantités par variante, échéance, urgence). *Critères :* référence vérifiée à la saisie ; la copie de la fiche est figée au lancement : modifier la fiche ne change pas un ordre lancé.
 - ☐ **1.4 Pointage.** Écran où l'ouvrière tape son code : arrivée, départ, début et fin de lot. *Critères :* code inconnu refusé ; durées en minutes réelles ; durée réelle = médiane après 5 lots d'une opération (réglable), estimation toujours visible.
