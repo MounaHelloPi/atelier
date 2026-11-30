@@ -1,4 +1,7 @@
-"""Application FastAPI : `uvicorn atelier.main:app`."""
+"""Application FastAPI : `uvicorn --factory atelier.main:create_app`.
+
+Pas d'application créée à l'import : aucune base n'est ouverte par un simple import.
+"""
 
 from functools import partial
 from pathlib import Path
@@ -18,14 +21,18 @@ PROBLEM = "application/problem+json"
 _TITLES = {404: "error.not_found", 422: "error.validation"}
 
 
-def _problem(locale: str, status: int, detail: str | None = None) -> JSONResponse:
+def _problem(
+    locale: str, status: int, errors: list[dict[str, object]] | None = None
+) -> JSONResponse:
+    """Problème RFC 7807 : `title` vient du catalogue ; `errors` est une extension
+    structurée (emplacement et type), jamais affichée telle quelle à l'écran."""
     body: dict[str, object] = {
         "type": "about:blank",
         "title": translate(locale, _TITLES.get(status, "error.internal")),
         "status": status,
     }
-    if detail:
-        body["detail"] = detail
+    if errors is not None:
+        body["errors"] = errors
     return JSONResponse(body, status_code=status, media_type=PROBLEM)
 
 
@@ -46,7 +53,8 @@ def create_app(database_url: str | None = None) -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(_req: Request, exc: RequestValidationError) -> JSONResponse:
-        return _problem(locale, 422, str(exc.errors()))
+        errors = [{"loc": list(e["loc"]), "type": e["type"]} for e in exc.errors()]
+        return _problem(locale, 422, errors)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -57,6 +65,3 @@ def create_app(database_url: str | None = None) -> FastAPI:
         return templates.TemplateResponse(request, "home.html")
 
     return app
-
-
-app = create_app()
