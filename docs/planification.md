@@ -1,4 +1,4 @@
-﻿# Planification avant la démo
+# Planification avant la démo
 
 Légende : ☐ à faire · ◐ en cours · ☑ terminé. Une étape à la fois ; un plan validé par étape, puis les tâches s'enchaînent (ADR 0012).
 Une tâche n'est terminée que si ses critères d'acceptation sont vérifiés et que `pytest` et `ruff` sont verts.
