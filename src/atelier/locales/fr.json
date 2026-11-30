@@ -1,0 +1,8 @@
+{
+  "app.name": "Atelier",
+  "home.title": "Atelier de confection",
+  "home.intro": "Le plan du jour et le pointage arrivent dans les prochaines tâches.",
+  "error.not_found": "Page introuvable",
+  "error.validation": "Données invalides",
+  "error.internal": "Erreur interne"
+}
