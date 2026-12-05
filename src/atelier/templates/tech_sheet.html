@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("sheet.title", article=article.name) }}</h1>
+{% include "_error.html" %}
+<form method="post" action="/articles/{{ article.id }}/fiche">
+  <label>{{ t("sheet.instructions") }} <textarea name="instructions">{{ instructions }}</textarea></label>
+  {% include "_steps.html" %}
+  <button type="submit">{{ t("sheet.save") }}</button>
+</form>
+{% endblock %}

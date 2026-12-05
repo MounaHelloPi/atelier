@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("orders.title") }}</h1>
+{% include "_error.html" %}
+<table>
+  <thead><tr><th>{{ t("orders.number") }}</th><th>{{ t("orders.article") }}</th><th>{{ t("orders.due_date") }}</th><th>{{ t("orders.urgent") }}</th><th>{{ t("orders.status") }}</th></tr></thead>
+  <tbody>
+  {% for o in orders %}
+  <tr><td><a href="/ordres/{{ o.id }}">{{ o.id }}</a></td><td>{{ o.article.name }}</td><td>{{ o.due_date.isoformat() }}</td><td>{% if o.urgent %}{{ t("orders.yes") }}{% endif %}</td><td>{{ t(order_status_key(o.status)) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>{{ t("orders.new") }}</h2>
+<form method="post" action="/ordres">
+  <label>{{ t("orders.article") }} <select name="article_id" required>{% for a in articles %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></label>
+  <label>{{ t("orders.due_date") }} <input name="due_date" type="date" required></label>
+  <label><input name="urgent" type="checkbox"> {{ t("orders.urgent") }}</label>
+  <table>
+    <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
+    <tbody>
+    {% for i in range(empty_rows) %}
+    <tr><td><input name="sku" maxlength="64" value="{{ (values['sku'] or [])[i] }}"></td><td><input name="quantity" type="number" min="1" value="{{ (values['quantity'] or [])[i] }}"></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <button type="submit">{{ t("orders.create") }}</button>
+</form>
+{% endblock %}

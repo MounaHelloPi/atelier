@@ -139,7 +139,7 @@ class ProductionOrder(Base):
     article: Mapped[Article] = relationship()
     lines: Mapped[list["OrderLine"]] = relationship(cascade="all, delete-orphan")
     steps: Mapped[list["OrderStep"]] = relationship(
-        order_by="OrderStep.position", cascade="all, delete-orphan"
+        order_by="OrderStep.position", cascade="all, delete-orphan", back_populates="order"
     )
 
 
@@ -168,6 +168,7 @@ class OrderStep(Base):
     operation_id: Mapped[int] = mapped_column(ForeignKey("operation.id"))
     estimated_seconds_per_piece: Mapped[int] = mapped_column(Integer)
     operation: Mapped[Operation] = relationship()
+    order: Mapped[ProductionOrder] = relationship(back_populates="steps")
 
 
 class Worker(Base):

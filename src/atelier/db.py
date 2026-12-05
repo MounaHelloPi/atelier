@@ -4,6 +4,7 @@ from sqlalchemy import Engine, StaticPool, create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 import atelier.events  # noqa: F401  (installe les protections du journal)
+import atelier.orders  # noqa: F401  (installe le gel des ordres lancés)
 import atelier.shipments  # noqa: F401  (installe le gel des envois)
 from atelier.models import Base
 
