@@ -166,16 +166,50 @@ def test_card_end_refusals(session: Session, launched: ProductionOrder, op: Oper
     assert err.value.key == "punch.error.card_not_yours"
 
 
-def test_departure_refused_while_a_card_is_in_progress(
+def test_departure_pauses_the_card_and_the_night_is_not_counted(
     session: Session, launched: ProductionOrder, op: Operation
 ) -> None:
     card = _card(session, launched, op)
     create_worker(session, "A12", "Prénom", actor="owner")
     punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    punch(session, "A12", PunchKind.CARD_START, at=T0 + timedelta(hours=7), card_id=card.id)
+    departure = punch(session, "A12", PunchKind.DEPARTURE, at=T0 + timedelta(hours=8))
+    assert departure.card_id == card.id
+    assert card.status is CardStatus.PAUSED
+    assert card_duration_seconds(session, card) == 3600
+
+    next_day = T0 + timedelta(days=1)
+    punch(session, "A12", PunchKind.ARRIVAL, at=next_day)
+    punch(session, "A12", PunchKind.CARD_START, at=next_day, card_id=card.id)
+    assert card.status is CardStatus.IN_PROGRESS
+    punch(session, "A12", PunchKind.CARD_END, at=next_day + timedelta(minutes=30), card_id=card.id)
+    assert card.status is CardStatus.DONE
+    assert card_duration_seconds(session, card) == 3600 + 1800
+
+
+def test_departure_without_card_records_no_card(session: Session) -> None:
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    assert punch(session, "A12", PunchKind.DEPARTURE, at=T0 + timedelta(hours=8)).card_id is None
+
+
+def test_paused_card_is_resumed_only_by_its_worker_for_now(
+    session: Session, launched: ProductionOrder, op: Operation
+) -> None:
+    card = _card(session, launched, op)
+    create_worker(session, "A12", "Prénom", actor="owner")
+    create_worker(session, "B34", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
     punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
+    punch(session, "A12", PunchKind.DEPARTURE, at=T0 + timedelta(hours=8))
+    next_day = T0 + timedelta(days=1)
+    punch(session, "B34", PunchKind.ARRIVAL, at=next_day)
     with pytest.raises(PunchRefusedError) as err:
-        punch(session, "A12", PunchKind.DEPARTURE, at=T0 + timedelta(hours=1))
-    assert err.value.key == "punch.error.card_in_progress"
+        punch(session, "B34", PunchKind.CARD_START, at=next_day, card_id=card.id)
+    assert err.value.key == "punch.error.card_paused_other"
+    with pytest.raises(PunchRefusedError) as err:
+        punch(session, "B34", PunchKind.CARD_END, at=next_day, card_id=card.id)
+    assert err.value.key == "punch.error.card_not_yours"
 
 
 def test_punch_in_the_past_of_the_last_one_is_refused(session: Session) -> None:
