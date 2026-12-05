@@ -94,7 +94,7 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
         with factory() as session:
             try:
                 worker = find_worker(session, _one(form, "code"))
-                punch(session, worker.code, kind, at=at, card_id=card_id)
+                recorded = punch(session, worker.code, kind, at=at, card_id=card_id)
             except UnknownWorkerError:
                 return punch_page(request, error="punch.error.unknown_worker")
             except PunchRefusedError as err:
@@ -109,5 +109,8 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
                 card = session.get(Card, card_id)
                 if card is not None:
                     params["minutes"] = round(card_duration_seconds(session, card) / 60)
+            key = f"punch.ok.{kind.value}"
+            if kind is PunchKind.DEPARTURE and recorded.card_id is not None:
+                key, params["card"] = "punch.ok.departure_paused", recorded.card_id
             session.commit()
-        return punch_page(request, message=(f"punch.ok.{kind.value}", params))
+        return punch_page(request, message=(key, params))

@@ -17,12 +17,12 @@ Données fictives. Étape en cours : **1, parcours simple**. Repère : parcours 
 2. Pour chaque étape : proposer un plan (fichiers, tests, ADR) et attendre la validation. Ensuite, enchaîner les tâches de l'étape sans redemander, tests d'abord.
 3. Une branche et une pull request par tâche. Pousser les branches et ouvrir les PR ; jamais de push direct sur `master` ; seule la porteuse du projet fusionne.
 4. Toute décision d'architecture ou de dépendance nouvelle passe par un ADR (`/nouvel-adr`), « Proposé » jusqu'à la fusion de sa PR.
-5. Lire les tickets ouverts au démarrage et entre deux tâches. Finir chaque session par le rapport décrit plus bas.
+5. Lire les tickets ouverts au démarrage et entre deux tâches. Finir chaque session par le compte rendu décrit plus bas.
 6. Définition de terminé : critères d'acceptation vérifiés, `pytest` et `ruff check` verts, docs et planification à jour, aucun secret dans le dépôt.
 7. Si une consigne est ambiguë ou contredit un ADR : poser la question, ne pas deviner.
 
 ## Décider seul ou demander
-**Décider seul**, et noter le choix dans la PR :
+**Décider seul**, continuer, et noter le choix « décidé par Claude » dans la PR et dans `docs/CHOIX.md` (tout choix nouveau ou modifié y va) :
 - tout choix technique réversible qui respecte la SPEC et les ADR (noms, structure, tests, découpage des tâches d'une étape validée, documentation) ;
 - une dépendance nouvelle, avec son ADR dans la PR.
 
@@ -35,13 +35,32 @@ Données fictives. Étape en cours : **1, parcours simple**. Repère : parcours 
 - une fonctionnalité serait retirée ou reportée ;
 - il s'agit du plan d'une nouvelle étape.
 
-**Pour demander :** regrouper les questions, donner une recommandation pour chacune, continuer le travail qui n'en dépend pas.
+**Pour demander :** une seule demande par compte rendu (section « Pour moi »), avec options et recommandation ; les autres vont dans `docs/A-FAIRE.md`, par priorité. Continuer le travail qui n'en dépend pas.
 
 **PR :** ne jamais attendre une fusion. Si la tâche suivante dépend d'une PR ouverte, partir de sa branche et indiquer l'ordre de fusion.
 
 **Accès bloqué :** ne pas contourner ; le signaler dans le rapport.
 
-**Rapport de fin de session :** fait / choix pris seul / PR à fusionner dans l'ordre / écarts / questions.
+**Priorité :** parcours ordre → plan validé → lot → entrée de stock boutique, fonctionnel en local au 20 décembre 2026.
+
+## Compte rendu de fin de session
+Lectrice : tech lead Java. Elle veut suivre et comprendre les choix métier et techniques, comment s'élabore un projet Python et comment se construit un agent.
+
+En français, 40 lignes au plus, dans cet ordre :
+1. **Situation** (3 lignes) : où on en est, ce qui a changé, la suite (dont les PR à fusionner, dans l'ordre).
+2. **Pour moi** : une seule demande, soit une action (15 min au plus, durée indiquée), soit une question (options, recommandation). Sinon « Rien ». Les autres vont dans `docs/A-FAIRE.md`, par priorité.
+3. **Choix techniques** : choix | alternative écartée | raison | fichier. Inclure tout choix qui remplit au moins un critère :
+   - change l'architecture, un composant, une dépendance ou un service externe ;
+   - a un effet sur la fiabilité, la sécurité, les données, la performance, le coût ou l'exploitation ;
+   - est difficile ou coûteux à annuler ;
+   - introduit un concept ou un principe à comprendre ;
+   - vient d'une valeur par défaut qui a un de ces effets.
+   Exclure les détails d'écriture remplaçables sans effet sur ces points. En cas de doute, inclure en une ligne.
+4. **Choix métier** : avant → après.
+5. **Python et agent** : un seul concept nouveau, 10 lignes au plus, avec le fichier où le voir.
+6. **Vérifié / non vérifié** (dont les écarts avec les specs).
+
+Aucune demande hors de la section 2. Quand la lectrice écrit « reprise » : sections 1 et 2 seulement, sans rien lancer.
 
 ## Rôles
 Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par code). Aucun nom en dur.

@@ -12,10 +12,12 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -179,6 +181,8 @@ class Worker(Base):
     code: Mapped[str] = mapped_column(String(16), unique=True)
     first_name: Mapped[str] = mapped_column(String(100))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # La coupe n'est pas une opération de la fiche : compétence à part.
+    can_cut: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class Skill(Base):
@@ -191,16 +195,29 @@ class Card(Base):
     """Carte de travail : coupe, lot sur une opération, ou retouche."""
 
     __tablename__ = "card"
-    __table_args__ = (CheckConstraint("quantity >= 0", name="ck_card_quantity"),)
+    __table_args__ = (
+        CheckConstraint("quantity >= 0", name="ck_card_quantity"),
+        CheckConstraint("cut_quantity >= 0", name="ck_card_cut_quantity"),
+        # Ne vise que les lots : batch_number est NULL sur coupe et retouche, et NULL est
+        # toujours distinct dans SQLite et PostgreSQL.
+        UniqueConstraint(
+            "order_id", "variant_id", "operation_id", "batch_number", name="uq_card_batch"
+        ),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("production_order.id"))
     kind: Mapped[CardKind] = mapped_column(_enum(CardKind))
+    # Coupe : quantité réellement coupée, saisie par la propriétaire à la fin de la coupe.
+    cut_quantity: Mapped[int | None] = mapped_column(Integer)
+    # Lot : même numéro sur chaque opération, pour suivre le lot d'une étape à l'autre.
+    batch_number: Mapped[int | None] = mapped_column(Integer)
     operation_id: Mapped[int | None] = mapped_column(ForeignKey("operation.id"))
     variant_id: Mapped[int | None] = mapped_column(ForeignKey("variant.id"))
     quantity: Mapped[int] = mapped_column(Integer)
     status: Mapped[CardStatus] = mapped_column(_enum(CardStatus), default=CardStatus.TODO)
     order: Mapped[ProductionOrder] = relationship()
     operation: Mapped[Operation | None] = relationship()
+    variant: Mapped[Variant | None] = relationship()
 
 
 class Punch(Base):
@@ -214,11 +231,50 @@ class Punch(Base):
     card_id: Mapped[int | None] = mapped_column(ForeignKey("card.id"))
 
 
+class PlanSource(StrEnum):
+    AGENT = "agent"
+    MANUAL = "manual"
+
+
+class PlanningRules(Base):
+    """Règles de planification en français, versionnées ; une seule version active."""
+
+    __tablename__ = "planning_rules"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, unique=True)
+    text: Mapped[str] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class Plan(Base):
     __tablename__ = "plan"
+    # Au plus un plan proposé et un plan validé à la fois (deux demandes simultanées).
+    __table_args__ = (
+        Index(
+            "uq_plan_one_proposed",
+            "status",
+            unique=True,
+            sqlite_where=text("status = 'proposed'"),
+            postgresql_where=text("status = 'proposed'"),
+        ),
+        Index(
+            "uq_plan_one_validated",
+            "status",
+            unique=True,
+            sqlite_where=text("status = 'validated'"),
+            postgresql_where=text("status = 'validated'"),
+        ),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     status: Mapped[PlanStatus] = mapped_column(_enum(PlanStatus), default=PlanStatus.PROPOSED)
+    source: Mapped[PlanSource] = mapped_column(_enum(PlanSource), default=PlanSource.AGENT)
+    # Événement de la décision de l'agent (entrée, sortie, vérification), pour la rejouer.
+    decision_event_id: Mapped[int | None] = mapped_column(ForeignKey("event.id"))
+    alerts: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # Cartes laissées sans ouvrière, avec leur raison (vérifiées comme le reste du plan).
+    unassigned: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     assignments: Mapped[list["Assignment"]] = relationship(
         order_by="Assignment.position", cascade="all, delete-orphan"
     )
@@ -232,6 +288,8 @@ class Assignment(Base):
     card_id: Mapped[int] = mapped_column(ForeignKey("card.id"))
     worker_id: Mapped[int] = mapped_column(ForeignKey("worker.id"))
     position: Mapped[int] = mapped_column(Integer)
+    worker: Mapped[Worker] = relationship()
+    card: Mapped[Card] = relationship()
 
 
 class ShipmentStatus(StrEnum):

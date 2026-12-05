@@ -16,6 +16,7 @@
 </form>
 <form method="post" action="/ordres/{{ order.id }}/lancer"><button type="submit">{{ t("order.launch") }}</button></form>
 {% else %}
+<p><a href="/ordres/{{ order.id }}/coupe">{{ t("order.cutting_link") }}</a></p>
 <h2>{{ t("order.copy_frozen") }}</h2>
 <p>{{ order.instructions }}</p>
 <table>

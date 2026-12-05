@@ -1,0 +1,104 @@
+# Choix du projet
+
+Relevé à partir du code réel (branche `feat/e1-6-plan`, 5 décembre 2026), pas seulement des ADR.
+Marques : **absent** (rien dans le code), **par défaut** (valeur ou comportement non choisi explicitement), **écart** (le code diffère des specs ou des ADR), **décidé par Claude** (choix réversible pris seul).
+Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
+
+## 1. Structure du projet Python
+| Choix | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Disposition `src/` (paquet `src/atelier`), installé en mode éditable `pip install -e ".[dev]"` | paquet à la racine | les tests importent le paquet installé, pas le dossier courant : on teste ce qui sera livré | `pyproject.toml` |
+| Un seul `pyproject.toml` (PEP 621) : dépendances, extras `dev`, réglages `pytest` et `ruff` ; construction `setuptools` | `requirements.txt`, Poetry | standard, sans outil de plus | `pyproject.toml` |
+| Dépendances en bornes basses (`>=`), **sans fichier de verrouillage** | versions figées (`pip-tools`, `uv lock`) | simple ; **risque** : une mise à jour casse la CI ou la démo sans changement de code | `pyproject.toml` |
+| `ruff` (lint `E,F,I,B,UP` et format), lignes de 100 | flake8 + black + isort | un seul outil, rapide | `pyproject.toml` |
+| Vérification de types : annotations partout, mais **aucun vérificateur lancé** (ni mypy ni pyright) ; des `# type: ignore` existent | mypy en CI | **écart** avec « typage complet » : les types ne sont vérifiés par rien | `pyproject.toml`, `.github/workflows/ci.yml` |
+| `apscheduler` déclaré mais **non utilisé** | le retirer | reste de l'ancien plan (rattrapage périodique, ADR 0008 remplacé) | `pyproject.toml` |
+| Usine d'application `create_app()` (aucune base ouverte à l'import) ; dépendances injectées en paramètres (base, boutique, horloge, client de l'agent) | objets globaux, `Depends` FastAPI | les tests remplacent chaque dépendance par un faux sans « monkeypatch » | `src/atelier/main.py` |
+| Configuration en variables d'environnement, lue une fois dans un `dataclass` figé ; valeur invalide = refus de démarrer | `pydantic-settings`, fichier `.ini` | pas de dépendance ; erreur visible au démarrage | `src/atelier/config.py` |
+
+## 2. Base de données
+| Choix | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| SQLAlchemy 2 (ORM typé `Mapped[...]`) + Alembic ; SQLite `./atelier.db` **par défaut**, PostgreSQL prévu | SQL à la main, PostgreSQL d'emblée | ADR 0002 : prototype sans serveur, migration sans réécriture | `src/atelier/db.py`, `migrations/` |
+| Clés étrangères activées à chaque connexion SQLite (`PRAGMA foreign_keys=ON`) | défaut SQLite (désactivées) | sans cela SQLite ignore les clés étrangères | `src/atelier/db.py` |
+| Sessions `expire_on_commit=False` | défaut SQLAlchemy | les objets restent lisibles après la transaction (gabarits) | `src/atelier/db.py` |
+| Journal en ajout seul : refus dans l'ORM (`before_flush`, `do_orm_execute`) **et** déclencheurs SQL | confiance dans le code seul | ADR 0016 ; **écart** : déclencheurs créés **seulement pour SQLite**, pas pour PostgreSQL | `src/atelier/events.py` |
+| Gel par écouteurs ORM : fiche copiée dans l'ordre au lancement, envois figés | colonnes en lecture seule côté base | règle métier testable en Python | `src/atelier/orders.py`, `src/atelier/shipments.py` |
+| Un seul plan proposé et un seul plan validé à la fois : index uniques partiels | contrôle applicatif seul | garantie en base ; à vérifier sur PostgreSQL | `src/atelier/models.py` |
+| Données du plan et des événements en colonnes JSON (alertes, non affectées, `payload`) | tables détaillées | trace rejouable en un bloc ; **effet** : la transcription complète de l'agent est stockée à chaque plan, la base grossit | `src/atelier/models.py`, `src/atelier/planning/service.py` |
+| `create_all` réservé aux tests ; exploitation par `alembic upgrade head` | `create_all` au démarrage | schéma versionné | `src/atelier/db.py` |
+
+## 3. Heure
+| Choix | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Pointages en **heure locale du poste, sans fuseau** (`local_now`) | UTC + fuseau de l'atelier | simple pour un poste unique ; **écart interne** : les envois utilisent `utcnow()` ; fuseau à fixer (Idées) | `src/atelier/punching.py`, `src/atelier/shipments.py` |
+| Horloge injectable (`clock`) | `datetime.now()` partout | tests et futur mode démo à date simulée | `src/atelier/main.py` |
+
+## 4. Connexions extérieures
+| Choix | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Boutique derrière une interface `ShopGateway` (`Protocol`) à deux échanges : vérifier un SKU, entrée de stock | client HTTP appelé partout | ADR 0018 : connecteur facultatif et remplaçable | `src/atelier/shop.py` |
+| Adaptateur **factice en mémoire** seulement (`FakeShop`), rempli par `ATELIER_DEMO_SKUS` ; adaptateur HTTP **absent** | brancher le serveur factice `tools/boutique-mock` | en attente du ticket de contrat ; **effet** : le stock envoyé est perdu au redémarrage | `src/atelier/shop.py`, `src/atelier/main.py` |
+| Entrée de stock idempotente par (`sku`, `batch_id`) ; `batch_id` UUID fixé à la création de l'envoi ; rejeu = seulement les lignes manquantes | nouvel identifiant à chaque essai | pas de doublon de stock si la boutique ne répond pas | `src/atelier/shipments.py` |
+| Erreurs HTTP au format RFC 7807, titre traduit, détail de validation structuré | message brut de FastAPI | aucun texte d'interface en dur | `src/atelier/main.py` |
+| API Anthropic : client `anthropic.Anthropic()` créé à la demande ; clé lue par le SDK dans `ANTHROPIC_API_KEY` | clé passée par l'application | la clé n'est jamais lue par notre code ; **par défaut** : nouvelles tentatives et délai d'attente du SDK | `src/atelier/web_plan.py` |
+
+## 5. Authentification et rôles
+| Choix | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| **Absente.** Tout écran est ouvert à qui utilise le poste ; les actions de la propriétaire sont tracées avec l'acteur fixe `"owner"` | connexion de la propriétaire | poste local de démo ; **écart** avec « la propriétaire valide » : rien n'empêche une ouvrière de valider un plan | `src/atelier/web_orders.py` (`OWNER`) |
+| Ouvrière identifiée par un code tapé (`[A-Z0-9]{2,16}`), séparé du prénom | badge, mot de passe | ADR 0015 ; le code n'est pas un secret | `src/atelier/punching.py` |
+
+## 6. Interface
+| Choix | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Pages serveur Jinja, formulaires HTML classiques | application JavaScript | ADR 0014 ; **écart** : HTMX prévu par l'ADR est **absent** des gabarits | `src/atelier/templates/` |
+| Textes dans un catalogue JSON, fonction `t(clé)`, clé absente = erreur | Babel / gettext | ADR 0014 : pas de compilation pour deux langues | `src/atelier/i18n.py`, `src/atelier/locales/fr.json` |
+
+## 7. Déploiement et exploitation
+| Choix | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Docker Compose sur le poste local : **absent** (tâche 1.9) | cloud | ADR 0017 | — |
+| CI GitHub Actions : `ruff`, `pytest`, recherche de secrets gitleaks | contrôle local seul | ADR 0011 | `.github/workflows/ci.yml` |
+| Sauvegardes, journaux applicatifs, supervision : **absents** | — | après la démo | — |
+
+## 8. Agent de planification
+| Choix | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Un seul agent, SDK Anthropic direct, **boucle d'outils écrite à la main** | Agent SDK, framework d'orchestration | ADR 0013 : boucle courte, lisible, testable avec un faux client | `src/atelier/planning/agent.py` |
+| Modèle `claude-sonnet-5-5` **par défaut**, réglable (`ATELIER_AGENT_MODEL`), sans repli vers un autre modèle | routage Haiku/Sonnet/Opus (ADR 0003) | changer de modèle doit repasser l'eval. `claude-sonnet-5-5` est l'identifiant complet de la version, pas un alias : il n'existe pas de variante datée, la version est donc fixée comme le demande l'ADR 0013 | `src/atelier/config.py` |
+| Prompt système en français, avec les contraintes vérifiées et les règles de la propriétaire insérées telles quelles | règles codées | la propriétaire modifie les règles sans coder | `src/atelier/planning/agent.py` |
+| Règles stockées en base, versionnées ; version 1 créée au premier appel **par défaut** | fichier | historique des règles ; à créer à l'installation (Idées) | `src/atelier/planning/service.py` |
+| Outils en lecture seule sur une **photo figée** de l'atelier (`list_workers`, `list_cards`) ; aucun prénom dans la photo | outils qui lisent la base en direct | l'agent ne peut ni écrire ni voir un nom ; la décision est rejouable sur la même photo | `src/atelier/planning/service.py` (`build_snapshot`) |
+| Sortie par l'outil `submit_plan` au schéma strict, puis validation Pydantic ; erreur renvoyée au modèle s'il est illisible | texte libre analysé | sortie structurée sûre | `src/atelier/planning/agent.py`, `src/atelier/planning/schemas.py` |
+| Limite de 6 appels au modèle **par défaut** (`ATELIER_AGENT_MAX_STEPS`), `max_tokens` 16 000 en dur | pas de limite | borne le coût et la durée | `src/atelier/config.py`, `src/atelier/planning/agent.py` |
+| Appel au modèle **hors transaction** : photo lue, transaction fermée, appel, puis trace dans une nouvelle transaction | tout dans une transaction | la base n'est pas bloquée pendant l'appel | `src/atelier/planning/service.py` |
+| Vérificateur en code : absente, compétence, ordre des opérations, oublié, double, lot en cours ou en pause déplacé ; plan refusé jamais enregistré | confiance dans le modèle | invariant de `CLAUDE.md` | `src/atelier/planning/verifier.py` |
+| Revérification à chaque modification et à la validation ; plan devenu faux = invalidé | vérifier une seule fois | l'atelier bouge entre proposition et validation | `src/atelier/planning/service.py` |
+| Trace de chaque décision dans le journal : modèle, version des règles, tokens, photo, proposition, violations, transcription ; rejouable par `replay_decision` | journaux texte | invariant « tracé et rejouable » ; **écart** : tokens relevés, **coût non calculé** | `src/atelier/planning/service.py` |
+| Repli manuel si le modèle ne répond pas, avec la même vérification | pas de repli | démo sans réseau | `src/atelier/planning/service.py` (`manual_plan`) |
+| Mise en cache du prompt : **absente** | `cache_control` | coût faible à cette échelle | `src/atelier/planning/agent.py` |
+| Tests avec un faux client (`fake_anthropic.py`), jamais le vrai modèle | appels réels | invariant de `CLAUDE.md` | `tests/fake_anthropic.py` |
+| Eval des consignes : **absente** (étape 3) | — | prévue par SPEC §7 ; aujourd'hui aucune règle ne peut être modifiée à l'écran | — |
+
+## 9. Règles métier codées
+| Règle | Fichier |
+|---|---|
+| Ordre : brouillon → lancé → en coupe → en production → terminé, ou en production → partiellement livré → terminé ; aucun retour en arrière, « terminé » est final. Chaque changement est tracé (`order.status_changed`) | `src/atelier/states.py` |
+| Carte : à faire → en cours ou en pause ; en cours → en pause ou terminée ; en pause → à faire ou en cours ; « terminée » est final. Chaque changement est tracé (`card.status_changed`) | `src/atelier/states.py` |
+| Passages automatiques de l'ordre : « en coupe » au premier début de coupe pointé, « en production » quand toutes les coupes de l'ordre ont leur quantité saisie | `src/atelier/cutting.py` |
+| Ordre créé en brouillon ; quantités > 0 ; tous les SKU vérifiés auprès de la boutique **avant toute écriture** (un seul inconnu refuse l'ordre entier) ; un SKU déjà rattaché à un autre article est refusé ; une variante inconnue en base est créée à la volée | `src/atelier/orders.py` |
+| Opération : code en majuscules, unique ; fiche : pas deux fois la même opération, temps estimé > 0 s par pièce | `src/atelier/orders.py` |
+| Copie de la fiche dans l'ordre à sa création, modifiable en brouillon, figée au lancement (article, consignes, étapes, quantités) par un écouteur ORM ; **échéance et urgence restent modifiables** après le lancement. Lancement impossible sans étape | `src/atelier/orders.py` |
+| Au lancement, une carte de coupe par variante, pour la quantité commandée | `src/atelier/cutting.py` |
+| Durée réelle = médiane après 5 lots mesurés **par défaut** (`ATELIER_MEDIAN_MIN_BATCHES`), sinon estimation | `src/atelier/punching.py` |
+| Départ jamais bloqué ; le lot en cours passe en pause et reste à son ouvrière (ADR 0019) | `src/atelier/punching.py`, `src/atelier/planning/verifier.py` |
+| Quantité coupée saisie seulement sur une carte de coupe terminée ; 0 refusé ; supérieure à la commande acceptée, aucun contrôle (à confirmer avec la propriétaire) | `src/atelier/cutting.py` |
+| Lots proposés : lots pleins de 10 **par défaut** (`ATELIER_DEFAULT_BATCH_SIZE`) plus un lot pour le reste ; tailles ajustables, chacune ≥ 1, somme = quantité coupée | `src/atelier/cutting.py` |
+| Mêmes lots, avec le même numéro, créés sur chaque opération de l'ordre | `src/atelier/cutting.py` |
+| Lots d'une variante refaits (anciennes cartes **supprimées**, suppression tracée `card.deleted`) seulement si aucun n'a commencé ni n'est dans un plan | `src/atelier/cutting.py` |
+| Règles de priorité par défaut : urgent, puis échéance, puis ouvrière la moins occupée, puis la plus rapide si l'échéance est menacée, alerter si impossible | `src/atelier/planning/service.py` (`DEFAULT_RULES`) |
+| Un lot en cours d'une absente peut être réaffecté, mais la nouvelle ne peut pas encore le finir (tâche 2.1) | `src/atelier/planning/verifier.py` |
+
+## Écarts à traiter (résumé)
+HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · `apscheduler` inutilisé · dépendances non verrouillées · authentification absente · coût par appel non calculé · heures locales et UTC mélangées. Suivi dans `docs/A-FAIRE.md`.

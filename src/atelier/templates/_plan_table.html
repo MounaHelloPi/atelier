@@ -1,0 +1,8 @@
+<table>
+  <thead><tr><th>{{ t("plan.worker") }}</th><th>{{ t("plan.position") }}</th><th>{{ t("cut.card") }}</th><th>{{ t("steps.operation") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
+  <tbody>
+  {% for a in assignments %}
+  <tr><td>{{ a.worker.code }} {{ a.worker.first_name }}</td><td>{{ a.position }}</td><td>{{ a.card_id }}</td><td>{% if a.card.operation %}{{ a.card.operation.code }}{% else %}{{ t("plan.cutting") }}{% endif %}</td><td>{{ a.card.quantity }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
