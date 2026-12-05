@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import event, inspect
 from sqlalchemy.orm import Session, UOWTransaction
 
+from atelier.cutting import create_cutting_cards
 from atelier.events import record_event
 from atelier.models import (
     Article,
@@ -213,6 +214,7 @@ def launch_order(session: Session, order: ProductionOrder, *, actor: str) -> Non
     if not order.steps:
         raise ValueError("order has no steps")
     transition_order(session, order, OrderStatus.LAUNCHED, actor=actor)
+    create_cutting_cards(session, order, actor=actor)
 
 
 _FROZEN_ORDER_ATTRS = ("article_id", "instructions", "steps", "lines")

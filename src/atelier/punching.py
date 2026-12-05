@@ -17,6 +17,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
+from atelier.cutting import on_card_started
 from atelier.events import record_event
 from atelier.models import (
     Card,
@@ -175,6 +176,8 @@ def punch(
     if card is not None:
         target = CardStatus.IN_PROGRESS if kind is PunchKind.CARD_START else CardStatus.DONE
         transition_card(session, card, target, actor=worker.code)
+        if kind is PunchKind.CARD_START:
+            on_card_started(session, card, actor=worker.code)
     p = Punch(worker_id=worker.id, kind=kind, at=at, card_id=card.id if card else None)
     session.add(p)
     session.flush()

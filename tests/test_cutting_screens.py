@@ -1,0 +1,143 @@
+from collections.abc import Iterator
+from datetime import datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from markupsafe import escape
+
+from atelier.db import create_all
+from atelier.i18n import translate
+from atelier.main import create_app
+from atelier.models import Card, CardKind, OrderStatus, ProductionOrder
+from atelier.shop import FakeShop
+
+FORM = {"content-type": "application/x-www-form-urlencoded"}
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = datetime(2027, 1, 4, 8, 0)
+
+    def __call__(self) -> datetime:
+        return self.now
+
+
+@pytest.fixture
+def clock() -> Clock:
+    return Clock()
+
+
+@pytest.fixture
+def client(clock: Clock, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    monkeypatch.setenv("ATELIER_DEFAULT_BATCH_SIZE", "10")
+    app = create_app(database_url="sqlite://", shop=FakeShop({"H-S": "active"}), clock=clock)
+    create_all(app.state.engine)
+    with TestClient(app, follow_redirects=False) as c:
+        c.app_state = app.state  # type: ignore[attr-defined]
+        yield c
+
+
+def _post(client: TestClient, url: str, body: str) -> int:
+    return client.post(url, content=body, headers=FORM).status_code
+
+
+def _launched_order_with_cutting_card(client: TestClient, clock: Clock) -> int:
+    assert _post(client, "/operations", "code=ASM&name=Assemblage") == 303
+    assert _post(client, "/operations", "code=FIN&name=Finition") == 303
+    assert _post(client, "/articles", "name=Hoodie") == 303
+    sheet = "instructions=&operation_id=1&seconds=60&operation_id=2&seconds=30"
+    assert _post(client, "/articles/1/fiche", sheet) == 303
+    order = "article_id=1&due_date=2027-01-10&sku=H-S&quantity=25"
+    assert _post(client, "/ordres", order) == 303
+    assert _post(client, "/ordres/1/lancer", "") == 303
+    assert _post(client, "/ouvrieres", "code=C01&first_name=Prénom") == 303
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        card = s.query(Card).filter_by(kind=CardKind.CUTTING).one()
+        card_id = card.id
+    assert _post(client, "/pointage", "code=C01&action=arrival") == 200
+    assert _post(client, "/pointage", f"code=C01&action=card_start&card={card_id}") == 200
+    return card_id
+
+
+def test_cutting_page_waits_for_the_end_of_the_cut(client: TestClient, clock: Clock) -> None:
+    card_id = _launched_order_with_cutting_card(client, clock)
+    page = client.get("/ordres/1/coupe").text
+    assert escape(translate("fr", "cut.wait_end")) in page
+    assert _post(client, f"/ordres/1/coupe/{card_id}", "cut_quantity=24&batch_sizes=") == 422
+
+
+def test_cut_with_default_then_adjusted_batches(client: TestClient, clock: Clock) -> None:
+    card_id = _launched_order_with_cutting_card(client, clock)
+    clock.now += timedelta(minutes=40)
+    assert _post(client, "/pointage", f"code=C01&action=card_end&card={card_id}") == 200
+
+    page = client.get("/ordres/1/coupe").text
+    assert 'value="10 10 5"' in page
+
+    assert _post(client, f"/ordres/1/coupe/{card_id}", "cut_quantity=24&batch_sizes=") == 303
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        batches = s.query(Card).filter_by(kind=CardKind.BATCH).all()
+        assert sorted(b.quantity for b in batches) == [4, 4, 10, 10, 10, 10]
+        order = s.get(ProductionOrder, 1)
+        assert order is not None and order.status is OrderStatus.IN_PRODUCTION
+
+    body = "cut_quantity=24&batch_sizes=12%2C+12"
+    assert _post(client, f"/ordres/1/coupe/{card_id}", body) == 303
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        sizes = sorted(b.quantity for b in s.query(Card).filter_by(kind=CardKind.BATCH))
+        assert sizes == [12, 12, 12, 12]
+    assert 'value="12 12"' in client.get("/ordres/1/coupe").text
+
+
+@pytest.mark.parametrize(
+    ("body", "key"),
+    [
+        ("cut_quantity=24&batch_sizes=10+10", "cut.error.batch_sizes"),
+        ("cut_quantity=24&batch_sizes=dix", "cut.error.batch_sizes"),
+        ("cut_quantity=abc&batch_sizes=", "cut.error.quantity"),
+        ("cut_quantity=-2&batch_sizes=", "cut.error.quantity"),
+        ("cut_quantity=0&batch_sizes=", "cut.error.quantity"),
+        ("cut_quantity=%C2%B2&batch_sizes=", "cut.error.quantity"),
+        ("cut_quantity=24&batch_sizes=a+b", "cut.error.batch_sizes"),
+    ],
+)
+def test_bad_cut_forms_show_catalog_messages(
+    client: TestClient, clock: Clock, body: str, key: str
+) -> None:
+    card_id = _launched_order_with_cutting_card(client, clock)
+    clock.now += timedelta(minutes=40)
+    _post(client, "/pointage", f"code=C01&action=card_end&card={card_id}")
+    response = client.post(f"/ordres/1/coupe/{card_id}", content=body, headers=FORM)
+    assert response.status_code == 422
+    assert escape(translate("fr", key)) in response.text
+
+
+def test_unknown_order_or_card_is_404(client: TestClient, clock: Clock) -> None:
+    card_id = _launched_order_with_cutting_card(client, clock)
+    assert client.get("/ordres/9/coupe").status_code == 404
+    assert _post(client, "/ordres/1/coupe/999", "cut_quantity=1") == 404
+    assert _post(client, f"/ordres/9/coupe/{card_id}", "cut_quantity=1") == 404
+
+
+def test_default_batch_size_setting_is_validated(monkeypatch: pytest.MonkeyPatch) -> None:
+    from atelier.config import SettingsError, load_settings
+
+    monkeypatch.setenv("ATELIER_DEFAULT_BATCH_SIZE", "0")
+    with pytest.raises(SettingsError):
+        load_settings()
+    monkeypatch.setenv("ATELIER_DEFAULT_BATCH_SIZE", "15")
+    assert load_settings().default_batch_size == 15
+
+
+def test_default_batch_size_from_environment_is_used_on_screen(
+    clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ATELIER_DEFAULT_BATCH_SIZE", "8")
+    app = create_app(database_url="sqlite://", shop=FakeShop({"H-S": "active"}), clock=clock)
+    create_all(app.state.engine)
+    with TestClient(app, follow_redirects=False) as c:
+        c.app_state = app.state  # type: ignore[attr-defined]
+        card_id = _launched_order_with_cutting_card(c, clock)
+        clock.now += timedelta(minutes=40)
+        _post(c, "/pointage", f"code=C01&action=card_end&card={card_id}")
+        assert 'value="8 8 8 1"' in c.get("/ordres/1/coupe").text

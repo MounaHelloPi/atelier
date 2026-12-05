@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("cut.title", number=order.id, article=order.article.name) }}</h1>
+<p>{{ t("cut.help", size=default_batch_size) }}</p>
+{% for row in rows %}{% set card = row.card %}
+<section>
+  <h2>{{ t("cut.variant", sku=card.variant.sku, card=card.id) }}</h2>
+  <p><span>{{ t("cut.ordered", quantity=card.quantity) }}</span> <span>{{ t(card_status_key(card.status)) }}</span>{% if card.cut_quantity is not none %} <span>{{ t("cut.cut_value", quantity=card.cut_quantity) }}</span>{% endif %}</p>
+  {% if row.error %}<p role="alert" class="error">{{ t(row.error) }}</p>{% endif %}
+  {% if row.finished %}
+  <form method="post" action="/ordres/{{ order.id }}/coupe/{{ card.id }}">
+    <label>{{ t("cut.cut_quantity") }} <input name="cut_quantity" type="number" min="0" required value="{{ card.cut_quantity if card.cut_quantity is not none else card.quantity }}"></label>
+    <label>{{ t("cut.batch_sizes") }} <input name="batch_sizes" value="{{ row.proposal }}"></label>
+    <button type="submit">{{ t("cut.save") }}</button>
+  </form>
+  {% else %}
+  <p>{{ t("cut.wait_end") }}</p>
+  {% endif %}
+  {% if row.batches %}
+  <table>
+    <thead><tr><th>{{ t("cut.card") }}</th><th>{{ t("cut.batch") }}</th><th>{{ t("steps.operation") }}</th><th>{{ t("orders.quantity") }}</th><th>{{ t("orders.status") }}</th></tr></thead>
+    <tbody>
+    {% for b in row.batches %}
+    <tr><td>{{ b.id }}</td><td>{{ b.batch_number }}</td><td>{{ b.operation.code }}</td><td>{{ b.quantity }}</td><td>{{ t(card_status_key(b.status)) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}
