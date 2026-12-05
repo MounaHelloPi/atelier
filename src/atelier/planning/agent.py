@@ -1,0 +1,194 @@
+"""Agent de planification : SDK Anthropic direct, boucle d'outils écrite ici (ADR 0013).
+
+- Outils en lecture seule sur une photo de l'atelier (`Snapshot`) : l'agent n'écrit rien.
+- Le plan sort par l'outil `submit_plan` (schéma strict), puis validé par Pydantic.
+- Limite d'étapes, tokens relevés à chaque appel, transcription gardée pour le rejeu.
+- Pas de repli automatique vers un autre modèle : la version est fixée, tout changement
+  de modèle relance l'eval (ADR 0013).
+"""
+
+import json
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+import anthropic
+from pydantic import ValidationError
+
+from atelier.planning.schemas import PlanProposal, Snapshot
+
+SUBMIT = "submit_plan"
+
+SYSTEM_TEMPLATE = """Tu construis le plan de travail d'un atelier de confection.
+Une carte est une coupe ou un lot sur une opération ; tu affectes chaque carte « à faire »
+ou « en cours » à une ouvrière, désignée uniquement par son code, avec une position dans
+sa file (0 = maintenant).
+
+Contraintes vérifiées par le code ; un plan qui en viole une est refusé :
+- n'affecter que des ouvrières présentes et compétentes (coupe : can_cut ; lot : opération
+  dans ses opérations) ;
+- un lot suit l'ordre des opérations (step) : l'étape suivante d'un même lot vient après ;
+- chaque carte apparaît une seule fois ; aucune n'est oubliée ; une carte ne reste non
+  affectée que si aucune ouvrière présente n'a la compétence, ou si l'étape précédente du
+  lot reste non affectée, avec la raison ;
+- une carte en cours reste à l'ouvrière qui l'a commencée, en tête de sa file.
+- une carte en pause (held_by) reste à cette ouvrière, avant ses cartes à faire ; si elle
+  est absente, laisse la carte non affectée.
+
+Règles de la propriétaire, à appliquer dans cet ordre :
+{rules}
+
+Lis la situation avec list_workers et list_cards, puis appelle {submit} une seule fois.
+Si les délais sont impossibles, écris-le dans alerts : ne réorganise pas en silence.
+N'écris jamais de nom de personne."""
+
+_ASSIGNMENT = {
+    "type": "object",
+    "properties": {
+        "card_id": {"type": "integer"},
+        "worker_code": {"type": "string"},
+        "position": {"type": "integer"},
+    },
+    "required": ["card_id", "worker_code", "position"],
+    "additionalProperties": False,
+}
+_UNASSIGNED = {
+    "type": "object",
+    "properties": {"card_id": {"type": "integer"}, "reason": {"type": "string"}},
+    "required": ["card_id", "reason"],
+    "additionalProperties": False,
+}
+
+TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "list_workers",
+        "description": "Ouvrières par code : présence, opérations, coupe, carte en cours.",
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "list_cards",
+        "description": "Cartes à faire ou en cours : ordre, urgence, échéance, opération, étape, "
+        "lot, quantité, minutes estimées.",
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": SUBMIT,
+        "description": "Soumet le plan complet. À appeler une seule fois, à la fin.",
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "assignments": {"type": "array", "items": _ASSIGNMENT},
+                "unassigned": {"type": "array", "items": _UNASSIGNED},
+                "alerts": {"type": "array", "items": {"type": "string"}},
+                "summary": {"type": "string"},
+            },
+            "required": ["assignments", "unassigned", "alerts", "summary"],
+            "additionalProperties": False,
+        },
+    },
+]
+
+
+class MessagesAPI(Protocol):
+    def create(self, **kwargs: Any) -> Any: ...
+
+
+class AgentClient(Protocol):
+    """Ce que l'agent utilise du client Anthropic ; un faux client le remplace en test."""
+
+    @property
+    def messages(self) -> MessagesAPI: ...
+
+
+@dataclass
+class AgentResult:
+    proposal: PlanProposal | None
+    error: str | None
+    steps: int
+    input_tokens: int = 0
+    output_tokens: int = 0
+    transcript: list[dict[str, Any]] = field(default_factory=list)
+
+
+def _block_dict(block: Any) -> dict[str, Any]:
+    if isinstance(block, dict):
+        return block
+    data: dict[str, Any] = block.model_dump(mode="json", exclude_none=True)
+    return data
+
+
+def _tool_output(name: str, snapshot: Snapshot) -> str:
+    if name == "list_workers":
+        return json.dumps([w.model_dump(mode="json") for w in snapshot.workers])
+    return json.dumps([c.model_dump(mode="json") for c in snapshot.cards])
+
+
+def run_agent(
+    client: AgentClient,
+    *,
+    model: str,
+    rules: str,
+    snapshot: Snapshot,
+    max_steps: int,
+) -> AgentResult:
+    system = SYSTEM_TEMPLATE.format(rules=rules, submit=SUBMIT)
+    messages: list[dict[str, Any]] = [
+        {"role": "user", "content": f"Construis le plan pour {snapshot.at.isoformat()}."}
+    ]
+    result = AgentResult(proposal=None, error=None, steps=0, transcript=messages)
+    for _ in range(max_steps):
+        result.steps += 1
+        try:
+            response = client.messages.create(
+                model=model,
+                max_tokens=16000,
+                system=system,
+                tools=TOOLS,
+                tool_choice={"type": "auto"},
+                messages=messages,
+            )
+        except anthropic.APIError:
+            result.error = "unavailable"
+            return result
+        result.input_tokens += response.usage.input_tokens
+        result.output_tokens += response.usage.output_tokens
+        content = [_block_dict(b) for b in response.content]
+        messages.append({"role": "assistant", "content": content})
+        if response.stop_reason == "refusal":
+            result.error = "refusal"
+            return result
+
+        if response.stop_reason == "max_tokens":
+            result.error = "max_tokens"
+            return result
+
+        tool_results: list[dict[str, Any]] = []
+        proposal: PlanProposal | None = None
+        for block in content:
+            if block.get("type") != "tool_use":
+                continue
+            name, use_id = block["name"], block["id"]
+            if name == SUBMIT:
+                try:
+                    proposal = PlanProposal.model_validate(block["input"])
+                    output, is_error = "Plan reçu.", False
+                except ValidationError:
+                    output, is_error = "Plan illisible : respecter le schéma.", True
+            elif name in {"list_workers", "list_cards"}:
+                output, is_error = _tool_output(name, snapshot), False
+            else:
+                output, is_error = "Outil inconnu.", True
+            item: dict[str, Any] = {"type": "tool_result", "tool_use_id": use_id, "content": output}
+            if is_error:
+                item["is_error"] = True
+            tool_results.append(item)
+        if tool_results:
+            # Chaque appel d'outil reçoit sa réponse, même au dernier tour (transcription complète).
+            messages.append({"role": "user", "content": tool_results})
+        else:
+            messages.append({"role": "user", "content": f"Appelle {SUBMIT} avec le plan complet."})
+        if proposal is not None:
+            result.proposal = proposal
+            return result
+    result.error = "max_steps"
+    return result
