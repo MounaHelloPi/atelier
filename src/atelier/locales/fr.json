@@ -154,5 +154,7 @@
   "plan.error.max_steps": "L'agent n'a pas rendu de plan dans la limite d'étapes.",
   "plan.error.unreadable": "Saisie illisible.",
   "plan.error.max_tokens": "La réponse de l'agent a été coupée avant la fin.",
-  "plan.error.concurrent": "Un autre plan vient d'être enregistré : recharger la page."
+  "plan.error.concurrent": "Un autre plan vient d'être enregistré : recharger la page.",
+  "punch.ok.departure_paused": "Au revoir {name}, départ enregistré à {time}. La carte {card} est en pause : elle vous attend à votre prochaine arrivée.",
+  "punch.error.card_paused_other": "Cette carte est en pause chez une autre ouvrière."
 }
