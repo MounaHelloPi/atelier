@@ -112,5 +112,7 @@
   "card_status.in_progress": "En cours",
   "card_status.paused": "En pause",
   "card_status.done": "Terminée",
-  "cut.error.batches_planned": "Des lots de cette variante sont déjà dans un plan : ils ne peuvent plus être refaits."
+  "cut.error.batches_planned": "Des lots de cette variante sont déjà dans un plan : ils ne peuvent plus être refaits.",
+  "punch.ok.departure_paused": "Au revoir {name}, départ enregistré à {time}. La carte {card} est en pause : elle vous attend à votre prochaine arrivée.",
+  "punch.error.card_paused_other": "Cette carte est en pause chez une autre ouvrière."
 }
