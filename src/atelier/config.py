@@ -9,12 +9,30 @@ class Settings:
     database_url: str
     locale: str
     demo_skus: tuple[str, ...] = ()
+    median_min_batches: int = 5
+
+
+class SettingsError(ValueError):
+    """Variable d'environnement invalide : l'application refuse de démarrer."""
+
+
+def _positive_int(name: str, default: int) -> int:
+    raw = os.environ.get(name) or str(default)
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise SettingsError(f"{name} must be an integer >= 1, got {raw!r}") from exc
+    if value < 1:
+        raise SettingsError(f"{name} must be an integer >= 1, got {raw!r}")
+    return value
 
 
 def load_settings() -> Settings:
     return Settings(
         database_url=os.environ.get("DATABASE_URL") or "sqlite:///./atelier.db",
         locale=os.environ.get("ATELIER_LOCALE") or "fr",
+        # Nombre de lots mesurés d'une opération avant de remplacer l'estimation par la médiane.
+        median_min_batches=_positive_int("ATELIER_MEDIAN_MIN_BATCHES", 5),
         # SKU fictifs acceptés par la boutique factice, séparés par des virgules,
         # en attendant l'adaptateur HTTP (ADR 0018).
         demo_skus=tuple(

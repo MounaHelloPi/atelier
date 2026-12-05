@@ -18,6 +18,18 @@
 {% else %}
 <h2>{{ t("order.copy_frozen") }}</h2>
 <p>{{ order.instructions }}</p>
-<ol>{% for s in order.steps %}<li><span>{{ s.operation.code }} {{ s.operation.name }}</span> <span>{{ t("steps.seconds_value", seconds=s.estimated_seconds_per_piece) }}</span></li>{% endfor %}</ol>
+<table>
+  <thead><tr><th>{{ t("steps.operation") }}</th><th>{{ t("times.estimated") }}</th><th>{{ t("times.measured") }}</th><th>{{ t("times.used") }}</th></tr></thead>
+  <tbody>
+  {% for s in order.steps %}{% set tm = times[s.id] %}
+  <tr>
+    <td>{{ s.operation.code }} {{ s.operation.name }}</td>
+    <td>{{ t("steps.seconds_value", seconds=tm.estimated_seconds_per_piece) }}</td>
+    <td>{% if tm.measured_seconds_per_piece is not none %}{{ t("steps.seconds_value", seconds=tm.measured_seconds_per_piece) }}{% else %}{{ t("times.not_enough", count=tm.batches_measured, needed=min_batches) }}{% endif %}</td>
+    <td>{{ t("steps.seconds_value", seconds=tm.used_seconds_per_piece) }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
 {% endif %}
 {% endblock %}

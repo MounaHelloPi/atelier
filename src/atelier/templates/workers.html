@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("workers.title") }}</h1>
+{% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+<table>
+  <thead><tr><th>{{ t("workers.code") }}</th><th>{{ t("workers.first_name") }}</th><th>{{ t("workers.active") }}</th></tr></thead>
+  <tbody>
+  {% for w in workers %}<tr><td>{{ w.code }}</td><td>{{ w.first_name }}</td><td>{% if w.active %}{{ t("workers.yes") }}{% else %}{{ t("workers.no") }}{% endif %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+<form method="post" action="/ouvrieres">
+  <label>{{ t("workers.code") }} <input name="code" required maxlength="16" pattern="[A-Za-z0-9]{2,16}"></label>
+  <label>{{ t("workers.first_name") }} <input name="first_name" required maxlength="100"></label>
+  <button type="submit">{{ t("workers.add") }}</button>
+</form>
+{% endblock %}

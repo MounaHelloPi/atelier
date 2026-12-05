@@ -1,0 +1,308 @@
+from datetime import date, datetime, timedelta
+
+import pytest
+from sqlalchemy.orm import Session
+
+from atelier.models import (
+    Article,
+    Card,
+    CardKind,
+    CardStatus,
+    Operation,
+    OrderLine,
+    OrderStatus,
+    OrderStep,
+    ProductionOrder,
+    Punch,
+    PunchKind,
+    Variant,
+)
+from atelier.punching import (
+    PunchRefusedError,
+    UnknownWorkerError,
+    card_duration_seconds,
+    create_worker,
+    operation_time,
+    punch,
+)
+
+T0 = datetime(2027, 1, 4, 8, 0)
+
+
+@pytest.fixture
+def op(session: Session) -> Operation:
+    o = Operation(code="ASM", name="Assemblage")
+    session.add(o)
+    session.flush()
+    return o
+
+
+@pytest.fixture
+def launched(session: Session, op: Operation) -> ProductionOrder:
+    article = Article(name="Hoodie")
+    order = ProductionOrder(article=article, due_date=date(2027, 1, 10))
+    order.lines.append(OrderLine(variant=Variant(article=article, sku="H-S"), quantity=50))
+    order.steps.append(OrderStep(position=0, operation_id=op.id, estimated_seconds_per_piece=60))
+    order.status = OrderStatus.LAUNCHED
+    session.add(order)
+    session.flush()
+    return order
+
+
+def _card(session: Session, order: ProductionOrder, op: Operation, qty: int = 10) -> Card:
+    c = Card(order=order, kind=CardKind.BATCH, operation_id=op.id, quantity=qty)
+    session.add(c)
+    session.flush()
+    return c
+
+
+def test_unknown_code_is_refused_and_nothing_recorded(session: Session) -> None:
+    with pytest.raises(UnknownWorkerError):
+        punch(session, "NOPE", PunchKind.ARRIVAL, at=T0)
+    assert session.query(Punch).count() == 0
+
+
+def test_inactive_worker_is_refused(session: Session) -> None:
+    w = create_worker(session, "A12", "Prénom", actor="owner")
+    w.active = False
+    with pytest.raises(UnknownWorkerError):
+        punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+
+
+def test_code_is_case_insensitive_and_trimmed(session: Session) -> None:
+    create_worker(session, "a12", "Prénom", actor="owner")
+    assert punch(session, " A12 ", PunchKind.ARRIVAL, at=T0).kind is PunchKind.ARRIVAL
+
+
+def test_worker_code_must_be_unique_and_opaque(session: Session) -> None:
+    create_worker(session, "A12", "Prénom", actor="owner")
+    with pytest.raises(ValueError):
+        create_worker(session, "a12", "Autre", actor="owner")
+    with pytest.raises(ValueError):
+        create_worker(session, "a b", "Autre", actor="owner")
+    with pytest.raises(ValueError):
+        create_worker(session, "B1", " ", actor="owner")
+
+
+def test_arrival_and_departure_sequence(session: Session) -> None:
+    create_worker(session, "A12", "Prénom", actor="owner")
+    with pytest.raises(PunchRefusedError) as err:
+        punch(session, "A12", PunchKind.DEPARTURE, at=T0)
+    assert err.value.key == "punch.error.not_present"
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    with pytest.raises(PunchRefusedError) as err:
+        punch(session, "A12", PunchKind.ARRIVAL, at=T0 + timedelta(minutes=1))
+    assert err.value.key == "punch.error.already_present"
+    punch(session, "A12", PunchKind.DEPARTURE, at=T0 + timedelta(hours=8))
+
+
+def test_arrival_of_a_new_day_is_accepted_without_departure(session: Session) -> None:
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0 + timedelta(days=1))
+
+
+def test_card_start_and_end(session: Session, launched: ProductionOrder, op: Operation) -> None:
+    card = _card(session, launched, op)
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
+    assert card.status is CardStatus.IN_PROGRESS
+    punch(session, "A12", PunchKind.CARD_END, at=T0 + timedelta(minutes=12), card_id=card.id)
+    assert card.status is CardStatus.DONE
+    assert card_duration_seconds(session, card) == 12 * 60
+
+
+def test_card_start_refusals(session: Session, launched: ProductionOrder, op: Operation) -> None:
+    card = _card(session, launched, op)
+    other = _card(session, launched, op)
+    create_worker(session, "A12", "Prénom", actor="owner")
+    create_worker(session, "B34", "Prénom", actor="owner")
+
+    with pytest.raises(PunchRefusedError) as err:
+        punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
+    assert err.value.key == "punch.error.not_present"
+
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    punch(session, "B34", PunchKind.ARRIVAL, at=T0)
+    with pytest.raises(PunchRefusedError) as err:
+        punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=9999)
+    assert err.value.key == "punch.error.unknown_card"
+
+    punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
+    with pytest.raises(PunchRefusedError) as err:
+        punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=other.id)
+    assert err.value.key == "punch.error.card_in_progress"
+    with pytest.raises(PunchRefusedError) as err:
+        punch(session, "B34", PunchKind.CARD_START, at=T0, card_id=card.id)
+    assert err.value.key == "punch.error.card_not_available"
+
+
+def test_card_of_a_draft_order_cannot_start(
+    session: Session, launched: ProductionOrder, op: Operation
+) -> None:
+    card = _card(session, launched, op)
+    launched.status = OrderStatus.DRAFT
+    session.flush()
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    with pytest.raises(PunchRefusedError) as err:
+        punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
+    assert err.value.key == "punch.error.card_not_available"
+
+
+def test_card_end_refusals(session: Session, launched: ProductionOrder, op: Operation) -> None:
+    card = _card(session, launched, op)
+    create_worker(session, "A12", "Prénom", actor="owner")
+    create_worker(session, "B34", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    punch(session, "B34", PunchKind.ARRIVAL, at=T0)
+    with pytest.raises(PunchRefusedError) as err:
+        punch(session, "A12", PunchKind.CARD_END, at=T0, card_id=card.id)
+    assert err.value.key == "punch.error.card_not_yours"
+    punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
+    with pytest.raises(PunchRefusedError) as err:
+        punch(session, "B34", PunchKind.CARD_END, at=T0, card_id=card.id)
+    assert err.value.key == "punch.error.card_not_yours"
+
+
+def test_departure_refused_while_a_card_is_in_progress(
+    session: Session, launched: ProductionOrder, op: Operation
+) -> None:
+    card = _card(session, launched, op)
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
+    with pytest.raises(PunchRefusedError) as err:
+        punch(session, "A12", PunchKind.DEPARTURE, at=T0 + timedelta(hours=1))
+    assert err.value.key == "punch.error.card_in_progress"
+
+
+def test_punch_in_the_past_of_the_last_one_is_refused(session: Session) -> None:
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    with pytest.raises(PunchRefusedError) as err:
+        punch(session, "A12", PunchKind.DEPARTURE, at=T0 - timedelta(minutes=1))
+    assert err.value.key == "punch.error.time"
+
+
+def test_exit_and_return_are_not_part_of_this_step(session: Session) -> None:
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    with pytest.raises(PunchRefusedError):
+        punch(session, "A12", PunchKind.EXIT, at=T0)
+
+
+def test_every_punch_is_traced_with_the_code_only(session: Session) -> None:
+    from atelier.models import Event
+
+    create_worker(session, "A12", "Prénomsecret", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    ev = session.query(Event).filter_by(kind="punch.recorded").one()
+    assert ev.actor == "A12"
+    assert "Prénomsecret" not in str(ev.payload)
+
+
+def _done_card(
+    session: Session,
+    order: ProductionOrder,
+    op: Operation,
+    code: str,
+    start: datetime,
+    minutes: int,
+    qty: int = 10,
+) -> Card:
+    card = _card(session, order, op, qty)
+    punch(session, code, PunchKind.CARD_START, at=start, card_id=card.id)
+    punch(session, code, PunchKind.CARD_END, at=start + timedelta(minutes=minutes), card_id=card.id)
+    return card
+
+
+def test_estimate_is_used_until_threshold_then_median(
+    session: Session, launched: ProductionOrder, op: Operation
+) -> None:
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    start = T0
+    # 10 pièces par lot : 10, 20, 30, 40 minutes -> 60, 120, 180, 240 s par pièce
+    for minutes in (10, 20, 30, 40):
+        _done_card(session, launched, op, "A12", start, minutes)
+        start += timedelta(hours=1)
+    t = operation_time(session, op.id, estimated_seconds_per_piece=60, min_batches=5)
+    assert (t.batches_measured, t.measured_seconds_per_piece, t.used_seconds_per_piece) == (
+        4,
+        None,
+        60,
+    )
+    _done_card(session, launched, op, "A12", start, 100)  # 600 s par pièce
+    t = operation_time(session, op.id, estimated_seconds_per_piece=60, min_batches=5)
+    assert t.batches_measured == 5
+    assert t.measured_seconds_per_piece == 180
+    assert t.used_seconds_per_piece == 180
+    assert t.estimated_seconds_per_piece == 60
+
+
+def test_threshold_is_adjustable(
+    session: Session, launched: ProductionOrder, op: Operation
+) -> None:
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    _done_card(session, launched, op, "A12", T0, 10)
+    t = operation_time(session, op.id, estimated_seconds_per_piece=60, min_batches=1)
+    assert t.used_seconds_per_piece == 60
+    t = operation_time(session, op.id, estimated_seconds_per_piece=999, min_batches=1)
+    assert t.used_seconds_per_piece == 60
+
+
+def test_empty_batches_and_cards_in_progress_are_ignored(
+    session: Session, launched: ProductionOrder, op: Operation
+) -> None:
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    _done_card(session, launched, op, "A12", T0, 10, qty=0)
+    running = _card(session, launched, op)
+    punch(session, "A12", PunchKind.CARD_START, at=T0 + timedelta(hours=1), card_id=running.id)
+    t = operation_time(session, op.id, estimated_seconds_per_piece=60, min_batches=1)
+    assert t.batches_measured == 0
+    assert t.used_seconds_per_piece == 60
+
+
+@pytest.mark.parametrize("raw", ["abc", "0", "-3"])
+def test_invalid_median_threshold_is_refused_at_startup(
+    raw: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from atelier.config import SettingsError, load_settings
+
+    monkeypatch.setenv("ATELIER_MEDIAN_MIN_BATCHES", raw)
+    with pytest.raises(SettingsError):
+        load_settings()
+
+
+def test_median_threshold_comes_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    from atelier.config import load_settings
+
+    monkeypatch.setenv("ATELIER_MEDIAN_MIN_BATCHES", "3")
+    assert load_settings().median_min_batches == 3
+    monkeypatch.delenv("ATELIER_MEDIAN_MIN_BATCHES")
+    assert load_settings().median_min_batches == 5
+
+
+def test_operation_time_refuses_a_zero_threshold(session: Session, op: Operation) -> None:
+    with pytest.raises(ValueError):
+        operation_time(session, op.id, estimated_seconds_per_piece=60, min_batches=0)
+
+
+def test_default_clock_is_local_time_without_timezone() -> None:
+    from atelier.punching import local_now
+
+    now = local_now()
+    assert now.tzinfo is None
+    assert abs((now - datetime.now()).total_seconds()) < 5
+
+
+def test_presence_day_follows_local_midnight(session: Session) -> None:
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=datetime(2027, 1, 4, 23, 50))
+    punch(session, "A12", PunchKind.ARRIVAL, at=datetime(2027, 1, 5, 0, 10))
+    with pytest.raises(PunchRefusedError):
+        punch(session, "A12", PunchKind.ARRIVAL, at=datetime(2027, 1, 5, 7, 0))
