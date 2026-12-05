@@ -140,3 +140,17 @@ def test_order_page_shows_estimate_and_real_time(client: TestClient, clock: Cloc
     page = client.get("/ordres/1").text
     assert translate("fr", "steps.seconds_value", seconds=60) in page
     assert translate("fr", "steps.seconds_value", seconds=120) in page
+
+
+def test_departure_with_a_card_in_progress_is_accepted(client: TestClient, clock: Clock) -> None:
+    card_id = _seed_card(client)
+    _post(client, "/ouvrieres", "code=A12&first_name=Prénom")
+    client.post("/pointage", content="code=A12&action=arrival", headers=FORM)
+    client.post("/pointage", content=f"code=A12&action=card_start&card={card_id}", headers=FORM)
+    clock.now += timedelta(hours=8)
+    response = client.post("/pointage", content="code=A12&action=departure", headers=FORM)
+    assert response.status_code == 200
+    expected = translate(
+        "fr", "punch.ok.departure_paused", name="Prénom", time="16:00", card=card_id
+    )
+    assert escape(expected) in response.text

@@ -19,6 +19,7 @@ from atelier.db import make_engine, make_session_factory
 from atelier.i18n import translate
 from atelier.punching import local_now
 from atelier.shop import FakeShop, ShopGateway
+from atelier.web_cutting import register as register_cutting_screens
 from atelier.web_orders import register as register_order_screens
 from atelier.web_punching import register as register_punching_screens
 
@@ -84,5 +85,6 @@ def create_app(
         min_batches=settings.median_min_batches,
     )
     register_punching_screens(app, templates, clock)
+    register_cutting_screens(app, templates, default_batch_size=settings.default_batch_size)
 
     return app
