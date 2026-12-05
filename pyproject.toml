@@ -11,14 +11,12 @@ dependencies = [
   "alembic>=1.13",
   "jinja2>=3.1",
   "anthropic>=0.40",
-  "reportlab>=4.0",
-  "qrcode>=7.4",
   "apscheduler>=3.10",
   "httpx>=0.27",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "faker>=25", "jsonschema>=4.22", "pyyaml>=6", "streamlit>=1.38"]
+dev = ["pytest>=8", "ruff>=0.6", "faker>=25", "jsonschema>=4.22", "pyyaml>=6"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -26,6 +24,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+atelier = ["locales/*.json", "templates/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

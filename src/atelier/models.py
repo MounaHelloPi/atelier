@@ -1,0 +1,246 @@
+"""Modèle de données de l'atelier (ADR 0002, ADR 0016)."""
+
+from datetime import UTC, date, datetime
+from enum import StrEnum
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC).replace(tzinfo=None)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def _enum(cls: type[StrEnum]) -> Enum:
+    return Enum(
+        cls,
+        values_callable=lambda e: [m.value for m in e],
+        native_enum=False,
+        validate_strings=True,
+        length=32,
+    )
+
+
+class OrderStatus(StrEnum):
+    DRAFT = "draft"
+    LAUNCHED = "launched"
+    CUTTING = "cutting"
+    IN_PRODUCTION = "in_production"
+    PARTIALLY_DELIVERED = "partially_delivered"
+    DONE = "done"
+
+
+class CardKind(StrEnum):
+    CUTTING = "cutting"
+    BATCH = "batch"
+    REWORK = "rework"
+
+
+class CardStatus(StrEnum):
+    TODO = "todo"
+    IN_PROGRESS = "in_progress"
+    PAUSED = "paused"
+    DONE = "done"
+
+
+class PlanStatus(StrEnum):
+    PROPOSED = "proposed"
+    VALIDATED = "validated"
+    REJECTED = "rejected"
+    SUPERSEDED = "superseded"
+
+
+class PunchKind(StrEnum):
+    ARRIVAL = "arrival"
+    DEPARTURE = "departure"
+    EXIT = "exit"
+    RETURN = "return"
+    CARD_START = "card_start"
+    CARD_END = "card_end"
+
+
+class Operation(Base):
+    """Opération de la liste gérée par la propriétaire."""
+
+    __tablename__ = "operation"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True)
+    name: Mapped[str] = mapped_column(String(200))
+
+
+class Article(Base):
+    __tablename__ = "article"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    variants: Mapped[list["Variant"]] = relationship(back_populates="article")
+
+
+class Variant(Base):
+    __tablename__ = "variant"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    article_id: Mapped[int] = mapped_column(ForeignKey("article.id"))
+    sku: Mapped[str] = mapped_column(String(64), unique=True)
+    article: Mapped[Article] = relationship(back_populates="variants")
+
+
+class TechSheet(Base):
+    """Fiche technique d'un article, saisie une fois."""
+
+    __tablename__ = "tech_sheet"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    article_id: Mapped[int] = mapped_column(ForeignKey("article.id"), unique=True)
+    instructions: Mapped[str] = mapped_column(Text, default="")
+    steps: Mapped[list["TechSheetStep"]] = relationship(
+        order_by="TechSheetStep.position", cascade="all, delete-orphan"
+    )
+
+
+class TechSheetStep(Base):
+    __tablename__ = "tech_sheet_step"
+    __table_args__ = (
+        UniqueConstraint("sheet_id", "position"),
+        CheckConstraint("estimated_seconds_per_piece > 0", name="ck_sheet_step_estimate"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sheet_id: Mapped[int] = mapped_column(ForeignKey("tech_sheet.id"))
+    position: Mapped[int] = mapped_column(Integer)
+    operation_id: Mapped[int] = mapped_column(ForeignKey("operation.id"))
+    estimated_seconds_per_piece: Mapped[int] = mapped_column(Integer)
+    operation: Mapped[Operation] = relationship()
+
+
+class ProductionOrder(Base):
+    """Ordre de fabrication ; ses étapes sont une copie de la fiche, figée au lancement."""
+
+    __tablename__ = "production_order"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    article_id: Mapped[int] = mapped_column(ForeignKey("article.id"))
+    due_date: Mapped[date] = mapped_column(Date)
+    urgent: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[OrderStatus] = mapped_column(_enum(OrderStatus), default=OrderStatus.DRAFT)
+    instructions: Mapped[str] = mapped_column(Text, default="")
+    article: Mapped[Article] = relationship()
+    lines: Mapped[list["OrderLine"]] = relationship(cascade="all, delete-orphan")
+    steps: Mapped[list["OrderStep"]] = relationship(
+        order_by="OrderStep.position", cascade="all, delete-orphan"
+    )
+
+
+class OrderLine(Base):
+    __tablename__ = "order_line"
+    __table_args__ = (
+        UniqueConstraint("order_id", "variant_id"),
+        CheckConstraint("quantity > 0", name="ck_order_line_quantity"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("production_order.id"))
+    variant_id: Mapped[int] = mapped_column(ForeignKey("variant.id"))
+    quantity: Mapped[int] = mapped_column(Integer)
+    variant: Mapped[Variant] = relationship()
+
+
+class OrderStep(Base):
+    __tablename__ = "order_step"
+    __table_args__ = (
+        UniqueConstraint("order_id", "position"),
+        CheckConstraint("estimated_seconds_per_piece > 0", name="ck_order_step_estimate"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("production_order.id"))
+    position: Mapped[int] = mapped_column(Integer)
+    operation_id: Mapped[int] = mapped_column(ForeignKey("operation.id"))
+    estimated_seconds_per_piece: Mapped[int] = mapped_column(Integer)
+    operation: Mapped[Operation] = relationship()
+
+
+class Worker(Base):
+    """Ouvrière : seul `code` sort de l'atelier vers l'agent, jamais le prénom."""
+
+    __tablename__ = "worker"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(16), unique=True)
+    first_name: Mapped[str] = mapped_column(String(100))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Skill(Base):
+    __tablename__ = "skill"
+    worker_id: Mapped[int] = mapped_column(ForeignKey("worker.id"), primary_key=True)
+    operation_id: Mapped[int] = mapped_column(ForeignKey("operation.id"), primary_key=True)
+
+
+class Card(Base):
+    """Carte de travail : coupe, lot sur une opération, ou retouche."""
+
+    __tablename__ = "card"
+    __table_args__ = (CheckConstraint("quantity >= 0", name="ck_card_quantity"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("production_order.id"))
+    kind: Mapped[CardKind] = mapped_column(_enum(CardKind))
+    operation_id: Mapped[int | None] = mapped_column(ForeignKey("operation.id"))
+    variant_id: Mapped[int | None] = mapped_column(ForeignKey("variant.id"))
+    quantity: Mapped[int] = mapped_column(Integer)
+    status: Mapped[CardStatus] = mapped_column(_enum(CardStatus), default=CardStatus.TODO)
+    order: Mapped[ProductionOrder] = relationship()
+    operation: Mapped[Operation | None] = relationship()
+
+
+class Punch(Base):
+    """Pointage par code (ADR 0015)."""
+
+    __tablename__ = "punch"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    worker_id: Mapped[int] = mapped_column(ForeignKey("worker.id"))
+    kind: Mapped[PunchKind] = mapped_column(_enum(PunchKind))
+    at: Mapped[datetime] = mapped_column(DateTime)
+    card_id: Mapped[int | None] = mapped_column(ForeignKey("card.id"))
+
+
+class Plan(Base):
+    __tablename__ = "plan"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    status: Mapped[PlanStatus] = mapped_column(_enum(PlanStatus), default=PlanStatus.PROPOSED)
+    assignments: Mapped[list["Assignment"]] = relationship(
+        order_by="Assignment.position", cascade="all, delete-orphan"
+    )
+
+
+class Assignment(Base):
+    __tablename__ = "assignment"
+    __table_args__ = (UniqueConstraint("plan_id", "card_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plan.id"))
+    card_id: Mapped[int] = mapped_column(ForeignKey("card.id"))
+    worker_id: Mapped[int] = mapped_column(ForeignKey("worker.id"))
+    position: Mapped[int] = mapped_column(Integer)
+
+
+class Event(Base):
+    """Journal en ajout seul : ni modification ni suppression (voir `atelier.events`)."""
+
+    __tablename__ = "event"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    kind: Mapped[str] = mapped_column(String(64))
+    entity: Mapped[str] = mapped_column(String(32))
+    entity_id: Mapped[int] = mapped_column(Integer)
+    actor: Mapped[str] = mapped_column(String(32))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
