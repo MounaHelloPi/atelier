@@ -14,9 +14,10 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from atelier.models import Article, Operation, ProductionOrder
+from atelier.models import Article, Operation, OrderStatus, ProductionOrder
 from atelier.orders import (
     FrozenOrderError,
     StepInput,
@@ -43,7 +44,18 @@ class FormError(ValueError):
 
 
 async def _form(request: Request) -> dict[str, list[str]]:
-    return parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+    """Formulaire illisible (encodage, format) : traité comme vide, donc refusé avec un message."""
+    try:
+        return parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+    except UnicodeDecodeError:
+        return {}
+
+
+def _rows(form: dict[str, list[str]], *names: str) -> list[tuple[str, ...]]:
+    columns = [form.get(name, []) for name in names]
+    if len({len(c) for c in columns}) > 1:
+        raise FormError("form.error.rows")
+    return list(zip(*columns, strict=True))
 
 
 def _one(form: dict[str, list[str]], name: str) -> str:
@@ -59,7 +71,7 @@ def _int(value: str) -> int:
 
 def _steps(form: dict[str, list[str]]) -> list[StepInput]:
     steps = []
-    for op, secs in zip(form.get("operation_id", []), form.get("seconds", []), strict=False):
+    for op, secs in _rows(form, "operation_id", "seconds"):
         if not op.strip() and not secs.strip():
             continue
         try:
@@ -71,7 +83,7 @@ def _steps(form: dict[str, list[str]]) -> list[StepInput]:
 
 def _quantities(form: dict[str, list[str]]) -> dict[str, int]:
     quantities: dict[str, int] = {}
-    for sku, qty in zip(form.get("sku", []), form.get("quantity", []), strict=False):
+    for sku, qty in _rows(form, "sku", "quantity"):
         sku = sku.strip()
         if not sku and not qty.strip():
             continue
@@ -126,10 +138,10 @@ def register(app: FastAPI, templates: Jinja2Templates, shop: ShopGateway) -> Non
         with db() as session:
             try:
                 create_operation(session, _one(form, "code"), _one(form, "name"), actor=OWNER)
-            except ValueError:
+                session.commit()
+            except (ValueError, IntegrityError):
                 session.rollback()
                 return operations_page(request, session, FormError("form.error.operation"))
-            session.commit()
         return see_other("/operations")
 
     # Articles et fiches --------------------------------------------------
@@ -156,7 +168,7 @@ def register(app: FastAPI, templates: Jinja2Templates, shop: ShopGateway) -> Non
                 article = create_article(session, _one(form, "name"), actor=OWNER)
             except ValueError:
                 session.rollback()
-                return articles_page(request, session, FormError("form.error.article"))
+                return articles_page(request, session, FormError("form.error.article_name"))
             session.commit()
             return see_other(f"/articles/{article.id}/fiche")
 
@@ -268,6 +280,7 @@ def register(app: FastAPI, templates: Jinja2Templates, shop: ShopGateway) -> Non
     ) -> Response:
         ctx = {
             "order": order,
+            "editable": order.status is OrderStatus.DRAFT,
             "operations": session.query(Operation).order_by(Operation.code).all(),
             "empty_rows": EMPTY_ROWS,
             "error": error,

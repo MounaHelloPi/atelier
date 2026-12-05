@@ -39,8 +39,8 @@ def _problem(
 
 
 def create_app(database_url: str | None = None, shop: ShopGateway | None = None) -> FastAPI:
-    """`shop` : adaptateur boutique ; par défaut l'adaptateur factice vide, en attendant
-    l'adaptateur HTTP (ADR 0018)."""
+    """`shop` : adaptateur boutique ; par défaut l'adaptateur factice, rempli avec les SKU
+    fictifs de `ATELIER_DEMO_SKUS`, en attendant l'adaptateur HTTP (ADR 0018)."""
     settings = load_settings()
     locale = settings.locale
     engine = make_engine(database_url or settings.database_url)
@@ -69,6 +69,10 @@ def create_app(database_url: str | None = None, shop: ShopGateway | None = None)
     def home(request: Request) -> HTMLResponse:
         return templates.TemplateResponse(request, "home.html")
 
-    register_order_screens(app, templates, shop if shop is not None else FakeShop({}))
+    register_order_screens(
+        app,
+        templates,
+        shop if shop is not None else FakeShop(dict.fromkeys(settings.demo_skus, "active")),
+    )
 
     return app

@@ -7,7 +7,7 @@
   <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
   <tbody>{% for line in order.lines %}<tr><td>{{ line.variant.sku }}</td><td>{{ line.quantity }}</td></tr>{% endfor %}</tbody>
 </table>
-{% if order.status.value == "draft" %}
+{% if editable %}
 <h2>{{ t("order.copy_editable") }}</h2>
 <form method="post" action="/ordres/{{ order.id }}/etapes">
   <label>{{ t("sheet.instructions") }} <textarea name="instructions">{{ order.instructions }}</textarea></label>

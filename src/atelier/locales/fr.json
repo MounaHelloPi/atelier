@@ -47,12 +47,14 @@
   "form.error.sku_line": "Chaque ligne doit avoir un SKU, sans doublon.",
   "form.error.quantity": "Saisir au moins une variante, avec une quantité supérieure à zéro.",
   "form.error.operation": "Code et nom obligatoires ; le code doit être unique.",
-  "form.error.article": "Article introuvable ou nom vide.",
+  "form.error.article": "Article introuvable.",
   "form.error.steps": "Opérations inconnues ou en double dans la fiche.",
   "form.error.due_date": "Échéance invalide.",
   "form.error.unknown_sku": "Références inconnues de la boutique : {skus}. L'ordre n'est pas créé.",
   "form.error.shop_unavailable": "La boutique ne répond pas : les références ne peuvent pas être vérifiées. Réessayer plus tard.",
   "form.error.sku_article": "Un SKU appartient déjà à un autre article.",
   "form.error.frozen": "L'ordre est lancé : sa copie de la fiche est figée.",
-  "form.error.launch": "Impossible de lancer : l'ordre n'a aucune opération ou n'est plus en brouillon."
+  "form.error.launch": "Impossible de lancer : l'ordre n'a aucune opération ou n'est plus en brouillon.",
+  "form.error.article_name": "Le nom de l'article est obligatoire.",
+  "form.error.rows": "Le formulaire est incomplet : chaque ligne doit avoir toutes ses colonnes."
 }

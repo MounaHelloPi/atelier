@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 from sqlalchemy.orm import Session
 
-from atelier.models import Article, Operation, OrderStatus, Variant
+from atelier.models import Article, Operation, OrderStatus, ProductionOrder, Variant
 from atelier.orders import (
     FrozenOrderError,
     StepInput,
@@ -230,3 +230,84 @@ def test_sku_of_another_article_is_refused(
     create_order(session, shop, other, {"H-S": 1}, DUE, actor="owner")
     with pytest.raises(ValueError):
         create_order(session, shop, article, {"H-S": 1}, DUE, actor="owner")
+
+
+def _launched(session: Session, shop: FakeShop, article: Article) -> ProductionOrder:
+    order = create_order(session, shop, article, {"H-S": 10}, DUE, actor="owner")
+    launch_order(session, order, actor="owner")
+    session.commit()
+    return order
+
+
+def test_launched_steps_cannot_be_cleared(
+    session: Session, shop: FakeShop, article: Article, sheet: None
+) -> None:
+    order = _launched(session, shop, article)
+    order.steps.clear()
+    with pytest.raises(FrozenOrderError):
+        session.flush()
+    session.rollback()
+    assert len(order.steps) == 2
+
+
+def test_launched_step_cannot_be_deleted(
+    session: Session, shop: FakeShop, article: Article, sheet: None
+) -> None:
+    order = _launched(session, shop, article)
+    session.delete(order.steps[0])
+    with pytest.raises(FrozenOrderError):
+        session.flush()
+    session.rollback()
+
+
+def test_launched_step_cannot_move_to_another_order(
+    session: Session, shop: FakeShop, article: Article, sheet: None
+) -> None:
+    order = _launched(session, shop, article)
+    draft = create_order(session, shop, article, {"H-S": 1}, DUE, actor="owner")
+    session.commit()
+    order.steps[0].order_id = draft.id
+    with pytest.raises(FrozenOrderError):
+        session.flush()
+    session.rollback()
+
+
+def test_launched_order_cannot_be_deleted(
+    session: Session, shop: FakeShop, article: Article, sheet: None
+) -> None:
+    order = _launched(session, shop, article)
+    session.delete(order)
+    with pytest.raises(FrozenOrderError):
+        session.flush()
+    session.rollback()
+
+
+def test_launched_quantities_and_article_are_frozen(
+    session: Session, shop: FakeShop, article: Article, sheet: None
+) -> None:
+    order = _launched(session, shop, article)
+    order.lines[0].quantity = 99
+    with pytest.raises(FrozenOrderError):
+        session.flush()
+    session.rollback()
+    order.lines.clear()
+    with pytest.raises(FrozenOrderError):
+        session.flush()
+    session.rollback()
+    other = Article(name="Autre")
+    session.add(other)
+    session.flush()
+    order.article_id = other.id
+    with pytest.raises(FrozenOrderError):
+        session.flush()
+    session.rollback()
+
+
+def test_launched_due_date_and_urgency_stay_editable(
+    session: Session, shop: FakeShop, article: Article, sheet: None
+) -> None:
+    order = _launched(session, shop, article)
+    order.due_date = date(2027, 2, 1)
+    order.urgent = True
+    session.flush()
+    assert order.urgent is True

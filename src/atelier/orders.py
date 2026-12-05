@@ -215,20 +215,46 @@ def launch_order(session: Session, order: ProductionOrder, *, actor: str) -> Non
     transition_order(session, order, OrderStatus.LAUNCHED, actor=actor)
 
 
+_FROZEN_ORDER_ATTRS = ("article_id", "instructions", "steps", "lines")
+
+
 @event.listens_for(Session, "before_flush")
 def _refuse_frozen_order_changes(
     session: Session, _ctx: UOWTransaction, _instances: object
 ) -> None:
-    """Dernier rempart : la copie d'un ordre lancé ne bouge pas, même hors du service."""
-    for obj in (*session.new, *session.dirty, *session.deleted):
-        if isinstance(obj, OrderStep):
-            order = obj.order
-            if order is not None and _is_launched_before(order):
-                raise FrozenOrderError(order.id)
-        elif isinstance(obj, ProductionOrder) and obj in session.dirty:
-            hist = inspect(obj).attrs.instructions.history
-            if hist.has_changes() and _is_launched_before(obj):
+    """Dernier rempart : après le lancement, l'article, les quantités par variante et la copie
+    de la fiche ne bougent plus, même hors du service. Échéance et urgence restent modifiables."""
+    for obj in (*session.dirty, *session.deleted):
+        if isinstance(obj, ProductionOrder):
+            if not _is_launched_before(obj):
+                continue
+            if obj in session.deleted:
                 raise FrozenOrderError(obj.id)
+            state = inspect(obj)
+            if any(state.attrs[a].history.has_changes() for a in _FROZEN_ORDER_ATTRS):
+                raise FrozenOrderError(obj.id)
+        elif isinstance(obj, OrderStep | OrderLine):
+            if obj in session.dirty and not session.is_modified(obj):
+                continue
+            for order in _owning_orders(session, obj):
+                if _is_launched_before(order):
+                    raise FrozenOrderError(order.id)
+    for obj in session.new:
+        if isinstance(obj, OrderStep | OrderLine):
+            for order in _owning_orders(session, obj):
+                if _is_launched_before(order):
+                    raise FrozenOrderError(order.id)
+
+
+def _owning_orders(session: Session, obj: OrderStep | OrderLine) -> list[ProductionOrder]:
+    """Ordres concernés : l'actuel et celui d'avant la modification (retrait compris)."""
+    state = inspect(obj)
+    ids = {obj.order_id, state.committed_state.get("order_id", obj.order_id)}
+    orders = [o for i in ids if i is not None and (o := session.get(ProductionOrder, i))]
+    if isinstance(obj, OrderStep):
+        hist = state.attrs.order.history
+        orders += [o for o in (*hist.added, *hist.deleted, *hist.unchanged) if o is not None]
+    return orders
 
 
 def _is_launched_before(order: ProductionOrder) -> bool:

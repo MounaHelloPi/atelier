@@ -162,3 +162,75 @@ def test_duplicate_operation_code_refused(client: TestClient) -> None:
 
 def test_unknown_order_is_404(client: TestClient) -> None:
     assert client.get("/ordres/42").status_code == 404
+
+
+def test_order_steps_form_errors(client: TestClient) -> None:
+    _setup_article_with_sheet(client)
+    client.post(
+        "/ordres", content="article_id=1&due_date=2027-01-10&sku=H-S&quantity=1", headers=FORM
+    )
+    not_int = client.post(
+        "/ordres/1/etapes", content="instructions=&operation_id=1&seconds=abc", headers=FORM
+    )
+    assert not_int.status_code == 422
+    assert escape(translate("fr", "form.error.number")) in not_int.text
+    unbalanced = client.post(
+        "/ordres/1/etapes",
+        content="instructions=&operation_id=1&operation_id=2&seconds=5",
+        headers=FORM,
+    )
+    assert unbalanced.status_code == 422
+    assert escape(translate("fr", "form.error.rows")) in unbalanced.text
+
+
+def test_unreadable_form_is_refused_without_500(client: TestClient) -> None:
+    response = client.post("/operations", content=b"code=\xff\xfe&name=x", headers=FORM)
+    assert response.status_code == 422
+
+
+def test_operation_code_duplicate_at_database_level_is_a_form_error(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client.post("/operations", content="code=ASM&name=A", headers=FORM)
+    import atelier.orders
+
+    monkeypatch.setattr(atelier.orders.Session, "query", _no_duplicate_found, raising=True)
+    response = client.post("/operations", content="code=ASM&name=B", headers=FORM)
+    assert response.status_code == 422
+
+
+def _no_duplicate_found(self: Session, *entities: object) -> object:
+    from sqlalchemy.orm import Query
+
+    query = Query(entities, self)
+    if entities and getattr(entities[0], "__name__", "") == "Operation":
+        return _EmptyQuery(query)
+    return query
+
+
+class _EmptyQuery:
+    def __init__(self, query: object) -> None:
+        self._query = query
+
+    def filter_by(self, **_kw: object) -> "_EmptyQuery":
+        return self
+
+    def first(self) -> None:
+        return None
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self._query, name)
+
+
+def test_demo_skus_setting_feeds_the_default_shop(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ATELIER_DEMO_SKUS", "DEMO-1, DEMO-2")
+    app = create_app(database_url="sqlite://")
+    create_all(app.state.engine)
+    with TestClient(app, follow_redirects=False) as c:
+        c.post("/articles", content="name=Demo", headers=FORM)
+        ok = c.post(
+            "/ordres",
+            content="article_id=1&due_date=2027-01-10&sku=DEMO-2&quantity=3",
+            headers=FORM,
+        )
+        assert ok.status_code == 303
