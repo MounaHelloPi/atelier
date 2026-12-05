@@ -258,6 +258,10 @@ def _owning_orders(session: Session, obj: OrderStep | OrderLine) -> list[Product
 
 
 def _is_launched_before(order: ProductionOrder) -> bool:
-    hist = inspect(order).attrs.status.history
+    """Vrai seulement pour un ordre déjà enregistré comme lancé (pas pour une insertion)."""
+    state = inspect(order)
+    if state.pending or state.transient:
+        return False
+    hist = state.attrs.status.history
     previous = hist.deleted[0] if hist.deleted else order.status
     return previous is not None and previous is not OrderStatus.DRAFT

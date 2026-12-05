@@ -3,6 +3,8 @@
 Pas d'application créée à l'import : aucune base n'est ouverte par un simple import.
 """
 
+from collections.abc import Callable
+from datetime import datetime
 from functools import partial
 from pathlib import Path
 
@@ -15,8 +17,10 @@ from starlette.exceptions import HTTPException
 from atelier.config import load_settings
 from atelier.db import make_engine, make_session_factory
 from atelier.i18n import translate
+from atelier.punching import local_now
 from atelier.shop import FakeShop, ShopGateway
 from atelier.web_orders import register as register_order_screens
+from atelier.web_punching import register as register_punching_screens
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 PROBLEM = "application/problem+json"
@@ -38,7 +42,11 @@ def _problem(
     return JSONResponse(body, status_code=status, media_type=PROBLEM)
 
 
-def create_app(database_url: str | None = None, shop: ShopGateway | None = None) -> FastAPI:
+def create_app(
+    database_url: str | None = None,
+    shop: ShopGateway | None = None,
+    clock: Callable[[], datetime] = local_now,
+) -> FastAPI:
     """`shop` : adaptateur boutique ; par défaut l'adaptateur factice, rempli avec les SKU
     fictifs de `ATELIER_DEMO_SKUS`, en attendant l'adaptateur HTTP (ADR 0018)."""
     settings = load_settings()
@@ -73,6 +81,8 @@ def create_app(database_url: str | None = None, shop: ShopGateway | None = None)
         app,
         templates,
         shop if shop is not None else FakeShop(dict.fromkeys(settings.demo_skus, "active")),
+        min_batches=settings.median_min_batches,
     )
+    register_punching_screens(app, templates, clock)
 
     return app

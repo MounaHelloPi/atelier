@@ -8,7 +8,6 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import date
 from typing import Any
-from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -30,36 +29,14 @@ from atelier.orders import (
     save_tech_sheet,
     update_order_steps,
 )
+from atelier.punching import operation_time
 from atelier.shop import ShopGateway, ShopUnavailableError
+from atelier.web_forms import FormError, rows
+from atelier.web_forms import field as _one
+from atelier.web_forms import read_form as _form
 
 OWNER = "owner"
 EMPTY_ROWS = 5
-
-
-class FormError(ValueError):
-    def __init__(self, key: str, **params: object) -> None:
-        super().__init__(key)
-        self.key = key
-        self.params = params
-
-
-async def _form(request: Request) -> dict[str, list[str]]:
-    """Formulaire illisible (encodage, format) : traité comme vide, donc refusé avec un message."""
-    try:
-        return parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
-    except UnicodeDecodeError:
-        return {}
-
-
-def _rows(form: dict[str, list[str]], *names: str) -> list[tuple[str, ...]]:
-    columns = [form.get(name, []) for name in names]
-    if len({len(c) for c in columns}) > 1:
-        raise FormError("form.error.rows")
-    return list(zip(*columns, strict=True))
-
-
-def _one(form: dict[str, list[str]], name: str) -> str:
-    return (form.get(name) or [""])[0].strip()
 
 
 def _int(value: str) -> int:
@@ -71,7 +48,7 @@ def _int(value: str) -> int:
 
 def _steps(form: dict[str, list[str]]) -> list[StepInput]:
     steps = []
-    for op, secs in _rows(form, "operation_id", "seconds"):
+    for op, secs in rows(form, "operation_id", "seconds"):
         if not op.strip() and not secs.strip():
             continue
         try:
@@ -83,7 +60,7 @@ def _steps(form: dict[str, list[str]]) -> list[StepInput]:
 
 def _quantities(form: dict[str, list[str]]) -> dict[str, int]:
     quantities: dict[str, int] = {}
-    for sku, qty in _rows(form, "sku", "quantity"):
+    for sku, qty in rows(form, "sku", "quantity"):
         sku = sku.strip()
         if not sku and not qty.strip():
             continue
@@ -95,7 +72,9 @@ def _quantities(form: dict[str, list[str]]) -> dict[str, int]:
     return quantities
 
 
-def register(app: FastAPI, templates: Jinja2Templates, shop: ShopGateway) -> None:
+def register(
+    app: FastAPI, templates: Jinja2Templates, shop: ShopGateway, *, min_batches: int = 5
+) -> None:
     factory: Callable[[], Session] = app.state.session_factory
     templates.env.globals["order_status_key"] = lambda s: f"order_status.{s.value}"
 
@@ -281,7 +260,17 @@ def register(app: FastAPI, templates: Jinja2Templates, shop: ShopGateway) -> Non
         ctx = {
             "order": order,
             "editable": order.status is OrderStatus.DRAFT,
+            "times": {
+                st.id: operation_time(
+                    session,
+                    st.operation_id,
+                    estimated_seconds_per_piece=st.estimated_seconds_per_piece,
+                    min_batches=min_batches,
+                )
+                for st in order.steps
+            },
             "operations": session.query(Operation).order_by(Operation.code).all(),
+            "min_batches": min_batches,
             "empty_rows": EMPTY_ROWS,
             "error": error,
         }
