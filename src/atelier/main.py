@@ -14,12 +14,16 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException
 
+from atelier.clock import set_workshop_timezone, utc_now
 from atelier.config import load_settings
 from atelier.db import make_engine, make_session_factory
 from atelier.i18n import translate
-from atelier.punching import local_now
+from atelier.planning.agent import AgentClient
 from atelier.shop import FakeShop, ShopGateway
+from atelier.web_cutting import register as register_cutting_screens
 from atelier.web_orders import register as register_order_screens
+from atelier.web_plan import default_agent_client
+from atelier.web_plan import register as register_plan_screens
 from atelier.web_punching import register as register_punching_screens
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
@@ -45,11 +49,13 @@ def _problem(
 def create_app(
     database_url: str | None = None,
     shop: ShopGateway | None = None,
-    clock: Callable[[], datetime] = local_now,
+    clock: Callable[[], datetime] = utc_now,
+    agent_client: Callable[[], AgentClient] | None = None,
 ) -> FastAPI:
     """`shop` : adaptateur boutique ; par défaut l'adaptateur factice, rempli avec les SKU
     fictifs de `ATELIER_DEMO_SKUS`, en attendant l'adaptateur HTTP (ADR 0018)."""
     settings = load_settings()
+    set_workshop_timezone(settings.timezone)
     locale = settings.locale
     engine = make_engine(database_url or settings.database_url)
 
@@ -84,5 +90,7 @@ def create_app(
         min_batches=settings.median_min_batches,
     )
     register_punching_screens(app, templates, clock)
+    register_cutting_screens(app, templates, default_batch_size=settings.default_batch_size)
+    register_plan_screens(app, templates, settings, clock, agent_client or default_agent_client)
 
     return app

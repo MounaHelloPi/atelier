@@ -23,3 +23,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0016 | États d'ordre et de carte de travail, journal en ajout seul | Proposé |
 | 0017 | Démo locale avec Docker Compose, cloud après la démo | Proposé |
 | 0018 | Deux échanges avec la boutique derrière une interface | Proposé |
+| 0020 | Heures stockées en UTC, affichées dans le fuseau de l'atelier | Proposé |

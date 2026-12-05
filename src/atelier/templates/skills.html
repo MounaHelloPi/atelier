@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("skills.title", code=worker.code) }}</h1>
+{% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+<form method="post" action="/ouvrieres/{{ worker.id }}/competences">
+  <label><input type="checkbox" name="can_cut" {% if worker.can_cut %}checked{% endif %}> {{ t("skills.can_cut") }}</label>
+  {% for op in operations %}
+  <label><input type="checkbox" name="operation_id" value="{{ op.id }}" {% if op.id in skills %}checked{% endif %}> {{ op.code }} {{ op.name }}</label>
+  {% endfor %}
+  <button type="submit">{{ t("skills.save") }}</button>
+</form>
+{% endblock %}
