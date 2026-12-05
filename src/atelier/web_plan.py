@@ -1,0 +1,291 @@
+"""Écrans du plan (tâche 1.6) et des compétences des ouvrières.
+
+Le plan proposé s'affiche seulement s'il a passé la vérification ; un refus n'affiche que
+ses raisons. Le plan validé reste affiché et suivi tant que le nouveau n'est pas validé.
+"""
+
+from collections.abc import Callable
+from datetime import datetime
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.templating import Jinja2Templates
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from atelier.config import Settings
+from atelier.models import Event, Operation, Plan, Skill, Worker
+from atelier.planning.agent import AgentClient
+from atelier.planning.schemas import PlannedCard, PlanProposal, UnassignedCard, Violation
+from atelier.planning.service import (
+    PlanRefusedError,
+    active_rules,
+    ask_agent,
+    build_snapshot,
+    change_assignment,
+    current_plan,
+    invalidate_plan,
+    manual_plan,
+    pending_plan,
+    plan_as_proposal,
+    plan_changes,
+    prepare_planning,
+    record_decision,
+    reject_plan,
+    set_skills,
+    validate_plan,
+)
+from atelier.web_forms import field, read_form, rows
+from atelier.web_orders import OWNER
+
+
+def default_agent_client() -> AgentClient:
+    """Client réel : la clé est lue par le SDK dans l'environnement, jamais par l'atelier."""
+    import anthropic
+
+    return anthropic.Anthropic()
+
+
+def register(
+    app: FastAPI,
+    templates: Jinja2Templates,
+    settings: Settings,
+    clock: Callable[[], datetime],
+    agent_client: Callable[[], AgentClient],
+) -> None:
+    factory: Callable[[], Session] = app.state.session_factory
+    templates.env.globals["violation_key"] = lambda v: f"plan.violation.{v.code}"
+    templates.env.globals["plan_error_key"] = lambda e: f"plan.error.{e}"
+    min_batches = settings.median_min_batches
+
+    def render(request: Request, name: str, ctx: dict[str, Any], status: int = 200) -> Response:
+        return templates.TemplateResponse(request, name, ctx, status_code=status)
+
+    # Compétences -------------------------------------------------------------
+    def skills_page(
+        request: Request, session: Session, worker: Worker, error: str | None = None
+    ) -> Response:
+        ctx = {
+            "worker": worker,
+            "operations": session.query(Operation).order_by(Operation.code).all(),
+            "skills": {s.operation_id for s in session.query(Skill).filter_by(worker_id=worker.id)},
+            "error": error,
+        }
+        return render(request, "skills.html", ctx, 422 if error else 200)
+
+    def _worker(session: Session, worker_id: int) -> Worker:
+        worker = session.get(Worker, worker_id)
+        if worker is None:
+            raise HTTPException(404)
+        return worker
+
+    @app.get("/ouvrieres/{worker_id}/competences", response_class=HTMLResponse)
+    def show_skills(request: Request, worker_id: int) -> Response:
+        with factory() as session:
+            return skills_page(request, session, _worker(session, worker_id))
+
+    @app.post("/ouvrieres/{worker_id}/competences")
+    async def post_skills(request: Request, worker_id: int) -> Response:
+        form = await read_form(request)
+        with factory() as session:
+            worker = _worker(session, worker_id)
+            try:
+                ids = {int(x) for x in form.get("operation_id", [])}
+                set_skills(
+                    session, worker, ids, can_cut=field(form, "can_cut") == "on", actor=OWNER
+                )
+                session.commit()
+            except ValueError:
+                session.rollback()
+                return skills_page(request, session, worker, "skills.error")
+        return RedirectResponse("/ouvrieres", status_code=303)
+
+    # Plan ---------------------------------------------------------------------------
+    def plan_page(
+        request: Request,
+        session: Session,
+        *,
+        refusal: list[Violation] | None = None,
+        error: str | None = None,
+    ) -> Response:
+        current, pending = current_plan(session), pending_plan(session)
+        workers = {w.code: w for w in session.query(Worker)}
+        ctx = {
+            "rules": active_rules(session, actor=OWNER),
+            "current": current,
+            "pending": pending,
+            "changes": plan_changes(current, pending) if pending else [],
+            "workers": sorted(workers.values(), key=lambda w: w.code),
+            "refusal": refusal or [],
+            "error": error,
+        }
+        session.commit()  # règles par défaut enregistrées au premier affichage
+        status = 422 if (refusal or error) else 200
+        return render(request, "plan.html", ctx, status)
+
+    @app.get("/plan", response_class=HTMLResponse)
+    def show_plan(
+        request: Request, refus: int | None = None, erreur: str | None = None
+    ) -> Response:
+        with factory() as session:
+            refusal: list[Violation] = []
+            if refus is not None:
+                event = session.get(Event, refus)
+                if event is not None and event.kind == "plan.decision":
+                    refusal = [Violation.model_validate(v) for v in event.payload["violations"]]
+            known = {
+                "unavailable",
+                "refusal",
+                "max_steps",
+                "max_tokens",
+                "unreadable",
+                "concurrent",
+            }
+            return plan_page(
+                request, session, refusal=refusal, error=erreur if erreur in known else None
+            )
+
+    @app.post("/plan/proposer")
+    def post_propose() -> Response:
+        try:
+            client = agent_client()
+        except Exception:  # client impossible à créer : repli manuel proposé à l'écran
+            return RedirectResponse("/plan?erreur=unavailable", status_code=303)
+        # Transaction courte avant l'appel au modèle, puis une autre pour tracer :
+        # la base n'est pas verrouillée pendant que l'agent réfléchit (pointages libres).
+        with factory() as session:
+            planning = prepare_planning(session, at=clock(), min_batches=min_batches, actor=OWNER)
+            session.commit()
+        model, max_steps = settings.agent_model, settings.agent_max_steps
+        result = ask_agent(client, planning, model=model, max_steps=max_steps)
+        with factory() as session:
+            try:
+                decision = record_decision(
+                    session, planning, result, model=model, max_steps=max_steps, actor=OWNER
+                )
+                session.commit()
+            except IntegrityError:
+                session.rollback()
+                return RedirectResponse("/plan?erreur=concurrent", status_code=303)
+        if decision.error:
+            return RedirectResponse(f"/plan?erreur={decision.error}", status_code=303)
+        if decision.plan is None:
+            return RedirectResponse(f"/plan?refus={decision.event_id}", status_code=303)
+        return RedirectResponse("/plan", status_code=303)
+
+    def _pending(session: Session, plan_id: int) -> Plan:
+        plan = session.get(Plan, plan_id)
+        if plan is None or plan is not pending_plan(session):
+            raise HTTPException(404)
+        return plan
+
+    @app.post("/plan/{plan_id}/valider")
+    def post_validate(request: Request, plan_id: int) -> Response:
+        with factory() as session:
+            plan = _pending(session, plan_id)
+            try:
+                validate_plan(session, plan, at=clock(), min_batches=min_batches, actor=OWNER)
+                session.commit()
+            except PlanRefusedError as err:
+                # L'atelier a bougé depuis la proposition : le plan n'est plus affiché.
+                session.rollback()
+                invalidate_plan(session, plan, err.violations, actor=OWNER)
+                session.commit()
+                return plan_page(request, session, refusal=err.violations)
+        return RedirectResponse("/plan", status_code=303)
+
+    @app.post("/plan/{plan_id}/refuser")
+    def post_reject(plan_id: int) -> Response:
+        with factory() as session:
+            reject_plan(session, _pending(session, plan_id), actor=OWNER)
+            session.commit()
+        return RedirectResponse("/plan", status_code=303)
+
+    @app.post("/plan/{plan_id}/affectation")
+    async def post_assignment(request: Request, plan_id: int) -> Response:
+        form = await read_form(request)
+        with factory() as session:
+            plan = _pending(session, plan_id)
+            try:
+                card_id, position = int(field(form, "card_id")), int(field(form, "position"))
+                change_assignment(
+                    session,
+                    plan,
+                    card_id,
+                    field(form, "worker_code"),
+                    position,
+                    at=clock(),
+                    min_batches=min_batches,
+                    actor=OWNER,
+                )
+                session.commit()
+            except PlanRefusedError as err:
+                session.rollback()
+                return plan_page(request, session, refusal=err.violations)
+            except ValueError:
+                session.rollback()
+                return plan_page(request, session, error="unreadable")
+        return RedirectResponse("/plan", status_code=303)
+
+    # Repli manuel -----------------------------------------------------------------------
+    def manual_page(
+        request: Request,
+        session: Session,
+        refusal: list[Violation] | None = None,
+        error: str | None = None,
+    ) -> Response:
+        snapshot = build_snapshot(session, clock(), min_batches=min_batches)
+        base = pending_plan(session) or current_plan(session)
+        prefill = {a.card_id: a for a in plan_as_proposal(base).assignments} if base else {}
+        ctx = {
+            "cards": snapshot.cards,
+            "workers": [w for w in snapshot.workers if w.present],
+            "prefill": prefill,
+            "refusal": refusal or [],
+            "error": error,
+        }
+        return render(request, "plan_manual.html", ctx, 422 if (refusal or error) else 200)
+
+    @app.get("/plan/manuel", response_class=HTMLResponse)
+    def show_manual(request: Request) -> Response:
+        with factory() as session:
+            return manual_page(request, session)
+
+    @app.post("/plan/manuel")
+    async def post_manual(request: Request) -> Response:
+        form = await read_form(request)
+        with factory() as session:
+            try:
+                planned: list[PlannedCard] = []
+                unassigned: list[UnassignedCard] = []
+                next_position: dict[str, int] = {}
+                for card, worker_code, position in rows(form, "card_id", "worker_code", "position"):
+                    code = worker_code.strip()
+                    if not code:
+                        unassigned.append(
+                            UnassignedCard(card_id=int(card), reason="plan manuel : sans ouvrière")
+                        )
+                        continue
+                    # Rang vide : à la suite, dans l'ordre du formulaire.
+                    rank = int(position) if position.strip() else next_position.get(code, 0)
+                    next_position[code] = max(next_position.get(code, 0), rank + 1)
+                    planned.append(PlannedCard(card_id=int(card), worker_code=code, position=rank))
+                manual_plan(
+                    session,
+                    PlanProposal(assignments=planned, unassigned=unassigned),
+                    at=clock(),
+                    min_batches=min_batches,
+                    actor=OWNER,
+                )
+                session.commit()
+            except PlanRefusedError as err:
+                session.rollback()
+                return manual_page(request, session, err.violations)
+            except IntegrityError:
+                session.rollback()
+                return manual_page(request, session, error="concurrent")
+            except ValueError:
+                session.rollback()
+                return manual_page(request, session, error="unreadable")
+        return RedirectResponse("/plan", status_code=303)

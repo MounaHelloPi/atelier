@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("plan.title") }}</h1>
+{% include "_violations.html" %}
+{% if error %}<p role="alert" class="error">{{ t(plan_error_key(error)) }} <a href="/plan/manuel">{{ t("plan.manual_link") }}</a></p>{% endif %}
+
+<section>
+  <h2>{{ t("plan.current") }}</h2>
+  {% if current %}{% with assignments = current.assignments %}{% include "_plan_table.html" %}{% endwith %}{% else %}<p>{{ t("plan.none") }}</p>{% endif %}
+</section>
+
+{% if pending %}
+<section>
+  <h2>{{ t("plan.pending") }}</h2>
+  <p role="status">{{ t("plan.pending_alert") }}</p>
+  {% for alert in pending.alerts %}<p class="alert">{{ alert }}</p>{% endfor %}
+  <h3>{{ t("plan.changes") }}</h3>
+  {% if changes %}
+  <ul>{% for c in changes %}<li>{{ t("plan.change", card=c.card_id, before=c.before or "-", after=c.after or "-") }}</li>{% endfor %}</ul>
+  {% else %}<p>{{ t("plan.no_change") }}</p>{% endif %}
+  {% with assignments = pending.assignments %}{% include "_plan_table.html" %}{% endwith %}
+  <form method="post" action="/plan/{{ pending.id }}/affectation">
+    <label>{{ t("cut.card") }} <input name="card_id" type="number" required></label>
+    <label>{{ t("plan.worker") }} <select name="worker_code">{% for w in workers %}<option value="{{ w.code }}">{{ w.code }} {{ w.first_name }}</option>{% endfor %}</select></label>
+    <label>{{ t("plan.position") }} <input name="position" type="number" min="0" value="0" required></label>
+    <button type="submit">{{ t("plan.change_assignment") }}</button>
+  </form>
+  <form method="post" action="/plan/{{ pending.id }}/valider"><button type="submit">{{ t("plan.validate") }}</button></form>
+  <form method="post" action="/plan/{{ pending.id }}/refuser"><button type="submit">{{ t("plan.reject") }}</button></form>
+</section>
+{% endif %}
+
+<section>
+  <form method="post" action="/plan/proposer"><button type="submit">{{ t("plan.propose") }}</button></form>
+  <p><a href="/plan/manuel">{{ t("plan.manual_link") }}</a></p>
+</section>
+
+<section>
+  <h2>{{ t("plan.rules", version=rules.version) }}</h2>
+  <pre>{{ rules.text }}</pre>
+</section>
+{% endblock %}

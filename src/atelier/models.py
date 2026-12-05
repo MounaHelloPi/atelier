@@ -12,10 +12,12 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -179,6 +181,8 @@ class Worker(Base):
     code: Mapped[str] = mapped_column(String(16), unique=True)
     first_name: Mapped[str] = mapped_column(String(100))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # La coupe n'est pas une opération de la fiche : compétence à part.
+    can_cut: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class Skill(Base):
@@ -227,11 +231,50 @@ class Punch(Base):
     card_id: Mapped[int | None] = mapped_column(ForeignKey("card.id"))
 
 
+class PlanSource(StrEnum):
+    AGENT = "agent"
+    MANUAL = "manual"
+
+
+class PlanningRules(Base):
+    """Règles de planification en français, versionnées ; une seule version active."""
+
+    __tablename__ = "planning_rules"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, unique=True)
+    text: Mapped[str] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class Plan(Base):
     __tablename__ = "plan"
+    # Au plus un plan proposé et un plan validé à la fois (deux demandes simultanées).
+    __table_args__ = (
+        Index(
+            "uq_plan_one_proposed",
+            "status",
+            unique=True,
+            sqlite_where=text("status = 'proposed'"),
+            postgresql_where=text("status = 'proposed'"),
+        ),
+        Index(
+            "uq_plan_one_validated",
+            "status",
+            unique=True,
+            sqlite_where=text("status = 'validated'"),
+            postgresql_where=text("status = 'validated'"),
+        ),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     status: Mapped[PlanStatus] = mapped_column(_enum(PlanStatus), default=PlanStatus.PROPOSED)
+    source: Mapped[PlanSource] = mapped_column(_enum(PlanSource), default=PlanSource.AGENT)
+    # Événement de la décision de l'agent (entrée, sortie, vérification), pour la rejouer.
+    decision_event_id: Mapped[int | None] = mapped_column(ForeignKey("event.id"))
+    alerts: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # Cartes laissées sans ouvrière, avec leur raison (vérifiées comme le reste du plan).
+    unassigned: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     assignments: Mapped[list["Assignment"]] = relationship(
         order_by="Assignment.position", cascade="all, delete-orphan"
     )
@@ -245,6 +288,8 @@ class Assignment(Base):
     card_id: Mapped[int] = mapped_column(ForeignKey("card.id"))
     worker_id: Mapped[int] = mapped_column(ForeignKey("worker.id"))
     position: Mapped[int] = mapped_column(Integer)
+    worker: Mapped[Worker] = relationship()
+    card: Mapped[Card] = relationship()
 
 
 class ShipmentStatus(StrEnum):

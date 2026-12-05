@@ -1,0 +1,78 @@
+"""Données échangées avec l'agent : codes d'ouvrières uniquement, jamais de nom."""
+
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class WorkerView(_Frozen):
+    code: str
+    present: bool
+    operations: list[str]
+    can_cut: bool
+    current_card_id: int | None = None
+
+
+class CardView(_Frozen):
+    id: int
+    kind: Literal["cutting", "batch"]
+    order_id: int
+    urgent: bool
+    due_date: date
+    variant: str
+    operation: str | None = None
+    step: int | None = None
+    batch_number: int | None = None
+    quantity: int
+    status: Literal["todo", "in_progress"]
+    estimated_minutes: int | None = None
+
+
+class Snapshot(_Frozen):
+    at: datetime
+    workers: list[WorkerView]
+    cards: list[CardView]
+
+
+class PlannedCard(_Frozen):
+    card_id: int
+    worker_code: str = Field(min_length=1, max_length=16)
+    position: int = Field(ge=0)
+
+
+class UnassignedCard(_Frozen):
+    card_id: int
+    reason: str = Field(max_length=500)
+
+
+class PlanProposal(_Frozen):
+    """Sortie de l'agent, validée par Pydantic puis vérifiée par le code."""
+
+    assignments: list[PlannedCard]
+    unassigned: list[UnassignedCard] = []
+    alerts: list[str] = []
+    summary: str = ""
+
+
+ViolationCode = Literal[
+    "unknown_card",
+    "unknown_worker",
+    "absent",
+    "skill",
+    "operation_order",
+    "duplicate",
+    "forgotten",
+    "in_progress_moved",
+    "position",
+]
+
+
+class Violation(_Frozen):
+    code: ViolationCode
+    card_id: int | None = None
+    worker_code: str | None = None

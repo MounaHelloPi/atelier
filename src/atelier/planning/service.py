@@ -1,0 +1,487 @@
+"""Cycle d'un plan : photo de l'atelier, décision de l'agent tracée, vérification,
+proposition, modification par la propriétaire, validation, repli manuel, rejeu.
+
+Un plan refusé par la vérification n'est jamais enregistré comme plan : seule la
+décision (entrée, sortie, violations) est tracée. Le plan validé reste suivi tant que
+le nouveau n'est pas validé.
+"""
+
+import math
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from atelier.events import record_event
+from atelier.models import (
+    Assignment,
+    Card,
+    CardKind,
+    CardStatus,
+    Event,
+    Operation,
+    OrderStatus,
+    Plan,
+    PlanningRules,
+    PlanSource,
+    PlanStatus,
+    ProductionOrder,
+    Skill,
+    Worker,
+)
+from atelier.planning.agent import AgentClient, AgentResult, run_agent
+from atelier.planning.schemas import (
+    CardView,
+    PlannedCard,
+    PlanProposal,
+    Snapshot,
+    UnassignedCard,
+    Violation,
+    WorkerView,
+)
+from atelier.planning.verifier import verify
+from atelier.punching import current_card, is_present, operation_time
+
+DEFAULT_RULES = """1. Commande urgente d'abord.
+2. Puis échéance la plus proche.
+3. Ouvrière compétente la moins occupée.
+4. Si l'échéance est menacée, la plus rapide.
+5. Si les délais sont impossibles, alerter, ne pas réorganiser en silence."""
+
+_OPEN_ORDERS = (OrderStatus.LAUNCHED, OrderStatus.CUTTING, OrderStatus.IN_PRODUCTION)
+
+
+class PlanRefusedError(ValueError):
+    """Le plan viole au moins une règle vérifiée par le code."""
+
+    def __init__(self, violations: list[Violation]) -> None:
+        super().__init__(", ".join(v.code for v in violations))
+        self.violations = violations
+
+
+@dataclass
+class Decision:
+    event_id: int
+    plan: Plan | None
+    violations: list[Violation]
+    error: str | None
+
+
+# Règles ---------------------------------------------------------------------
+def active_rules(session: Session, *, actor: str = "system") -> PlanningRules:
+    rules = session.query(PlanningRules).filter_by(active=True).one_or_none()
+    if rules is None:
+        rules = PlanningRules(version=1, text=DEFAULT_RULES, active=True)
+        session.add(rules)
+        session.flush()
+        record_event(
+            session,
+            kind="rules.activated",
+            entity="planning_rules",
+            entity_id=rules.id,
+            actor=actor,
+            payload={"version": 1},
+        )
+    return rules
+
+
+# Compétences ------------------------------------------------------------------
+def set_skills(
+    session: Session, worker: Worker, operation_ids: set[int], *, can_cut: bool, actor: str
+) -> None:
+    known = {op.id for op in session.query(Operation).filter(Operation.id.in_(operation_ids))}
+    if known != operation_ids:
+        raise ValueError("unknown operation")
+    session.query(Skill).filter_by(worker_id=worker.id).delete()
+    session.add_all(Skill(worker_id=worker.id, operation_id=op_id) for op_id in operation_ids)
+    worker.can_cut = can_cut
+    session.flush()
+    record_event(
+        session,
+        kind="worker.skills_set",
+        entity="worker",
+        entity_id=worker.id,
+        actor=actor,
+        payload={"operation_ids": sorted(operation_ids), "can_cut": can_cut},
+    )
+
+
+# Photo de l'atelier -----------------------------------------------------------------
+def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snapshot:
+    """Ce que voit l'agent : codes, compétences, cartes ouvertes. Aucun prénom."""
+    op_codes = {op.id: op.code for op in session.query(Operation)}
+    skills: dict[int, list[str]] = {}
+    for s in session.query(Skill):
+        skills.setdefault(s.worker_id, []).append(op_codes[s.operation_id])
+    workers = []
+    for w in session.query(Worker).filter_by(active=True).order_by(Worker.code):
+        running = current_card(session, w)
+        workers.append(
+            WorkerView(
+                code=w.code,
+                present=is_present(session, w, at),
+                operations=sorted(skills.get(w.id, [])),
+                can_cut=w.can_cut,
+                current_card_id=running.id if running else None,
+            )
+        )
+    cards = []
+    query = (
+        session.query(Card)
+        .join(ProductionOrder, Card.order_id == ProductionOrder.id)
+        .filter(
+            ProductionOrder.status.in_(_OPEN_ORDERS),
+            Card.status.in_([CardStatus.TODO, CardStatus.IN_PROGRESS]),
+            Card.kind.in_([CardKind.CUTTING, CardKind.BATCH]),
+        )
+        .order_by(Card.id)
+    )
+    for card in query:
+        order = card.order
+        step = estimate = None
+        if card.kind is CardKind.BATCH:
+            order_step = next(s for s in order.steps if s.operation_id == card.operation_id)
+            step = order_step.position
+            t = operation_time(
+                session,
+                order_step.operation_id,
+                estimated_seconds_per_piece=order_step.estimated_seconds_per_piece,
+                min_batches=min_batches,
+            )
+            estimate = math.ceil(t.used_seconds_per_piece * card.quantity / 60)
+        cards.append(
+            CardView(
+                id=card.id,
+                kind=card.kind.value,  # type: ignore[arg-type]
+                order_id=order.id,
+                urgent=order.urgent,
+                due_date=order.due_date,
+                variant=card.variant.sku if card.variant else "",
+                operation=card.operation.code if card.operation else None,
+                step=step,
+                batch_number=card.batch_number,
+                quantity=card.quantity,
+                status=card.status.value,  # type: ignore[arg-type]
+                estimated_minutes=estimate,
+            )
+        )
+    return Snapshot(at=at, workers=workers, cards=cards)
+
+
+# Plans ----------------------------------------------------------------------------
+def _latest(session: Session, status: PlanStatus) -> Plan | None:
+    # Un index unique partiel empêche deux plans du même statut ; le plus récent sinon.
+    return (
+        session.query(Plan)
+        .filter_by(status=status)
+        .order_by(Plan.created_at.desc(), Plan.id.desc())
+        .first()
+    )
+
+
+def current_plan(session: Session) -> Plan | None:
+    return _latest(session, PlanStatus.VALIDATED)
+
+
+def pending_plan(session: Session) -> Plan | None:
+    return _latest(session, PlanStatus.PROPOSED)
+
+
+def plan_as_proposal(plan: Plan) -> PlanProposal:
+    return PlanProposal(
+        assignments=[
+            PlannedCard(card_id=a.card_id, worker_code=a.worker.code, position=a.position)
+            for a in plan.assignments
+        ],
+        unassigned=[UnassignedCard.model_validate(u) for u in plan.unassigned],
+        alerts=list(plan.alerts),
+    )
+
+
+def _trace(
+    snapshot: Snapshot, proposal: PlanProposal, violations: list[Violation]
+) -> dict[str, Any]:
+    return {
+        "snapshot": snapshot.model_dump(mode="json"),
+        "proposal": proposal.model_dump(mode="json"),
+        "violations": [v.model_dump(mode="json") for v in violations],
+    }
+
+
+def _store_plan(
+    session: Session,
+    proposal: PlanProposal,
+    *,
+    source: PlanSource,
+    decision_event_id: int | None,
+    actor: str,
+) -> Plan:
+    for previous in session.query(Plan).filter_by(status=PlanStatus.PROPOSED):
+        previous.status = PlanStatus.SUPERSEDED
+    session.flush()
+    workers = {w.code: w.id for w in session.query(Worker)}
+    plan = Plan(
+        source=source,
+        decision_event_id=decision_event_id,
+        alerts=list(proposal.alerts),
+        unassigned=[u.model_dump(mode="json") for u in proposal.unassigned],
+        assignments=[
+            Assignment(card_id=a.card_id, worker_id=workers[a.worker_code], position=a.position)
+            for a in proposal.assignments
+        ],
+    )
+    session.add(plan)
+    session.flush()
+    record_event(
+        session,
+        kind="plan.proposed",
+        entity="plan",
+        entity_id=plan.id,
+        actor=actor,
+        payload={"source": source.value, "decision_event_id": decision_event_id},
+    )
+    return plan
+
+
+@dataclass(frozen=True)
+class PlanningInput:
+    """Ce qui part vers l'agent : lu dans une transaction courte, avant l'appel au modèle."""
+
+    rules_version: int
+    rules_text: str
+    snapshot: Snapshot
+
+
+def prepare_planning(
+    session: Session, *, at: datetime, min_batches: int, actor: str
+) -> PlanningInput:
+    rules = active_rules(session, actor=actor)
+    return PlanningInput(
+        rules_version=rules.version,
+        rules_text=rules.text,
+        snapshot=build_snapshot(session, at, min_batches=min_batches),
+    )
+
+
+def ask_agent(
+    client: AgentClient, planning: PlanningInput, *, model: str, max_steps: int
+) -> AgentResult:
+    """Appel au modèle, hors de toute session : la base n'est pas verrouillée pendant ce temps."""
+    return run_agent(
+        client,
+        model=model,
+        rules=planning.rules_text,
+        snapshot=planning.snapshot,
+        max_steps=max_steps,
+    )
+
+
+def record_decision(
+    session: Session,
+    planning: PlanningInput,
+    result: AgentResult,
+    *,
+    model: str,
+    max_steps: int,
+    actor: str,
+) -> Decision:
+    """Trace la décision de l'agent (rejouable) et enregistre le plan s'il passe la vérification."""
+    violations = verify(planning.snapshot, result.proposal) if result.proposal else []
+    accepted = result.proposal is not None and not violations
+    event = record_event(
+        session,
+        kind="plan.decision",
+        entity="plan",
+        entity_id=0,
+        actor="agent",
+        payload={
+            "model": model,
+            "rules_version": planning.rules_version,
+            "max_steps": max_steps,
+            "steps": result.steps,
+            "input_tokens": result.input_tokens,
+            "output_tokens": result.output_tokens,
+            "error": result.error,
+            "snapshot": planning.snapshot.model_dump(mode="json"),
+            "proposal": result.proposal.model_dump(mode="json") if result.proposal else None,
+            "violations": [v.model_dump(mode="json") for v in violations],
+            "accepted": accepted,
+            "transcript": result.transcript,
+        },
+    )
+    session.flush()
+    plan = None
+    if accepted and result.proposal is not None:
+        plan = _store_plan(
+            session,
+            result.proposal,
+            source=PlanSource.AGENT,
+            decision_event_id=event.id,
+            actor=actor,
+        )
+    return Decision(event_id=event.id, plan=plan, violations=violations, error=result.error)
+
+
+def propose_plan(
+    session: Session,
+    client: AgentClient,
+    *,
+    at: datetime,
+    model: str,
+    max_steps: int,
+    min_batches: int,
+    actor: str,
+) -> Decision:
+    """Raccourci (tests, scripts) : préparer, demander, tracer dans la même session."""
+    planning = prepare_planning(session, at=at, min_batches=min_batches, actor=actor)
+    result = ask_agent(client, planning, model=model, max_steps=max_steps)
+    return record_decision(session, planning, result, model=model, max_steps=max_steps, actor=actor)
+
+
+_REPLAYABLE = {"plan.decision", "plan.manual", "plan.assignment_changed", "plan.validated"}
+
+
+def replay_decision(session: Session, event_id: int) -> list[Violation]:
+    """Rejoue la vérification tracée (agent, plan manuel, modification, validation)."""
+    event = session.get(Event, event_id)
+    if event is None or event.kind not in _REPLAYABLE:
+        raise LookupError(event_id)
+    payload: dict[str, Any] = event.payload
+    if payload.get("proposal") is None:
+        return []
+    snapshot = Snapshot.model_validate(payload["snapshot"])
+    return verify(snapshot, PlanProposal.model_validate(payload["proposal"]))
+
+
+def manual_plan(
+    session: Session, proposal: PlanProposal, *, at: datetime, min_batches: int, actor: str
+) -> Plan:
+    """Repli manuel (modèle en panne) : même vérification que pour l'agent, tracée aussi."""
+    snapshot = build_snapshot(session, at, min_batches=min_batches)
+    violations = verify(snapshot, proposal)
+    if violations:
+        raise PlanRefusedError(violations)
+    event = record_event(
+        session,
+        kind="plan.manual",
+        entity="plan",
+        entity_id=0,
+        actor=actor,
+        payload=_trace(snapshot, proposal, violations),
+    )
+    session.flush()
+    return _store_plan(
+        session, proposal, source=PlanSource.MANUAL, decision_event_id=event.id, actor=actor
+    )
+
+
+def change_assignment(
+    session: Session,
+    plan: Plan,
+    card_id: int,
+    worker_code: str,
+    position: int,
+    *,
+    at: datetime,
+    min_batches: int,
+    actor: str,
+) -> None:
+    """La propriétaire change une affectation du plan proposé ; le code revérifie tout."""
+    if plan.status is not PlanStatus.PROPOSED:
+        raise ValueError("plan is not pending")
+    current = plan_as_proposal(plan)
+    rows = [a for a in current.assignments if a.card_id != card_id]
+    rows.append(PlannedCard(card_id=card_id, worker_code=worker_code, position=position))
+    unassigned = [u for u in current.unassigned if u.card_id != card_id]
+    proposal = PlanProposal(assignments=rows, unassigned=unassigned, alerts=current.alerts)
+    snapshot = build_snapshot(session, at, min_batches=min_batches)
+    violations = verify(snapshot, proposal)
+    if violations:
+        raise PlanRefusedError(violations)
+    worker = session.query(Worker).filter_by(code=worker_code).one()
+    existing = next((a for a in plan.assignments if a.card_id == card_id), None)
+    if existing is None:
+        plan.assignments.append(Assignment(card_id=card_id, worker=worker, position=position))
+    else:
+        existing.worker, existing.position = worker, position
+    plan.unassigned = [u.model_dump(mode="json") for u in unassigned]
+    session.flush()
+    record_event(
+        session,
+        kind="plan.assignment_changed",
+        entity="plan",
+        entity_id=plan.id,
+        actor=actor,
+        payload={"card_id": card_id, **_trace(snapshot, proposal, violations)},
+    )
+
+
+def validate_plan(
+    session: Session, plan: Plan, *, at: datetime, min_batches: int, actor: str
+) -> None:
+    """Validation par la propriétaire, après une dernière vérification sur l'état actuel."""
+    if plan.status is not PlanStatus.PROPOSED:
+        raise ValueError("plan is not pending")
+    snapshot = build_snapshot(session, at, min_batches=min_batches)
+    proposal = plan_as_proposal(plan)
+    violations = verify(snapshot, proposal)
+    if violations:
+        raise PlanRefusedError(violations)
+    for previous in session.query(Plan).filter_by(status=PlanStatus.VALIDATED):
+        previous.status = PlanStatus.SUPERSEDED
+    session.flush()
+    plan.status = PlanStatus.VALIDATED
+    session.flush()
+    record_event(
+        session,
+        kind="plan.validated",
+        entity="plan",
+        entity_id=plan.id,
+        actor=actor,
+        payload=_trace(snapshot, proposal, violations),
+    )
+
+
+def invalidate_plan(
+    session: Session, plan: Plan, violations: list[Violation], *, actor: str
+) -> None:
+    """Le plan proposé ne passe plus la vérification (l'atelier a bougé) : il n'est plus affiché."""
+    if plan.status is not PlanStatus.PROPOSED:
+        return
+    plan.status = PlanStatus.REJECTED
+    session.flush()
+    record_event(
+        session,
+        kind="plan.invalidated",
+        entity="plan",
+        entity_id=plan.id,
+        actor=actor,
+        payload={"violations": [v.model_dump(mode="json") for v in violations]},
+    )
+
+
+def reject_plan(session: Session, plan: Plan, *, actor: str) -> None:
+    if plan.status is not PlanStatus.PROPOSED:
+        raise ValueError("plan is not pending")
+    plan.status = PlanStatus.REJECTED
+    session.flush()
+    record_event(session, kind="plan.rejected", entity="plan", entity_id=plan.id, actor=actor)
+
+
+@dataclass(frozen=True)
+class Change:
+    card_id: int
+    before: str | None
+    after: str | None
+
+
+def plan_changes(before: Plan | None, after: Plan) -> list[Change]:
+    """Ce qui change entre le plan suivi et le plan proposé (par carte, code d'ouvrière)."""
+    old = {a.card_id: a.worker.code for a in before.assignments} if before else {}
+    new = {a.card_id: a.worker.code for a in after.assignments}
+    return [
+        Change(card_id=c, before=old.get(c), after=new.get(c))
+        for c in sorted(old.keys() | new.keys())
+        if old.get(c) != new.get(c)
+    ]
