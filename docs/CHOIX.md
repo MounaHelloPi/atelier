@@ -66,7 +66,7 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 | Choix | Alternative écartée | Raison | Fichier |
 |---|---|---|---|
 | Un seul agent, SDK Anthropic direct, **boucle d'outils écrite à la main** | Agent SDK, framework d'orchestration | ADR 0013 : boucle courte, lisible, testable avec un faux client | `src/atelier/planning/agent.py` |
-| Modèle `claude-sonnet-5-5` **par défaut**, réglable (`ATELIER_AGENT_MODEL`), sans repli vers un autre modèle | routage Haiku/Sonnet/Opus (ADR 0003) | changer de modèle doit repasser l'eval ; **écart possible** : l'ADR demande une « version fixée », le nom utilisé est un alias | `src/atelier/config.py` |
+| Modèle `claude-sonnet-5-5` **par défaut**, réglable (`ATELIER_AGENT_MODEL`), sans repli vers un autre modèle | routage Haiku/Sonnet/Opus (ADR 0003) | changer de modèle doit repasser l'eval. `claude-sonnet-5-5` est l'identifiant complet de la version, pas un alias : il n'existe pas de variante datée, la version est donc fixée comme le demande l'ADR 0013 | `src/atelier/config.py` |
 | Prompt système en français, avec les contraintes vérifiées et les règles de la propriétaire insérées telles quelles | règles codées | la propriétaire modifie les règles sans coder | `src/atelier/planning/agent.py` |
 | Règles stockées en base, versionnées ; version 1 créée au premier appel **par défaut** | fichier | historique des règles ; à créer à l'installation (Idées) | `src/atelier/planning/service.py` |
 | Outils en lecture seule sur une **photo figée** de l'atelier (`list_workers`, `list_cards`) ; aucun prénom dans la photo | outils qui lisent la base en direct | l'agent ne peut ni écrire ni voir un nom ; la décision est rejouable sur la même photo | `src/atelier/planning/service.py` (`build_snapshot`) |
@@ -84,14 +84,21 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 ## 9. Règles métier codées
 | Règle | Fichier |
 |---|---|
-| Ordre : brouillon → lancé → en coupe → en production → (partiellement livré) → terminé ; carte : à faire → en cours → terminée, « en pause » ; toute autre transition refusée | `src/atelier/states.py` |
-| SKU existant accepté quel que soit son statut, SKU inconnu refusé | `src/atelier/shop.py`, `src/atelier/orders.py` |
-| Fiche technique copiée et figée au lancement de l'ordre | `src/atelier/orders.py` |
+| Ordre : brouillon → lancé → en coupe → en production → terminé, ou en production → partiellement livré → terminé ; aucun retour en arrière, « terminé » est final. Chaque changement est tracé (`order.status_changed`) | `src/atelier/states.py` |
+| Carte : à faire → en cours ou en pause ; en cours → en pause ou terminée ; en pause → à faire ou en cours ; « terminée » est final. Chaque changement est tracé (`card.status_changed`) | `src/atelier/states.py` |
+| Passages automatiques de l'ordre : « en coupe » au premier début de coupe pointé, « en production » quand toutes les coupes de l'ordre ont leur quantité saisie | `src/atelier/cutting.py` |
+| Ordre créé en brouillon ; quantités > 0 ; tous les SKU vérifiés auprès de la boutique **avant toute écriture** (un seul inconnu refuse l'ordre entier) ; un SKU déjà rattaché à un autre article est refusé ; une variante inconnue en base est créée à la volée | `src/atelier/orders.py` |
+| Opération : code en majuscules, unique ; fiche : pas deux fois la même opération, temps estimé > 0 s par pièce | `src/atelier/orders.py` |
+| Copie de la fiche dans l'ordre à sa création, modifiable en brouillon, figée au lancement (article, consignes, étapes, quantités) par un écouteur ORM ; **échéance et urgence restent modifiables** après le lancement. Lancement impossible sans étape | `src/atelier/orders.py` |
+| Au lancement, une carte de coupe par variante, pour la quantité commandée | `src/atelier/cutting.py` |
 | Durée réelle = médiane après 5 lots mesurés **par défaut** (`ATELIER_MEDIAN_MIN_BATCHES`), sinon estimation | `src/atelier/punching.py` |
 | Départ jamais bloqué ; le lot en cours passe en pause et reste à son ouvrière (ADR 0019) | `src/atelier/punching.py`, `src/atelier/planning/verifier.py` |
-| Taille de lot 10 **par défaut** (`ATELIER_DEFAULT_BATCH_SIZE`), ajustable ; total des lots = quantité coupée ; quantité 0 refusée, supérieure à la commande acceptée (à confirmer) | `src/atelier/cutting.py` |
+| Quantité coupée saisie seulement sur une carte de coupe terminée ; 0 refusé ; supérieure à la commande acceptée, aucun contrôle (à confirmer avec la propriétaire) | `src/atelier/cutting.py` |
+| Lots proposés : lots pleins de 10 **par défaut** (`ATELIER_DEFAULT_BATCH_SIZE`) plus un lot pour le reste ; tailles ajustables, chacune ≥ 1, somme = quantité coupée | `src/atelier/cutting.py` |
+| Mêmes lots, avec le même numéro, créés sur chaque opération de l'ordre | `src/atelier/cutting.py` |
+| Lots d'une variante refaits (anciennes cartes **supprimées**, suppression tracée `card.deleted`) seulement si aucun n'a commencé ni n'est dans un plan | `src/atelier/cutting.py` |
 | Règles de priorité par défaut : urgent, puis échéance, puis ouvrière la moins occupée, puis la plus rapide si l'échéance est menacée, alerter si impossible | `src/atelier/planning/service.py` (`DEFAULT_RULES`) |
 | Un lot en cours d'une absente peut être réaffecté, mais la nouvelle ne peut pas encore le finir (tâche 2.1) | `src/atelier/planning/verifier.py` |
 
 ## Écarts à traiter (résumé)
-HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · `apscheduler` inutilisé · dépendances non verrouillées · authentification absente · coût par appel non calculé · alias de modèle au lieu d'une version datée · heures locales et UTC mélangées. Suivi dans `docs/A-FAIRE.md`.
+HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · `apscheduler` inutilisé · dépendances non verrouillées · authentification absente · coût par appel non calculé · heures locales et UTC mélangées. Suivi dans `docs/A-FAIRE.md`.
