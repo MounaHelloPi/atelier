@@ -62,5 +62,7 @@ QR et lecteur, nettoyage, métrage et retrait, heures supplémentaires, arabe, m
 - Fuseau de l'atelier explicite (aujourd'hui heure locale du poste ; à fixer dans Docker Compose, tâche 1.9).
 - Coupe (tâche 1.5) : quantité coupée à 0 (refusée pour l'instant) et quantité coupée supérieure à la commande (acceptée) : règles à confirmer par la propriétaire.
 - Taille de lot par défaut réglable à l'écran (aujourd'hui variable `ATELIER_DEFAULT_BATCH_SIZE`).
+- Pointage : la responsable d'atelier peut corriger un pointage quand une ouvrière a oublié de pointer sa carte (début ou fin de lot), avec motif tracé (à rapprocher de la tâche 2.4). Rôle « responsable d'atelier » à préciser : la SPEC ne connaît que la propriétaire et les ouvrières.
+- Pointage : la responsable d'atelier peut générer pour une ouvrière un code temporaire, valable seulement la journée en cours (code oublié), tracé.
 - Plan (tâche 1.6) : un lot en cours réaffecté parce que son ouvrière est absente ne peut pas encore être fini par la nouvelle (fin de lot réservée à celle qui l'a commencé) : reprise à traiter en 2.1.
 - Plan : règles version 1 enregistrées au premier affichage de `/plan` ; les enregistrer à l'installation (migration ou démarrage). Index uniques partiels du plan à vérifier sur PostgreSQL avant l'hébergement.
