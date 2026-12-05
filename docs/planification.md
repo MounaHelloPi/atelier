@@ -59,7 +59,6 @@ QR et lecteur, nettoyage, métrage et retrait, heures supplémentaires, arabe, m
 - CI : vérifier la migration Alembic sur SQLite vide (tâche 1.1), puis le test de contrat avec la boutique quand la copie du contrat sera mise à jour.
 - Carte oubliée en cours la veille (tâche 1.4) : elle bloque début de lot et départ, et sa durée inclut la nuit. Règle à décider avec la propriétaire : correction par la propriétaire (2.4) et exclusion de la médiane des lots à cheval sur deux jours ?
 - Seuil de la médiane réglable à l'écran (aujourd'hui variable `ATELIER_MEDIAN_MIN_BATCHES`).
-- Fuseau de l'atelier explicite (aujourd'hui heure locale du poste ; à fixer dans Docker Compose, tâche 1.9).
 - Coupe (tâche 1.5) : quantité coupée à 0 (refusée pour l'instant) et quantité coupée supérieure à la commande (acceptée) : règles à confirmer par la propriétaire.
 - Taille de lot par défaut réglable à l'écran (aujourd'hui variable `ATELIER_DEFAULT_BATCH_SIZE`).
 - Pointage : la responsable d'atelier peut corriger un pointage quand une ouvrière a oublié de pointer sa carte (début ou fin de lot), avec motif tracé (à rapprocher de la tâche 2.4). Rôle « responsable d'atelier » à préciser : la SPEC ne connaît que la propriétaire et les ouvrières.

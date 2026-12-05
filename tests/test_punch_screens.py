@@ -87,7 +87,7 @@ def test_full_day_with_real_minutes(client: TestClient, clock: Clock) -> None:
 
     ok = client.post("/pointage", content="code=a12&action=arrival", headers=FORM)
     assert ok.status_code == 200
-    assert escape(translate("fr", "punch.ok.arrival", name="Prénom", time="08:00")) in ok.text
+    assert escape(translate("fr", "punch.ok.arrival", name="Prénom", time="09:00")) in ok.text
 
     clock.now += timedelta(minutes=5)
     client.post("/pointage", content=f"code=A12&action=card_start&card={card_id}", headers=FORM)
@@ -95,7 +95,7 @@ def test_full_day_with_real_minutes(client: TestClient, clock: Clock) -> None:
     end = client.post("/pointage", content=f"code=A12&action=card_end&card={card_id}", headers=FORM)
     assert end.status_code == 200
     expected = translate(
-        "fr", "punch.ok.card_end", name="Prénom", card=card_id, time="08:22", minutes=17
+        "fr", "punch.ok.card_end", name="Prénom", card=card_id, time="09:22", minutes=17
     )
     assert escape(expected) in end.text
 
@@ -151,6 +151,6 @@ def test_departure_with_a_card_in_progress_is_accepted(client: TestClient, clock
     response = client.post("/pointage", content="code=A12&action=departure", headers=FORM)
     assert response.status_code == 200
     expected = translate(
-        "fr", "punch.ok.departure_paused", name="Prénom", time="16:00", card=card_id
+        "fr", "punch.ok.departure_paused", name="Prénom", time="17:00", card=card_id
     )
     assert escape(expected) in response.text

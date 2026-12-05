@@ -14,11 +14,11 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException
 
+from atelier.clock import set_workshop_timezone, utc_now
 from atelier.config import load_settings
 from atelier.db import make_engine, make_session_factory
 from atelier.i18n import translate
 from atelier.planning.agent import AgentClient
-from atelier.punching import local_now
 from atelier.shop import FakeShop, ShopGateway
 from atelier.web_cutting import register as register_cutting_screens
 from atelier.web_orders import register as register_order_screens
@@ -49,12 +49,13 @@ def _problem(
 def create_app(
     database_url: str | None = None,
     shop: ShopGateway | None = None,
-    clock: Callable[[], datetime] = local_now,
+    clock: Callable[[], datetime] = utc_now,
     agent_client: Callable[[], AgentClient] | None = None,
 ) -> FastAPI:
     """`shop` : adaptateur boutique ; par défaut l'adaptateur factice, rempli avec les SKU
     fictifs de `ATELIER_DEMO_SKUS`, en attendant l'adaptateur HTTP (ADR 0018)."""
     settings = load_settings()
+    set_workshop_timezone(settings.timezone)
     locale = settings.locale
     engine = make_engine(database_url or settings.database_url)
 
