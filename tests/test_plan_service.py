@@ -328,3 +328,13 @@ def test_agent_answers_every_tool_call_and_handles_truncation(
     cut = Response(content=[], stop_reason="max_tokens")
     truncated = propose_plan(session, FakeClient(cut), at=NOW, **KW)
     assert truncated.error == "max_tokens" and truncated.plan is None
+
+
+def test_snapshot_shows_a_paused_batch_and_its_worker(
+    session: Session, cards: dict[str, int]
+) -> None:
+    punch(session, "A1", PunchKind.CARD_START, at=NOW - timedelta(minutes=30), card_id=cards["ASM"])
+    punch(session, "A1", PunchKind.DEPARTURE, at=NOW - timedelta(minutes=10))
+    snap = build_snapshot(session, NOW, min_batches=5)
+    paused = next(c for c in snap.cards if c.id == cards["ASM"])
+    assert (paused.status, paused.held_by) == ("paused", "A1")

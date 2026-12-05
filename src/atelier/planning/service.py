@@ -27,6 +27,8 @@ from atelier.models import (
     PlanSource,
     PlanStatus,
     ProductionOrder,
+    Punch,
+    PunchKind,
     Skill,
     Worker,
 )
@@ -126,13 +128,22 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
                 current_card_id=running.id if running else None,
             )
         )
+    codes = {w.id: w.code for w in session.query(Worker)}
+    holders: dict[int, str] = {}
+    for p in (
+        session.query(Punch)
+        .filter(Punch.kind == PunchKind.CARD_START, Punch.card_id.is_not(None))
+        .order_by(Punch.at, Punch.id)
+    ):
+        if p.card_id is not None:
+            holders[p.card_id] = codes[p.worker_id]
     cards = []
     query = (
         session.query(Card)
         .join(ProductionOrder, Card.order_id == ProductionOrder.id)
         .filter(
             ProductionOrder.status.in_(_OPEN_ORDERS),
-            Card.status.in_([CardStatus.TODO, CardStatus.IN_PROGRESS]),
+            Card.status.in_([CardStatus.TODO, CardStatus.IN_PROGRESS, CardStatus.PAUSED]),
             Card.kind.in_([CardKind.CUTTING, CardKind.BATCH]),
         )
         .order_by(Card.id)
@@ -164,6 +175,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
                 quantity=card.quantity,
                 status=card.status.value,  # type: ignore[arg-type]
                 estimated_minutes=estimate,
+                held_by=holders.get(card.id) if card.status is CardStatus.PAUSED else None,
             )
         )
     return Snapshot(at=at, workers=workers, cards=cards)

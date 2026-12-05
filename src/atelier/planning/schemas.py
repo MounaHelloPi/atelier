@@ -29,8 +29,10 @@ class CardView(_Frozen):
     step: int | None = None
     batch_number: int | None = None
     quantity: int
-    status: Literal["todo", "in_progress"]
+    status: Literal["todo", "in_progress", "paused"]
     estimated_minutes: int | None = None
+    # Lot en pause (départ, ADR 0019) : code de l'ouvrière qui le reprendra.
+    held_by: str | None = None
 
 
 class Snapshot(_Frozen):
@@ -69,6 +71,7 @@ ViolationCode = Literal[
     "forgotten",
     "in_progress_moved",
     "position",
+    "paused_moved",
 ]
 
 

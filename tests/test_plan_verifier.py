@@ -189,3 +189,34 @@ def test_in_progress_batch_of_an_absent_worker_can_be_reassigned() -> None:
     )
     plan = _plan((1, "B2", 0), (2, "B2", 1), (9, "B2", 2))
     assert verify(snapshot, plan) == []
+
+
+def _paused_snapshot(holder_present: bool) -> Snapshot:
+    paused = _card(1, 0).model_copy(update={"status": "paused", "held_by": "A1"})
+    return _snapshot(
+        workers=[
+            WorkerView(code="A1", present=holder_present, operations=["ASM", "FIN"], can_cut=True),
+            WorkerView(code="B2", present=True, operations=["ASM", "FIN"], can_cut=True),
+        ],
+        cards=[paused, _card(2, 1), CUT],
+    )
+
+
+def test_paused_batch_stays_with_its_worker_and_comes_first() -> None:
+    snapshot = _paused_snapshot(holder_present=True)
+    ok = _plan((1, "A1", 0), (2, "A1", 1), (9, "B2", 0))
+    assert verify(snapshot, ok) == []
+    after_todo = _plan((9, "A1", 0), (1, "A1", 1), (2, "A1", 2))
+    assert ("paused_moved", 1) in _codes(snapshot, after_todo)
+    moved = _plan((1, "B2", 0), (2, "B2", 1), (9, "A1", 0))
+    assert ("paused_moved", 1) in _codes(snapshot, moved)
+    forgotten = _plan((9, "B2", 0), unassigned=(1, 2))
+    assert ("paused_moved", 1) in _codes(snapshot, forgotten)
+
+
+def test_paused_batch_of_an_absent_worker_waits() -> None:
+    snapshot = _paused_snapshot(holder_present=False)
+    waits = _plan((9, "B2", 0), unassigned=(1, 2))
+    assert verify(snapshot, waits) == []
+    moved = _plan((1, "B2", 0), (2, "B2", 1), (9, "B2", 2))
+    assert ("paused_moved", 1) in _codes(snapshot, moved)

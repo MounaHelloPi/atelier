@@ -84,6 +84,30 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
         if a is None or a.worker_code != worker.code or a.position != first:
             add("in_progress_moved", worker.current_card_id, worker.code)
 
+    # ADR 0019 : un lot en pause reste à son ouvrière ; si elle est présente, il passe avant
+    # ses cartes à faire. Si elle est absente, il attend (reprise par une autre : tâche 2.1).
+    for card in cards.values():
+        if card.status != "paused" or card.held_by is None:
+            continue
+        a = assigned.get(card.id)
+        holder = workers.get(card.held_by)
+        if a is None:
+            if holder is not None and holder.present:
+                add("paused_moved", card.id, card.held_by)
+            continue
+        if a.worker_code != card.held_by:
+            add("paused_moved", card.id, a.worker_code)
+            continue
+        todo_positions = [
+            x.position
+            for x in proposal.assignments
+            if x.worker_code == a.worker_code
+            and x.card_id in cards
+            and cards[x.card_id].status == "todo"
+        ]
+        if any(p < a.position for p in todo_positions):
+            add("paused_moved", card.id, a.worker_code)
+
     unassigned_ids = {u.card_id for u in proposal.unassigned}
     for card in cards.values():
         previous = _previous_step(cards, card)
@@ -93,6 +117,8 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
             if prev is None or (prev.worker_code == a.worker_code and prev.position >= a.position):
                 add("operation_order", card.id, a.worker_code)
         if a is None:
+            if card.status == "paused":
+                continue  # traité plus haut (ADR 0019)
             nobody = not any(w.present and _competent(w, card) for w in workers.values())
             blocked = previous is not None and previous.id not in assigned
             if card.id not in unassigned_ids or not (nobody or blocked):
