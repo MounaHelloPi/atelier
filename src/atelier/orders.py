@@ -1,0 +1,237 @@
+"""Fiches techniques et ordres de fabrication (tâche 1.3).
+
+La fiche est saisie une fois par article. Un ordre reçoit une copie de la fiche à sa
+création ; la copie reste modifiable tant que l'ordre est en brouillon, puis elle est
+figée au lancement : modifier la fiche ne change jamais un ordre lancé.
+Chaque SKU est vérifié auprès de la boutique à la saisie (ADR 0018).
+"""
+
+from datetime import date
+
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import event, inspect
+from sqlalchemy.orm import Session, UOWTransaction
+
+from atelier.events import record_event
+from atelier.models import (
+    Article,
+    Operation,
+    OrderLine,
+    OrderStatus,
+    OrderStep,
+    ProductionOrder,
+    TechSheet,
+    TechSheetStep,
+    Variant,
+)
+from atelier.shop import ShopGateway
+from atelier.states import transition_order
+
+
+class StepInput(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    operation_id: int
+    estimated_seconds_per_piece: int = Field(gt=0)
+
+
+class UnknownSkuError(LookupError):
+    """SKU absents de la boutique : l'ordre n'est pas créé."""
+
+    def __init__(self, skus: list[str]) -> None:
+        super().__init__(", ".join(skus))
+        self.skus = skus
+
+
+class FrozenOrderError(RuntimeError):
+    """La copie de la fiche d'un ordre lancé ne se modifie pas."""
+
+
+def _check_steps(session: Session, steps: list[StepInput]) -> None:
+    ids = [s.operation_id for s in steps]
+    if len(set(ids)) != len(ids):
+        raise ValueError("duplicate operation")
+    known = {op.id for op in session.query(Operation).filter(Operation.id.in_(ids))}
+    if set(ids) - known:
+        raise ValueError("unknown operation")
+
+
+def create_operation(session: Session, code: str, name: str, *, actor: str) -> Operation:
+    code, name = code.strip().upper(), name.strip()
+    if not code or not name:
+        raise ValueError("empty operation")
+    if session.query(Operation).filter_by(code=code).first() is not None:
+        raise ValueError("duplicate operation code")
+    op = Operation(code=code, name=name)
+    session.add(op)
+    session.flush()
+    record_event(
+        session,
+        kind="operation.created",
+        entity="operation",
+        entity_id=op.id,
+        actor=actor,
+        payload={"code": code},
+    )
+    return op
+
+
+def create_article(session: Session, name: str, *, actor: str) -> Article:
+    name = name.strip()
+    if not name:
+        raise ValueError("empty article")
+    article = Article(name=name)
+    session.add(article)
+    session.flush()
+    record_event(
+        session, kind="article.created", entity="article", entity_id=article.id, actor=actor
+    )
+    return article
+
+
+def get_tech_sheet(session: Session, article: Article) -> TechSheet | None:
+    return session.query(TechSheet).filter_by(article_id=article.id).one_or_none()
+
+
+def save_tech_sheet(
+    session: Session, article: Article, *, instructions: str, steps: list[StepInput], actor: str
+) -> TechSheet:
+    _check_steps(session, steps)
+    sheet = get_tech_sheet(session, article)
+    if sheet is None:
+        sheet = TechSheet(article_id=article.id)
+        session.add(sheet)
+    sheet.instructions = instructions
+    sheet.steps.clear()
+    session.flush()
+    sheet.steps.extend(
+        TechSheetStep(
+            position=i,
+            operation_id=s.operation_id,
+            estimated_seconds_per_piece=s.estimated_seconds_per_piece,
+        )
+        for i, s in enumerate(steps)
+    )
+    session.flush()
+    record_event(
+        session,
+        kind="tech_sheet.saved",
+        entity="tech_sheet",
+        entity_id=sheet.id,
+        actor=actor,
+        payload={"article_id": article.id, "steps": len(steps)},
+    )
+    return sheet
+
+
+def create_order(
+    session: Session,
+    shop: ShopGateway,
+    article: Article,
+    quantities: dict[str, int],
+    due_date: date,
+    *,
+    urgent: bool = False,
+    actor: str,
+) -> ProductionOrder:
+    """Crée un ordre en brouillon. Tous les SKU sont vérifiés avant toute écriture."""
+    if not quantities or any(q <= 0 for q in quantities.values()):
+        raise ValueError("quantities must be positive")
+    unknown = sorted(sku for sku in quantities if not shop.check_sku(sku).exists)
+    if unknown:
+        raise UnknownSkuError(unknown)
+
+    existing = {v.sku: v for v in session.query(Variant).filter(Variant.sku.in_(quantities))}
+    if any(v.article_id != article.id for v in existing.values()):
+        raise ValueError("sku belongs to another article")
+
+    order = ProductionOrder(article_id=article.id, due_date=due_date, urgent=urgent)
+    sheet = get_tech_sheet(session, article)
+    if sheet is not None:
+        order.instructions = sheet.instructions
+        order.steps = [
+            OrderStep(
+                position=s.position,
+                operation_id=s.operation_id,
+                estimated_seconds_per_piece=s.estimated_seconds_per_piece,
+            )
+            for s in sheet.steps
+        ]
+    for sku, qty in quantities.items():
+        variant = existing.get(sku) or Variant(article_id=article.id, sku=sku)
+        order.lines.append(OrderLine(variant=variant, quantity=qty))
+    session.add(order)
+    session.flush()
+    record_event(
+        session,
+        kind="order.created",
+        entity="order",
+        entity_id=order.id,
+        actor=actor,
+        payload={
+            "quantities": dict(quantities),
+            "due_date": due_date.isoformat(),
+            "urgent": urgent,
+        },
+    )
+    return order
+
+
+def update_order_steps(
+    session: Session,
+    order: ProductionOrder,
+    steps: list[StepInput],
+    *,
+    instructions: str,
+    actor: str,
+) -> None:
+    if order.status is not OrderStatus.DRAFT:
+        raise FrozenOrderError(order.id)
+    _check_steps(session, steps)
+    order.instructions = instructions
+    order.steps.clear()
+    session.flush()
+    order.steps.extend(
+        OrderStep(
+            position=i,
+            operation_id=s.operation_id,
+            estimated_seconds_per_piece=s.estimated_seconds_per_piece,
+        )
+        for i, s in enumerate(steps)
+    )
+    session.flush()
+    record_event(
+        session,
+        kind="order.steps_updated",
+        entity="order",
+        entity_id=order.id,
+        actor=actor,
+        payload={"steps": len(steps)},
+    )
+
+
+def launch_order(session: Session, order: ProductionOrder, *, actor: str) -> None:
+    if not order.steps:
+        raise ValueError("order has no steps")
+    transition_order(session, order, OrderStatus.LAUNCHED, actor=actor)
+
+
+@event.listens_for(Session, "before_flush")
+def _refuse_frozen_order_changes(
+    session: Session, _ctx: UOWTransaction, _instances: object
+) -> None:
+    """Dernier rempart : la copie d'un ordre lancé ne bouge pas, même hors du service."""
+    for obj in (*session.new, *session.dirty, *session.deleted):
+        if isinstance(obj, OrderStep):
+            order = obj.order
+            if order is not None and _is_launched_before(order):
+                raise FrozenOrderError(order.id)
+        elif isinstance(obj, ProductionOrder) and obj in session.dirty:
+            hist = inspect(obj).attrs.instructions.history
+            if hist.has_changes() and _is_launched_before(obj):
+                raise FrozenOrderError(obj.id)
+
+
+def _is_launched_before(order: ProductionOrder) -> bool:
+    hist = inspect(order).attrs.status.history
+    previous = hist.deleted[0] if hist.deleted else order.status
+    return previous is not None and previous is not OrderStatus.DRAFT

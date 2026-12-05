@@ -1,0 +1,17 @@
+<table>
+  <thead><tr><th>{{ t("steps.operation") }}</th><th>{{ t("steps.seconds") }}</th></tr></thead>
+  <tbody>
+  {% for row in steps %}
+  <tr>
+    <td><select name="operation_id"><option value=""></option>{% for op in operations %}<option value="{{ op.id }}" {% if op.id == row.operation_id %}selected{% endif %}>{{ op.code }} {{ op.name }}</option>{% endfor %}</select></td>
+    <td><input name="seconds" type="number" min="1" value="{{ row.estimated_seconds_per_piece }}"></td>
+  </tr>
+  {% endfor %}
+  {% for _ in range(empty_rows) %}
+  <tr>
+    <td><select name="operation_id"><option value=""></option>{% for op in operations %}<option value="{{ op.id }}">{{ op.code }} {{ op.name }}</option>{% endfor %}</select></td>
+    <td><input name="seconds" type="number" min="1"></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>

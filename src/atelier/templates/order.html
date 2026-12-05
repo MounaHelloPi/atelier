@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("order.title", number=order.id, article=order.article.name) }}</h1>
+{% include "_error.html" %}
+<p><span>{{ t("orders.due_date") }} {{ order.due_date.isoformat() }}</span>{% if order.urgent %} <strong>{{ t("orders.urgent") }}</strong>{% endif %} <span>{{ t(order_status_key(order.status)) }}</span></p>
+<table>
+  <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
+  <tbody>{% for line in order.lines %}<tr><td>{{ line.variant.sku }}</td><td>{{ line.quantity }}</td></tr>{% endfor %}</tbody>
+</table>
+{% if order.status.value == "draft" %}
+<h2>{{ t("order.copy_editable") }}</h2>
+<form method="post" action="/ordres/{{ order.id }}/etapes">
+  <label>{{ t("sheet.instructions") }} <textarea name="instructions">{{ order.instructions }}</textarea></label>
+  {% with steps = order.steps %}{% include "_steps.html" %}{% endwith %}
+  <button type="submit">{{ t("sheet.save") }}</button>
+</form>
+<form method="post" action="/ordres/{{ order.id }}/lancer"><button type="submit">{{ t("order.launch") }}</button></form>
+{% else %}
+<h2>{{ t("order.copy_frozen") }}</h2>
+<p>{{ order.instructions }}</p>
+<ol>{% for s in order.steps %}<li><span>{{ s.operation.code }} {{ s.operation.name }}</span> <span>{{ t("steps.seconds_value", seconds=s.estimated_seconds_per_piece) }}</span></li>{% endfor %}</ol>
+{% endif %}
+{% endblock %}

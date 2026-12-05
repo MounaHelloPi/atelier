@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("articles.title") }}</h1>
+{% include "_error.html" %}
+<ul>
+{% for a in articles %}<li><a href="/articles/{{ a.id }}/fiche">{{ a.name }}</a></li>{% endfor %}
+</ul>
+<form method="post" action="/articles">
+  <label>{{ t("articles.name") }} <input name="name" required maxlength="200"></label>
+  <button type="submit">{{ t("articles.add") }}</button>
+</form>
+{% endblock %}

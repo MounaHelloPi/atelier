@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("operations.title") }}</h1>
+{% include "_error.html" %}
+<table>
+  <thead><tr><th>{{ t("operations.code") }}</th><th>{{ t("operations.name") }}</th></tr></thead>
+  <tbody>
+  {% for op in operations %}<tr><td>{{ op.code }}</td><td>{{ op.name }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+<form method="post" action="/operations">
+  <label>{{ t("operations.code") }} <input name="code" required maxlength="32"></label>
+  <label>{{ t("operations.name") }} <input name="name" required maxlength="200"></label>
+  <button type="submit">{{ t("operations.add") }}</button>
+</form>
+{% endblock %}

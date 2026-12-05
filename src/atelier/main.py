@@ -15,6 +15,8 @@ from starlette.exceptions import HTTPException
 from atelier.config import load_settings
 from atelier.db import make_engine, make_session_factory
 from atelier.i18n import translate
+from atelier.shop import FakeShop, ShopGateway
+from atelier.web_orders import register as register_order_screens
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 PROBLEM = "application/problem+json"
@@ -36,12 +38,15 @@ def _problem(
     return JSONResponse(body, status_code=status, media_type=PROBLEM)
 
 
-def create_app(database_url: str | None = None) -> FastAPI:
+def create_app(database_url: str | None = None, shop: ShopGateway | None = None) -> FastAPI:
+    """`shop` : adaptateur boutique ; par défaut l'adaptateur factice vide, en attendant
+    l'adaptateur HTTP (ADR 0018)."""
     settings = load_settings()
     locale = settings.locale
     engine = make_engine(database_url or settings.database_url)
 
     app = FastAPI(title="atelier")
+    app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
     templates = Jinja2Templates(directory=TEMPLATES_DIR)
     templates.env.globals["t"] = partial(translate, locale)
@@ -63,5 +68,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request) -> HTMLResponse:
         return templates.TemplateResponse(request, "home.html")
+
+    register_order_screens(app, templates, shop if shop is not None else FakeShop({}))
 
     return app

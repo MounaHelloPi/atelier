@@ -2,4 +2,11 @@
 {% block content %}
 <h1>{{ t("home.title") }}</h1>
 <p>{{ t("home.intro") }}</p>
+<nav>
+  <ul>
+    <li><a href="/operations">{{ t("nav.operations") }}</a></li>
+    <li><a href="/articles">{{ t("nav.articles") }}</a></li>
+    <li><a href="/ordres">{{ t("nav.orders") }}</a></li>
+  </ul>
+</nav>
 {% endblock %}
