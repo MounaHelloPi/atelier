@@ -190,6 +190,31 @@ def test_client_creation_failure_is_handled() -> None:
         assert response.headers["location"] == "/plan?erreur=unavailable"
 
 
+def test_real_client_without_key_offers_the_manual_plan(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Démo sans fichier `.env` (tâche 1.9) : le SDK crée le client sans clé puis échoue
+    à l'appel avec une `TypeError` ; l'écran doit proposer le repli manuel, pas une 500.
+    Hermétique : le SDK est remplacé par un client sans aucun identifiant, quel que soit
+    le poste (variables, profil sur disque) ; aucun appel au modèle n'est possible."""
+    import anthropic
+
+    class NoCredentials:
+        api_key = None
+        auth_token = None
+        credentials = None
+
+        @property
+        def messages(self) -> object:
+            raise AssertionError("le vrai modèle ne doit jamais être appelé")
+
+    monkeypatch.setattr(anthropic, "Anthropic", NoCredentials)
+    app = create_app(database_url="sqlite://")
+    create_all(app.state.engine)
+    with TestClient(app, follow_redirects=False) as c:
+        response = c.post("/plan/proposer", content="", headers=FORM)
+        assert response.status_code == 303
+        assert response.headers["location"] == "/plan?erreur=unavailable"
+
+
 def test_skills_screen(client: TestClient) -> None:
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
         b2 = s.query(Worker).filter_by(code="B2").one()

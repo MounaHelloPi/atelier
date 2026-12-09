@@ -5,7 +5,8 @@ Construit à partir de `docs/annexes/openapi-atelier.yaml` du dépôt parent (co
 ## Lancer
     pip install -r requirements.txt
     uvicorn mock_boutique.app:app --port 8081
-    pytest
+
+Tests : `pip install -r requirements-dev.txt`, puis `pytest`.
 
 Clé API de test : `dev-key` (variable `WORKSHOP_API_KEY`). Documentation interactive : http://localhost:8081/docs
 

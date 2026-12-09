@@ -1,6 +1,6 @@
 # Atelier de confection : agent de pilotage
 
-Prototype avec données fictives. Lire `CLAUDE.md` (règles de travail), `SPEC.md` (périmètre et parcours), `docs/planification.md` (tâches), `docs/adr/` (décisions).
+Prototype avec données fictives. **Démo locale (Docker) : `docs/installation.md`.** Lire `CLAUDE.md` (règles de travail), `SPEC.md` (périmètre et parcours), `docs/planification.md` (tâches), `docs/adr/` (décisions).
 
     python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate
     pip install -e ".[dev]"

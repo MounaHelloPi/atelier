@@ -1,0 +1,67 @@
+# Installer et essayer la démo locale
+
+Pour la propriétaire de l'atelier : installer l'atelier sur son poste et essayer le parcours simple, de l'ordre de fabrication à l'entrée en stock à la boutique. Données fictives uniquement. Décision : ADR 0017.
+
+La démo lance deux programmes : **l'atelier** (http://localhost:8000) et **une boutique factice** (http://localhost:8081) qui joue le rôle de la vraie boutique. Rien n'est envoyé à la vraie boutique.
+
+Les deux ne s'ouvrent **que sur ce poste** : ni tablette ni autre ordinateur ne peut s'y connecter, car l'atelier n'a pas encore de mot de passe. Pour la démo, le pointage et le grand écran s'essaient donc dans d'autres onglets du même navigateur.
+
+## 1. Une seule fois : installer
+
+1. Installer **Docker Desktop** (https://www.docker.com/products/docker-desktop/), version récente (Docker Compose 2.24 ou plus : `docker compose version` l'affiche), et le lancer. Attendre que la baleine, en bas de l'écran, indique « Engine running ».
+2. Récupérer le dossier du projet (copie fournie, ou `git clone`).
+3. *Facultatif :* pour que l'agent propose les plans, créer dans le dossier du projet un fichier nommé `.env` contenant une seule ligne :
+
+       ANTHROPIC_API_KEY=la-clé-fournie
+
+   Sous Windows, le Bloc-notes ajoute souvent `.txt` sans le montrer : à l'enregistrement, choisir « Type : Tous les fichiers » et vérifier que le nom est exactement `.env`, sinon la clé est ignorée sans message.
+
+   Ce fichier reste sur le poste : il n'est jamais envoyé dans le dépôt ni dans l'image. Sans lui, tout fonctionne sauf le bouton « Demander un plan à l'agent » : utiliser alors « Faire le plan à la main ».
+
+## 2. Démarrer
+
+Ouvrir un terminal (PowerShell sous Windows) dans le dossier du projet, puis :
+
+    docker compose up -d --build
+
+La première fois, compter quelques minutes. Ensuite, ouvrir http://localhost:8000 dans le navigateur.
+
+La base de l'atelier est gardée entre deux démarrages (volume Docker `atelier-donnees`). La boutique factice, elle, repart de zéro à chaque démarrage : c'est voulu.
+
+## 3. Essayer le parcours simple
+
+Chaque écran est aussi dans le menu en haut de page.
+
+1. **Opérations** (http://localhost:8000/operations) : ajouter par exemple `ASSEMB` « Assemblage » et `FINIT` « Finition ».
+2. **Articles** (http://localhost:8000/articles) : ajouter « Hoodie oversize » (le nom est libre : seul le SKU de l'ordre est vérifié auprès de la boutique), puis ouvrir sa fiche technique et y mettre les deux opérations dans l'ordre, avec un temps estimé par pièce.
+3. **Ouvrières** (http://localhost:8000/ouvrieres) : ajouter deux ou trois ouvrières fictives (code et prénom), puis leurs **compétences** : au moins une sait couper, chaque opération a au moins une ouvrière.
+4. **Ordre** (http://localhost:8000/ordres) : créer un ordre pour l'article, avec un SKU de la boutique factice et une quantité, par exemple `HOOD-MOL-BLEU-48`, 25 pièces. Autres SKU connus : `PANT-CRE-NOIR-40`, `VEST-MOL-NUIT-50`. Un autre SKU est refusé : c'est la vérification de la référence. Ouvrir l'ordre, puis **Lancer l'ordre**.
+5. **Pointage** (http://localhost:8000/pointage), dans un autre onglet : chaque ouvrière tape son code puis **Arrivée**.
+6. **Plan** (http://localhost:8000/plan) : **Demander un plan à l'agent** (ou **Faire le plan à la main**), regarder « Ce qui change », puis **Valider ce plan**. Le plan affecte la carte de coupe ; son numéro est dans le plan, et sur l'ordre, dans **Coupe et lots** (« carte de coupe … »).
+7. **Coupe** : au pointage, la coupeuse tape son code, le numéro de la carte de coupe, **Début de lot**, puis **Fin de lot**. Sur l'ordre, ouvrir **Coupe et lots**, saisir la quantité coupée, ajuster si besoin les tailles des lots, puis **Enregistrer la coupe et créer les lots**.
+8. **Plan** : demander un nouveau plan pour les lots, le valider.
+9. **Grand écran** (http://localhost:8000/grand-ecran), dans un autre onglet : chaque ouvrière présente, son lot en cours et son lot suivant.
+10. **Production** : au pointage, pour chaque lot et chaque opération, **Début de lot** puis **Fin de lot** avec le numéro de carte.
+11. **Envoi** : sur l'ordre, les pièces prêtes apparaissent ; **Valider l'envoi**. Quand toutes les pièces coupées sont envoyées, l'ordre passe à « terminé ».
+12. **Stock à la boutique** : vérifier ce que la boutique factice a reçu, par exemple http://localhost:8081/_mock/stock/HOOD-MOL-BLEU-48.
+
+Pour noter ce qui ne va pas : l'écran, ce qui a été fait, ce qui était attendu. Pas de nom réel dans les notes.
+
+## 4. Arrêter, reprendre, repartir de zéro
+
+- Arrêter : `docker compose stop`. Reprendre : `docker compose up -d`.
+- Après une mise à jour du projet : `docker compose up -d --build`.
+- **Repartir de zéro** (efface toute la base de la démo, sans retour possible) : `docker compose down -v`.
+
+## 5. En cas de problème
+
+| Ce qu'on voit | Que faire |
+|---|---|
+| `docker` n'est pas reconnu, ou « Cannot connect to the Docker daemon » | Lancer Docker Desktop et attendre « Engine running ». |
+| « port is already allocated » ou « ports are not available » | Un autre programme utilise le port 8000 ou 8081 (par exemple un autre serveur de l'atelier lancé à la main) : le fermer, ou redémarrer le poste. |
+| La clé est dans `.env` mais « L'agent ne répond pas. » | Vérifier que le fichier ne s'appelle pas `.env.txt` (voir l'étape 3 de l'installation). |
+| `env_file` ou `required` refusé au démarrage | Docker Compose trop ancien : mettre à jour Docker Desktop. |
+| La page ne s'ouvre pas juste après le démarrage | Attendre quelques secondes ; `docker compose ps` doit montrer l'atelier `healthy`. |
+| « L'agent ne répond pas. » | Clé absente ou invalide dans `.env`, ou pas d'internet : faire le plan à la main. Après avoir corrigé `.env` : `docker compose up -d`. |
+| « La boutique ne répond pas » | `docker compose ps` : la boutique doit être `running`. Sinon `docker compose up -d`. |
+| Autre chose | `docker compose logs atelier` et envoyer les dernières lignes à la porteuse du projet. |

@@ -1,0 +1,92 @@
+"""Tâche 1.9 : démo locale avec Docker Compose (ADR 0017).
+
+Ces tests lisent les fichiers de déploiement sans lancer Docker (absent de la CI) :
+ils protègent ce qui casserait la démo en silence (base perdue, secret écrit en dur,
+migration oubliée, guide qui renvoie vers un écran disparu).
+"""
+
+import re
+from pathlib import Path
+
+import yaml
+
+from atelier.main import create_app
+
+ROOT = Path(__file__).resolve().parent.parent
+GUIDE = ROOT / "docs" / "installation.md"
+
+
+def _compose() -> dict:
+    return yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
+
+
+def _env(service: dict) -> dict[str, str]:
+    return {k: str(v) for k, v in (service.get("environment") or {}).items()}
+
+
+def test_compose_runs_the_workshop_and_the_fake_shop() -> None:
+    services = _compose()["services"]
+    assert set(services) == {"atelier", "boutique"}
+    assert "127.0.0.1:8000:8000" in [str(p) for p in services["atelier"]["ports"]]
+
+
+def test_ports_are_bound_to_the_workstation_only() -> None:
+    """Sans authentification, aucun écran ni route `/_mock` n'est ouvert au réseau local."""
+    for name, service in _compose()["services"].items():
+        for port in service.get("ports", []):
+            assert str(port).startswith("127.0.0.1:"), (name, port)
+
+
+def test_database_lives_in_a_named_volume() -> None:
+    compose = _compose()
+    atelier = compose["services"]["atelier"]
+    url = _env(atelier)["DATABASE_URL"]
+    assert url.startswith("sqlite:////data/")
+    assert any(str(v).startswith("atelier-donnees:/data") for v in atelier["volumes"])
+    assert "atelier-donnees" in compose["volumes"]
+
+
+def test_workshop_talks_to_the_fake_shop_with_its_test_key() -> None:
+    services = _compose()["services"]
+    env = _env(services["atelier"])
+    assert env["ATELIER_SHOP_URL"] == "http://boutique:8081"
+    assert env["ATELIER_SHOP_API_KEY"] == _env(services["boutique"])["WORKSHOP_API_KEY"]
+    assert env["ATELIER_SHOP_API_KEY"] == "dev-key"  # clé publique du serveur factice
+
+
+def test_no_model_key_written_in_compose() -> None:
+    atelier = _compose()["services"]["atelier"]
+    assert "ANTHROPIC_API_KEY" not in _env(atelier)
+    # La clé vient du fichier local `.env`, facultatif : sans lui, repli manuel du plan.
+    assert atelier["env_file"] == [{"path": ".env", "required": False}]
+    assert not re.search(r"sk-ant-", (ROOT / "compose.yaml").read_text(encoding="utf-8"))
+
+
+def test_image_applies_migrations_before_serving() -> None:
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    cmd = next(line for line in dockerfile.splitlines() if line.startswith("CMD"))
+    assert cmd.index("alembic upgrade head") < cmd.index("uvicorn")
+    assert "--factory atelier.main:create_app" in cmd
+    assert "--host 0.0.0.0" in cmd
+    assert re.search(r"^USER \w+", dockerfile, re.MULTILINE), "pas de service en root"
+
+
+def test_image_context_excludes_secrets_and_local_database() -> None:
+    ignored = (ROOT / ".dockerignore").read_text(encoding="utf-8").split()
+    for pattern in (".env", "*.db", ".git", ".venv"):
+        assert pattern in ignored
+
+
+def test_guide_links_only_to_existing_screens() -> None:
+    text = GUIDE.read_text(encoding="utf-8")
+    links = set(re.findall(r"http://localhost:8000(/[\w\-/{}]*)", text))
+    assert links, "le guide doit donner les adresses des écrans"
+    paths = {route.path for route in create_app(database_url="sqlite://").routes}
+    unknown = {link for link in links if link.rstrip("/") not in paths and link != "/"}
+    assert not unknown
+
+
+def test_guide_covers_the_simple_journey() -> None:
+    text = GUIDE.read_text(encoding="utf-8").lower()
+    for step in ("docker compose up", "ordre", "pointage", "coupe", "plan", "envoi", "stock"):
+        assert step in text
