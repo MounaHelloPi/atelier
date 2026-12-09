@@ -21,6 +21,6 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0014 | Interfaces Jinja et HTMX seulement, textes traduisibles | Proposé |
 | 0015 | Pointage par code tapé, sans QR ni coupons avant la démo | Proposé |
 | 0016 | États d'ordre et de carte de travail, journal en ajout seul | Proposé |
-| 0017 | Démo locale avec Docker Compose, cloud après la démo | Proposé |
+| 0017 | Démo locale avec Docker Compose, cloud après la démo | Accepté |
 | 0018 | Deux échanges avec la boutique derrière une interface | Proposé |
 | 0020 | Heures stockées en UTC, affichées dans le fuseau de l'atelier | Proposé |
