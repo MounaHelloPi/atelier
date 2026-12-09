@@ -17,6 +17,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
+from atelier.cutting import on_card_started
 from atelier.events import record_event
 from atelier.models import (
     Card,
@@ -153,8 +154,9 @@ def punch(
     elif kind is PunchKind.DEPARTURE:
         if not present:
             raise PunchRefusedError("punch.error.not_present")
-        if running is not None:
-            raise PunchRefusedError("punch.error.card_in_progress")
+        # ADR 0019 : le départ n'est jamais bloqué ; le lot en cours passe en pause,
+        # son temps s'arrête ici et il reste à cette ouvrière.
+        card = running
     else:
         card = session.get(Card, card_id) if card_id is not None else None
         if card is None:
@@ -169,12 +171,21 @@ def punch(
                 or card.order.status not in _ORDER_OPEN
             ):
                 raise PunchRefusedError("punch.error.card_not_available")
+            if card.status is CardStatus.PAUSED and _started_by(session, card) != worker.id:
+                # Reprise par une autre ouvrière : étape 2 (tâche 2.1).
+                raise PunchRefusedError("punch.error.card_paused_other")
         elif card.status is not CardStatus.IN_PROGRESS or _started_by(session, card) != worker.id:
             raise PunchRefusedError("punch.error.card_not_yours")
 
     if card is not None:
-        target = CardStatus.IN_PROGRESS if kind is PunchKind.CARD_START else CardStatus.DONE
+        target = {
+            PunchKind.CARD_START: CardStatus.IN_PROGRESS,
+            PunchKind.CARD_END: CardStatus.DONE,
+            PunchKind.DEPARTURE: CardStatus.PAUSED,
+        }[kind]
         transition_card(session, card, target, actor=worker.code)
+        if kind is PunchKind.CARD_START:
+            on_card_started(session, card, actor=worker.code)
     p = Punch(worker_id=worker.id, kind=kind, at=at, card_id=card.id if card else None)
     session.add(p)
     session.flush()
@@ -190,11 +201,13 @@ def punch(
 
 
 def card_duration_seconds(session: Session, card: Card) -> int:
-    """Somme des intervalles début -> fin du lot, en secondes réelles."""
+    """Somme des intervalles travaillés, en secondes réelles : chaque intervalle va d'un début
+    de lot à sa fin, ou au départ qui a mis le lot en pause (la nuit n'est jamais comptée)."""
     punches = (
         session.query(Punch)
         .filter(
-            Punch.card_id == card.id, Punch.kind.in_([PunchKind.CARD_START, PunchKind.CARD_END])
+            Punch.card_id == card.id,
+            Punch.kind.in_([PunchKind.CARD_START, PunchKind.CARD_END, PunchKind.DEPARTURE]),
         )
         .order_by(Punch.at, Punch.id)
         .all()

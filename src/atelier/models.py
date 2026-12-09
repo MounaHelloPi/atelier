@@ -191,16 +191,29 @@ class Card(Base):
     """Carte de travail : coupe, lot sur une opération, ou retouche."""
 
     __tablename__ = "card"
-    __table_args__ = (CheckConstraint("quantity >= 0", name="ck_card_quantity"),)
+    __table_args__ = (
+        CheckConstraint("quantity >= 0", name="ck_card_quantity"),
+        CheckConstraint("cut_quantity >= 0", name="ck_card_cut_quantity"),
+        # Ne vise que les lots : batch_number est NULL sur coupe et retouche, et NULL est
+        # toujours distinct dans SQLite et PostgreSQL.
+        UniqueConstraint(
+            "order_id", "variant_id", "operation_id", "batch_number", name="uq_card_batch"
+        ),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("production_order.id"))
     kind: Mapped[CardKind] = mapped_column(_enum(CardKind))
+    # Coupe : quantité réellement coupée, saisie par la propriétaire à la fin de la coupe.
+    cut_quantity: Mapped[int | None] = mapped_column(Integer)
+    # Lot : même numéro sur chaque opération, pour suivre le lot d'une étape à l'autre.
+    batch_number: Mapped[int | None] = mapped_column(Integer)
     operation_id: Mapped[int | None] = mapped_column(ForeignKey("operation.id"))
     variant_id: Mapped[int | None] = mapped_column(ForeignKey("variant.id"))
     quantity: Mapped[int] = mapped_column(Integer)
     status: Mapped[CardStatus] = mapped_column(_enum(CardStatus), default=CardStatus.TODO)
     order: Mapped[ProductionOrder] = relationship()
     operation: Mapped[Operation | None] = relationship()
+    variant: Mapped[Variant | None] = relationship()
 
 
 class Punch(Base):

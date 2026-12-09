@@ -10,6 +10,7 @@ class Settings:
     locale: str
     demo_skus: tuple[str, ...] = ()
     median_min_batches: int = 5
+    default_batch_size: int = 10
 
 
 class SettingsError(ValueError):
@@ -33,6 +34,8 @@ def load_settings() -> Settings:
         locale=os.environ.get("ATELIER_LOCALE") or "fr",
         # Nombre de lots mesurés d'une opération avant de remplacer l'estimation par la médiane.
         median_min_batches=_positive_int("ATELIER_MEDIAN_MIN_BATCHES", 5),
+        # Taille de lot proposée après la coupe ; la propriétaire ajuste à l'écran.
+        default_batch_size=_positive_int("ATELIER_DEFAULT_BATCH_SIZE", 10),
         # SKU fictifs acceptés par la boutique factice, séparés par des virgules,
         # en attendant l'adaptateur HTTP (ADR 0018).
         demo_skus=tuple(
