@@ -1,6 +1,6 @@
 # Serveur factice de la boutique
 
-Construit à partir de `docs/annexes/openapi-atelier.yaml` du dépôt parent (contrat 0.2.1). État en mémoire, pour développer l'atelier sans la vraie boutique.
+Construit à partir de `docs/annexes/openapi-atelier.yaml` du dépôt parent (contrat 0.3.2). État en mémoire, pour développer l'atelier sans la vraie boutique.
 
 ## Lancer
     pip install -r requirements.txt
@@ -9,14 +9,18 @@ Construit à partir de `docs/annexes/openapi-atelier.yaml` du dépôt parent (co
 
 Clé API de test : `dev-key` (variable `WORKSHOP_API_KEY`). Documentation interactive : http://localhost:8081/docs
 
-## Routes du contrat
-GET /api/workshop/reference-lists (ETag, 304) · POST /api/workshop/articles (Idempotency-Key) · POST /api/workshop/stock/{sku}/entries · GET /api/workshop/orders?since=&cursor=&limit=
+## Routes du contrat (deux échanges, ADR 0018)
+- `GET /api/workshop/variants/{sku}` : vérifier une référence (200 quel que soit le statut de l'article, 404 si inconnue).
+- `POST /api/workshop/stock/{sku}/entries` : entrée de stock idempotente par (`sku`, `batch_id`) ; 201, rejeu 200, autres valeurs 409, `batch_id` vide ou blanc 422.
+- Les deux : 401 sans clé, 429 avec `Retry-After` quand le débit est dépassé (rien n'est enregistré).
+
+Références fictives au démarrage : `HOOD-MOL-BLEU-48` (publié), `PANT-CRE-NOIR-40` (brouillon), `VEST-MOL-NUIT-50` (archivé).
 
 ## Pilotage du scénario (hors contrat)
-- POST /_mock/reset : vide l'état.
-- POST /_mock/orders {"lines":[{"sku":"…","quantity":1}]} : crée une commande. Si `WEBHOOK_URL` est défini, envoie `order.created` signé (HMAC-SHA256 de `<X-Timestamp>.<corps>`, en-têtes X-Key-Id, X-Timestamp, X-Signature ; secret `WEBHOOK_SECRET`, identifiant `WEBHOOK_KEY_ID`).
-- PATCH /_mock/orders/{id}/status?status=paid : change le statut (la commande réapparaît dans GET /orders).
-- POST /_mock/reference/{liste}/{code}/active?is_active=false : désactive un code, la version des listes change.
+- POST /_mock/reset : remet l'état de départ.
+- POST /_mock/variants {"sku": "…", "article_name": "…", "article_status": "BROUILLON|PUBLIE|ARCHIVE"} : ajoute une référence.
+- GET /_mock/stock/{sku} : stock reçu pour ce SKU.
+- POST /_mock/throttle {"count": n, "retry_after": s} : les n prochains appels du contrat répondent 429.
 
 ## Limites
-Pas de réessais de webhook, pas de rotation de secret, pas de persistance. Les tests vérifient les réponses contre les schémas de l'annexe.
+Pas de persistance, débit simulé (pas de vraie fenêtre de temps). Les tests vérifient les réponses contre les schémas de l'annexe.

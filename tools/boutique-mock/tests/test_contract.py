@@ -1,189 +1,132 @@
-from datetime import UTC, datetime, timedelta
+"""Réponses du serveur factice vérifiées contre les schémas de l'annexe 0.3.2."""
 
-from mock_boutique.app import sign
+import pytest
 
-from .conftest import AUTH, conforms
+from .conftest import AUTH, SPEC, conforms
 
-KEY = "k" * 20
+ENTRY = {"quantity": 10, "batch_id": "E-0001", "entered_at": "2026-11-23T10:00:00Z"}
+STOCK = "/api/workshop/stock/{sku}/entries"
 
 
-def draft(**over):
-    body = {
-        "external_id": "MOD-1",
-        "name": "Hoodie oversize",
-        "article_type": "TOP",
-        "material": "MOLLETON",
-        "price_minor": 89000,
-        "variants": [{"sku": "HOOD-48", "size": 48, "color": "BLEU-POUSSIEREUX"}],
+def post_entry(client, sku="HOOD-MOL-BLEU-48", **over):
+    return client.post(STOCK.format(sku=sku), json={**ENTRY, **over}, headers=AUTH)
+
+
+# ---- l'annexe elle-même
+def test_annexe_en_0_3_2_et_deux_echanges():
+    assert SPEC["info"]["version"] == "0.3.2"
+    assert set(SPEC["paths"]) == {
+        "/api/workshop/variants/{sku}",
+        "/api/workshop/stock/{sku}/entries",
     }
-    body.update(over)
-    return body
-
-
-def create(client, key=KEY, **over):
-    return client.post(
-        "/api/workshop/articles", json=draft(**over), headers={**AUTH, "Idempotency-Key": key}
-    )
+    assert "webhooks" not in SPEC
 
 
 # ---- authentification
-def test_sans_cle_401(client):
-    r = client.get("/api/workshop/reference-lists")
+@pytest.mark.parametrize("path", ["/api/workshop/variants/HOOD-MOL-BLEU-48"])
+def test_sans_cle_401(client, path):
+    r = client.get(path)
     assert r.status_code == 401 and r.headers["content-type"].startswith("application/problem+json")
-
-
-# ---- listes de référence
-def test_reference_lists_etag_et_304(client):
-    r = client.get("/api/workshop/reference-lists", headers=AUTH)
-    assert r.status_code == 200
-    conforms("ReferenceLists", r.json())
-    assert r.headers["ETag"] == r.json()["version"]
-    r2 = client.get(
-        "/api/workshop/reference-lists", headers={**AUTH, "If-None-Match": r.json()["version"]}
-    )
-    assert r2.status_code == 304 and r2.content == b""
-
-
-def test_reference_lists_version_change(client):
-    v1 = client.get("/api/workshop/reference-lists", headers=AUTH).json()["version"]
-    client.post("/_mock/reference/colors/BLEU-NUIT/active", params={"is_active": False})
-    r = client.get("/api/workshop/reference-lists", headers={**AUTH, "If-None-Match": v1})
-    assert r.status_code == 200 and r.json()["version"] != v1
-    assert "BLEU-NUIT" not in [c["code"] for c in r.json()["colors"]]
-
-
-# ---- articles
-def test_creation_brouillon_201_puis_rejeu_200(client):
-    r = create(client)
-    assert r.status_code == 201
-    conforms("ArticleCreated", r.json())
-    assert r.json()["status"] == "BROUILLON"
-    r2 = create(client)
-    assert r2.status_code == 200 and r2.json() == r.json()
-
-
-def test_meme_cle_autre_corps_422(client):
-    create(client)
-    r = create(client, name="Autre nom")
-    assert r.status_code == 422
-
-
-def test_external_id_existant_autre_cle_409(client):
-    create(client)
-    r = create(client, key="z" * 20, variants=[{"sku": "AUTRE", "size": 48, "color": "NOIR"}])
-    assert r.status_code == 409
-
-
-def test_code_inactif_422_avec_detail(client):
-    client.post("/_mock/reference/colors/BLEU-NUIT/active", params={"is_active": False})
-    r = create(client, variants=[{"sku": "X-1", "size": 48, "color": "BLEU-NUIT"}])
-    assert r.status_code == 422
     conforms("Problem", r.json())
-    err = r.json()["errors"][0]
-    assert err["field"] == "variants[0].color" and err["rejected_value"] == "BLEU-NUIT"
 
 
-def test_prix_a_virgule_refuse(client):
-    r = create(client, price_minor=89.5)
-    assert r.status_code == 422 and r.json()["errors"][0]["field"] == "price_minor"
+def test_entree_sans_cle_401(client):
+    r = client.post(STOCK.format(sku="HOOD-MOL-BLEU-48"), json=ENTRY)
+    assert r.status_code == 401
 
 
-def test_champ_manquant_sans_rejected_value(client):
-    body = draft()
-    del body["name"]
-    r = client.post("/api/workshop/articles", json=body, headers={**AUTH, "Idempotency-Key": KEY})
-    err = r.json()["errors"][0]
-    assert r.status_code == 422 and err["field"] == "name" and "rejected_value" not in err
+# ---- vérifier une référence
+@pytest.mark.parametrize(
+    ("sku", "status"),
+    [
+        ("HOOD-MOL-BLEU-48", "PUBLIE"),
+        ("PANT-CRE-NOIR-40", "BROUILLON"),
+        ("VEST-MOL-NUIT-50", "ARCHIVE"),
+    ],
+)
+def test_reference_connue_quel_que_soit_le_statut(client, sku, status):
+    r = client.get(f"/api/workshop/variants/{sku}", headers=AUTH)
+    assert r.status_code == 200
+    conforms("VariantReference", r.json())
+    assert r.json()["sku"] == sku and r.json()["article_status"] == status
 
 
-def test_sku_deja_utilise_422(client):
-    create(client)
-    r = create(client, key="y" * 20, external_id="MOD-2")
-    assert r.status_code == 422 and r.json()["errors"][0]["message"] == "SKU déjà utilisé"
+def test_reference_inconnue_404(client):
+    r = client.get("/api/workshop/variants/NOPE", headers=AUTH)
+    assert r.status_code == 404
+    conforms("Problem", r.json())
 
 
-def test_cle_idempotence_trop_courte_422(client):
-    r = create(client, key="court")
-    assert r.status_code == 422
+def test_reference_ajoutee_par_le_pilotage(client):
+    client.post(
+        "/_mock/variants",
+        json={"sku": "ROBE-1", "article_name": "Robe", "article_status": "BROUILLON"},
+    )
+    r = client.get("/api/workshop/variants/ROBE-1", headers=AUTH)
+    assert r.status_code == 200
+    conforms("VariantReference", r.json())
 
 
-# ---- stock
+# ---- entrée de stock
 def test_entree_stock_201_rejeu_200_conflit_409(client):
-    create(client)
-    entry = {"quantity": 10, "batch_id": "L0001", "entered_at": "2026-11-23T10:00:00Z"}
-    r = client.post("/api/workshop/stock/HOOD-48/entries", json=entry, headers=AUTH)
+    r = post_entry(client)
     assert r.status_code == 201 and r.json()["applied"] is True
     conforms("StockEntryResult", r.json())
-    r2 = client.post("/api/workshop/stock/HOOD-48/entries", json=entry, headers=AUTH)
+    r2 = post_entry(client)
     assert r2.status_code == 200 and r2.json()["applied"] is False
-    r3 = client.post(
-        "/api/workshop/stock/HOOD-48/entries", json={**entry, "quantity": 9}, headers=AUTH
-    )
+    conforms("StockEntryResult", r2.json())
+    assert client.get("/_mock/stock/HOOD-MOL-BLEU-48").json()["on_hand"] == 10
+    r3 = post_entry(client, quantity=9)
     assert r3.status_code == 409
+    conforms("Problem", r3.json())
+
+
+def test_deux_envois_deux_batch_id(client):
+    assert post_entry(client).status_code == 201
+    assert post_entry(client, batch_id="E-0002").status_code == 201
+    assert client.get("/_mock/stock/HOOD-MOL-BLEU-48").json()["on_hand"] == 20
+
+
+def test_entree_article_archive_acceptee(client):
+    assert post_entry(client, sku="VEST-MOL-NUIT-50").status_code == 201
 
 
 def test_entree_stock_sku_inconnu_404(client):
-    entry = {"quantity": 1, "batch_id": "L1", "entered_at": "2026-11-23T10:00:00Z"}
-    assert (
-        client.post("/api/workshop/stock/NOPE/entries", json=entry, headers=AUTH).status_code == 404
-    )
+    assert post_entry(client, sku="NOPE").status_code == 404
 
 
 def test_entree_stock_quantite_nulle_422(client):
-    create(client)
-    entry = {"quantity": 0, "batch_id": "L1", "entered_at": "2026-11-23T10:00:00Z"}
-    assert (
-        client.post("/api/workshop/stock/HOOD-48/entries", json=entry, headers=AUTH).status_code
-        == 422
-    )
-
-
-# ---- commandes
-def test_commandes_pagination_et_curseur(client):
-    for _ in range(3):
-        client.post("/_mock/orders", json={"lines": [{"sku": "HOOD-48", "quantity": 1}]})
-    since = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
-    p1 = client.get(
-        "/api/workshop/orders", params={"since": since, "limit": 2}, headers=AUTH
-    ).json()
-    conforms("OrderPage", p1)
-    assert len(p1["orders"]) == 2 and p1["next_cursor"]
-    p2 = client.get(
-        "/api/workshop/orders",
-        params={"since": since, "limit": 2, "cursor": p1["next_cursor"]},
-        headers=AUTH,
-    ).json()
-    assert len(p2["orders"]) == 1 and p2["next_cursor"] is None
-    ids = [o["order_id"] for o in p1["orders"] + p2["orders"]]
-    assert len(set(ids)) == 3
-
-
-def test_commande_statut_modifie_reapparait(client):
-    o = client.post("/_mock/orders", json={"lines": [{"sku": "HOOD-48", "quantity": 1}]}).json()[
-        "order"
-    ]
-    client.patch(f"/_mock/orders/{o['order_id']}/status", params={"status": "paid"})
-    since = (datetime.now(UTC) - timedelta(minutes=5)).isoformat()
-    got = client.get("/api/workshop/orders", params={"since": since}, headers=AUTH).json()["orders"]
-    assert got[0]["status"] == "paid"
-
-
-def test_since_invalide_422(client):
-    r = client.get("/api/workshop/orders", params={"since": "pas-une-date"}, headers=AUTH)
-    assert r.status_code == 422 and r.json()["errors"][0]["field"] == "since"
-
-
-def test_curseur_invalide_422(client):
-    r = client.get(
-        "/api/workshop/orders",
-        params={"since": "2026-01-01T00:00:00Z", "cursor": "zzz"},
-        headers=AUTH,
-    )
+    r = post_entry(client, quantity=0)
     assert r.status_code == 422
+    conforms("Problem", r.json())
 
 
-# ---- signature du webhook
-def test_signature_webhook_deterministe():
-    assert sign("s", "1700000000", b"{}") == sign("s", "1700000000", b"{}")
-    assert sign("s", "1700000000", b"{}") != sign("s", "1700000001", b"{}")
-    assert sign("s", "1700000000", b"{}").startswith("sha256=")
+@pytest.mark.parametrize("batch_id", ["", " ", "   \t"])
+def test_batch_id_vide_ou_blanc_422(client, batch_id):
+    r = post_entry(client, batch_id=batch_id)
+    assert r.status_code == 422
+    conforms("Problem", r.json())
+    assert r.json()["errors"][0]["field"] == "batch_id"
+
+
+def test_batch_id_avec_espaces_autour_accepte(client):
+    assert post_entry(client, batch_id=" E-1 ").status_code == 201
+
+
+# ---- débit dépassé (0.3.1)
+def test_debit_depasse_429_rien_enregistre_puis_rejeu(client):
+    client.post("/_mock/throttle", json={"count": 1, "retry_after": 7})
+    r = post_entry(client)
+    assert r.status_code == 429
+    assert r.headers["Retry-After"] == "7"
+    assert r.headers["content-type"].startswith("application/problem+json")
+    conforms("Problem", r.json())
+    assert client.get("/_mock/stock/HOOD-MOL-BLEU-48").json()["on_hand"] == 0
+    r2 = post_entry(client)
+    assert r2.status_code == 201 and r2.json()["applied"] is True
+
+
+def test_debit_depasse_sur_la_verification(client):
+    client.post("/_mock/throttle", json={"count": 1})
+    r = client.get("/api/workshop/variants/HOOD-MOL-BLEU-48", headers=AUTH)
+    assert r.status_code == 429 and int(r.headers["Retry-After"]) >= 0

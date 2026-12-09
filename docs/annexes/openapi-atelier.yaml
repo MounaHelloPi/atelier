@@ -1,26 +1,25 @@
 openapi: 3.1.0
 info:
   title: Contrat atelier / boutique
-  version: 0.2.1
+  version: 0.3.2
   description: |
-    Annexe de référence (jalon 6, ADR 0029). La source de vérité reste le code de la boutique :
-    l'OpenAPI exporté par springdoc doit être conforme à cette annexe (test de conformité).
-    Version 0.2.1 : version 0.2.0 acceptée avec retours de l'atelier (ETag sur reference-lists,
-    détail des erreurs 422).
-    Version 0.2.0 : version 0.1.0 de l'atelier corrigée pour la boutique (montants en millimes,
-    codes des listes de référence, ProblemDetail, vocabulaire « article », entrées de stock par
-    mouvements).
+    Annexe de référence (jalon 6, ADR 0029, 0047). La source de vérité reste le code de la
+    boutique : l'OpenAPI exporté par springdoc doit être conforme à cette annexe (test de
+    conformité). Tout changement de cette annexe ouvre un ticket dans le dépôt de l'atelier.
+    Version 0.3.2 : `batch_id` doit contenir au moins un caractère non blanc (`pattern: '\S'`) ;
+      un `batch_id` fait seulement d'espaces est refusé (422).
+    Version 0.3.1 : réponse 429 (débit par clé dépassé, en-tête Retry-After, ADR 0049).
+    Version 0.3.0 : deux échanges seulement (ADR 0047). Ajout de la vérification d'une référence ;
+    retrait des listes de référence, de la création d'article, de la lecture des commandes et du
+    webhook `order.created`. Les articles sont créés dans le back-office de la boutique.
+    Version 0.2.1 : ETag sur reference-lists, détail des erreurs 422.
+    Version 0.2.0 : montants en millimes, codes des listes de référence, ProblemDetail,
+    vocabulaire « article », entrées de stock par mouvements.
 
     Règles communes :
     - Stock : l'atelier envoie des entrées (pièces contrôlées entrées en stock), jamais une valeur
       absolue ; la boutique seule décrémente le stock (expédition) (ADR 0030).
-    - Écritures idempotentes : `Idempotency-Key` pour la création d'article (ADR 0031), `batch_id`
-      pour une entrée de stock (ADR 0030).
-    - Un article créé par l'atelier est toujours `BROUILLON` ; la publication est faite par une
-      administratrice dans le back-office (ADR 0032).
-    - Aucune valeur de catalogue en dur : types, couleurs, matières, coupes, occasions et tailles
-      sont désignés par leur code, lu sur `GET /api/workshop/reference-lists`.
-    - Montants : entiers dans la plus petite unité de la devise (millimes pour le TND), TTC (ADR 0016).
+    - Écriture idempotente : `batch_id` propre à chaque envoi (ADR 0030, 0047).
     - Erreurs : `application/problem+json` (RFC 7807).
     - Aucune donnée personnelle (ni ouvrière, ni cliente) ne transite par ce contrat.
 servers:
@@ -29,79 +28,33 @@ servers:
 security:
   - workshopApiKey: []
 paths:
-  /api/workshop/reference-lists:
+  /api/workshop/variants/{sku}:
     get:
-      operationId: getWorkshopReferenceLists
-      summary: Lire les codes utilisables (types d'articles, couleurs, matières, coupes, occasions, tailles)
+      operationId: getWorkshopVariant
+      summary: Vérifier une référence (SKU)
       description: |
-        Seules les valeurs actives sont renvoyées. Lecture seule. La réponse porte une version
-        (champ `version` et en-tête `ETag`, même valeur) qui change dès qu'une valeur est ajoutée,
-        renommée, activée ou désactivée. Avec `If-None-Match` égal à la version connue, la boutique
-        répond 304 sans corps.
+        Renvoie le libellé de l'article, la couleur, la taille et le statut de l'article portant ce
+        SKU, quel que soit ce statut (brouillon, publié ou archivé). Lecture seule.
       parameters:
-        - name: If-None-Match
-          in: header
-          required: false
+        - name: sku
+          in: path
+          required: true
           schema:
             type: string
+            example: HOOD-MOL-BLEU-48
       responses:
-        '304':
-          description: Listes inchangées depuis la version indiquée
         '200':
-          description: Listes de référence
-          headers:
-            ETag:
-              required: true
-              schema:
-                type: string
+          description: SKU connu de la boutique
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ReferenceLists'
+                $ref: '#/components/schemas/VariantReference'
         '401':
           $ref: '#/components/responses/Problem'
-  /api/workshop/articles:
-    post:
-      operationId: createWorkshopArticleDraft
-      summary: Créer un article en brouillon
-      parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ArticleDraft'
-      responses:
-        '201':
-          description: Brouillon créé
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ArticleCreated'
-        '200':
-          description: Même clé d'idempotence et même corps, résultat d'origine renvoyé
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ArticleCreated'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '409':
-          description: |
-            Un article existe déjà pour cet `external_id` avec une autre clé, ou une requête de
-            même clé est en cours
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '422':
-          description: |
-            Données invalides (code inconnu ou inactif, SKU déjà utilisé, prix avec décimales…) ou
-            clé d'idempotence réutilisée avec un autre corps. Chaque valeur refusée figure dans
-            `errors` avec son champ (chemin JSON, ex. `variants[0].color`) et la valeur reçue.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '404':
+          description: SKU inconnu de la boutique
           content:
             application/problem+json:
               schema:
@@ -112,7 +65,9 @@ paths:
       summary: Enregistrer une entrée de stock (pièces contrôlées) pour un SKU
       description: |
         Ajoute `quantity` au stock physique de la variante et écrit un mouvement `WORKSHOP_IN` dans
-        le journal. Idempotent par (`sku`, `batch_id`).
+        le journal. Idempotent par (`sku`, `batch_id`) : chaque envoi de l'atelier a son propre
+        `batch_id` (un ordre de fabrication livré en plusieurs envois en a plusieurs) ; un rejeu du
+        même envoi n'ajoute rien. SKU d'un article archivé : entrée acceptée.
       parameters:
         - name: sku
           in: path
@@ -141,6 +96,8 @@ paths:
                 $ref: '#/components/schemas/StockEntryResult'
         '401':
           $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '404':
           description: SKU inconnu de la boutique
           content:
@@ -159,111 +116,28 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-  /api/workshop/orders:
-    get:
-      operationId: listWorkshopOrders
-      summary: Lire les commandes créées ou modifiées depuis un instant
-      parameters:
-        - name: since
-          in: query
-          required: true
-          description: Commandes dont `updated_at` est supérieur ou égal à cet instant (UTC)
-          schema:
-            type: string
-            format: date-time
-        - name: cursor
-          in: query
-          required: false
-          description: Curseur opaque renvoyé par l'appel précédent
-          schema:
-            type: string
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
-            default: 100
-      responses:
-        '200':
-          description: Page de commandes, triées par (`updated_at`, `order_id`) croissants
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrderPage'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '422':
-          description: Paramètres invalides
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-webhooks:
-  orderCreated:
-    post:
-      operationId: onOrderCreated
-      summary: Notification d'une nouvelle commande (boutique vers atelier)
-      description: |
-        Émis à la création de la commande (statut `new`), via une boîte d'envoi en base (ADR 0033,
-        sur le modèle de l'ADR 0017), vers l'URL publique HTTPS de l'atelier. L'atelier choisit le
-        secret désigné par `X-Key-Id`, vérifie la signature HMAC-SHA256 de
-        `<X-Timestamp>.<corps brut>`, rejette un `X-Timestamp` écarté de plus de 5 minutes de son
-        horloge, répond 2xx en moins de 5 secondes après enregistrement et ignore un `event_id`
-        déjà reçu. En cas d'échec, la boutique réessaie (8 tentatives sur environ 24 h) ;
-        l'atelier rattrape tout manque avec `GET /api/workshop/orders?since=` et le curseur.
-        Les changements de statut ne sont pas notifiés.
-      parameters:
-        - name: X-Signature
-          in: header
-          required: true
-          description: sha256=<hex du HMAC-SHA256 de « <X-Timestamp>.<corps brut> »>
-          schema:
-            type: string
-        - name: X-Timestamp
-          in: header
-          required: true
-          description: Instant d'envoi, en secondes depuis l'époque Unix (UTC) ; inclus dans la signature
-          schema:
-            type: string
-            pattern: '^[0-9]+$'
-        - name: X-Key-Id
-          in: header
-          required: true
-          description: Identifiant du secret de signature utilisé (rotation, ADR 0033)
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrderEvent'
-      responses:
-        '204':
-          description: Événement enregistré
-        '401':
-          description: Signature invalide, identifiant de secret inconnu ou horodatage hors fenêtre
 components:
   securitySchemes:
     workshopApiKey:
       type: http
       scheme: bearer
       description: Clé API de l'atelier (ADR 0034), droits limités aux routes /api/workshop
-  parameters:
-    IdempotencyKey:
-      name: Idempotency-Key
-      in: header
-      required: true
-      description: Identifiant unique de l'opération, 16 à 128 caractères
-      schema:
-        type: string
-        minLength: 16
-        maxLength: 128
   responses:
     Problem:
       description: Erreur (RFC 7807)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: |
+        Débit de la clé dépassé (fenêtre fixe, ADR 0049). Rien n'est enregistré ; rejouer la même
+        requête après `Retry-After` secondes.
+      headers:
+        Retry-After:
+          description: Secondes avant la fin de la fenêtre
+          schema:
+            type: integer
       content:
         application/problem+json:
           schema:
@@ -302,136 +176,43 @@ components:
               message:
                 type: string
                 example: Code inactif dans la liste COLOR
-    ReferenceValue:
+    VariantReference:
+      type: object
+      required: [sku, article_name, article_status, color, size]
+      properties:
+        sku:
+          type: string
+          example: HOOD-MOL-BLEU-48
+        article_name:
+          type: string
+          description: Libellé de l'article
+          example: Hoodie oversize
+        article_status:
+          type: string
+          enum: [BROUILLON, PUBLIE, ARCHIVE]
+        color:
+          $ref: '#/components/schemas/LabelledCode'
+        size:
+          type: object
+          required: [code, label]
+          properties:
+            code:
+              type: integer
+              description: Code de la taille dans la liste commune
+              example: 48
+            label:
+              type: string
+              example: '48'
+    LabelledCode:
       type: object
       required: [code, label]
       properties:
         code:
           type: string
+          example: BLEU-POUSSIEREUX
         label:
           type: string
-    ReferenceLists:
-      type: object
-      required: [version, article_types, colors, materials, cuts, occasions, sizes]
-      properties:
-        version:
-          type: string
-          description: Version opaque des listes, égale à l'en-tête `ETag`
-          example: '"1a2b3c4d"'
-        article_types:
-          type: array
-          items:
-            $ref: '#/components/schemas/ReferenceValue'
-        colors:
-          type: array
-          items:
-            $ref: '#/components/schemas/ReferenceValue'
-        materials:
-          type: array
-          items:
-            $ref: '#/components/schemas/ReferenceValue'
-        cuts:
-          type: array
-          items:
-            $ref: '#/components/schemas/ReferenceValue'
-        occasions:
-          type: array
-          items:
-            $ref: '#/components/schemas/ReferenceValue'
-        sizes:
-          type: array
-          items:
-            type: object
-            required: [code, label]
-            properties:
-              code:
-                type: integer
-                example: 48
-              label:
-                type: string
-                example: '48'
-    ArticleDraft:
-      type: object
-      required: [external_id, name, article_type, material, price_minor, variants]
-      properties:
-        external_id:
-          type: string
-          description: Identifiant du modèle côté atelier, unique
-          example: MOD-HOODIE-001
-        name:
-          type: string
-          example: Hoodie oversize
-        description:
-          type: string
-        article_type:
-          type: string
-          description: Code d'un type d'article actif ; corrigeable par l'administratrice avant publication
-          example: TOP
-        material:
-          type: string
-          description: Code de la liste MATERIAL
-          example: MOLLETON
-        cut:
-          type: string
-          description: Code de la liste CUT
-        occasions:
-          type: array
-          items:
-            type: string
-            description: Code de la liste OCCASION
-        care:
-          type: string
-          description: Conseils d'entretien
-        price_minor:
-          type: integer
-          format: int64
-          minimum: 0
-          description: Prix TTC proposé, en millimes ; ajustable par l'administratrice avant publication
-          example: 89000
-        variants:
-          type: array
-          minItems: 1
-          items:
-            $ref: '#/components/schemas/VariantDraft'
-    VariantDraft:
-      type: object
-      required: [sku, size, color]
-      properties:
-        sku:
-          type: string
-          example: HOOD-MOL-BLEU-48
-        size:
-          type: integer
-          description: Code d'une taille de la liste commune
-          example: 48
-        color:
-          type: string
-          description: Code de la liste COLOR
-          example: BLEU-POUSSIEREUX
-        price_minor:
-          type: integer
-          format: int64
-          minimum: 0
-          description: Prix TTC propre à la variante, en millimes ; absent = prix de l'article
-    ArticleCreated:
-      type: object
-      required: [article_id, status, variants]
-      properties:
-        article_id:
-          type: string
-        status:
-          type: string
-          enum: [BROUILLON]
-        variants:
-          type: array
-          items:
-            type: object
-            required: [sku, variant_id]
-            properties:
-              sku:
-                type: string
-              variant_id:
-                type: string
+          example: Bleu poussiéreux
     StockEntry:
       type: object
       required: [quantity, batch_id, entered_at]
@@ -444,7 +225,10 @@ components:
           type: string
           minLength: 1
           maxLength: 128
-          description: Lot de production ; clé d'idempotence de l'entrée pour ce SKU
+          pattern: '\S'
+          description: |
+            Envoi de l'atelier ; clé d'idempotence de l'entrée pour ce SKU. Au moins un caractère
+            non blanc (un `batch_id` fait seulement d'espaces → 422).
         entered_at:
           type: string
           format: date-time
@@ -462,59 +246,3 @@ components:
         applied:
           type: boolean
           description: Faux si l'entrée avait déjà été enregistrée (rejeu)
-    OrderPage:
-      type: object
-      required: [orders]
-      properties:
-        orders:
-          type: array
-          items:
-            $ref: '#/components/schemas/Order'
-        next_cursor:
-          type: [string, 'null']
-    Order:
-      type: object
-      required: [order_id, number, created_at, updated_at, status, lines]
-      properties:
-        order_id:
-          type: string
-        number:
-          type: string
-          example: BQ-2026-000042
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-        status:
-          type: string
-          description: |
-            new = EN_ATTENTE_PAIEMENT ; paid = PAYEE ou EN_PREPARATION ;
-            shipped = EXPEDIEE ou LIVREE ; cancelled = ANNULEE
-          enum: [new, paid, cancelled, shipped]
-        lines:
-          type: array
-          items:
-            type: object
-            required: [sku, quantity]
-            properties:
-              sku:
-                type: string
-              quantity:
-                type: integer
-                minimum: 1
-    OrderEvent:
-      type: object
-      required: [event_id, type, occurred_at, order]
-      properties:
-        event_id:
-          type: string
-        type:
-          type: string
-          enum: [order.created]
-        occurred_at:
-          type: string
-          format: date-time
-        order:
-          $ref: '#/components/schemas/Order'
