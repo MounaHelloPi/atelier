@@ -1,6 +1,6 @@
 # ADR 0013 : Un seul agent qui construit le plan, vérifié par le code, validé par la propriétaire
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-11-30
 - **Remplace :** ADR 0003
 

@@ -1,6 +1,6 @@
 # ADR 0020 : Heures stockées en UTC, affichées dans le fuseau de l'atelier
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-05
 - **Complète :** ADR 0015, ADR 0019
 

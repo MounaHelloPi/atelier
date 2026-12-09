@@ -1,6 +1,6 @@
 # ADR 0018 : Deux échanges avec la boutique derrière une interface
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-11-30
 - **Remplace :** ADR 0008
 
