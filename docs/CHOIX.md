@@ -62,6 +62,8 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 |---|---|---|---|
 | Pages serveur Jinja, formulaires HTML classiques | application JavaScript | ADR 0014 ; **écart** : HTMX prévu par l'ADR est **absent** des gabarits | `src/atelier/templates/` |
 | Textes dans un catalogue JSON, fonction `t(clé)`, clé absente = erreur | Babel / gettext | ADR 0014 : pas de compilation pour deux langues | `src/atelier/i18n.py`, `src/atelier/locales/fr.json` |
+| Grand écran (`/grand-ecran`) rechargé par une balise `meta refresh` toutes les 30 s, valeur en dur (**décidé par Claude**) | HTMX qui interroge le serveur, WebSocket | aucune dépendance ni JavaScript ; HTMX absent du dépôt | `src/atelier/web_board.py` |
+| Grand écran : les champs affichables sont une **liste blanche** (`BoardRow`, `BoardCard`) ; un test casse si un champ est ajouté (**décidé par Claude**) | filtrer dans le gabarit | « ni motif, ni retard, ni note » garanti par la structure, pas par la vigilance | `src/atelier/board.py`, `tests/test_board.py` |
 
 ## 7. Déploiement et exploitation
 | Choix | Alternative écartée | Raison | Fichier |
@@ -110,6 +112,8 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 | Pièce prête = pièce d'un lot qui a fini la **dernière opération** de l'ordre, pas encore dans un envoi (**décidé par Claude**) | `src/atelier/shipments.py` (`ready_to_ship`) |
 | L'envoi validé par la propriétaire contient **toutes** les pièces prêtes ; un seul envoi en attente par ordre, à renvoyer avant d'en valider un autre (**décidé par Claude**) | `src/atelier/shipments.py` (`validate_shipment`) |
 | Ordre terminé quand tous ses lots sont finis, aucun envoi en attente, et les pièces envoyées égalent les pièces finies : « toutes ses pièces » = pièces **coupées**, pas la quantité commandée (**décidé par Claude**, à confirmer) | `src/atelier/shipments.py` (`complete_order_if_all_sent`) |
+| Grand écran : seules les ouvrières présentes, triées par prénom ; ni code d'ouvrière (il sert à pointer), ni échéance, ni urgence, ni alerte (**décidé par Claude**) | `src/atelier/board.py` |
+| Lot suivant = première carte de l'ouvrière dans le plan **validé** (par rang), à faire, ou en pause et commencée par elle ; sans plan validé, aucun lot suivant (**décidé par Claude**) | `src/atelier/board.py` |
 
 ## Écarts à traiter (résumé)
 HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · `apscheduler` inutilisé · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

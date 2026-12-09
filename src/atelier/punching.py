@@ -123,7 +123,7 @@ def current_card(session: Session, worker: Worker) -> Card | None:
     return card if card is not None and card.status is CardStatus.IN_PROGRESS else None
 
 
-def _started_by(session: Session, card: Card) -> int | None:
+def started_by(session: Session, card: Card) -> int | None:
     last = (
         session.query(Punch)
         .filter(Punch.card_id == card.id, Punch.kind == PunchKind.CARD_START)
@@ -171,10 +171,10 @@ def punch(
                 or card.order.status not in _ORDER_OPEN
             ):
                 raise PunchRefusedError("punch.error.card_not_available")
-            if card.status is CardStatus.PAUSED and _started_by(session, card) != worker.id:
+            if card.status is CardStatus.PAUSED and started_by(session, card) != worker.id:
                 # Reprise par une autre ouvrière : étape 2 (tâche 2.1).
                 raise PunchRefusedError("punch.error.card_paused_other")
-        elif card.status is not CardStatus.IN_PROGRESS or _started_by(session, card) != worker.id:
+        elif card.status is not CardStatus.IN_PROGRESS or started_by(session, card) != worker.id:
             raise PunchRefusedError("punch.error.card_not_yours")
 
     if card is not None:

@@ -19,9 +19,10 @@ ordre → pointage → plan validé → début et fin de lot → fin d'ordre →
 - ☑ **1.4 Pointage.** Écran où l'ouvrière tape son code : arrivée, départ, début et fin de lot. *Critères :* code inconnu refusé ; durées en minutes réelles ; durée réelle = médiane après 5 lots d'une opération (réglable), estimation toujours visible.
 - ☑ **1.5 Coupe et lots.** Carte de coupe, saisie de la quantité coupée, création des lots. *Critères :* taille de lot par défaut réglable et ajustable ; total des lots par étape = quantité coupée.
 - ☑ **1.6 Plan.** Règles en français stockées ; agent (SDK Anthropic, outils en lecture seule, sortie Pydantic, limite d'étapes, tokens relevés) ; vérificateur en code ; écran de validation avec ce qui change ; affectation modifiable ; repli manuel. *Critères :* chaque vérification (absente, compétence, ordre des opérations, lot oublié ou en double, lot en cours déplacé) a un test de refus ; un plan refusé n'est jamais affiché ; l'ancien plan reste suivi jusqu'à validation ; aucun nom envoyé au modèle ; décision tracée et rejouable ; tests avec un faux client, sans appel au vrai modèle.
-- ☐ **1.7 Grand écran.** Prénom, lot en cours, lot suivant. *Critère :* ni motif, ni retard, ni note affichés (test).
+- ☑ **1.7 Grand écran.** Prénom, lot en cours, lot suivant. *Critère :* ni motif, ni retard, ni note affichés (test).
 - ☑ **1.8 Fin d'ordre et stock.** Envoi validé par la propriétaire via l'interface boutique. *Critères :* ordre terminé quand toutes ses pièces sont envoyées ; rejeu sans doublon.
 - ☐ **1.9 Démo locale.** Docker Compose sur le poste de la propriétaire, guide d'installation en français. *Critère :* parcours simple complet essayé par la propriétaire (repère du 20 décembre).
+- ☐ **1.10 Mise en forme.** Décidée par la propriétaire le 9 décembre 2026, à faire avant l'essai de la tâche 1.9. Une feuille de style servie depuis le dépôt, sans framework ni étape de compilation ; mise en page commune (en-tête, menu, messages d'erreur visibles) ; pointage et grand écran lisibles de loin et utilisables sur tablette (gros chiffres, gros boutons, contraste fort). *Critères :* chaque écran essayé à la largeur d'une tablette ; aucune dépendance nouvelle ; aucun texte d'interface hors catalogue.
 
 ## Étape 2 : absence, imprévus, sorties
 - ☐ 2.1 Absence : lots repris par une autre, nouveau plan proposé.
