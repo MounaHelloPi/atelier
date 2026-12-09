@@ -1,0 +1,133 @@
+"""Écran de l'ordre (tâche 1.8) : pièces prêtes, envoi validé par la propriétaire, rejeu."""
+
+from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+from markupsafe import escape
+from sqlalchemy import func
+
+from atelier.db import create_all
+from atelier.i18n import translate
+from atelier.main import create_app
+from atelier.models import OrderStatus, ProductionOrder, Punch, Shipment, ShipmentStatus
+from atelier.shop import FakeShop
+from tests.test_delivery import L, M, Workshop
+
+FORM = {"content-type": "application/x-www-form-urlencoded"}
+
+
+class Screen:
+    def __init__(self) -> None:
+        self.shop = FakeShop({M: "active", L: "archived"})
+        self.app = create_app(database_url="sqlite://", shop=self.shop)
+        create_all(self.app.state.engine)
+        with self.app.state.session_factory() as s:
+            ws = Workshop(s, shop=self.shop)
+            ws.finish_variant(M)
+            s.commit()
+            self.order_id = ws.order.id
+        self.client = TestClient(self.app, follow_redirects=False)
+
+    def finish_variant(self, sku: str) -> None:
+        with self.app.state.session_factory() as s:
+            ws = Workshop.__new__(Workshop)
+            ws.s, ws.shop = s, self.shop
+            ws.order = s.get(ProductionOrder, self.order_id)
+            ws.at = s.query(func.max(Punch.at)).scalar()
+            ws.finish_variant(sku)
+            s.commit()
+
+    def page(self) -> str:
+        return self.client.get(f"/ordres/{self.order_id}").text
+
+    def ship(self) -> object:
+        return self.client.post(f"/ordres/{self.order_id}/envois", content="", headers=FORM)
+
+    def shipments(self) -> list[tuple[ShipmentStatus, int]]:
+        with self.app.state.session_factory() as s:
+            return [(sh.status, sh.id) for sh in s.query(Shipment).order_by(Shipment.id)]
+
+    def status(self) -> OrderStatus:
+        with self.app.state.session_factory() as s:
+            return s.get(ProductionOrder, self.order_id).status  # type: ignore[union-attr]
+
+
+@pytest.fixture
+def screen() -> Iterator[Screen]:
+    sc = Screen()
+    with sc.client:
+        yield sc
+
+
+def test_order_page_shows_ready_pieces_and_the_validate_button(screen: Screen) -> None:
+    page = screen.page()
+    assert escape(translate("fr", "shipment.ready_title")) in page
+    assert M in page
+    assert f'action="/ordres/{screen.order_id}/envois"' in page
+
+
+def test_validated_shipment_goes_to_the_shop(screen: Screen) -> None:
+    response = screen.ship()
+    assert response.status_code == 303  # type: ignore[attr-defined]
+    assert screen.shop.stock == {M: 12}
+    assert [st for st, _ in screen.shipments()] == [ShipmentStatus.SENT]
+    assert screen.status() is OrderStatus.IN_PRODUCTION  # L pas encore finie
+    assert escape(translate("fr", "shipment.status.sent")) in screen.page()
+
+
+def test_order_is_done_when_its_last_pieces_are_sent(screen: Screen) -> None:
+    screen.ship()
+    screen.finish_variant(L)
+    screen.ship()
+    assert screen.status() is OrderStatus.DONE
+    assert screen.shop.stock == {M: 12, L: 5}
+    page = screen.page()
+    assert escape(translate("fr", "order_status.done")) in page
+    assert f'action="/ordres/{screen.order_id}/envois"' not in page
+
+
+def test_shop_down_keeps_the_shipment_pending_then_replay(screen: Screen) -> None:
+    screen.shop.available = False
+    refused = screen.ship()
+    assert refused.status_code == 422  # type: ignore[attr-defined]
+    assert escape(translate("fr", "shipment.error.unavailable")) in refused.text  # type: ignore[attr-defined]
+    [(status, shipment_id)] = screen.shipments()
+    assert status is ShipmentStatus.PENDING
+    page = screen.page()
+    assert f'action="/ordres/{screen.order_id}/envois/{shipment_id}/renvoyer"' in page
+    assert f'action="/ordres/{screen.order_id}/envois"' not in page  # pas de nouvel envoi
+
+    screen.shop.available = True
+    replay = screen.client.post(
+        f"/ordres/{screen.order_id}/envois/{shipment_id}/renvoyer", content="", headers=FORM
+    )
+    assert replay.status_code == 303
+    again = screen.client.post(
+        f"/ordres/{screen.order_id}/envois/{shipment_id}/renvoyer", content="", headers=FORM
+    )
+    assert again.status_code == 303
+    assert screen.shop.stock == {M: 12}  # aucun doublon
+    assert [st for st, _ in screen.shipments()] == [ShipmentStatus.SENT]
+
+
+def test_rate_limited_shop_shows_the_delay(screen: Screen) -> None:
+    screen.shop.throttle(count=1, retry_after=7)
+    refused = screen.ship()
+    assert refused.status_code == 422  # type: ignore[attr-defined]
+    expected = translate("fr", "shipment.error.rate_limited", seconds=7)
+    assert escape(expected) in refused.text  # type: ignore[attr-defined]
+
+
+def test_nothing_ready_is_refused_with_a_message(screen: Screen) -> None:
+    screen.ship()
+    refused = screen.ship()
+    assert refused.status_code == 422  # type: ignore[attr-defined]
+    assert escape(translate("fr", "shipment.error.nothing_ready")) in refused.text  # type: ignore[attr-defined]
+
+
+def test_replay_of_an_unknown_shipment_is_404(screen: Screen) -> None:
+    response = screen.client.post(
+        f"/ordres/{screen.order_id}/envois/999/renvoyer", content="", headers=FORM
+    )
+    assert response.status_code == 404

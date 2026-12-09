@@ -32,5 +32,30 @@
   {% endfor %}
   </tbody>
 </table>
+<h2>{{ t("shipment.title") }}</h2>
+{% if order.status.value == "done" %}<p role="status">{{ t("shipment.order_done") }}</p>{% endif %}
+{% if pending %}
+<p role="status">{{ t("shipment.pending_alert") }}</p>
+<form method="post" action="/ordres/{{ order.id }}/envois/{{ pending.id }}/renvoyer"><button type="submit">{{ t("shipment.replay") }}</button></form>
+{% elif can_ship and ready %}
+<h3>{{ t("shipment.ready_title") }}</h3>
+<table>
+  <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
+  <tbody>{% for sku, quantity in ready %}<tr><td>{{ sku }}</td><td>{{ quantity }}</td></tr>{% endfor %}</tbody>
+</table>
+<form method="post" action="/ordres/{{ order.id }}/envois"><button type="submit">{{ t("shipment.validate") }}</button></form>
+{% elif can_ship %}
+<p>{{ t("shipment.nothing_ready") }}</p>
+{% endif %}
+{% if shipments %}
+<table>
+  <thead><tr><th>{{ t("shipment.date") }}</th><th>{{ t("shipment.status_label") }}</th><th>{{ t("shipment.lines") }}</th></tr></thead>
+  <tbody>
+  {% for s in shipments %}
+  <tr><td>{{ local_time(s.entered_at) }}</td><td>{{ t(shipment_status_key(s.status)) }}</td><td>{% for line in s.lines %}{{ t("shipment.line", sku=line.variant.sku, quantity=line.quantity) }} {% endfor %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
 {% endif %}
 {% endblock %}

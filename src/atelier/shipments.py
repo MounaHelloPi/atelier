@@ -4,22 +4,38 @@ Un envoi a un `batch_id` et une date d'entrée fixés à sa création ; ses lign
 figées. Chaque ligne part en une entrée par SKU (contrat). Un envoi reste « en
 attente » tant que toutes ses lignes ne sont pas passées ; un rejeu n'envoie que
 les lignes manquantes, avec le même `batch_id` et la même date.
+
+Fin d'ordre (tâche 1.8) : une pièce est prête quand son lot a fini la dernière opération
+de l'ordre ; la propriétaire valide un envoi de toutes les pièces prêtes ; l'ordre est
+terminé quand tous ses lots sont finis et toutes leurs pièces envoyées.
 """
 
 import uuid
+from collections import Counter
 
-from sqlalchemy import event, inspect
+from sqlalchemy import event, inspect, select
 from sqlalchemy.orm import Session, UOWTransaction
 
 from atelier.events import record_event
 from atelier.models import (
+    Card,
+    CardKind,
+    CardStatus,
+    OrderStatus,
     ProductionOrder,
     Shipment,
     ShipmentLine,
     ShipmentStatus,
     utcnow,
 )
-from atelier.shop import ShopGateway, StockEntry, StockEntryConflictError
+from atelier.shop import (
+    ShopGateway,
+    ShopRateLimitedError,
+    ShopUnavailableError,
+    StockEntry,
+    StockEntryConflictError,
+)
+from atelier.states import transition_order
 
 _FROZEN_SHIPMENT = ("order_id", "batch_id", "entered_at")
 _FROZEN_LINE = ("shipment_id", "variant_id", "quantity")
@@ -27,6 +43,14 @@ _FROZEN_LINE = ("shipment_id", "variant_id", "quantity")
 
 class FrozenShipmentError(RuntimeError):
     pass
+
+
+class ShipmentRefusedError(ValueError):
+    """Envoi impossible ; `key` est la clé du message dans le catalogue."""
+
+    def __init__(self, key: str) -> None:
+        super().__init__(key)
+        self.key = key
 
 
 def create_shipment(
@@ -78,6 +102,20 @@ def send_shipment(session: Session, shop: ShopGateway, shipment: Shipment, *, ac
         )
         try:
             result = shop.add_stock_entry(sku, entry)
+        except ShopUnavailableError as exc:
+            # Boutique injoignable ou débit dépassé : rien n'est passé pour cette ligne,
+            # l'envoi reste en attente avec son `batch_id`, à rejouer.
+            retry = exc.retry_after if isinstance(exc, ShopRateLimitedError) else None
+            record_event(
+                session,
+                kind="shipment.deferred",
+                entity="shipment",
+                entity_id=shipment.id,
+                actor=actor,
+                payload={"batch_id": shipment.batch_id, "sku": sku, "retry_after": retry},
+            )
+            session.flush()
+            raise
         except StockEntryConflictError:
             record_event(
                 session,
@@ -110,6 +148,95 @@ def send_shipment(session: Session, shop: ShopGateway, shipment: Shipment, *, ac
         payload={"batch_id": shipment.batch_id},
     )
     session.flush()
+
+
+# Fin d'ordre -------------------------------------------------------------------------
+def _batches(session: Session, order: ProductionOrder) -> list[Card]:
+    return list(
+        session.scalars(select(Card).where(Card.order_id == order.id, Card.kind == CardKind.BATCH))
+    )
+
+
+def finished_pieces(session: Session, order: ProductionOrder) -> dict[int, int]:
+    """Pièces par variante dont le lot a fini la dernière opération de l'ordre."""
+    if not order.steps:
+        return {}
+    last = max(order.steps, key=lambda st: st.position).operation_id
+    done: Counter[int] = Counter()
+    for card in _batches(session, order):
+        if (
+            card.operation_id == last
+            and card.status is CardStatus.DONE
+            and card.variant_id is not None
+        ):
+            done[card.variant_id] += card.quantity
+    return dict(done)
+
+
+def _shipped(order_shipments: list[Shipment], *, sent_only: bool) -> Counter[int]:
+    total: Counter[int] = Counter()
+    for shipment in order_shipments:
+        if sent_only and shipment.status is not ShipmentStatus.SENT:
+            continue
+        for line in shipment.lines:
+            total[line.variant_id] += line.quantity
+    return total
+
+
+def _shipments(session: Session, order: ProductionOrder) -> list[Shipment]:
+    return list(
+        session.scalars(select(Shipment).where(Shipment.order_id == order.id).order_by(Shipment.id))
+    )
+
+
+def ready_to_ship(session: Session, order: ProductionOrder) -> dict[int, int]:
+    """Pièces finies pas encore mises dans un envoi (en attente ou passé)."""
+    shipped = _shipped(_shipments(session, order), sent_only=False)
+    ready = {v: q - shipped[v] for v, q in finished_pieces(session, order).items()}
+    return {v: q for v, q in ready.items() if q > 0}
+
+
+def pending_shipment(session: Session, order: ProductionOrder) -> Shipment | None:
+    return next((s for s in _shipments(session, order) if s.status is ShipmentStatus.PENDING), None)
+
+
+def validate_shipment(session: Session, order: ProductionOrder, *, actor: str) -> Shipment:
+    """La propriétaire valide l'envoi de toutes les pièces prêtes. Un envoi en attente
+    doit d'abord être rejoué : un seul envoi en attente par ordre."""
+    if order.status is not OrderStatus.IN_PRODUCTION:
+        raise ShipmentRefusedError("shipment.error.order_status")
+    if pending_shipment(session, order) is not None:
+        raise ShipmentRefusedError("shipment.error.pending")
+    ready = ready_to_ship(session, order)
+    if not ready:
+        raise ShipmentRefusedError("shipment.error.nothing_ready")
+    shipment = create_shipment(session, order, ready, actor=actor)
+    record_event(
+        session,
+        kind="shipment.validated",
+        entity="shipment",
+        entity_id=shipment.id,
+        actor=actor,
+        payload={"batch_id": shipment.batch_id, "lines": {str(v): q for v, q in ready.items()}},
+    )
+    session.flush()
+    return shipment
+
+
+def complete_order_if_all_sent(session: Session, order: ProductionOrder, *, actor: str) -> bool:
+    """Ordre terminé quand tous ses lots sont finis et toutes leurs pièces envoyées."""
+    if order.status is not OrderStatus.IN_PRODUCTION:
+        return False
+    batches = _batches(session, order)
+    if not batches or any(card.status is not CardStatus.DONE for card in batches):
+        return False
+    shipments = _shipments(session, order)
+    if any(s.status is ShipmentStatus.PENDING for s in shipments):
+        return False
+    if _shipped(shipments, sent_only=True) != Counter(finished_pieces(session, order)):
+        return False
+    transition_order(session, order, OrderStatus.DONE, actor=actor)
+    return True
 
 
 def _changed(obj: object, attrs: tuple[str, ...]) -> bool:

@@ -20,7 +20,7 @@ ordre → pointage → plan validé → début et fin de lot → fin d'ordre →
 - ☑ **1.5 Coupe et lots.** Carte de coupe, saisie de la quantité coupée, création des lots. *Critères :* taille de lot par défaut réglable et ajustable ; total des lots par étape = quantité coupée.
 - ☑ **1.6 Plan.** Règles en français stockées ; agent (SDK Anthropic, outils en lecture seule, sortie Pydantic, limite d'étapes, tokens relevés) ; vérificateur en code ; écran de validation avec ce qui change ; affectation modifiable ; repli manuel. *Critères :* chaque vérification (absente, compétence, ordre des opérations, lot oublié ou en double, lot en cours déplacé) a un test de refus ; un plan refusé n'est jamais affiché ; l'ancien plan reste suivi jusqu'à validation ; aucun nom envoyé au modèle ; décision tracée et rejouable ; tests avec un faux client, sans appel au vrai modèle.
 - ☐ **1.7 Grand écran.** Prénom, lot en cours, lot suivant. *Critère :* ni motif, ni retard, ni note affichés (test).
-- ☐ **1.8 Fin d'ordre et stock.** Envoi validé par la propriétaire via l'interface boutique. *Critères :* ordre terminé quand toutes ses pièces sont envoyées ; rejeu sans doublon.
+- ☑ **1.8 Fin d'ordre et stock.** Envoi validé par la propriétaire via l'interface boutique. *Critères :* ordre terminé quand toutes ses pièces sont envoyées ; rejeu sans doublon.
 - ☐ **1.9 Démo locale.** Docker Compose sur le poste de la propriétaire, guide d'installation en français. *Critère :* parcours simple complet essayé par la propriétaire (repère du 20 décembre).
 
 ## Étape 2 : absence, imprévus, sorties
@@ -56,7 +56,8 @@ QR et lecteur, nettoyage, métrage et retrait, heures supplémentaires, arabe, m
 - Une seconde clé API éventuelle pour la comparaison de modèles.
 
 ## Idées (hors étape)
-- CI : vérifier la migration Alembic sur SQLite vide (tâche 1.1), puis le test de contrat avec la boutique quand la copie du contrat sera mise à jour.
+- CI : vérifier la migration Alembic sur SQLite vide (tâche 1.1). Le test de contrat de l'adaptateur HTTP tourne en CI depuis la tâche 1.8 (`tests/test_shop_http.py`) ; les tests propres au serveur factice (`tools/boutique-mock/tests`) restent hors CI.
+- Envoi : quantités choisies par la propriétaire (aujourd'hui toutes les pièces prêtes partent ensemble) ; nouvel essai automatique après `Retry-After` (aujourd'hui bouton « Renvoyer »).
 - Carte oubliée en cours la veille (tâche 1.4) : elle bloque début de lot et départ, et sa durée inclut la nuit. Règle à décider avec la propriétaire : correction par la propriétaire (2.4) et exclusion de la médiane des lots à cheval sur deux jours ?
 - Seuil de la médiane réglable à l'écran (aujourd'hui variable `ATELIER_MEDIAN_MIN_BATCHES`).
 - Coupe (tâche 1.5) : quantité coupée à 0 (refusée pour l'instant) et quantité coupée supérieure à la commande (acceptée) : règles à confirmer par la propriétaire.
