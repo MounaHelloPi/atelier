@@ -44,7 +44,12 @@ def default_agent_client() -> AgentClient:
     """Client réel : la clé est lue par le SDK dans l'environnement, jamais par l'atelier."""
     import anthropic
 
-    return anthropic.Anthropic()
+    client = anthropic.Anthropic()
+    # Sans clé, le SDK crée le client mais l'appel lève une `TypeError` (pas une `APIError`) :
+    # on refuse ici le client, l'écran propose alors le plan manuel (démo sans `.env`).
+    if not (client.api_key or client.auth_token or getattr(client, "credentials", None)):
+        raise RuntimeError("no Anthropic credentials configured")
+    return client
 
 
 def register(

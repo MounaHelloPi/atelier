@@ -73,7 +73,15 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 ## 7. Déploiement et exploitation
 | Choix | Alternative écartée | Raison | Fichier |
 |---|---|---|---|
-| Docker Compose sur le poste local : **absent** (tâche 1.9) | cloud | ADR 0017 | — |
+| Docker Compose sur le poste local : l'atelier et la boutique factice, deux services | cloud ; boutique en mémoire dans l'atelier | ADR 0017 ; la boutique factice fait passer l'ordre et l'envoi par le vrai adaptateur HTTP (**décidé par Claude**) | `compose.yaml` |
+| Image `python:3.12-slim`, installation non éditable, service sans droits root | image complète ; `alpine` | petite image, roues binaires disponibles (alpine les recompile) (**décidé par Claude**) | `Dockerfile` |
+| Migrations Alembic appliquées à chaque démarrage du conteneur, avant le serveur | commande manuelle | la propriétaire n'a rien à lancer ; sans effet si la base est à jour (**décidé par Claude**) | `Dockerfile` |
+| Base SQLite dans le volume nommé `atelier-donnees` ; effacée seulement par `docker compose down -v` | dossier du projet monté | pas de fichier de base mélangé au code, droits identiques sous Windows (**décidé par Claude**) | `compose.yaml` |
+| Clé du modèle dans le fichier local `.env`, facultatif (`required: false`) ; sans clé, l'agent est refusé avant l'appel et l'écran propose le plan manuel | clé obligatoire | la démo marche sans clé ; avant, sans clé, erreur 500 (**décidé par Claude**) | `compose.yaml`, `src/atelier/web_plan.py` |
+| `dev-key`, clé publique du serveur factice, écrite dans `compose.yaml` | variable à fournir | pas un secret ; une étape de moins pour la propriétaire (**décidé par Claude**) | `compose.yaml` |
+| Ports liés à `127.0.0.1` : atelier et boutique factice joignables depuis le poste seul | ouverts au réseau local (tablette) | aucune authentification ; `/_mock/*` pilote la boutique factice ; l'ADR 0017 ne prévoit aucune URL publique (**validé par la porteuse du projet** le 9 décembre 2026, option A, en attendant le choix de la propriétaire) | `compose.yaml` |
+| Image de la boutique factice sans outils de test (`requirements.txt` pour l'exécution, `requirements-dev.txt` pour les tests) | un seul fichier | image plus petite, rien d'inutile à l'exécution (**décidé par Claude**) | `tools/boutique-mock/` |
+| Noms de service et de volume en français (`atelier`, `boutique`, `atelier-donnees`) | noms anglais | termes du métier lus par la propriétaire dans `docker compose ps`, pas des identifiants de code (**décidé par Claude**) | `compose.yaml` |
 | CI GitHub Actions : `ruff`, `pytest`, recherche de secrets gitleaks | contrôle local seul | ADR 0011 | `.github/workflows/ci.yml` |
 | Sauvegardes, journaux applicatifs, supervision : **absents** | — | après la démo | — |
 

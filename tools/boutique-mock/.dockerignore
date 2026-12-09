@@ -1,0 +1,9 @@
+# Jamais dans une image : secrets, base locale, historique, environnements.
+.env
+*.db
+.git
+.venv
+.idea
+**/__pycache__
+.pytest_cache
+.ruff_cache
