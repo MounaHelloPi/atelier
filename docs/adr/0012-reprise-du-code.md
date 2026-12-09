@@ -1,6 +1,6 @@
 # ADR 0012 : Reprise du code avant la démo et mode de travail par étape
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-11-30
 - **Remplace :** la suspension du code de l'ADR 0010 (le reste de l'ADR 0010 reste en vigueur)
 

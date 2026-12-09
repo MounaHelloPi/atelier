@@ -1,6 +1,6 @@
 # ADR 0015 : Pointage par code tapé, sans QR ni coupons avant la démo
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-11-30
 - **Remplace :** ADR 0005
 

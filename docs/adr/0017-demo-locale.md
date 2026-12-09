@@ -1,6 +1,6 @@
 # ADR 0017 : Démo locale avec Docker Compose, cloud après la démo
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-11-30
 - **Remplace :** ADR 0007
 

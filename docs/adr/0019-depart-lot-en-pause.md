@@ -1,6 +1,6 @@
 # ADR 0019 : Départ avec un lot en cours, le lot passe en pause
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-05
 - **Complète :** ADR 0015, ADR 0016
 

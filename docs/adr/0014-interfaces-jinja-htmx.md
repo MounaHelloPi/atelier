@@ -1,6 +1,6 @@
 # ADR 0014 : Interfaces Jinja et HTMX seulement, textes traduisibles
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-11-30
 - **Remplace :** ADR 0004
 

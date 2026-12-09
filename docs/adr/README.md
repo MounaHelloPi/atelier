@@ -16,11 +16,12 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0009 | Phase 0a avec données fictives, phase 0b avec valeurs mesurées | Accepté |
 | 0010 | Le projet sert aussi de support à la certification Claude Certified Architect | Accepté (suspension du code remplacée par 0012) |
 | 0011 | Intégration continue avec GitHub Actions | Accepté |
-| 0012 | Reprise du code avant la démo et mode de travail par étape | Proposé |
-| 0013 | Un seul agent qui construit le plan, vérifié par le code, validé par la propriétaire | Proposé |
-| 0014 | Interfaces Jinja et HTMX seulement, textes traduisibles | Proposé |
-| 0015 | Pointage par code tapé, sans QR ni coupons avant la démo | Proposé |
-| 0016 | États d'ordre et de carte de travail, journal en ajout seul | Proposé |
-| 0017 | Démo locale avec Docker Compose, cloud après la démo | Proposé |
-| 0018 | Deux échanges avec la boutique derrière une interface | Proposé |
-| 0020 | Heures stockées en UTC, affichées dans le fuseau de l'atelier | Proposé |
+| 0012 | Reprise du code avant la démo et mode de travail par étape | Accepté |
+| 0013 | Un seul agent qui construit le plan, vérifié par le code, validé par la propriétaire | Accepté |
+| 0014 | Interfaces Jinja et HTMX seulement, textes traduisibles | Accepté |
+| 0015 | Pointage par code tapé, sans QR ni coupons avant la démo | Accepté |
+| 0016 | États d'ordre et de carte de travail, journal en ajout seul | Accepté |
+| 0017 | Démo locale avec Docker Compose, cloud après la démo | Accepté |
+| 0018 | Deux échanges avec la boutique derrière une interface | Accepté |
+| 0019 | Départ avec un lot en cours, le lot passe en pause | Accepté |
+| 0020 | Heures stockées en UTC, affichées dans le fuseau de l'atelier | Accepté |
