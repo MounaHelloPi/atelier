@@ -22,7 +22,7 @@ ordre → pointage → plan validé → début et fin de lot → fin d'ordre →
 - ☑ **1.7 Grand écran.** Prénom, lot en cours, lot suivant. *Critère :* ni motif, ni retard, ni note affichés (test).
 - ☑ **1.8 Fin d'ordre et stock.** Envoi validé par la propriétaire via l'interface boutique. *Critères :* ordre terminé quand toutes ses pièces sont envoyées ; rejeu sans doublon.
 - ☐ **1.9 Démo locale.** Docker Compose sur le poste de la propriétaire, guide d'installation en français. *Critère :* parcours simple complet essayé par la propriétaire (repère du 20 décembre).
-- ☐ **1.10 Mise en forme.** Décidée par la propriétaire le 9 décembre 2026, à faire avant l'essai de la tâche 1.9. Une feuille de style servie depuis le dépôt, sans framework ni étape de compilation ; mise en page commune (en-tête, menu, messages d'erreur visibles) ; pointage et grand écran lisibles de loin et utilisables sur tablette (gros chiffres, gros boutons, contraste fort). *Critères :* chaque écran essayé à la largeur d'une tablette ; aucune dépendance nouvelle ; aucun texte d'interface hors catalogue.
+- ☑ **1.10 Mise en forme.** Décidée par la propriétaire le 9 décembre 2026, à faire avant l'essai de la tâche 1.9. Une feuille de style servie depuis le dépôt, sans framework ni étape de compilation ; mise en page commune (en-tête, menu, messages d'erreur visibles) ; pointage et grand écran lisibles de loin et utilisables sur tablette (gros chiffres, gros boutons, contraste fort). *Critères :* chaque écran essayé à la largeur d'une tablette ; aucune dépendance nouvelle ; aucun texte d'interface hors catalogue.
 
 ## Étape 2 : absence, imprévus, sorties
 - ☐ 2.1 Absence : lots repris par une autre, nouveau plan proposé.

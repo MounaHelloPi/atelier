@@ -1,7 +1,7 @@
 {
   "app.name": "Atelier",
   "home.title": "Atelier de confection",
-  "home.intro": "Le plan du jour et le pointage arrivent dans les prochaines tâches.",
+  "home.intro": "Choisir un écran. Le pointage et le grand écran s'ouvrent sur les postes de l'atelier.",
   "error.not_found": "Page introuvable",
   "error.validation": "Données invalides",
   "error.internal": "Erreur interne",
@@ -185,5 +185,6 @@
   "board.next": "Lot suivant",
   "board.card": "Carte {card} · {operation} · {sku} · {quantity} pièces",
   "board.nothing": "—",
-  "board.empty": "Personne n'a encore pointé son arrivée."
+  "board.empty": "Personne n'a encore pointé son arrivée.",
+  "nav.label": "Menu principal"
 }

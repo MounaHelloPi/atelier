@@ -2,7 +2,7 @@
 {% block content %}
 <h1>{{ t("order.title", number=order.id, article=order.article.name) }}</h1>
 {% include "_error.html" %}
-<p><span>{{ t("orders.due_date") }} {{ order.due_date.isoformat() }}</span>{% if order.urgent %} <strong>{{ t("orders.urgent") }}</strong>{% endif %} <span>{{ t(order_status_key(order.status)) }}</span></p>
+<p class="meta"><span>{{ t("orders.due_date") }} {{ order.due_date.isoformat() }}</span>{% if order.urgent %} <strong>{{ t("orders.urgent") }}</strong>{% endif %} <span>{{ t(order_status_key(order.status)) }}</span></p>
 <table>
   <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
   <tbody>{% for line in order.lines %}<tr><td>{{ line.variant.sku }}</td><td>{{ line.quantity }}</td></tr>{% endfor %}</tbody>

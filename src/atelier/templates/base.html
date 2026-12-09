@@ -4,9 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ t("app.name") }}</title>
+  <link rel="stylesheet" href="/static/atelier.css">
   {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% block layout %}{{ "owner" }}{% endblock %}">
+  {% block header %}
+  <header class="site-header">
+    <a class="brand" href="/">{{ t("app.name") }}</a>
+    {% include "_nav.html" %}
+  </header>
+  {% endblock %}
+  <main>
   {% block content %}{% endblock %}
+  </main>
 </body>
 </html>

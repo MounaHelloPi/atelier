@@ -11,6 +11,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException
 
@@ -28,6 +29,7 @@ from atelier.web_plan import register as register_plan_screens
 from atelier.web_punching import register as register_punching_screens
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 PROBLEM = "application/problem+json"
 _TITLES = {404: "error.not_found", 422: "error.validation"}
 
@@ -63,6 +65,8 @@ def create_app(
     app = FastAPI(title="atelier")
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
+    # Feuille de style servie depuis le dépôt (tâche 1.10) : aucun CDN.
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     templates = Jinja2Templates(directory=TEMPLATES_DIR)
     templates.env.globals["t"] = partial(translate, locale)
     templates.env.globals["locale"] = locale

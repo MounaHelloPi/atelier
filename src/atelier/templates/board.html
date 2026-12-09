@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% block layout %}{{ "kiosk board-screen" }}{% endblock %}
+{% block header %}{% include "_kiosk_header.html" %}{% endblock %}
 {% block head %}<meta http-equiv="refresh" content="{{ refresh }}">{% endblock %}
 {% macro batch(card) -%}
 {% if card %}{{ t("board.card", card=card.card_id, operation=card.operation or t("plan.cutting"), sku=card.sku, quantity=card.quantity) }}{% else %}{{ t("board.nothing") }}{% endif %}
@@ -15,6 +17,6 @@
   </tbody>
 </table>
 {% else %}
-<p>{{ t("board.empty") }}</p>
+<p class="board-empty">{{ t("board.empty") }}</p>
 {% endif %}
 {% endblock %}

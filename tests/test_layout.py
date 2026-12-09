@@ -1,0 +1,88 @@
+"""Mise en forme (tâche 1.10) : une feuille de style servie depuis le dépôt, mise en page
+commune, écrans de poste (pointage, grand écran) sans menu."""
+
+import re
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from atelier.db import create_all
+from atelier.main import create_app
+
+ROOT = Path(__file__).resolve().parent.parent
+TEMPLATES = ROOT / "src" / "atelier" / "templates"
+STYLESHEET = '<link rel="stylesheet" href="/static/atelier.css">'
+OWNER_PAGES = ["/", "/operations", "/articles", "/ordres", "/ouvrieres", "/plan", "/plan/manuel"]
+KIOSK_PAGES = ["/pointage", "/grand-ecran"]
+MENU = ["/operations", "/articles", "/ordres", "/ouvrieres", "/pointage", "/plan", "/grand-ecran"]
+
+
+@pytest.fixture
+def client() -> Iterator[TestClient]:
+    app = create_app(database_url="sqlite://")
+    create_all(app.state.engine)
+    with TestClient(app) as c:
+        yield c
+
+
+def test_stylesheet_is_served_from_the_repository(client: TestClient) -> None:
+    response = client.get("/static/atelier.css")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/css")
+    css = response.text
+    # Aucune ressource extérieure : ni @import, ni police ou image chargée ailleurs.
+    assert "@import" not in css
+    assert not re.search(r"url\(\s*['\"]?(https?:)?//", css)
+
+
+def test_every_page_template_extends_the_common_layout() -> None:
+    for tpl in TEMPLATES.glob("*.html"):
+        if tpl.name.startswith("_") or tpl.name == "base.html":
+            continue
+        assert tpl.read_text(encoding="utf-8").startswith('{% extends "base.html" %}'), tpl.name
+
+
+@pytest.mark.parametrize("path", OWNER_PAGES)
+def test_owner_pages_have_header_menu_and_stylesheet(client: TestClient, path: str) -> None:
+    page = client.get(path).text
+    assert STYLESHEET in page
+    assert "<header" in page and "<main" in page
+    menu = page.split("<nav", 1)[1].split("</nav>", 1)[0]
+    for link in MENU:
+        assert f'href="{link}"' in menu, link
+
+
+@pytest.mark.parametrize("path", KIOSK_PAGES)
+def test_kiosk_pages_have_no_owner_menu(client: TestClient, path: str) -> None:
+    page = client.get(path).text
+    assert STYLESHEET in page
+    assert 'class="kiosk' in page
+    assert "<nav" not in page
+    assert 'href="/plan"' not in page and 'href="/ordres"' not in page
+
+
+def test_error_messages_are_visible(client: TestClient) -> None:
+    response = client.post(
+        "/pointage",
+        content="code=INCONNU&action=arrival",
+        headers={"content-type": "application/x-www-form-urlencoded"},
+    )
+    assert response.status_code == 422
+    assert 'role="alert" class="error"' in response.text
+    css = client.get("/static/atelier.css").text
+    assert re.search(r"\.error\s*[,{]", css)
+    assert re.search(r"\[role=.?status.?\]", css)
+
+
+def test_punch_screen_uses_large_touch_targets(client: TestClient) -> None:
+    page = client.get("/pointage").text
+    assert 'class="punch-actions"' in page
+    css = client.get("/static/atelier.css").text
+    assert ".punch-actions" in css and ".kiosk" in css
+
+
+def test_stylesheet_is_packaged() -> None:
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert '"static/*.css"' in pyproject
