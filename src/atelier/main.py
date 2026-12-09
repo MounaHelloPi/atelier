@@ -20,6 +20,7 @@ from atelier.db import make_engine, make_session_factory
 from atelier.i18n import translate
 from atelier.planning.agent import AgentClient
 from atelier.shop import FakeShop, ShopGateway
+from atelier.web_board import register as register_board_screen
 from atelier.web_cutting import register as register_cutting_screens
 from atelier.web_orders import register as register_order_screens
 from atelier.web_plan import default_agent_client
@@ -92,5 +93,6 @@ def create_app(
     register_punching_screens(app, templates, clock)
     register_cutting_screens(app, templates, default_batch_size=settings.default_batch_size)
     register_plan_screens(app, templates, settings, clock, agent_client or default_agent_client)
+    register_board_screen(app, templates, clock)
 
     return app

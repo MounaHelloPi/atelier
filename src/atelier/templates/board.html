@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block head %}<meta http-equiv="refresh" content="{{ refresh }}">{% endblock %}
+{% macro batch(card) -%}
+{% if card %}{{ t("board.card", card=card.card_id, operation=card.operation or t("plan.cutting"), sku=card.sku, quantity=card.quantity) }}{% else %}{{ t("board.nothing") }}{% endif %}
+{%- endmacro %}
+{% block content %}
+<h1>{{ t("board.title") }}</h1>
+{% if rows %}
+<table class="board">
+  <thead><tr><th>{{ t("board.worker") }}</th><th>{{ t("board.current") }}</th><th>{{ t("board.next") }}</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+  <tr><td>{{ row.first_name }}</td><td>{{ batch(row.current) }}</td><td>{{ batch(row.next) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>{{ t("board.empty") }}</p>
+{% endif %}
+{% endblock %}

@@ -57,6 +57,8 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 |---|---|---|---|
 | Pages serveur Jinja, formulaires HTML classiques | application JavaScript | ADR 0014 ; **écart** : HTMX prévu par l'ADR est **absent** des gabarits | `src/atelier/templates/` |
 | Textes dans un catalogue JSON, fonction `t(clé)`, clé absente = erreur | Babel / gettext | ADR 0014 : pas de compilation pour deux langues | `src/atelier/i18n.py`, `src/atelier/locales/fr.json` |
+| Grand écran (`/grand-ecran`) rechargé par une balise `meta refresh` toutes les 30 s, valeur en dur (**décidé par Claude**) | HTMX qui interroge le serveur, WebSocket | aucune dépendance ni JavaScript ; HTMX absent du dépôt | `src/atelier/web_board.py` |
+| Grand écran : les champs affichables sont une **liste blanche** (`BoardRow`, `BoardCard`) ; un test casse si un champ est ajouté (**décidé par Claude**) | filtrer dans le gabarit | « ni motif, ni retard, ni note » garanti par la structure, pas par la vigilance | `src/atelier/board.py`, `tests/test_board.py` |
 
 ## 7. Déploiement et exploitation
 | Choix | Alternative écartée | Raison | Fichier |
@@ -102,6 +104,8 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 | Lots d'une variante refaits (anciennes cartes **supprimées**, suppression tracée `card.deleted`) seulement si aucun n'a commencé ni n'est dans un plan | `src/atelier/cutting.py` |
 | Règles de priorité par défaut : urgent, puis échéance, puis ouvrière la moins occupée, puis la plus rapide si l'échéance est menacée, alerter si impossible | `src/atelier/planning/service.py` (`DEFAULT_RULES`) |
 | Un lot en cours d'une absente peut être réaffecté, mais la nouvelle ne peut pas encore le finir (tâche 2.1) | `src/atelier/planning/verifier.py` |
+| Grand écran : seules les ouvrières présentes, triées par prénom ; ni code d'ouvrière (il sert à pointer), ni échéance, ni urgence, ni alerte (**décidé par Claude**) | `src/atelier/board.py` |
+| Lot suivant = première carte de l'ouvrière dans le plan **validé** (par rang), à faire, ou en pause et commencée par elle ; sans plan validé, aucun lot suivant (**décidé par Claude**) | `src/atelier/board.py` |
 
 ## Écarts à traiter (résumé)
 HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · `apscheduler` inutilisé · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
