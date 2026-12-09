@@ -5,3 +5,6 @@ __pycache__/
 .ruff_cache/
 *.db
 *.egg-info/
+
+# Réglages locaux de l'IDE
+.idea/
