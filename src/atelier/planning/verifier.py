@@ -1,0 +1,126 @@
+"""Vérification d'un plan par le code (ADR 0013). Un plan avec une violation est refusé.
+
+Vérifications : aucune absente affectée, compétence requise, ordre des opérations d'un
+même lot, aucun lot oublié ni en double, lot en cours laissé à l'ouvrière qui l'a commencé
+et en tête de sa file (sauf si elle est absente :
+il peut alors être réaffecté). Une carte peut rester non affectée seulement si aucune ouvrière
+présente n'a la compétence, ou si l'étape précédente du lot reste elle-même non affectée.
+"""
+
+from collections import Counter, defaultdict
+
+from atelier.planning.schemas import CardView, PlanProposal, Snapshot, Violation, WorkerView
+
+
+def _competent(worker: WorkerView, card: CardView) -> bool:
+    if card.kind == "cutting":
+        return worker.can_cut
+    return card.operation is not None and card.operation in worker.operations
+
+
+def _previous_step(cards: dict[int, CardView], card: CardView) -> CardView | None:
+    if card.kind != "batch" or not card.step:
+        return None
+    for other in cards.values():
+        if (
+            other.kind == "batch"
+            and other.order_id == card.order_id
+            and other.variant == card.variant
+            and other.batch_number == card.batch_number
+            and other.step == card.step - 1
+        ):
+            return other
+    return None
+
+
+def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
+    cards = {c.id: c for c in snapshot.cards}
+    workers = {w.code: w for w in snapshot.workers}
+    violations: list[Violation] = []
+
+    def add(code: str, card_id: int | None = None, worker_code: str | None = None) -> None:
+        v = Violation(code=code, card_id=card_id, worker_code=worker_code)  # type: ignore[arg-type]
+        if v not in violations:
+            violations.append(v)
+
+    counts = Counter(a.card_id for a in proposal.assignments)
+    counts.update(u.card_id for u in proposal.unassigned)
+    for card_id, n in counts.items():
+        if n > 1:
+            add("duplicate", card_id)
+
+    assigned = {a.card_id: a for a in proposal.assignments}
+    queues: dict[str, list[int]] = defaultdict(list)
+    for a in proposal.assignments:
+        card, worker = cards.get(a.card_id), workers.get(a.worker_code)
+        if card is None:
+            add("unknown_card", a.card_id)
+        if worker is None:
+            add("unknown_worker", a.card_id, a.worker_code)
+        if card is None or worker is None:
+            continue
+        queues[worker.code].append(a.position)
+        if not worker.present:
+            add("absent", card.id, worker.code)
+        if not _competent(worker, card):
+            add("skill", card.id, worker.code)
+    for code, positions in queues.items():
+        if len(set(positions)) != len(positions):
+            add("position", worker_code=code)
+
+    for u in proposal.unassigned:
+        if u.card_id not in cards:
+            add("unknown_card", u.card_id)
+
+    for worker in snapshot.workers:
+        # ADR 0013 : un lot en cours ne bouge pas, sauf si son ouvrière est absente.
+        if worker.current_card_id is None or not worker.present:
+            continue
+        a = assigned.get(worker.current_card_id)
+        first = min(
+            (x.position for x in proposal.assignments if x.worker_code == worker.code),
+            default=None,
+        )
+        if a is None or a.worker_code != worker.code or a.position != first:
+            add("in_progress_moved", worker.current_card_id, worker.code)
+
+    # ADR 0019 : un lot en pause reste à son ouvrière ; si elle est présente, il passe avant
+    # ses cartes à faire. Si elle est absente, il attend (reprise par une autre : tâche 2.1).
+    for card in cards.values():
+        if card.status != "paused" or card.held_by is None:
+            continue
+        a = assigned.get(card.id)
+        holder = workers.get(card.held_by)
+        if a is None:
+            if holder is not None and holder.present:
+                add("paused_moved", card.id, card.held_by)
+            continue
+        if a.worker_code != card.held_by:
+            add("paused_moved", card.id, a.worker_code)
+            continue
+        todo_positions = [
+            x.position
+            for x in proposal.assignments
+            if x.worker_code == a.worker_code
+            and x.card_id in cards
+            and cards[x.card_id].status == "todo"
+        ]
+        if any(p < a.position for p in todo_positions):
+            add("paused_moved", card.id, a.worker_code)
+
+    unassigned_ids = {u.card_id for u in proposal.unassigned}
+    for card in cards.values():
+        previous = _previous_step(cards, card)
+        a = assigned.get(card.id)
+        if a is not None and previous is not None:
+            prev = assigned.get(previous.id)
+            if prev is None or (prev.worker_code == a.worker_code and prev.position >= a.position):
+                add("operation_order", card.id, a.worker_code)
+        if a is None:
+            if card.status == "paused":
+                continue  # traité plus haut (ADR 0019)
+            nobody = not any(w.present and _competent(w, card) for w in workers.values())
+            blocked = previous is not None and previous.id not in assigned
+            if card.id not in unassigned_ids or not (nobody or blocked):
+                add("forgotten", card.id)
+    return violations

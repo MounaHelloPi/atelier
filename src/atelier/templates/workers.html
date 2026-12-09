@@ -3,9 +3,9 @@
 <h1>{{ t("workers.title") }}</h1>
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
 <table>
-  <thead><tr><th>{{ t("workers.code") }}</th><th>{{ t("workers.first_name") }}</th><th>{{ t("workers.active") }}</th></tr></thead>
+  <thead><tr><th>{{ t("workers.code") }}</th><th>{{ t("workers.first_name") }}</th><th>{{ t("workers.active") }}</th><th>{{ t("skills.link") }}</th></tr></thead>
   <tbody>
-  {% for w in workers %}<tr><td>{{ w.code }}</td><td>{{ w.first_name }}</td><td>{% if w.active %}{{ t("workers.yes") }}{% else %}{{ t("workers.no") }}{% endif %}</td></tr>{% endfor %}
+  {% for w in workers %}<tr><td>{{ w.code }}</td><td>{{ w.first_name }}</td><td>{% if w.active %}{{ t("workers.yes") }}{% else %}{{ t("workers.no") }}{% endif %}</td><td><a href="/ouvrieres/{{ w.id }}/competences">{{ t("skills.link") }}</a></td></tr>{% endfor %}
   </tbody>
 </table>
 <form method="post" action="/ouvrieres">

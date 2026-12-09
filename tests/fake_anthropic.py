@@ -1,0 +1,71 @@
+"""Faux client Anthropic pour les tests : réponses écrites à l'avance, aucun appel réseau."""
+
+import copy
+import json
+from dataclasses import dataclass, field
+from typing import Any
+
+import anthropic
+import httpx2 as httpx
+
+
+@dataclass
+class Usage:
+    input_tokens: int = 100
+    output_tokens: int = 50
+
+
+@dataclass
+class Response:
+    content: list[dict[str, Any]]
+    stop_reason: str = "tool_use"
+    usage: Usage = field(default_factory=Usage)
+
+
+def tool_use(name: str, payload: dict[str, Any] | None = None, use_id: str = "t") -> dict[str, Any]:
+    return {"type": "tool_use", "id": f"{use_id}-{name}", "name": name, "input": payload or {}}
+
+
+def submit(assignments: list[tuple[int, str, int]], **extra: Any) -> Response:
+    payload = {
+        "assignments": [{"card_id": c, "worker_code": w, "position": p} for c, w, p in assignments],
+        "unassigned": extra.get("unassigned", []),
+        "alerts": extra.get("alerts", []),
+        "summary": extra.get("summary", ""),
+    }
+    return Response(content=[tool_use("submit_plan", payload)])
+
+
+def reading() -> Response:
+    return Response(
+        content=[
+            {"type": "text", "text": "Je lis la situation."},
+            tool_use("list_workers", use_id="a"),
+            tool_use("list_cards", use_id="b"),
+        ]
+    )
+
+
+class FakeMessages:
+    def __init__(self, script: list[Response | Exception]) -> None:
+        self.script = list(script)
+        self.calls: list[dict[str, Any]] = []
+
+    def create(self, **kwargs: Any) -> Response:
+        self.calls.append(copy.deepcopy(kwargs))
+        item = self.script.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    def sent_text(self) -> str:
+        return json.dumps(self.calls, default=str, ensure_ascii=False)
+
+
+class FakeClient:
+    def __init__(self, *script: Response | Exception) -> None:
+        self.messages = FakeMessages(list(script))
+
+
+def connection_error() -> anthropic.APIConnectionError:
+    return anthropic.APIConnectionError(request=httpx.Request("POST", "https://example.invalid"))
