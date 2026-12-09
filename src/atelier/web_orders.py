@@ -16,7 +16,8 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from atelier.models import Article, Operation, OrderStatus, ProductionOrder
+from atelier.clock import to_local
+from atelier.models import Article, Operation, OrderStatus, ProductionOrder, Shipment, Variant
 from atelier.orders import (
     FrozenOrderError,
     StepInput,
@@ -30,7 +31,21 @@ from atelier.orders import (
     update_order_steps,
 )
 from atelier.punching import operation_time
-from atelier.shop import ShopGateway, ShopUnavailableError
+from atelier.shipments import (
+    ShipmentRefusedError,
+    complete_order_if_all_sent,
+    pending_shipment,
+    ready_to_ship,
+    send_shipment,
+    validate_shipment,
+)
+from atelier.shop import (
+    ShopGateway,
+    ShopRateLimitedError,
+    ShopSkuNotFoundError,
+    ShopUnavailableError,
+    StockEntryConflictError,
+)
 from atelier.web_forms import FormError, rows
 from atelier.web_forms import field as _one
 from atelier.web_forms import read_form as _form
@@ -77,6 +92,8 @@ def register(
 ) -> None:
     factory: Callable[[], Session] = app.state.session_factory
     templates.env.globals["order_status_key"] = lambda s: f"order_status.{s.value}"
+    templates.env.globals["shipment_status_key"] = lambda s: f"shipment.status.{s.value}"
+    templates.env.globals["local_time"] = lambda at: to_local(at).strftime("%d/%m/%Y %H:%M")
 
     @contextmanager
     def db() -> Iterator[Session]:
@@ -273,6 +290,15 @@ def register(
             "min_batches": min_batches,
             "empty_rows": EMPTY_ROWS,
             "error": error,
+            "can_ship": order.status is OrderStatus.IN_PRODUCTION,
+            "ready": [
+                (_get(session, Variant, v).sku, q) for v, q in ready_to_ship(session, order).items()
+            ],
+            "pending": pending_shipment(session, order),
+            "shipments": session.query(Shipment)
+            .filter_by(order_id=order.id)
+            .order_by(Shipment.id)
+            .all(),
         }
         return render(request, "order.html", ctx, 422 if error else 200)
 
@@ -317,3 +343,52 @@ def register(
                 return order_page(request, session, order, FormError("form.error.launch"))
             session.commit()
         return see_other(f"/ordres/{order_id}")
+
+    # Envois vers la boutique (tâche 1.8) ---------------------------------------
+    def send_and_close(
+        request: Request, session: Session, order: ProductionOrder, shipment: Shipment
+    ) -> Response:
+        """Envoie (ou rejoue) ; en cas d'échec l'envoi reste en attente, progrès gardé."""
+        error: FormError | None = None
+        try:
+            send_shipment(session, shop, shipment, actor=OWNER)
+        except ShopRateLimitedError as exc:
+            error = (
+                FormError("shipment.error.rate_limited", seconds=exc.retry_after)
+                if exc.retry_after is not None
+                else FormError("shipment.error.unavailable")
+            )
+        except ShopUnavailableError:
+            error = FormError("shipment.error.unavailable")
+        except ShopSkuNotFoundError as exc:
+            error = FormError("shipment.error.unknown_sku", sku=str(exc.args[0]))
+        except StockEntryConflictError:
+            error = FormError("shipment.error.conflict")
+        if error is not None:
+            session.commit()  # lignes déjà passées et trace de l'échec
+            return order_page(request, session, order, error)
+        complete_order_if_all_sent(session, order, actor=OWNER)
+        session.commit()
+        return see_other(f"/ordres/{order.id}")
+
+    @app.post("/ordres/{order_id}/envois")
+    def post_shipment(request: Request, order_id: int) -> Response:
+        with db() as session:
+            order = _get(session, ProductionOrder, order_id)
+            try:
+                shipment = validate_shipment(session, order, actor=OWNER)
+            except ShipmentRefusedError as err:
+                session.rollback()
+                return order_page(request, session, order, FormError(err.key))
+            # Identifiant et date de l'envoi enregistrés avant l'appel : un rejeu les réutilise.
+            session.commit()
+            return send_and_close(request, session, order, shipment)
+
+    @app.post("/ordres/{order_id}/envois/{shipment_id}/renvoyer")
+    def post_shipment_replay(request: Request, order_id: int, shipment_id: int) -> Response:
+        with db() as session:
+            order = _get(session, ProductionOrder, order_id)
+            shipment = session.get(Shipment, shipment_id)
+            if shipment is None or shipment.order_id != order.id:
+                raise HTTPException(404)
+            return send_and_close(request, session, order, shipment)

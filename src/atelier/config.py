@@ -1,7 +1,7 @@
 """Configuration lue dans les variables d'environnement, jamais dans le code."""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -14,6 +14,9 @@ class Settings:
     agent_model: str = "claude-sonnet-5-5"
     agent_max_steps: int = 6
     timezone: str = "Africa/Tunis"
+    shop_url: str | None = None
+    # Secret : jamais affiché, ni dans `repr` (journaux d'erreur) ni dans le journal.
+    shop_api_key: str | None = field(default=None, repr=False)
 
 
 class SettingsError(ValueError):
@@ -32,6 +35,10 @@ def _positive_int(name: str, default: int) -> int:
 
 
 def load_settings() -> Settings:
+    shop_url = os.environ.get("ATELIER_SHOP_URL") or None
+    shop_api_key = os.environ.get("ATELIER_SHOP_API_KEY") or None
+    if shop_url and not shop_api_key:
+        raise SettingsError("ATELIER_SHOP_URL is set but ATELIER_SHOP_API_KEY is missing")
     return Settings(
         database_url=os.environ.get("DATABASE_URL") or "sqlite:///./atelier.db",
         locale=os.environ.get("ATELIER_LOCALE") or "fr",
@@ -45,8 +52,10 @@ def load_settings() -> Settings:
         agent_max_steps=_positive_int("ATELIER_AGENT_MAX_STEPS", 6),
         # Fuseau de l'atelier (nom IANA) : heures stockées en UTC, affichées dans ce fuseau.
         timezone=os.environ.get("ATELIER_TIMEZONE") or "Africa/Tunis",
-        # SKU fictifs acceptés par la boutique factice, séparés par des virgules,
-        # en attendant l'adaptateur HTTP (ADR 0018).
+        # Boutique (ADR 0018) : adresse définie = adaptateur HTTP ; sinon adaptateur en mémoire.
+        shop_url=shop_url,
+        shop_api_key=shop_api_key,
+        # SKU fictifs acceptés par l'adaptateur en mémoire, séparés par des virgules.
         demo_skus=tuple(
             sku.strip() for sku in os.environ.get("ATELIER_DEMO_SKUS", "").split(",") if sku.strip()
         ),
