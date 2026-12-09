@@ -1,13 +1,17 @@
 {% extends "base.html" %}
+{% block layout %}{{ "kiosk" }}{% endblock %}
+{% block header %}{% include "_kiosk_header.html" %}{% endblock %}
 {% block content %}
 <h1>{{ t("punch.title") }}</h1>
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
 {% if message %}<p role="status">{{ t(message[0], **message[1]) }}</p>{% endif %}
-<form method="post" action="/pointage" autocomplete="off">
-  <label>{{ t("punch.code") }} <input name="code" required maxlength="16" autofocus inputmode="text"></label>
+<form class="punch-form" method="post" action="/pointage" autocomplete="off">
+  <label>{{ t("punch.code") }} <input name="code" required maxlength="16" autofocus inputmode="text" autocapitalize="characters"></label>
   <label>{{ t("punch.card") }} <input name="card" inputmode="numeric"></label>
+  <div class="punch-actions">
   {% for action in actions %}
   <button type="submit" name="action" value="{{ action }}">{{ t(punch_action_key(action)) }}</button>
   {% endfor %}
+  </div>
 </form>
 {% endblock %}

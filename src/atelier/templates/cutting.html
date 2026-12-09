@@ -5,7 +5,7 @@
 {% for row in rows %}{% set card = row.card %}
 <section>
   <h2>{{ t("cut.variant", sku=card.variant.sku, card=card.id) }}</h2>
-  <p><span>{{ t("cut.ordered", quantity=card.quantity) }}</span> <span>{{ t(card_status_key(card.status)) }}</span>{% if card.cut_quantity is not none %} <span>{{ t("cut.cut_value", quantity=card.cut_quantity) }}</span>{% endif %}</p>
+  <p class="meta"><span>{{ t("cut.ordered", quantity=card.quantity) }}</span> <span>{{ t(card_status_key(card.status)) }}</span>{% if card.cut_quantity is not none %} <span>{{ t("cut.cut_value", quantity=card.cut_quantity) }}</span>{% endif %}</p>
   {% if row.error %}<p role="alert" class="error">{{ t(row.error) }}</p>{% endif %}
   {% if row.finished %}
   <form method="post" action="/ordres/{{ order.id }}/coupe/{{ card.id }}">

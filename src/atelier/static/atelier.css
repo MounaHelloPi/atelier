@@ -1,0 +1,171 @@
+/* Feuille de style de l'atelier (tâche 1.10).
+   Un seul fichier, servi depuis le dépôt : ni framework, ni compilation, ni ressource extérieure.
+   Écrans de la propriétaire (« owner ») et écrans de poste (« kiosk ») : pointage sur tablette,
+   grand écran lu de loin. Contraste fort (texte presque noir sur blanc, ou blanc sur noir). */
+
+:root {
+  --ink: #111;
+  --paper: #fff;
+  --muted: #f1f1f1;
+  --line: #8a8a8a;
+  --accent: #0b4f8a;
+  --accent-ink: #fff;
+  --danger: #a4161a;
+  --ok: #1b5e20;
+  --warn: #7a4b00;
+  --warn-bg: #fff3cd;
+  --radius: 6px;
+  font-family: system-ui, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+
+/* Mise en page commune ------------------------------------------------------------ */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.site-header .brand { font-size: 1.25rem; font-weight: 700; color: inherit; text-decoration: none; }
+.site-header nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.site-header nav a {
+  display: inline-block;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+}
+.site-header nav a:hover, .site-header nav a:focus { background: rgba(255, 255, 255, 0.2); }
+
+main { padding: 1rem 1.25rem 3rem; max-width: 72rem; margin: 0 auto; overflow-x: auto; }
+h1 { font-size: 1.75rem; margin: 0.5rem 0 1rem; }
+h2 { font-size: 1.35rem; margin: 1.75rem 0 0.75rem; }
+h3 { font-size: 1.15rem; margin: 1.25rem 0 0.5rem; }
+a { color: var(--accent); }
+section { margin-bottom: 1.5rem; }
+pre { white-space: pre-wrap; background: var(--muted); padding: 0.75rem; border-radius: var(--radius); }
+
+/* Messages : toujours visibles, avec une bordure épaisse en plus de la couleur. */
+.error, [role="alert"] {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 0.5rem solid var(--danger);
+  background: #fde8e8;
+  color: var(--danger);
+  font-weight: 700;
+}
+[role="status"] {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 0.5rem solid var(--ok);
+  background: #e6f4ea;
+  color: var(--ok);
+  font-weight: 700;
+}
+.alert {
+  padding: 0.5rem 1rem;
+  border-left: 0.5rem solid var(--warn);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+/* Tableaux ---------------------------------------------------------------------------- */
+table { width: 100%; border-collapse: collapse; margin: 0.75rem 0 1rem; }
+th, td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+thead th { background: var(--muted); font-weight: 700; }
+
+/* Formulaires : cibles assez grandes pour le doigt (44 px au moins). ----------------- */
+form { margin: 0.75rem 0; }
+label { display: inline-flex; flex-direction: column; gap: 0.25rem; margin: 0 1rem 0.75rem 0; font-weight: 600; }
+label:has(input[type="checkbox"]) { flex-direction: row; align-items: center; gap: 0.5rem; font-weight: 400; }
+input, select, textarea, button { font: inherit; min-height: 2.75rem; }
+input, select, textarea {
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+td input, td select { width: 100%; }
+textarea { display: block; width: min(100%, 40rem); min-height: 6rem; }
+input[type="checkbox"] { width: 1.5rem; height: 1.5rem; min-height: 0; }
+input:focus, select:focus, textarea:focus, button:focus { outline: 3px solid #f0a500; outline-offset: 2px; }
+button {
+  padding: 0.5rem 1.25rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+button:hover { filter: brightness(1.15); }
+
+/* Accueil : tuiles ------------------------------------------------------------------- */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
+.tiles a {
+  display: block;
+  padding: 1.5rem 1rem;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.tiles a:hover, .tiles a:focus { background: var(--accent); color: var(--accent-ink); }
+
+/* Écrans de poste (pointage, grand écran) : lisibles de loin, sans menu. --------------- */
+.kiosk { font-size: 1.5rem; }
+.kiosk .site-header { justify-content: center; }
+.kiosk main { max-width: 60rem; }
+.kiosk h1 { font-size: 2.25rem; text-align: center; }
+
+/* Pointage : deux grands champs, quatre gros boutons. */
+form.punch-form { display: grid; gap: 1rem; }
+.punch-form label { display: flex; margin: 0; font-size: 1.5rem; }
+.punch-form input { font-size: 2.5rem; min-height: 4.5rem; letter-spacing: 0.1em; width: 100%; }
+.punch-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+.punch-actions button { min-height: 6rem; font-size: 1.75rem; }
+.kiosk [role="alert"], .kiosk [role="status"] { font-size: 1.75rem; text-align: center; }
+
+/* Grand écran : blanc sur noir, très gros caractères. */
+.kiosk.board-screen { background: #000; color: #fff; }
+.kiosk.board-screen .site-header { background: #000; border-bottom: 2px solid #444; }
+.board { font-size: 2rem; }
+.board th { background: #222; color: #fff; }
+.board th, .board td { border-bottom: 2px solid #555; padding: 0.75rem 1rem; }
+.board td:first-child { font-weight: 800; font-size: 2.5rem; white-space: nowrap; }
+.board-empty { font-size: 2rem; text-align: center; margin-top: 3rem; }
+
+/* Tablette (portrait et paysage) et écrans plus étroits. */
+@media (max-width: 1024px) {
+  main { padding: 0.75rem 0.75rem 2rem; }
+  .board { font-size: 1.5rem; }
+  .board td:first-child { font-size: 1.75rem; }
+}
+@media (max-width: 600px) {
+  .punch-actions { grid-template-columns: 1fr; }
+  .punch-form input { font-size: 2rem; }
+}
+
+/* Ligne d'informations (échéance, état, quantités) : éléments séparés par un espace net. */
+.meta { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
+/* Le fond des écrans de poste couvre tout l'écran, même avec peu de lignes. */
+.kiosk { min-height: 100vh; }
+/* Champ de consigne : toute la largeur disponible. */
+label:has(textarea) { display: flex; margin-right: 0; }
+textarea { width: 100%; max-width: 48rem; }
+/* Formulaires d'une ligne (sans tableau) : champs et bouton alignés en bas. */
+form:not(:has(table)) { display: flex; flex-wrap: wrap; align-items: flex-end; }
+form:not(:has(table)) > button { margin-bottom: 0.75rem; }
