@@ -1,0 +1,34 @@
+"""Heures : stockées en UTC, affichées dans le fuseau de l'atelier (ADR 0020).
+
+En base, toute date-heure est en UTC sans fuseau (`DateTime` naïf). La conversion vers
+l'heure de l'atelier ne se fait qu'à l'affichage et pour trouver le jour de l'atelier
+(présence du jour). Le fuseau vient de `ATELIER_TIMEZONE`, jamais de l'horloge du poste.
+"""
+
+from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
+
+DEFAULT_TIMEZONE = "Africa/Tunis"
+
+_workshop_tz = ZoneInfo(DEFAULT_TIMEZONE)
+
+
+def set_workshop_timezone(name: str) -> None:
+    """Appelé une fois au démarrage (`create_app`) ; nom IANA invalide = refus de démarrer."""
+    global _workshop_tz
+    _workshop_tz = ZoneInfo(name)
+
+
+def utc_now() -> datetime:
+    """Maintenant, en UTC sans fuseau, à la seconde près : la forme stockée en base."""
+    return datetime.now(UTC).replace(tzinfo=None, microsecond=0)
+
+
+def to_local(at: datetime) -> datetime:
+    """Date-heure UTC stockée -> heure de l'atelier, sans fuseau, pour l'affichage."""
+    return at.replace(tzinfo=UTC).astimezone(_workshop_tz).replace(tzinfo=None)
+
+
+def workshop_day(at: datetime) -> date:
+    """Jour de l'atelier d'une date-heure UTC : minuit est celui de l'atelier, pas d'UTC."""
+    return to_local(at).date()

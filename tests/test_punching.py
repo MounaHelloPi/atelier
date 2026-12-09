@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from sqlalchemy.orm import Session
@@ -326,17 +326,30 @@ def test_operation_time_refuses_a_zero_threshold(session: Session, op: Operation
         operation_time(session, op.id, estimated_seconds_per_piece=60, min_batches=0)
 
 
-def test_default_clock_is_local_time_without_timezone() -> None:
-    from atelier.punching import local_now
+def test_default_clock_is_utc_without_timezone() -> None:
+    from atelier.clock import utc_now
 
-    now = local_now()
+    now = utc_now()
     assert now.tzinfo is None
-    assert abs((now - datetime.now()).total_seconds()) < 5
+    assert abs((now - datetime.now(UTC).replace(tzinfo=None)).total_seconds()) < 5
 
 
-def test_presence_day_follows_local_midnight(session: Session) -> None:
+def test_presence_day_follows_workshop_midnight(session: Session) -> None:
+    # Heures UTC ; atelier en UTC+1 : 22:50 UTC = 23:50, 23:10 UTC = 00:10 le lendemain.
     create_worker(session, "A12", "Prénom", actor="owner")
-    punch(session, "A12", PunchKind.ARRIVAL, at=datetime(2027, 1, 4, 23, 50))
-    punch(session, "A12", PunchKind.ARRIVAL, at=datetime(2027, 1, 5, 0, 10))
+    punch(session, "A12", PunchKind.ARRIVAL, at=datetime(2027, 1, 4, 22, 50))
+    punch(session, "A12", PunchKind.ARRIVAL, at=datetime(2027, 1, 4, 23, 10))
     with pytest.raises(PunchRefusedError):
         punch(session, "A12", PunchKind.ARRIVAL, at=datetime(2027, 1, 5, 7, 0))
+
+
+def test_workshop_time_conversion() -> None:
+    from atelier.clock import set_workshop_timezone, to_local, workshop_day
+
+    assert to_local(datetime(2027, 1, 4, 23, 10)) == datetime(2027, 1, 5, 0, 10)
+    assert workshop_day(datetime(2027, 1, 4, 23, 10)).isoformat() == "2027-01-05"
+    try:
+        set_workshop_timezone("UTC")
+        assert workshop_day(datetime(2027, 1, 4, 23, 10)).isoformat() == "2027-01-04"
+    finally:
+        set_workshop_timezone("Africa/Tunis")

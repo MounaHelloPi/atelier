@@ -6,8 +6,8 @@ l'estimation de la fiche tant que moins de `min_batches` lots ont été mesurés
 devient la médiane des lots mesurés ; l'estimation reste toujours visible.
 Sorties et retours : étape 2.
 
-Les heures de pointage sont en heure locale de l'atelier (horloge du poste, `local_now`),
-pour que l'écran affiche l'heure réelle et que le jour de présence soit le bon.
+Les heures de pointage sont stockées en UTC ; le jour de présence est le jour de l'atelier
+(`workshop_day`), et l'écran affiche l'heure de l'atelier (ADR 0020).
 """
 
 import re
@@ -17,6 +17,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
+from atelier.clock import workshop_day
 from atelier.cutting import on_card_started
 from atelier.events import record_event
 from atelier.models import (
@@ -64,11 +65,6 @@ class OperationTime:
     used_seconds_per_piece: int
 
 
-def local_now() -> datetime:
-    """Heure locale du poste, sans fuseau, à la seconde près."""
-    return datetime.now().replace(microsecond=0)
-
-
 def normalize_code(code: str) -> str:
     return code.strip().upper()
 
@@ -112,7 +108,11 @@ def _last_punch(session: Session, worker: Worker, kinds: frozenset[PunchKind]) -
 
 def is_present(session: Session, worker: Worker, at: datetime) -> bool:
     last = _last_punch(session, worker, frozenset({PunchKind.ARRIVAL, PunchKind.DEPARTURE}))
-    return last is not None and last.kind is PunchKind.ARRIVAL and last.at.date() == at.date()
+    return (
+        last is not None
+        and last.kind is PunchKind.ARRIVAL
+        and workshop_day(last.at) == workshop_day(at)
+    )
 
 
 def current_card(session: Session, worker: Worker) -> Card | None:

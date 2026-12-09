@@ -13,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from atelier.clock import to_local
 from atelier.models import Card, PunchKind, Worker
 from atelier.punching import (
     PunchRefusedError,
@@ -102,7 +103,7 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
                 return punch_page(request, error=err.key)
             params: dict[str, object] = {
                 "name": worker.first_name,
-                "time": at.strftime("%H:%M"),
+                "time": to_local(at).strftime("%H:%M"),
                 "card": card_id,
             }
             if kind is PunchKind.CARD_END and card_id is not None:

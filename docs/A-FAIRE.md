@@ -11,10 +11,11 @@ Ce qui n'a pas eu sa place dans la section « Pour moi » du compte rendu, et le
 
 ## Moyenne (avant la démo)
 4. HTMX absent des gabarits alors que l'ADR 0014 le prévoit : le retirer de l'ADR (formulaires classiques, recommandé) ou l'ajouter.
-5. Coupe : quantité coupée supérieure à la commande acceptée sans contrôle, règle à confirmer par la propriétaire.
+5. Ajouter `ATELIER_TIMEZONE=Africa/Tunis` à `.env.example` (fichier fermé à Claude en lecture).
+6. Coupe : quantité coupée supérieure à la commande acceptée sans contrôle, règle à confirmer par la propriétaire.
 
 ## Basse (après la démo)
-6. Vérificateur de types (mypy ou pyright) en CI : « typage complet » n'est vérifié par rien.
-7. Verrouillage des dépendances (bornes basses seulement).
-8. Retrait d'`apscheduler`, déclaré et inutilisé.
-9. Coût par appel de l'agent : tokens relevés, coût non calculé.
+7. Vérificateur de types (mypy ou pyright) en CI : « typage complet » n'est vérifié par rien.
+8. Verrouillage des dépendances (bornes basses seulement).
+9. Retrait d'`apscheduler`, déclaré et inutilisé.
+10. Coût par appel de l'agent : tokens relevés, coût non calculé.

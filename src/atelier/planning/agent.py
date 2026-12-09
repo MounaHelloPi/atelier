@@ -14,6 +14,7 @@ from typing import Any, Protocol
 import anthropic
 from pydantic import ValidationError
 
+from atelier.clock import to_local
 from atelier.planning.schemas import PlanProposal, Snapshot
 
 SUBMIT = "submit_plan"
@@ -133,7 +134,8 @@ def run_agent(
 ) -> AgentResult:
     system = SYSTEM_TEMPLATE.format(rules=rules, submit=SUBMIT)
     messages: list[dict[str, Any]] = [
-        {"role": "user", "content": f"Construis le plan pour {snapshot.at.isoformat()}."}
+        # Heure de l'atelier pour le modèle ; la photo, elle, garde l'heure UTC stockée.
+        {"role": "user", "content": f"Construis le plan pour {to_local(snapshot.at).isoformat()}."}
     ]
     result = AgentResult(proposal=None, error=None, steps=0, transcript=messages)
     for _ in range(max_steps):

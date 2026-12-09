@@ -31,7 +31,10 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 ## 3. Heure
 | Choix | Alternative écartée | Raison | Fichier |
 |---|---|---|---|
-| Pointages en **heure locale du poste, sans fuseau** (`local_now`) | UTC + fuseau de l'atelier | simple pour un poste unique ; **écart interne** : les envois utilisent `utcnow()` ; fuseau à fixer (Idées) | `src/atelier/punching.py`, `src/atelier/shipments.py` |
+| Toutes les heures stockées en **UTC sans fuseau** (pointages compris) ; affichées dans le fuseau de l'atelier ; le jour de présence suit le minuit de l'atelier (ADR 0020, demandé par la porteuse du projet) | heure locale du poste | une seule horloge en base, indépendante du poste | `src/atelier/clock.py`, `src/atelier/punching.py` |
+| Fuseau `Africa/Tunis` **par défaut** (`ATELIER_TIMEZONE`, nom IANA), via `zoneinfo` + dépendance `tzdata` (décidé par Claude) | décalage fixe UTC+1, fuseau du poste | juste même si l'heure d'été revient ; Windows n'a pas la base des fuseaux | `src/atelier/config.py`, `pyproject.toml` |
+| Fuseau gardé dans une variable du module `clock`, réglée au démarrage (décidé par Claude) | le passer en paramètre à chaque fonction | évite de le faire traverser toutes les fonctions de pointage et de plan ; **effet** : réglage global au processus | `src/atelier/clock.py` |
+| L'agent reçoit l'heure de l'atelier ; la photo tracée garde l'UTC (décidé par Claude) | UTC pour le modèle | le modèle raisonne en heures de l'atelier, le rejeu reste exact | `src/atelier/planning/agent.py` |
 | Horloge injectable (`clock`) | `datetime.now()` partout | tests et futur mode démo à date simulée | `src/atelier/main.py` |
 
 ## 4. Connexions extérieures
@@ -101,4 +104,4 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 | Un lot en cours d'une absente peut être réaffecté, mais la nouvelle ne peut pas encore le finir (tâche 2.1) | `src/atelier/planning/verifier.py` |
 
 ## Écarts à traiter (résumé)
-HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · `apscheduler` inutilisé · dépendances non verrouillées · authentification absente · coût par appel non calculé · heures locales et UTC mélangées. Suivi dans `docs/A-FAIRE.md`.
+HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · `apscheduler` inutilisé · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

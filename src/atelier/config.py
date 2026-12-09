@@ -13,6 +13,7 @@ class Settings:
     default_batch_size: int = 10
     agent_model: str = "claude-sonnet-5-5"
     agent_max_steps: int = 6
+    timezone: str = "Africa/Tunis"
 
 
 class SettingsError(ValueError):
@@ -42,6 +43,8 @@ def load_settings() -> Settings:
         agent_model=os.environ.get("ATELIER_AGENT_MODEL") or "claude-sonnet-5-5",
         # Nombre maximal d'appels au modèle pour un plan.
         agent_max_steps=_positive_int("ATELIER_AGENT_MAX_STEPS", 6),
+        # Fuseau de l'atelier (nom IANA) : heures stockées en UTC, affichées dans ce fuseau.
+        timezone=os.environ.get("ATELIER_TIMEZONE") or "Africa/Tunis",
         # SKU fictifs acceptés par la boutique factice, séparés par des virgules,
         # en attendant l'adaptateur HTTP (ADR 0018).
         demo_skus=tuple(
