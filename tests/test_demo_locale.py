@@ -44,6 +44,8 @@ def test_database_lives_in_a_named_volume() -> None:
     assert url.startswith("sqlite:////data/")
     assert any(str(v).startswith("atelier-donnees:/data") for v in atelier["volumes"])
     assert "atelier-donnees" in compose["volumes"]
+    # Nom fixé : `docker volume ls` montre le nom donné par le guide, sans préfixe de projet.
+    assert compose["volumes"]["atelier-donnees"]["name"] == "atelier-donnees"
 
 
 def test_workshop_talks_to_the_fake_shop_with_its_test_key() -> None:
@@ -69,6 +71,22 @@ def test_image_applies_migrations_before_serving() -> None:
     assert "--factory atelier.main:create_app" in cmd
     assert "--host 0.0.0.0" in cmd
     assert re.search(r"^USER \w+", dockerfile, re.MULTILINE), "pas de service en root"
+
+
+def test_image_installs_the_tested_versions() -> None:
+    """Chaque construction de l'image installe les versions figées, pas les dernières publiées."""
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "pip install -c constraints.txt ." in dockerfile
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "-c constraints.txt" in ci, "la CI doit tester les versions de l'image"
+    pins = [
+        line
+        for line in (ROOT / "constraints.txt").read_text(encoding="utf-8").splitlines()
+        if line and not line.startswith("#")
+    ]
+    assert pins and all(re.fullmatch(r"[a-z0-9.\-]+==[\w.]+", pin) for pin in pins)
+    names = {pin.split("==")[0] for pin in pins}
+    assert {"anthropic", "fastapi", "sqlalchemy", "alembic", "uvicorn"} <= names
 
 
 def test_image_context_excludes_secrets_and_local_database() -> None:

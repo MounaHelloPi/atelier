@@ -219,6 +219,8 @@ def mock_add_variant(body: MockVariantIn):
 
 @app.get("/_mock/stock/{sku}")
 def mock_stock(sku: str):
+    if sku not in S.variants:
+        raise ProblemError(404, "SKU inconnu", detail=sku)
     return {"sku": sku, "on_hand": S.variants[sku]["on_hand"]}
 
 

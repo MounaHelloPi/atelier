@@ -149,7 +149,9 @@ def run_agent(
                 tool_choice={"type": "auto"},
                 messages=messages,
             )
-        except anthropic.APIError:
+        # `AnthropicError` couvre `APIError` et les refus d'identifiant (`CredentialsError`) ;
+        # le SDK lève `TypeError` quand aucune méthode d'authentification n'est trouvée.
+        except (anthropic.AnthropicError, TypeError):
             result.error = "unavailable"
             return result
         result.input_tokens += response.usage.input_tokens

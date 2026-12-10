@@ -130,3 +130,10 @@ def test_debit_depasse_sur_la_verification(client):
     client.post("/_mock/throttle", json={"count": 1})
     r = client.get("/api/workshop/variants/HOOD-MOL-BLEU-48", headers=AUTH)
     assert r.status_code == 429 and int(r.headers["Retry-After"]) >= 0
+
+
+def test_pilotage_stock_sku_inconnu_404(client):
+    """Faute de frappe dans l'adresse du guide (étape 12) : 404 clair, jamais une 500."""
+    r = client.get("/_mock/stock/HOOD-MOL-BLEU-46")
+    assert r.status_code == 404
+    assert r.json()["detail"] == "HOOD-MOL-BLEU-46"
