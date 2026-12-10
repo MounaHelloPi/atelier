@@ -9,6 +9,7 @@ from atelier.models import (
     Card,
     CardKind,
     CardStatus,
+    Event,
     Operation,
     OrderLine,
     OrderStatus,
@@ -284,11 +285,109 @@ def test_punch_in_the_past_of_the_last_one_is_refused(session: Session) -> None:
     assert err.value.key == "punch.error.time"
 
 
-def test_exit_and_return_are_not_part_of_this_step(session: Session) -> None:
+def test_exit_pauses_the_card_and_return_resumes_it_without_the_exit_time(
+    session: Session, launched: ProductionOrder, op: Operation
+) -> None:
+    card = _card(session, launched, op)
     create_worker(session, "A12", "Prénom", actor="owner")
     punch(session, "A12", PunchKind.ARRIVAL, at=T0)
-    with pytest.raises(PunchRefusedError):
-        punch(session, "A12", PunchKind.EXIT, at=T0)
+    punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
+    exit_ = punch(session, "A12", PunchKind.EXIT, at=T0 + timedelta(minutes=20))
+    assert exit_.card_id == card.id
+    assert card.status is CardStatus.PAUSED
+    back = punch(session, "A12", PunchKind.RETURN, at=T0 + timedelta(minutes=65))
+    assert back.card_id == card.id
+    assert card.status is CardStatus.IN_PROGRESS
+    punch(session, "A12", PunchKind.CARD_END, at=T0 + timedelta(minutes=75), card_id=card.id)
+    # 20 min avant la sortie + 10 min après le retour ; les 45 min de sortie sont déduites.
+    assert card_duration_seconds(session, card) == 30 * 60
+
+
+def test_exit_without_card_and_return(session: Session) -> None:
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    assert punch(session, "A12", PunchKind.EXIT, at=T0 + timedelta(minutes=5)).card_id is None
+    assert punch(session, "A12", PunchKind.RETURN, at=T0 + timedelta(minutes=9)).card_id is None
+
+
+def test_exit_and_return_refusals(
+    session: Session, launched: ProductionOrder, op: Operation
+) -> None:
+    card = _card(session, launched, op)
+    create_worker(session, "A12", "Prénom", actor="owner")
+
+    def refused(kind: PunchKind, minutes: int, card_id: int | None = None) -> str:
+        with pytest.raises(PunchRefusedError) as err:
+            punch(session, "A12", kind, at=T0 + timedelta(minutes=minutes), card_id=card_id)
+        return err.value.key
+
+    assert refused(PunchKind.EXIT, 0) == "punch.error.not_present"
+    assert refused(PunchKind.RETURN, 0) == "punch.error.not_out"
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    assert refused(PunchKind.RETURN, 1) == "punch.error.not_out"
+    punch(session, "A12", PunchKind.EXIT, at=T0 + timedelta(minutes=2))
+    assert refused(PunchKind.EXIT, 3) == "punch.error.already_out"
+    assert refused(PunchKind.ARRIVAL, 3) == "punch.error.already_present"
+    assert refused(PunchKind.CARD_START, 3, card.id) == "punch.error.out"
+
+
+def test_departure_during_an_exit_is_accepted(
+    session: Session, launched: ProductionOrder, op: Operation
+) -> None:
+    card = _card(session, launched, op)
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
+    punch(session, "A12", PunchKind.EXIT, at=T0 + timedelta(minutes=10))
+    departure = punch(session, "A12", PunchKind.DEPARTURE, at=T0 + timedelta(hours=2))
+    assert departure.card_id is None  # le lot est déjà en pause depuis la sortie
+    assert card.status is CardStatus.PAUSED
+    assert card_duration_seconds(session, card) == 10 * 60
+
+
+def test_return_does_not_resume_a_card_given_to_another(
+    session: Session, launched: ProductionOrder, op: Operation
+) -> None:
+    card = _card(session, launched, op)
+    create_worker(session, "A12", "Prénom", actor="owner")
+    create_worker(session, "B34", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    punch(session, "B34", PunchKind.ARRIVAL, at=T0)
+    punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
+    punch(session, "A12", PunchKind.EXIT, at=T0 + timedelta(minutes=10))
+    # Sortie = absente pour le plan : le plan validé donne le lot à B34, qui le reprend.
+    _plan_for(session, card, "B34", PlanStatus.VALIDATED)
+    punch(session, "B34", PunchKind.CARD_START, at=T0 + timedelta(minutes=40), card_id=card.id)
+    back = punch(session, "A12", PunchKind.RETURN, at=T0 + timedelta(minutes=50))
+    assert back.card_id is None
+    assert card.status is CardStatus.IN_PROGRESS  # toujours chez B34
+
+
+def test_return_does_not_resume_a_card_the_validated_plan_gives_to_another(
+    session: Session, launched: ProductionOrder, op: Operation
+) -> None:
+    card = _card(session, launched, op)
+    create_worker(session, "A12", "Prénom", actor="owner")
+    create_worker(session, "B34", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
+    punch(session, "A12", PunchKind.EXIT, at=T0 + timedelta(minutes=10))
+    _plan_for(session, card, "B34", PlanStatus.VALIDATED)
+    back = punch(session, "A12", PunchKind.RETURN, at=T0 + timedelta(minutes=50))
+    assert back.card_id is None
+    assert card.status is CardStatus.PAUSED
+    # Elle reste la titulaire, présente : B34 ne peut plus le prendre, elle peut le reprendre.
+    punch(session, "A12", PunchKind.CARD_START, at=T0 + timedelta(minutes=51), card_id=card.id)
+    assert card.status is CardStatus.IN_PROGRESS
+
+
+def test_exit_records_no_reason(session: Session) -> None:
+    create_worker(session, "A12", "Prénom", actor="owner")
+    punch(session, "A12", PunchKind.ARRIVAL, at=T0)
+    punch(session, "A12", PunchKind.EXIT, at=T0 + timedelta(minutes=5))
+    event = session.query(Event).filter_by(kind="punch.recorded").order_by(Event.id.desc()).first()
+    assert event is not None and set(event.payload) == {"kind", "at", "card_id"}
+    assert {c.name for c in Punch.__table__.columns} == {"id", "worker_id", "kind", "at", "card_id"}
 
 
 def test_every_punch_is_traced_with_the_code_only(session: Session) -> None:

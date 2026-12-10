@@ -26,7 +26,7 @@ sa file (0 = maintenant).
 
 Contraintes vérifiées par le code ; un plan qui en viole une est refusé :
 - n'affecter que des ouvrières présentes et compétentes (coupe : can_cut ; lot : opération
-  dans ses opérations) ;
+  dans ses opérations) ; une ouvrière sortie (out) n'est pas présente ;
 - un lot suit l'ordre des opérations (step) : l'étape suivante d'un même lot vient après ;
 - chaque carte apparaît une seule fois ; aucune n'est oubliée ; une carte ne reste non
   affectée que si aucune ouvrière présente n'a la compétence, ou si l'étape précédente du
@@ -63,7 +63,8 @@ _UNASSIGNED = {
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "list_workers",
-        "description": "Ouvrières par code : présence, opérations, coupe, carte en cours.",
+        "description": "Ouvrières par code : présence, sortie en cours, opérations, coupe, "
+        "carte en cours.",
         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {

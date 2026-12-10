@@ -43,7 +43,7 @@ from atelier.planning.schemas import (
     WorkerView,
 )
 from atelier.planning.verifier import verify
-from atelier.punching import current_card, is_present, operation_time
+from atelier.punching import current_card, exit_in_progress, is_available, operation_time
 
 DEFAULT_RULES = """1. Commande urgente d'abord.
 2. Puis échéance la plus proche.
@@ -122,10 +122,11 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
         workers.append(
             WorkerView(
                 code=w.code,
-                present=is_present(session, w, at),
+                present=is_available(session, w, at),
                 operations=sorted(skills.get(w.id, [])),
                 can_cut=w.can_cut,
                 current_card_id=running.id if running else None,
+                out=exit_in_progress(session, w, at) is not None,
             )
         )
     codes = {w.id: w.code for w in session.query(Worker)}

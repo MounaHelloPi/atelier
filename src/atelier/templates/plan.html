@@ -13,6 +13,7 @@
 <section>
   <h2>{{ t("plan.pending") }}</h2>
   <p role="status">{{ t("plan.pending_alert") }}</p>
+  {% if auto_minutes %}<p role="status">{{ t("plan.auto_note", minutes=auto_minutes) }}</p>{% endif %}
   {% for alert in pending.alerts %}<p class="alert">{{ alert }}</p>{% endfor %}
   <h3>{{ t("plan.changes") }}</h3>
   {% if changes %}

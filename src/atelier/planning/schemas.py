@@ -12,10 +12,13 @@ class _Frozen(BaseModel):
 
 class WorkerView(_Frozen):
     code: str
+    # Présente et pas sortie (tâche 2.2) : seule une ouvrière présente peut être affectée.
     present: bool
     operations: list[str]
     can_cut: bool
     current_card_id: int | None = None
+    # Sortie en cours (sans motif) : absente pour le plan, mais elle peut revenir dans la journée.
+    out: bool = False
 
 
 class CardView(_Frozen):

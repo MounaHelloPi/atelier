@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from atelier.config import Settings
 from atelier.models import Event, Operation, Plan, Skill, Worker
 from atelier.planning.agent import AgentClient
+from atelier.planning.auto import AUTO_ACTOR
 from atelier.planning.schemas import PlannedCard, PlanProposal, UnassignedCard, Violation
 from atelier.planning.service import (
     PlanRefusedError,
@@ -116,7 +117,16 @@ def register(
     ) -> Response:
         current, pending = current_plan(session), pending_plan(session)
         workers = {w.code: w for w in session.query(Worker)}
+        proposed_by = (
+            session.query(Event.actor)
+            .filter_by(kind="plan.proposed", entity="plan", entity_id=pending.id)
+            .scalar()
+            if pending
+            else None
+        )
         ctx = {
+            # Plan demandé par la tâche de fond après une sortie sans retour (tâche 2.2).
+            "auto_minutes": settings.exit_replan_minutes if proposed_by == AUTO_ACTOR else None,
             "rules": active_rules(session, actor=OWNER),
             "current": current,
             "pending": pending,

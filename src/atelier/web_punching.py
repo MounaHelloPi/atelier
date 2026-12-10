@@ -1,4 +1,4 @@
-"""Écrans du pointage (tâche 1.4) : liste des ouvrières (propriétaire) et poste de pointage.
+"""Écrans du pointage (tâches 1.4 et 2.2) : liste des ouvrières (propriétaire) et poste de pointage.
 
 Le prénom s'affiche seulement sur le poste local, jamais dans le journal.
 """
@@ -30,6 +30,8 @@ from atelier.web_orders import OWNER
 ACTIONS: dict[str, PunchKind] = {
     "arrival": PunchKind.ARRIVAL,
     "departure": PunchKind.DEPARTURE,
+    "exit": PunchKind.EXIT,
+    "return": PunchKind.RETURN,
     "card_start": PunchKind.CARD_START,
     "card_end": PunchKind.CARD_END,
 }
@@ -113,5 +115,9 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
             key = f"punch.ok.{kind.value}"
             if kind is PunchKind.DEPARTURE and recorded.card_id is not None:
                 key, params["card"] = "punch.ok.departure_paused", recorded.card_id
+            if kind is PunchKind.EXIT and recorded.card_id is not None:
+                key, params["card"] = "punch.ok.exit_paused", recorded.card_id
+            if kind is PunchKind.RETURN and recorded.card_id is not None:
+                key, params["card"] = "punch.ok.return_resumed", recorded.card_id
             session.commit()
         return punch_page(request, message=(key, params))

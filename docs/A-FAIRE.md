@@ -13,12 +13,11 @@ Ce qui n'a pas eu sa place dans la section « Pour moi » du compte rendu, et le
 
 ## Moyenne (avant la démo)
 6. HTMX absent des gabarits alors que l'ADR 0014 le prévoit : le retirer de l'ADR (formulaires classiques, recommandé) ou l'ajouter.
-7. Ajouter à `.env.example` (fichier fermé à Claude en lecture) : `ATELIER_TIMEZONE=Africa/Tunis`, `ATELIER_SHOP_URL=` (vide = boutique en mémoire ; `http://localhost:8081` pour le serveur factice) et `ATELIER_SHOP_API_KEY=` (`dev-key` pour le serveur factice, jamais la vraie clé).
+7. Ajouter à `.env.example` (fichier fermé à Claude en lecture) : `ATELIER_TIMEZONE=Africa/Tunis`, `ATELIER_SHOP_URL=` (vide = boutique en mémoire ; `http://localhost:8081` pour le serveur factice) et `ATELIER_SHOP_API_KEY=` (`dev-key` pour le serveur factice, jamais la vraie clé), `ATELIER_EXIT_REPLAN_MINUTES=30` (tâche 2.2).
 8. Coupe : quantité coupée supérieure à la commande acceptée sans contrôle, règle à confirmer par la propriétaire.
 9. Secours de la démo prévu par l'ADR 0017 (mode simulé, données générées, vidéo) : absent. Le mode simulé est la tâche 4.4 ; la vidéo reste à faire avant le 15 janvier.
 
 ## Basse (après la démo)
 10. Vérificateur de types (mypy ou pyright) en CI : « typage complet » n'est vérifié par rien.
 11. Verrouillage complet des dépendances : les versions d'exécution sont figées (`constraints.txt`), pas les outils de développement (pytest, ruff, faker) ni les dépendances indirectes de la boutique factice.
-12. Retrait d'`apscheduler`, déclaré et inutilisé.
-13. Coût par appel de l'agent : tokens relevés, coût non calculé.
+12. Coût par appel de l'agent : tokens relevés, coût non calculé.

@@ -173,6 +173,17 @@ def test_paused_batch_reassigned_by_the_validated_plan_is_next_for_the_new_worke
     assert row.next is not None and row.next.card_id == ids["a2"]
 
 
+def test_board_shows_nothing_about_an_exit(session: Session) -> None:
+    ids = _workshop(session)
+    before = _row(build_board(session, NOW), "Prénomun")
+    punch(session, "ZK7Q", PunchKind.EXIT, at=NOW)
+    row = _row(build_board(session, NOW + timedelta(minutes=5)), "Prénomun")
+    # Toujours affichée ; son lot en pause redevient son lot suivant ; aucune mention de sortie.
+    assert row.current is None
+    assert row.next is not None and row.next.card_id == ids["a2"]
+    assert before.current is not None and before.current.card_id == ids["a2"]
+
+
 def test_no_validated_plan_means_no_next_batch(session: Session) -> None:
     _workshop(session)
     session.query(Plan).one().status = PlanStatus.PROPOSED  # proposé, pas encore validé
@@ -248,6 +259,17 @@ def test_board_screen_shows_no_reason_delay_or_score(client: TestClient) -> None
         assert leaked not in text, leaked
     for code in ("zk7q", "wx4r", "yv9t"):
         assert code not in text, code
+
+
+def test_board_screen_shows_no_exit(client: TestClient) -> None:
+    """Critère de la tâche 2.2 : une ouvrière sortie reste affichée, sans mention de sortie."""
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        punch(s, "ZK7Q", PunchKind.EXIT, at=NOW - timedelta(minutes=45))
+        s.commit()
+    text = _visible_text(client.get("/grand-ecran").text).lower()
+    assert "prénomun" in text
+    for word in ("sortie", "sortie depuis", "retour", "absente", "pause"):
+        assert word not in text, word
 
 
 def test_board_screen_without_anyone_present() -> None:
