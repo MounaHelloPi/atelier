@@ -27,3 +27,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0020 | Heures stockées en UTC, affichées dans le fuseau de l'atelier | Accepté |
 | 0021 | Reprise d'un lot en pause par une autre ouvrière, sortie en cours de journée | Proposé |
 | 0022 | Imprévus en texte libre envoyés au modèle, prénoms refusés avant l'envoi | Proposé |
+| 0023 | Correction des pointages par ajout ou annulation, jamais par modification | Proposé |

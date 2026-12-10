@@ -26,6 +26,7 @@ from atelier.planning.agent import AgentClient
 from atelier.planning.auto import replan_after_exits
 from atelier.shop import FakeShop, HttpShop, ShopGateway
 from atelier.web_board import register as register_board_screen
+from atelier.web_corrections import register as register_correction_screens
 from atelier.web_cutting import register as register_cutting_screens
 from atelier.web_incidents import register as register_incident_screens
 from atelier.web_orders import register as register_order_screens
@@ -140,6 +141,7 @@ def create_app(
     register_cutting_screens(app, templates, default_batch_size=settings.default_batch_size)
     register_plan_screens(app, templates, settings, clock, client_factory)
     register_board_screen(app, templates, clock)
+    register_correction_screens(app, templates, clock)
     register_incident_screens(app, templates, settings, clock, client_factory)
 
     return app
