@@ -278,7 +278,12 @@ def prepare_planning(
 
 
 def ask_agent(
-    client: AgentClient, planning: PlanningInput, *, model: str, max_steps: int
+    client: AgentClient,
+    planning: PlanningInput,
+    *,
+    model: str,
+    max_steps: int,
+    context: str | None = None,
 ) -> AgentResult:
     """Appel au modèle, hors de toute session : la base n'est pas verrouillée pendant ce temps."""
     return run_agent(
@@ -287,6 +292,7 @@ def ask_agent(
         rules=planning.rules_text,
         snapshot=planning.snapshot,
         max_steps=max_steps,
+        context=context,
     )
 
 
@@ -298,8 +304,10 @@ def record_decision(
     model: str,
     max_steps: int,
     actor: str,
+    extra: dict[str, Any] | None = None,
 ) -> Decision:
-    """Trace la décision de l'agent (rejouable) et enregistre le plan s'il passe la vérification."""
+    """Trace la décision de l'agent (rejouable) et enregistre le plan s'il passe la vérification.
+    `extra` : champs ajoutés à la trace (imprévu à l'origine de la demande, tâche 2.3)."""
     violations = verify(planning.snapshot, result.proposal) if result.proposal else []
     accepted = result.proposal is not None and not violations
     event = record_event(
@@ -321,6 +329,7 @@ def record_decision(
             "violations": [v.model_dump(mode="json") for v in violations],
             "accepted": accepted,
             "transcript": result.transcript,
+            **(extra or {}),
         },
     )
     session.flush()

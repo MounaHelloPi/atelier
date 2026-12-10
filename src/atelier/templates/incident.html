@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("incident.one", number=incident.id) }}</h1>
+{% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+<p class="meta"><span>{{ incident.day.strftime("%d/%m/%Y") }}</span><span>{{ t(incident_status_key(incident.status)) }}</span>{% if incident.day_incomplete %}<span>{{ t("incident.day_incomplete_yes") }}</span>{% endif %}</p>
+
+<section>
+  <h2>{{ t("incident.text") }}</h2>
+  <p>{{ incident.text }}</p>
+</section>
+
+{% if incident.status == statuses.REPORTED %}
+<section>
+  <p role="alert" class="error">{{ t("incident.not_read") }}</p>
+  <form method="post" action="/imprevus/{{ incident.id }}/lecture"><button type="submit">{{ t("incident.read_again") }}</button></form>
+</section>
+{% else %}
+<section>
+  <h2>{{ t("incident.reformulation") }}</h2>
+  <p>{{ incident.reformulation }}</p>
+  {% if incident.questions %}
+  <h3>{{ t("incident.questions") }}</h3>
+  <ul>{% for q in incident.questions %}<li>{{ q }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if incident.status == statuses.READ %}
+  <form method="post" action="/imprevus/{{ incident.id }}/plan">
+    <p role="note"><strong>{{ t("incident.reminder") }}</strong></p>
+    {% if incident.questions %}
+    <label>{{ t("incident.answer") }} <textarea name="answer" rows="4" required></textarea></label>
+    <p>{{ t("incident.one_answer") }}</p>
+    {% endif %}
+    <button type="submit">{{ t("incident.plan") }}</button>
+  </form>
+  {% else %}
+  {% if incident.answer %}<h3>{{ t("incident.answer") }}</h3><p>{{ incident.answer }}</p>{% endif %}
+  <p><a href="/plan">{{ t("incident.see_plan") }}</a></p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if not incident.day_incomplete %}
+<form method="post" action="/imprevus/{{ incident.id }}/journee"><button type="submit">{{ t("incident.mark_day") }}</button></form>
+{% endif %}
+<p><a href="/imprevus">{{ t("incident.back") }}</a></p>
+{% endblock %}

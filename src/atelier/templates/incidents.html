@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("incident.title") }}</h1>
+{% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+<form method="post" action="/imprevus">
+  <p role="note"><strong>{{ t("incident.reminder") }}</strong></p>
+  <label>{{ t("incident.text") }} <textarea name="text" rows="5" required maxlength="{{ max_text }}">{{ text }}</textarea></label>
+  <label><input type="checkbox" name="day_incomplete"> {{ t("incident.day_incomplete") }}</label>
+  <button type="submit">{{ t("incident.submit") }}</button>
+</form>
+
+<h2>{{ t("incident.list") }}</h2>
+{% if incidents %}
+<table>
+  <thead><tr><th>{{ t("incident.number") }}</th><th>{{ t("incident.day") }}</th><th>{{ t("incident.status") }}</th><th>{{ t("incident.text") }}</th></tr></thead>
+  <tbody>
+  {% for i in incidents %}
+  <tr>
+    <td><a href="/imprevus/{{ i.id }}">{{ i.id }}</a></td>
+    <td><span>{{ i.day.strftime("%d/%m/%Y") }}</span>{% if i.day_incomplete %} <strong>{{ t("incident.day_incomplete_yes") }}</strong>{% endif %}</td>
+    <td>{{ t(incident_status_key(i.status)) }}</td>
+    <td>{{ i.text }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p>{{ t("incident.none") }}</p>{% endif %}
+{% endblock %}
