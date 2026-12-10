@@ -4,7 +4,10 @@ L'ouvrière tape son code : arrivée, départ, début et fin de lot. Les durées
 minutes réelles (horloge), sans correction. Le temps par pièce d'une opération reste
 l'estimation de la fiche tant que moins de `min_batches` lots ont été mesurés, puis
 devient la médiane des lots mesurés ; l'estimation reste toujours visible.
-Sorties et retours : étape 2.
+Sorties et retours : tâche 2.2.
+
+Reprise d'un lot en pause (tâche 2.1, ADR 0021) : sa titulaire le reprend toujours ; une autre
+ouvrière seulement si la titulaire est absente et que le plan validé lui affecte le lot.
 
 Les heures de pointage sont stockées en UTC ; le jour de présence est le jour de l'atelier
 (`workshop_day`), et l'écran affiche l'heure de l'atelier (ADR 0020).
@@ -21,10 +24,13 @@ from atelier.clock import workshop_day
 from atelier.cutting import on_card_started
 from atelier.events import record_event
 from atelier.models import (
+    Assignment,
     Card,
     CardKind,
     CardStatus,
     OrderStatus,
+    Plan,
+    PlanStatus,
     Punch,
     PunchKind,
     Worker,
@@ -133,6 +139,29 @@ def started_by(session: Session, card: Card) -> int | None:
     return last.worker_id if last is not None else None
 
 
+def _validated_assignee(session: Session, card: Card) -> int | None:
+    """Ouvrière à qui le plan validé affecte la carte (identifiant), ou None."""
+    assignment = (
+        session.query(Assignment)
+        .join(Plan, Assignment.plan_id == Plan.id)
+        .filter(Plan.status == PlanStatus.VALIDATED, Assignment.card_id == card.id)
+        .first()
+    )
+    return assignment.worker_id if assignment is not None else None
+
+
+def can_resume(session: Session, card: Card, worker: Worker, at: datetime) -> bool:
+    """Un lot en pause est repris par sa titulaire ; par une autre ouvrière seulement si la
+    titulaire est absente et que le plan validé lui affecte le lot (ADR 0021)."""
+    holder_id = started_by(session, card)
+    if holder_id is None or holder_id == worker.id:
+        return True
+    holder = session.get(Worker, holder_id)
+    if holder is not None and is_present(session, holder, at):
+        return False
+    return _validated_assignee(session, card) == worker.id
+
+
 def punch(
     session: Session, code: str, kind: PunchKind, *, at: datetime, card_id: int | None = None
 ) -> Punch:
@@ -171,8 +200,7 @@ def punch(
                 or card.order.status not in _ORDER_OPEN
             ):
                 raise PunchRefusedError("punch.error.card_not_available")
-            if card.status is CardStatus.PAUSED and started_by(session, card) != worker.id:
-                # Reprise par une autre ouvrière : étape 2 (tâche 2.1).
+            if card.status is CardStatus.PAUSED and not can_resume(session, card, worker, at):
                 raise PunchRefusedError("punch.error.card_paused_other")
         elif card.status is not CardStatus.IN_PROGRESS or started_by(session, card) != worker.id:
             raise PunchRefusedError("punch.error.card_not_yours")

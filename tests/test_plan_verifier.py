@@ -214,9 +214,13 @@ def test_paused_batch_stays_with_its_worker_and_comes_first() -> None:
     assert ("paused_moved", 1) in _codes(snapshot, forgotten)
 
 
-def test_paused_batch_of_an_absent_worker_waits() -> None:
+def test_paused_batch_of_an_absent_worker_waits_or_goes_to_another() -> None:
     snapshot = _paused_snapshot(holder_present=False)
     waits = _plan((9, "B2", 0), unassigned=(1, 2))
     assert verify(snapshot, waits) == []
+    # Tâche 2.1 : sa titulaire absente, le lot peut être repris par une ouvrière présente.
     moved = _plan((1, "B2", 0), (2, "B2", 1), (9, "B2", 2))
-    assert ("paused_moved", 1) in _codes(snapshot, moved)
+    assert verify(snapshot, moved) == []
+    # Les autres vérifications s'appliquent toujours à la reprise.
+    to_absent = _plan((1, "A1", 0), (2, "B2", 0), (9, "B2", 1))
+    assert ("absent", 1) in _codes(snapshot, to_absent)

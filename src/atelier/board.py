@@ -6,7 +6,8 @@ sert à pointer). Les champs de `BoardRow` et `BoardCard` sont la liste blanche 
 peut s'afficher ; un test casse si un champ y est ajouté.
 
 Lot en cours : celui que l'ouvrière a pointé et pas encore fini. Lot suivant : sa première
-carte du plan validé (par rang) encore à faire, ou en pause et commencée par elle.
+carte du plan validé (par rang) encore à faire, ou en pause et qu'elle peut reprendre :
+commencée par elle, ou d'une titulaire absente (tâche 2.1).
 Sans plan validé, pas de lot suivant : un plan proposé n'est jamais montré aux ouvrières.
 """
 
@@ -17,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from atelier.models import Assignment, Card, CardStatus, Worker
 from atelier.planning.service import current_plan
-from atelier.punching import current_card, is_present, started_by
+from atelier.punching import can_resume, current_card, is_present
 
 
 @dataclass(frozen=True)
@@ -44,10 +45,10 @@ def _view(card: Card) -> BoardCard:
     )
 
 
-def _is_next_for(session: Session, card: Card, worker: Worker) -> bool:
+def _is_next_for(session: Session, card: Card, worker: Worker, at: datetime) -> bool:
     if card.status is CardStatus.TODO:
         return True
-    return card.status is CardStatus.PAUSED and started_by(session, card) == worker.id
+    return card.status is CardStatus.PAUSED and can_resume(session, card, worker, at)
 
 
 def build_board(session: Session, at: datetime) -> list[BoardRow]:
@@ -68,7 +69,7 @@ def build_board(session: Session, at: datetime) -> list[BoardRow]:
                 a.card
                 for a in queues.get(worker.id, [])
                 if (running is None or a.card_id != running.id)
-                and _is_next_for(session, a.card, worker)
+                and _is_next_for(session, a.card, worker, at)
             ),
             None,
         )

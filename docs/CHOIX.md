@@ -124,12 +124,14 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 | Mêmes lots, avec le même numéro, créés sur chaque opération de l'ordre | `src/atelier/cutting.py` |
 | Lots d'une variante refaits (anciennes cartes **supprimées**, suppression tracée `card.deleted`) seulement si aucun n'a commencé ni n'est dans un plan | `src/atelier/cutting.py` |
 | Règles de priorité par défaut : urgent, puis échéance, puis ouvrière la moins occupée, puis la plus rapide si l'échéance est menacée, alerter si impossible | `src/atelier/planning/service.py` (`DEFAULT_RULES`) |
-| Un lot en cours d'une absente peut être réaffecté, mais la nouvelle ne peut pas encore le finir (tâche 2.1) | `src/atelier/planning/verifier.py` |
+| Un lot en cours d'une absente peut être réaffecté par le plan, mais personne ne peut le reprendre au pointage : la propriétaire corrige d'abord le départ oublié (tâche 2.4) | `src/atelier/planning/verifier.py`, `src/atelier/punching.py` |
+| Lot en pause : repris par sa titulaire, ou par une autre ouvrière si la titulaire est absente et que le plan **validé** le lui affecte (règle 2 validée par la porteuse du projet le 10 décembre 2026 ; condition « titulaire absente » **décidée par Claude**, ADR 0021) | `src/atelier/punching.py` (`can_resume`), `src/atelier/planning/verifier.py` |
+| Bouton « Replanifier » = même demande à l'agent que « Demander un plan », libellé changé dès qu'un plan est suivi (**décidé par Claude**) | `src/atelier/templates/plan.html` |
 | Pièce prête = pièce d'un lot qui a fini la **dernière opération** de l'ordre, pas encore dans un envoi (**décidé par Claude**) | `src/atelier/shipments.py` (`ready_to_ship`) |
 | L'envoi validé par la propriétaire contient **toutes** les pièces prêtes ; un seul envoi en attente par ordre, à renvoyer avant d'en valider un autre (**décidé par Claude**) | `src/atelier/shipments.py` (`validate_shipment`) |
 | Ordre terminé quand tous ses lots sont finis, aucun envoi en attente, et les pièces envoyées égalent les pièces finies : « toutes ses pièces » = pièces **coupées**, pas la quantité commandée (**validé par la porteuse du projet** le 9 décembre 2026, option A : un manque de tissu ne bloque pas l'ordre) | `src/atelier/shipments.py` (`complete_order_if_all_sent`) |
 | Grand écran : seules les ouvrières présentes, triées par prénom ; ni code d'ouvrière (il sert à pointer), ni échéance, ni urgence, ni alerte (**décidé par Claude**) | `src/atelier/board.py` |
-| Lot suivant = première carte de l'ouvrière dans le plan **validé** (par rang), à faire, ou en pause et commencée par elle ; sans plan validé, aucun lot suivant (**décidé par Claude**) | `src/atelier/board.py` |
+| Lot suivant = première carte de l'ouvrière dans le plan **validé** (par rang), à faire, ou en pause et qu'elle peut reprendre (ADR 0021) ; sans plan validé, aucun lot suivant (**décidé par Claude**) | `src/atelier/board.py` |
 
 ## Écarts à traiter (résumé)
 HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · `apscheduler` inutilisé · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
