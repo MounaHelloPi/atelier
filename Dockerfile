@@ -7,9 +7,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /app
-COPY pyproject.toml ./
+COPY pyproject.toml constraints.txt ./
 COPY src ./src
-RUN pip install .
+# Versions figées : l'image installe exactement ce que la CI a testé.
+RUN pip install -c constraints.txt .
 COPY alembic.ini ./
 COPY migrations ./migrations
 

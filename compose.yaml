@@ -32,3 +32,5 @@ services:
 
 volumes:
   atelier-donnees:
+    # Nom fixé, sans préfixe de projet : c'est celui que donne le guide.
+    name: atelier-donnees

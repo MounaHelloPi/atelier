@@ -19,6 +19,6 @@ Ce qui n'a pas eu sa place dans la section « Pour moi » du compte rendu, et le
 
 ## Basse (après la démo)
 10. Vérificateur de types (mypy ou pyright) en CI : « typage complet » n'est vérifié par rien.
-11. Verrouillage des dépendances (bornes basses seulement).
+11. Verrouillage complet des dépendances : les versions d'exécution sont figées (`constraints.txt`), pas les outils de développement (pytest, ruff, faker) ni les dépendances indirectes de la boutique factice.
 12. Retrait d'`apscheduler`, déclaré et inutilisé.
 13. Coût par appel de l'agent : tokens relevés, coût non calculé.

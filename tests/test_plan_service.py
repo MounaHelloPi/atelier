@@ -1,5 +1,6 @@
 from datetime import date, datetime, timedelta
 
+import anthropic
 import pytest
 from sqlalchemy.orm import Session
 
@@ -178,6 +179,21 @@ def test_model_unavailable_and_refusal(session: Session, cards: dict[str, int]) 
     refusal = Response(content=[], stop_reason="refusal")
     refused = propose_plan(session, FakeClient(refusal), at=NOW, **KW)
     assert refused.error == "refusal" and refused.plan is None
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        anthropic.AnthropicError("credentials refused"),  # dont CredentialsError (SDK 2.x)
+        TypeError("Could not resolve authentication method"),
+    ],
+)
+def test_authentication_failure_during_call_is_unavailable(
+    session: Session, cards: dict[str, int], error: Exception
+) -> None:
+    """Identifiant présent mais refusé à l'appel : repli manuel, jamais une erreur 500."""
+    down = propose_plan(session, FakeClient(error), at=NOW, **KW)
+    assert down.error == "unavailable" and down.plan is None
 
 
 def test_old_plan_followed_until_new_one_is_validated(
