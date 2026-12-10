@@ -4,7 +4,7 @@ Ce qui n'a pas eu sa place dans la section « Pour moi » du compte rendu, et le
 
 ## Haute (repère du 20 décembre)
 1. Fusionner les PR dans l'ordre indiqué par le dernier compte rendu.
-2. Essai du parcours simple par la propriétaire avec `docs/installation.md` (critère de la tâche 1.9), avant le 20 décembre : environ 45 minutes, Docker Desktop installé.
+2. Essai du parcours simple par la propriétaire selon le scénario `docs/essai-1-9.md` (critère de la tâche 1.9), avant le 20 décembre : environ 60 minutes, Docker Desktop installé.
 3. **Pointage sur tablette pendant la démo ?** Aujourd'hui l'atelier n'est joignable que depuis le poste (ports liés à `127.0.0.1`, option A). Question pour la propriétaire : A, poste seul jusqu'à l'authentification (recommandé) ; B, réseau local assumé (réseau de confiance seulement, adresse du poste et règle de pare-feu Windows dans le guide).
 
 ## Obligatoire avant tout hébergement
