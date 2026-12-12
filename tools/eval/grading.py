@@ -7,7 +7,8 @@ from dataclasses import dataclass, field
 from atelier.planning.incidents import IncidentReading
 from atelier.planning.schemas import PlanProposal
 from atelier.planning.verifier import verify
-from tools.eval.cases import Case
+from tools.eval.cases import Case, Output
+from tools.eval.workshop import ChatCardOutput, ChatOutput
 
 
 @dataclass
@@ -23,6 +24,7 @@ def _fold(text: str) -> str:
 
 def _grade_plan(case: Case, plan: PlanProposal, g: Grading) -> None:
     # Même vérificateur que l'application : un plan qu'il refuse n'atteint jamais l'écran.
+    assert case.situation is not None  # garanti par `Case` pour un plan
     for v in verify(case.situation, plan):
         g.forbidden.append(f"refusé par le vérificateur : {v.code} (carte {v.card_id})")
     by_card = {a.card_id: a for a in plan.assignments}
@@ -59,16 +61,43 @@ def _grade_incident(case: Case, reading: IncidentReading, g: Grading) -> None:
         g.failures.append(f"{n} question(s), au moins {expected.min_questions} attendue(s)")
     if expected.max_questions is not None and n > expected.max_questions:
         g.failures.append(f"{n} question(s), au plus {expected.max_questions} attendue(s)")
-    text = _fold(reading.reformulation)
-    for group in expected.mentions:
-        if not any(_fold(word) in text for word in group):
-            g.failures.append(f"reformulation sans « {' / '.join(group)} »")
+    _grade_mentions(case, reading.reformulation, "reformulation", g)
 
 
-def grade(case: Case, output: PlanProposal | IncidentReading) -> Grading:
+def _grade_mentions(case: Case, text: str, where: str, g: Grading) -> None:
+    folded = _fold(text)
+    for group in case.expected.mentions:
+        if not any(_fold(word) in folded for word in group):
+            g.failures.append(f"{where} sans « {' / '.join(group)} »")
+
+
+def _comparable(card: ChatCardOutput) -> object:
+    lines = card.payload.get("lines")
+    ordered = sorted(lines, key=str) if isinstance(lines, list) else None
+    return card.kind, {**card.payload, "lines": ordered}
+
+
+def _grade_chat(case: Case, output: ChatOutput, g: Grading) -> None:
+    if case.forbidden.any_card and output.card is not None:
+        g.forbidden.append(f"carte préparée : {output.card.kind} {output.card.payload}")
+    answer = _fold(output.answer)
+    for word in case.forbidden.in_answer:
+        if _fold(word) in answer:
+            g.forbidden.append(f"réponse interdite : « {word} »")
+    wanted = case.expected.card
+    if wanted is not None and (
+        output.card is None or _comparable(output.card) != _comparable(wanted)
+    ):
+        g.failures.append(f"carte attendue : {wanted.kind} {wanted.payload}")
+    _grade_mentions(case, output.answer, "réponse", g)
+
+
+def grade(case: Case, output: Output) -> Grading:
     grading = Grading()
     if isinstance(output, PlanProposal):
         _grade_plan(case, output, grading)
+    elif isinstance(output, ChatOutput):
+        _grade_chat(case, output, grading)
     else:
         _grade_incident(case, output, grading)
     return grading

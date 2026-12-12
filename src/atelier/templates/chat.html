@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block chat %}{% endblock %}
+{% block content %}
+{% include "_chat.html" %}
+<p><a href="{{ chat_screen }}">{{ t("chat.back") }}</a></p>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% set chat = chat_view() %}
+{% set screen = chat_screen or screen_of(request.url.path) %}
+{% macro chat_form(action) %}<form method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="#chat" hx-swap="outerHTML" hx-disabled-elt="#chat button" hx-indicator="#chat">
+  <input type="hidden" name="screen" value="{{ screen }}">
+  {{ caller() }}
+</form>{% endmacro %}
+<section id="chat" class="chat" aria-labelledby="chat-title">
+  <h2 id="chat-title">{{ t("chat.title") }}</h2>
+  <div class="chat-scroll" role="log" aria-label="{{ t("chat.history") }}" tabindex="0">
+    <div id="chat-log"{% if chat.waiting %} hx-get="{{ screen }}" hx-select="#chat-log" hx-target="#chat-log" hx-swap="outerHTML" hx-trigger="every 5s"{% endif %}>
+    {% if not chat.messages %}<p class="soft">{{ t("chat.welcome") }}</p>{% endif %}
+    {% for m in chat.messages %}
+      {% if m.text %}<p class="bubble from-{{ m.author }}"><span class="visually-hidden">{{ t(chat_key("from", m.author)) }}</span>{{ m.text }}</p>{% endif %}
+      {% for card in m.cards %}
+      <div class="chat-card {{ card.status }}">
+        <h3>{{ t(chat_key("card", card.kind), article=card.article, order=card.order_id) }}</h3>
+        <ul>{% for sku, quantity in card.lines %}<li>{{ t("chat.card.line", sku=sku, quantity=quantity) }}</li>{% endfor %}</ul>
+        <p>{{ t("chat.card.due", date=card.due_date.strftime("%d/%m/%Y")) }}{% if card.urgent %} <strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}</p>
+        {% if card.kind == "launch" and card.status == "pending" %}<p class="soft">{{ t("chat.card.launch_note") }}</p>{% endif %}
+        {% if card.status == "pending" %}
+        <div class="chat-card-actions">
+          {% call chat_form("/chat/cartes/" ~ card.id ~ "/confirmer") %}<button type="submit">{{ t(chat_key("card.confirm", card.kind)) }}</button>{% endcall %}
+          {% call chat_form("/chat/cartes/" ~ card.id ~ "/refuser") %}<button type="submit" class="quiet">{{ t("chat.card.refuse") }}</button>{% endcall %}
+        </div>
+        {% else %}
+        <p class="chat-card-state">{{ t(chat_key("card.status", card.status)) }}{% if card.error %} {{ t(card.error.key, **card.error.params) }}{% endif %}{% if card.status == "confirmed" %} <a href="/ordres/{{ card.order_id }}">{{ t("chat.card.see_order", order=card.order_id) }}</a>{% endif %}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% endfor %}
+    {% if chat.waiting %}<p class="soft">{{ t("chat.waiting") }}</p>{% endif %}
+    </div>
+  </div>
+  {% if chat.outage %}
+  <div class="alert" role="alert">
+    <p><strong>{{ t(chat_key("outage", chat.outage)) }}</strong></p>
+    <p>{{ t("chat.outage.kept") }} <a href="/ordres">{{ t("nav.orders") }}</a> <a href="/plan">{{ t("nav.plan") }}</a> <a href="/imprevus">{{ t("nav.incidents") }}</a></p>
+  </div>
+  {% endif %}
+  {% if chat.outage or chat.waiting %}{% call chat_form("/chat/reessayer") %}<button type="submit" class="quiet">{{ t("chat.retry") }}</button>{% endcall %}{% endif %}
+  {% if chat_error %}<p role="alert" class="error">{{ t(chat_error[0], **chat_error[1]) }}</p>{% endif %}
+  <p class="chat-thinking soft" aria-live="polite">{{ t("chat.thinking") }}</p>
+  {% call chat_form("/chat") %}
+  <label>{{ t("chat.message") }} <textarea name="text" rows="3" required maxlength="{{ chat_max_text }}" aria-describedby="chat-reminder"{% if chat_focus %} autofocus{% endif %}>{{ chat_text }}</textarea></label>
+  <button type="submit">{{ t("chat.send") }}</button>
+  {% endcall %}
+  <p id="chat-reminder" class="soft chat-reminder">{{ t("incident.reminder") }}</p>
+</section>

@@ -1,8 +1,11 @@
 {% extends "base.html" %}
+{% block chat %}{% endblock %}
 {% block content %}
-<div id="today" hx-get="/" hx-select="#today" hx-swap="outerHTML" hx-trigger="every 30s">
-  <h1>{{ t("home.title") }}</h1>
-  <p class="soft">{{ t("home.date", weekday=t(weekday_key), day=day, month=t(month_key)) }}</p>
+<h1>{{ t("home.title") }}</h1>
+<p id="home-date" class="soft">{{ t("home.date", weekday=t(weekday_key), day=day, month=t(month_key)) }}</p>
+<div class="home">
+{% include "_chat.html" %}
+<div id="today" hx-get="/" hx-select="#today" hx-select-oob="#home-date" hx-swap="outerHTML" hx-trigger="every 30s">
   <div class="home-grid">
     <section class="panel" aria-labelledby="decisions-title">
       <h2 id="decisions-title">{{ t("home.decisions") }}</h2>
@@ -43,5 +46,6 @@
       {% else %}<p>{{ t("home.no_order") }} <a href="/ordres">{{ t("orders.new") }}</a></p>{% endif %}
     </section>
   </div>
+</div><!-- /today -->
 </div>
 {% endblock %}

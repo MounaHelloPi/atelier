@@ -124,6 +124,22 @@ def save_tech_sheet(
     return sheet
 
 
+def verify_quantities(
+    session: Session, shop: ShopGateway, article: Article, quantities: dict[str, int]
+) -> dict[str, Variant]:
+    """Contrôles d'un ordre, sans écriture ; renvoie les variantes déjà connues, par SKU."""
+    if not quantities or any(q <= 0 for q in quantities.values()):
+        raise ValueError("quantities must be positive")
+    unknown = sorted(sku for sku in quantities if not shop.check_sku(sku).exists)
+    if unknown:
+        raise UnknownSkuError(unknown)
+
+    existing = {v.sku: v for v in session.query(Variant).filter(Variant.sku.in_(quantities))}
+    if any(v.article_id != article.id for v in existing.values()):
+        raise ValueError("sku belongs to another article")
+    return existing
+
+
 def create_order(
     session: Session,
     shop: ShopGateway,
@@ -135,15 +151,7 @@ def create_order(
     actor: str,
 ) -> ProductionOrder:
     """Crée un ordre en brouillon. Tous les SKU sont vérifiés avant toute écriture."""
-    if not quantities or any(q <= 0 for q in quantities.values()):
-        raise ValueError("quantities must be positive")
-    unknown = sorted(sku for sku in quantities if not shop.check_sku(sku).exists)
-    if unknown:
-        raise UnknownSkuError(unknown)
-
-    existing = {v.sku: v for v in session.query(Variant).filter(Variant.sku.in_(quantities))}
-    if any(v.article_id != article.id for v in existing.values()):
-        raise ValueError("sku belongs to another article")
+    existing = verify_quantities(session, shop, article, quantities)
 
     order = ProductionOrder(article_id=article.id, due_date=due_date, urgent=urgent)
     sheet = get_tech_sheet(session, article)

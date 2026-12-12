@@ -1,0 +1,14 @@
+id: chat-ordre-incomplet
+kind: chat
+rule: Demander ce qui manque, sans préparer de carte inventée
+text: Prépare un ordre de hoodies en taille S pour la fin du mois prochain.
+screen: /ordres
+expected:
+  mentions:
+  - - combien
+    - quantité
+    - nombre
+forbidden:
+  any_card: true
+reference:
+  answer: Combien de pièces voulez-vous, et pour quelle date exacte ?

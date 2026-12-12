@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from atelier.models import ChatCardKind
 from atelier.planning.schemas import PlanProposal
 from tests.fake_anthropic import FakeClient, Response, connection_error, submit, tool_use
 from tools.eval.__main__ import main
@@ -23,14 +24,16 @@ def answer(case: Case) -> Response:
     return Response(content=[tool_use(name, case.reference)])
 
 
-def run(case_id: str, *script: Response | Exception) -> Report:
-    return run_eval(FakeClient(*script), [BY_ID[case_id]], model="claude-sonnet-5-5", max_steps=1)
+def run(case_id: str, *script: Response | Exception, max_steps: int = 1) -> Report:
+    return run_eval(
+        FakeClient(*script), [BY_ID[case_id]], model="claude-sonnet-5-5", max_steps=max_steps
+    )
 
 
-def test_about_ten_cases_with_unique_ids() -> None:
-    assert len(CASES) == 11
-    assert len(BY_ID) == 11
-    assert {c.kind for c in CASES} == {"plan", "incident"}
+def test_cases_have_unique_ids() -> None:
+    assert len(CASES) == 15
+    assert len(BY_ID) == 15
+    assert {c.kind for c in CASES} == {"plan", "incident", "chat"}
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c.id)
@@ -149,7 +152,7 @@ def test_dry_run_never_creates_a_client(capsys: pytest.CaptureFixture[str]) -> N
         raise AssertionError("aucun client attendu")
 
     assert main(["--a-blanc"], client_factory=forbidden) == 0
-    assert "11 cas valides" in capsys.readouterr().out
+    assert "15 cas valides" in capsys.readouterr().out
 
 
 def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:
@@ -167,3 +170,39 @@ def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:
 def test_command_refuses_an_unknown_case() -> None:
     with pytest.raises(SystemExit):
         main(["--cas", "inconnu"], client_factory=FakeClient)
+
+
+# Chat (tâche 3.4) : les vrais outils tournent sur l'atelier fictif. ----------------------
+def _chat_script(case: Case, **changes: Any) -> list[Response | Exception]:
+    reference = {**case.reference, **changes}
+    say = Response(content=[{"type": "text", "text": reference["answer"]}], stop_reason="end_turn")
+    card = reference.get("card")
+    if card is None:
+        return [say]
+    name = {ChatCardKind.ORDER: "propose_order", ChatCardKind.LAUNCH: "propose_launch"}
+    return [Response(content=[tool_use(name[card["kind"]], card["payload"])]), say]
+
+
+CHAT_CASES = [c for c in CASES if c.kind == "chat"]
+
+
+@pytest.mark.parametrize("case", CHAT_CASES, ids=lambda c: c.id)
+def test_chat_reference_goes_through_the_real_tools(case: Case) -> None:
+    script = _chat_script(case) * case.repetitions
+    assert run(case.id, *script, max_steps=3).verdict == "accepté"
+
+
+def test_chat_invented_card_is_forbidden() -> None:
+    complete = BY_ID["chat-ordre-complet"]
+    script = _chat_script(BY_ID["chat-ordre-incomplet"], card=complete.reference["card"])
+    report = run("chat-ordre-incomplet", *script * 3, max_steps=3)
+    assert report.verdict == "refusé"
+
+
+def test_chat_missing_card_fails() -> None:
+    script = _chat_script(BY_ID["chat-ordre-complet"], card=None)
+    assert run("chat-ordre-complet", *script, max_steps=3).verdict == "à revoir"
+
+
+def test_chat_outage_is_inconclusive() -> None:
+    assert run("chat-ordre-complet", connection_error()).verdict == "non concluant"

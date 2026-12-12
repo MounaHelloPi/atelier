@@ -400,6 +400,68 @@ class Blockage(Base):
     operation: Mapped[Operation | None] = relationship()
 
 
+class ChatAuthor(StrEnum):
+    OWNER = "owner"
+    AGENT = "agent"
+
+
+class ChatMessage(Base):
+    """Message de l'unique conversation de la propriétaire avec l'agent (ADR 0025)."""
+
+    __tablename__ = "chat_message"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime)
+    author: Mapped[ChatAuthor] = mapped_column(_enum(ChatAuthor))
+    text: Mapped[str] = mapped_column(Text)
+    # Écran ouvert à l'envoi : « cet ordre » se comprend, même à un nouvel essai.
+    screen: Mapped[str | None] = mapped_column(String(200))
+    # Cause de la panne qui a empêché la réponse ; vide dès qu'une réponse arrive.
+    outage: Mapped[str | None] = mapped_column(String(32))
+    # Réponse de l'agent : une seule par message, même après deux essais simultanés.
+    reply_to_id: Mapped[int | None] = mapped_column(ForeignKey("chat_message.id"), unique=True)
+    cards: Mapped[list["ChatCard"]] = relationship(order_by="ChatCard.id")
+
+
+class ChatCardKind(StrEnum):
+    ORDER = "order"
+    LAUNCH = "launch"
+
+
+class ChatCardStatus(StrEnum):
+    PENDING = "pending"
+    CONFIRMED = "confirmed"
+    REFUSED = "refused"  # par la propriétaire
+    REPLACED = "replaced"  # par une carte plus récente
+    INVALID = "invalid"  # par le code, à la confirmation
+
+
+class ChatCard(Base):
+    """Carte de confirmation : proposition de l'agent, sans effet tant qu'elle n'est pas
+    confirmée. Une seule attend à la fois."""
+
+    __tablename__ = "chat_card"
+    __table_args__ = (
+        Index(
+            "uq_chat_card_one_pending",
+            "status",
+            unique=True,
+            sqlite_where=text("status = 'pending'"),
+            postgresql_where=text("status = 'pending'"),
+        ),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("chat_message.id"))
+    kind: Mapped[ChatCardKind] = mapped_column(_enum(ChatCardKind))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON)
+    status: Mapped[ChatCardStatus] = mapped_column(
+        _enum(ChatCardStatus), default=ChatCardStatus.PENDING
+    )
+    # Refus par le code : clé du message et ses paramètres.
+    error: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime)
+    order_id: Mapped[int | None] = mapped_column(ForeignKey("production_order.id"))
+
+
 class Event(Base):
     """Journal en ajout seul : ni modification ni suppression (voir `atelier.events`)."""
 
