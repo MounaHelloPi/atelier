@@ -45,6 +45,8 @@ Chaque écran est aussi dans le menu en haut de page.
 11. **Envoi** : sur l'ordre, les pièces prêtes apparaissent ; **Valider l'envoi**. Quand toutes les pièces coupées sont envoyées, l'ordre passe à « terminé ».
 12. **Stock à la boutique** : vérifier ce que la boutique factice a reçu, par exemple http://localhost:8081/_mock/stock/HOOD-MOL-BLEU-48. À faire **juste après l'envoi, sans redémarrer** : après un redémarrage, la boutique factice affiche 0 même si l'envoi a bien eu lieu. Un SKU mal tapé affiche « SKU inconnu ».
 
+Pour l'essai de la tâche 1.9, suivre plutôt le scénario détaillé `docs/essai-1-9.md` : il reprend ces étapes avec le résultat attendu, des essais de refus et une grille d'écarts.
+
 Pour noter ce qui ne va pas : l'écran, ce qui a été fait, ce qui était attendu. Pas de nom réel dans les notes.
 
 ## 4. Arrêter, reprendre, repartir de zéro
