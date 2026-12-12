@@ -63,7 +63,8 @@ Plan validé par la porteuse du projet le 12 décembre 2026. Ordre : 3.1 et 3.2 
 - ☑ **3.9 Interface : plan en colonnes.** Une colonne par ouvrière, des cartes avec article, opération et lot ; changer une affectation depuis la carte ; ce qui change bien visible avant validation. *Critères :* même vérification par le code ; un plan refusé n'est jamais affiché ; aucun total ni comparaison entre ouvrières ; utilisable au clavier. Réduite aux couleurs du socle si le temps manque.
 
 ## Étape 4 : défauts, blocages, données générées (périmètre de la démo, ADR 0024)
-- ☐ 4.1 Un seul type de défaut, sans classe ni seuil ; contrôle : type puis « retouche » ou « rebut ».
+Plan et règles métier validés par la porteuse du projet le 12 décembre 2026. Ordre : 4.1 → 4.2 → 4.3 → 4.4.
+- ☑ **4.1 Pièces abîmées (ADR 0028).** Un seul type de défaut, sans classe ni seuil ; avant l'envoi : combien à retoucher, combien à jeter. *Critères :* une pièce notée ne part jamais en stock ; sans saisie, la pièce est bonne ; un double clic ne compte qu'une fois ; l'ordre se termine sans les pièces jetées, dont le nombre est affiché ; aucun lien avec une ouvrière.
 - ☐ 4.2 Retouche : carte avec temps estimé, fin « vendable » ou « rebut » ; envois partiels, ordre « partiellement livré ».
 - ◐ 4.3 Blocages et leur cause (absence, machine, matière, consigne…) affichés à la propriétaire. *Critères :* une cause par blocage ; « machine » est une cause sans table des machines ; aucune note, aucun classement, aucune évaluation ; pas d'horaire ni de seuil. *Fait en avance (ADR 0026) :* déclaration et levée, plan, grand écran. *Reste :* vue d'ensemble avec les absences.
 - ☐ 4.4 Mode démo : générateur d'une semaine de données (`Faker`, graine fixe, rejouable) et date simulée.

@@ -31,9 +31,11 @@ from atelier.orders import (
     update_order_steps,
 )
 from atelier.punching import operation_time
+from atelier.quality import DefectCount, DefectRefusedError, record_defects
 from atelier.shipments import (
     ShipmentRefusedError,
     complete_order_if_all_sent,
+    defect_totals,
     pending_shipment,
     ready_to_ship,
     send_shipment,
@@ -85,6 +87,18 @@ def _quantities(form: dict[str, list[str]]) -> dict[str, int]:
     if not quantities or any(q <= 0 for q in quantities.values()):
         raise FormError("form.error.quantity")
     return quantities
+
+
+def _defects(form: dict[str, list[str]]) -> dict[int, DefectCount]:
+    """Une ligne par variante ; une case vide vaut zéro."""
+    counts: dict[int, DefectCount] = {}
+    for line in rows(form, "variant_id", "ready", "rework", "scrap"):
+        try:
+            variant_id, ready, rework, scrap = (int(value.strip() or 0) for value in line)
+        except ValueError as exc:
+            raise FormError("quality.error.quantity") from exc
+        counts[variant_id] = DefectCount(ready=ready, rework=rework, scrap=scrap)
+    return counts
 
 
 def register(
@@ -272,8 +286,13 @@ def register(
             return see_other(f"/ordres/{order.id}")
 
     def order_page(
-        request: Request, session: Session, order: ProductionOrder, error: FormError | None = None
+        request: Request,
+        session: Session,
+        order: ProductionOrder,
+        error: FormError | None = None,
+        defect_form: dict[str, list[str]] | None = None,
     ) -> Response:
+        typed = defect_form or {}
         ctx = {
             "order": order,
             "editable": order.status is OrderStatus.DRAFT,
@@ -292,8 +311,23 @@ def register(
             "error": error,
             "can_ship": order.status is OrderStatus.IN_PRODUCTION,
             "ready": [
-                (_get(session, Variant, v).sku, q) for v, q in ready_to_ship(session, order).items()
+                (_get(session, Variant, v), q) for v, q in ready_to_ship(session, order).items()
             ],
+            "defects": [
+                (_get(session, Variant, v).sku, total)
+                for v, total in defect_totals(session, order).items()
+            ],
+            # Saisie refusée : les nombres tapés restent dans leur case.
+            "defect_error": defect_form is not None,
+            "typed": {
+                variant_id: (rework, scrap)
+                for variant_id, rework, scrap in zip(
+                    typed.get("variant_id", []),
+                    typed.get("rework", []),
+                    typed.get("scrap", []),
+                    strict=False,
+                )
+            },
             "pending": pending_shipment(session, order),
             "shipments": session.query(Shipment)
             .filter_by(order_id=order.id)
@@ -370,6 +404,19 @@ def register(
         complete_order_if_all_sent(session, order, actor=OWNER)
         session.commit()
         return see_other(f"/ordres/{order.id}")
+
+    @app.post("/ordres/{order_id}/pieces-abimees")
+    async def post_defects(request: Request, order_id: int) -> Response:
+        form = await _form(request)
+        with db() as session:
+            order = _get(session, ProductionOrder, order_id)
+            try:
+                record_defects(session, order, _defects(form), actor=OWNER)
+            except (FormError, DefectRefusedError) as err:
+                session.rollback()
+                return order_page(request, session, order, FormError(err.key), form)
+            session.commit()
+        return see_other(f"/ordres/{order_id}")
 
     @app.post("/ordres/{order_id}/envois")
     def post_shipment(request: Request, order_id: int) -> Response:
