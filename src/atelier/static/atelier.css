@@ -128,6 +128,17 @@ button:hover { filter: brightness(1.15); }
 /* Écrans de poste (pointage, grand écran) : lisibles de loin, sans menu. --------------- */
 .kiosk { font-size: 1.5rem; }
 .kiosk .site-header { justify-content: center; }
+.kiosk .back {
+  padding: 0.75rem 1rem;
+  border: 2px solid currentColor;
+  border-radius: var(--radius);
+  color: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.kiosk .back:hover, .kiosk .back:focus { background: rgba(255, 255, 255, 0.2); }
+.kiosk .back, .kiosk .brand { margin-right: auto; }
 .kiosk main { max-width: 60rem; }
 .kiosk h1 { font-size: 2.25rem; text-align: center; }
 
