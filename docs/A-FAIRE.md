@@ -8,6 +8,7 @@ Ce qui n'a pas eu sa place dans la section « Pour moi » du compte rendu, et le
 3. **Pointage sur tablette pendant la démo ?** Aujourd'hui l'atelier n'est joignable que depuis le poste (ports liés à `127.0.0.1`, option A). Question pour la propriétaire : A, poste seul jusqu'à l'authentification (recommandé) ; B, réseau local assumé (réseau de confiance seulement, adresse du poste et règle de pare-feu Windows dans le guide).
 
 3 bis. **Clé API avec du crédit** dans `.env` (guide `docs/installation.md` §1.3) : nécessaire pour l'eval réelle (tâche 3.1) et pour le chat. Un abonnement Claude ne fournit pas de crédit API.
+3 ter. **Avis sur l'interface :** montrer le pointage (tâche 3.8) à une ou deux personnes qui ne connaissent pas l'outil, vers le 20 décembre, 10 minutes : comprennent-elles quoi faire sans explication ?
 
 ## Obligatoire avant tout hébergement
 4. **Authentification** de la propriétaire (décision du 5 décembre 2026 : pas avant la démo locale). Aujourd'hui, n'importe qui au poste agit comme la propriétaire (`docs/CHOIX.md` §5).

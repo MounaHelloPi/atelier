@@ -29,4 +29,5 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0022 | Imprévus en texte libre envoyés au modèle, prénoms refusés avant l'envoi | Accepté |
 | 0023 | Correction des pointages par ajout ou annulation, jamais par modification | Accepté |
 | 0024 | Périmètre de la démo : pas d'évaluation individuelle, règles fixes, boutique suspendue | Accepté |
-| 0025 | Chat avec l'agent comme accueil, formulaires en mode secours | Proposé |
+| 0025 | Chat avec l'agent comme accueil, formulaires en mode secours | Accepté |
+| 0027 | Interface chaleureuse, pages du serveur et htmx | Proposé |
