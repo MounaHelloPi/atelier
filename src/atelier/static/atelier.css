@@ -3,21 +3,36 @@
    Écrans de la propriétaire (« owner ») et écrans de poste (« kiosk ») : pointage sur tablette,
    grand écran lu de loin. Contraste fort (texte presque noir sur blanc, ou blanc sur noir). */
 
+/* Couleurs nommées ici et nulle part ailleurs (ADR 0027) ; contrastes vérifiés par les tests. */
 :root {
-  --ink: #111;
-  --paper: #fff;
-  --muted: #f1f1f1;
-  --line: #8a8a8a;
-  --accent: #0b4f8a;
-  --accent-ink: #fff;
+  --ink: #3b2c25;
+  --soft-ink: #6b574b;
+  --paper: #fbf6ee;
+  --card: #fffdf9;
+  --muted: #f3e9da;
+  --hairline: #e6d9c6;
+  --line: #8c7663;
+  --accent: #9a4528;
+  --accent-ink: #ffffff;
+  --focus: #3b2c25;
   --danger: #a4161a;
-  --ok: #1b5e20;
-  --warn: #7a4b00;
-  --warn-bg: #fff3cd;
-  --radius: 6px;
+  --danger-bg: #fdecea;
+  --ok: #2c5338;
+  --ok-bg: #e3ece2;
+  --sage: #5e8268;
+  --clay-ink: #6e2c17;
+  --clay-bg: #f2d3c4;
+  --warn: #6b4300;
+  --warn-bg: #fbe9c6;
+  --board: #000000;
+  --board-head: #222222;
+  --board-line: #555555;
+  --board-ink: #ffffff;
+  --board-soft: #cccccc;
+  --radius: 12px;
   font-family: system-ui, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
   font-size: 18px;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--ink);
   background: var(--paper);
 }
@@ -32,10 +47,10 @@ body { margin: 0; }
   align-items: center;
   gap: 0.5rem 1.5rem;
   padding: 0.75rem 1.25rem;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--card);
+  border-bottom: 1px solid var(--hairline);
 }
-.site-header .brand { font-size: 1.25rem; font-weight: 700; color: inherit; text-decoration: none; }
+.site-header .brand { font-size: 1.25rem; font-weight: 700; color: var(--accent); text-decoration: none; }
 .site-header nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
 .site-header nav a {
   display: inline-block;
@@ -45,7 +60,7 @@ body { margin: 0; }
   text-decoration: none;
   font-weight: 600;
 }
-.site-header nav a:hover, .site-header nav a:focus { background: rgba(255, 255, 255, 0.2); }
+.site-header nav a:hover, .site-header nav a:focus { background: var(--muted); }
 
 main { padding: 1rem 1.25rem 3rem; max-width: 72rem; margin: 0 auto; overflow-x: auto; }
 h1 { font-size: 1.75rem; margin: 0.5rem 0 1rem; }
@@ -60,7 +75,7 @@ pre { white-space: pre-wrap; background: var(--muted); padding: 0.75rem; border-
   margin: 1rem 0;
   padding: 0.75rem 1rem;
   border-left: 0.5rem solid var(--danger);
-  background: #fde8e8;
+  background: var(--danger-bg);
   color: var(--danger);
   font-weight: 700;
 }
@@ -68,7 +83,7 @@ pre { white-space: pre-wrap; background: var(--muted); padding: 0.75rem; border-
   margin: 1rem 0;
   padding: 0.75rem 1rem;
   border-left: 0.5rem solid var(--ok);
-  background: #e6f4ea;
+  background: var(--ok-bg);
   color: var(--ok);
   font-weight: 700;
 }
@@ -80,8 +95,8 @@ pre { white-space: pre-wrap; background: var(--muted); padding: 0.75rem; border-
 }
 
 /* Tableaux ---------------------------------------------------------------------------- */
-table { width: 100%; border-collapse: collapse; margin: 0.75rem 0 1rem; }
-th, td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+table { width: 100%; border-collapse: collapse; margin: 0.75rem 0 1rem; background: var(--card); }
+th, td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: top; }
 thead th { background: var(--muted); font-weight: 700; }
 
 /* Formulaires : cibles assez grandes pour le doigt (44 px au moins). ----------------- */
@@ -93,13 +108,13 @@ input, select, textarea {
   padding: 0.4rem 0.6rem;
   border: 2px solid var(--line);
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--card);
   color: var(--ink);
 }
 td input, td select { width: 100%; }
 textarea { display: block; width: min(100%, 40rem); min-height: 6rem; }
 input[type="checkbox"] { width: 1.5rem; height: 1.5rem; min-height: 0; }
-input:focus, select:focus, textarea:focus, button:focus { outline: 3px solid #f0a500; outline-offset: 2px; }
+input:focus, select:focus, textarea:focus, button:focus { outline: 3px solid var(--focus); outline-offset: 2px; }
 button {
   padding: 0.5rem 1.25rem;
   border: 0;
@@ -111,19 +126,33 @@ button {
 }
 button:hover { filter: brightness(1.15); }
 
-/* Accueil : tuiles ------------------------------------------------------------------- */
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
-.tiles a {
-  display: block;
-  padding: 1.5rem 1rem;
-  border: 2px solid var(--accent);
-  border-radius: var(--radius);
-  font-size: 1.2rem;
-  font-weight: 700;
-  text-align: center;
-  text-decoration: none;
-}
-.tiles a:hover, .tiles a:focus { background: var(--accent); color: var(--accent-ink); }
+/* Action secondaire : même taille, moins de poids. */
+button.quiet { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.soft { color: var(--soft-ink); }
+.tag { padding: 0.1rem 0.6rem; border-radius: 1rem; background: var(--warn-bg); color: var(--warn); font-size: 0.85em; }
+
+/* Accueil (tâche 3.7) ------------------------------------------------------------------ */
+/* Colonne de gauche : les décisions, puis le chat (tâche 3.4). */
+.home-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1rem; align-items: start; }
+.home-grid > :first-child { grid-row: span 2; }
+@media (max-width: 700px) { .home-grid { display: block; } .home-grid > .panel { margin-bottom: 1rem; } }
+.panel { margin: 0; padding: 1rem 1.25rem 1.25rem; background: var(--card); border: 1px solid var(--hairline); border-radius: var(--radius); }
+.panel h2 { margin-top: 0; }
+.panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.75rem; }
+.decisions a { display: block; padding: 0.75rem 1rem; border-radius: var(--radius); background: var(--clay-bg); color: var(--clay-ink); font-weight: 600; text-decoration: none; }
+.decisions a:hover, .decisions a:focus { text-decoration: underline; }
+.team li { display: flex; align-items: center; gap: 0.75rem; }
+.team .soft, .progress-list .soft { display: block; }
+.initial { display: flex; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; font-weight: 700; }
+/* Trois teintes tour à tour : elles décorent, elles ne disent rien de la personne. */
+.tint-0 { background: var(--clay-bg); color: var(--clay-ink); }
+.tint-1 { background: var(--ok-bg); color: var(--ok); }
+.tint-2 { background: var(--warn-bg); color: var(--warn); }
+.progress-list a { font-weight: 700; }
+progress { display: block; width: 100%; height: 0.75rem; margin: 0.4rem 0; border: 0; border-radius: 1rem; overflow: hidden; background: var(--hairline); accent-color: var(--sage); }
+progress::-webkit-progress-bar { background: var(--hairline); }
+progress::-webkit-progress-value { background: var(--sage); }
+progress::-moz-progress-bar { background: var(--sage); }
 
 /* Écrans de poste (pointage, grand écran) : lisibles de loin, sans menu. --------------- */
 .kiosk { font-size: 1.5rem; }
@@ -137,7 +166,7 @@ button:hover { filter: brightness(1.15); }
   font-weight: 600;
   text-decoration: none;
 }
-.kiosk .back:hover, .kiosk .back:focus { background: rgba(255, 255, 255, 0.2); }
+.kiosk .back:hover, .kiosk .back:focus { text-decoration: underline; }
 .kiosk .back, .kiosk .brand { margin-right: auto; }
 .kiosk main { max-width: 60rem; }
 .kiosk h1 { font-size: 2.25rem; text-align: center; }
@@ -151,18 +180,20 @@ form.punch-form { display: grid; gap: 1rem; }
 .kiosk [role="alert"], .kiosk [role="status"] { font-size: 1.75rem; text-align: center; }
 
 /* Grand écran : blanc sur noir, très gros caractères. */
-.kiosk.board-screen { background: #000; color: #fff; }
-.kiosk.board-screen .site-header { background: #000; border-bottom: 2px solid #444; }
+.kiosk.board-screen { background: var(--board); color: var(--board-ink); }
+.kiosk.board-screen .site-header { background: var(--board); border-bottom: 2px solid var(--board-line); }
+.kiosk.board-screen .brand { color: inherit; }
+.kiosk.board-screen table { background: none; }
 .board { font-size: 2rem; }
-.board th { background: #222; color: #fff; }
-.board th, .board td { border-bottom: 2px solid #555; padding: 0.75rem 1rem; }
+.board th { background: var(--board-head); color: var(--board-ink); }
+.board th, .board td { border-bottom: 2px solid var(--board-line); padding: 0.75rem 1rem; }
 .board td:first-child { font-weight: 800; font-size: 2.5rem; white-space: nowrap; }
 .board-empty { font-size: 2rem; text-align: center; margin-top: 3rem; }
 /* Carte : le numéro en gros (c'est lui qu'on tape au pointage), puis l'opération et les pièces,
    puis le SKU sur une ligne qui ne se coupe pas au trait d'union. */
 .board .card-no, .board .card-work, .board .sku { display: block; }
 .board .card-no { font-size: 1.6em; font-weight: 800; line-height: 1.1; }
-.board .sku { white-space: nowrap; color: #ccc; }
+.board .sku { white-space: nowrap; color: var(--board-soft); }
 
 /* Tablette (portrait et paysage) et écrans plus étroits. */
 @media (max-width: 1024px) {

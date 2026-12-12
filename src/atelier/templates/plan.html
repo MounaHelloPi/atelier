@@ -24,10 +24,10 @@
     <label>{{ t("cut.card") }} <input name="card_id" type="number" required></label>
     <label>{{ t("plan.worker") }} <select name="worker_code">{% for w in workers %}<option value="{{ w.code }}">{{ w.code }} {{ w.first_name }}</option>{% endfor %}</select></label>
     <label>{{ t("plan.position") }} <input name="position" type="number" min="0" value="0" required></label>
-    <button type="submit">{{ t("plan.change_assignment") }}</button>
+    <button type="submit" class="quiet">{{ t("plan.change_assignment") }}</button>
   </form>
   <form method="post" action="/plan/{{ pending.id }}/valider"><button type="submit">{{ t("plan.validate") }}</button></form>
-  <form method="post" action="/plan/{{ pending.id }}/refuser"><button type="submit">{{ t("plan.reject") }}</button></form>
+  <form method="post" action="/plan/{{ pending.id }}/refuser"><button type="submit" class="quiet">{{ t("plan.reject") }}</button></form>
 </section>
 {% endif %}
 

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException
@@ -28,6 +28,7 @@ from atelier.shop import FakeShop, HttpShop, ShopGateway
 from atelier.web_board import register as register_board_screen
 from atelier.web_corrections import register as register_correction_screens
 from atelier.web_cutting import register as register_cutting_screens
+from atelier.web_home import register as register_home_screen
 from atelier.web_incidents import register as register_incident_screens
 from atelier.web_orders import register as register_order_screens
 from atelier.web_plan import default_agent_client
@@ -127,15 +128,12 @@ def create_app(
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
-    @app.get("/", response_class=HTMLResponse)
-    def home(request: Request) -> HTMLResponse:
-        return templates.TemplateResponse(request, "home.html")
-
     if shop is None:
         if settings.shop_url and settings.shop_api_key:
             shop = HttpShop.connect(settings.shop_url, settings.shop_api_key)
         else:
             shop = FakeShop(dict.fromkeys(settings.demo_skus, "active"))
+    register_home_screen(app, templates, clock)
     register_order_screens(app, templates, shop, min_batches=settings.median_min_batches)
     register_punching_screens(app, templates, clock)
     register_cutting_screens(app, templates, default_batch_size=settings.default_batch_size)
