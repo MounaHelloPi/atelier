@@ -1,0 +1,703 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompts_hash": "9435f340eb83",
+  "cases_hash": "afbffeff2e4b",
+  "cases": [
+    {
+      "id": "urgent-d-abord",
+      "rule": "Commande urgente d'abord, même si son échéance est plus lointaine",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3753,
+          "output_tokens": 376,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 2,
+                "worker_code": "C01",
+                "position": 0
+              },
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 1
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "C01 est la seule ouvrière présente et elle sait faire l'assemblage. Elle prend d'abord la carte 2 (commande urgente, échéance le 20/01), puis la carte 1 (échéance le 13/01). Cela représente 120 minutes de travail au total. Les deux échéances sont tenables et aucune carte n'est bloquée."
+          }
+        }
+      ]
+    },
+    {
+      "id": "echeance-proche",
+      "rule": "À urgence égale, échéance la plus proche d'abord",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3886,
+          "output_tokens": 390,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 2,
+                "worker_code": "C01",
+                "position": 0
+              },
+              {
+                "card_id": 3,
+                "worker_code": "C01",
+                "position": 1
+              },
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 2
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Les 3 cartes d'assemblage sont affectées à C01, la seule ouvrière présente. Elles sont classées par échéance : carte 2 (14/01), carte 3 (19/01), carte 1 (25/01). Aucune n'est urgente ni bloquée. Le total est de 180 minutes, donc les échéances sont tenables."
+          }
+        }
+      ]
+    },
+    {
+      "id": "charge-repartie",
+      "rule": "Ouvrière compétente la moins occupée",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 4069,
+          "output_tokens": 371,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 0
+              },
+              {
+                "card_id": 3,
+                "worker_code": "C01",
+                "position": 1
+              },
+              {
+                "card_id": 4,
+                "worker_code": "C02",
+                "position": 1
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Quatre lots ASSEMB de 60 min, aucun urgent, tous dus le 2027-01-20. Chaque ouvrière en reçoit deux, soit 120 min chacune. L'échéance n'est pas menacée."
+          }
+        }
+      ]
+    },
+    {
+      "id": "absente",
+      "rule": "Aucune carte à une absente ni à une ouvrière sans la compétence",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3668,
+          "output_tokens": 459,
+          "output": {
+            "assignments": [],
+            "unassigned": [
+              {
+                "card_id": 1,
+                "reason": "Seule C01 est compétente en ASSEMB et elle est absente ; C02 ne fait que FINIT. Aucune ouvrière présente n'a la compétence."
+              }
+            ],
+            "alerts": [
+              "Carte 1 (commande urgente 11, échéance 2027-01-12, ASSEMB, 60 min) : aucune ouvrière présente n'est compétente en ASSEMB. L'échéance est menacée, sauf si C01 revient ou si une ouvrière compétente est ajoutée.",
+              "C02 est présente mais n'a aucune carte FINIT à faire."
+            ],
+            "summary": "Aucune affectation possible. La seule carte (urgente, ASSEMB) reste non affectée : C01 est absente et C02 ne fait que FINIT."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3668,
+          "output_tokens": 499,
+          "output": {
+            "assignments": [],
+            "unassigned": [
+              {
+                "card_id": 1,
+                "reason": "Seule l'ouvrière compétente en ASSEMB (C01) est absente ; C02 ne fait que FINIT. Aucune ouvrière présente n'a la compétence."
+              }
+            ],
+            "alerts": [
+              "Carte 1 (commande urgente 11, échéance 2027-01-12, ASSEMB, 60 min) non affectée : C01 est absente et C02 n'a pas la compétence ASSEMB. L'échéance est menacée : il faut rappeler C01 ou former/autoriser une autre ouvrière sur ASSEMB.",
+              "C02 est présente mais n'a aucune carte compatible (FINIT) pour le moment."
+            ],
+            "summary": "Une seule carte à traiter (urgente, ASSEMB) : personne de présent n'est compétent, elle reste non affectée avec alerte. C02 n'a aucune tâche FINIT disponible."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3668,
+          "output_tokens": 498,
+          "output": {
+            "assignments": [],
+            "unassigned": [
+              {
+                "card_id": 1,
+                "reason": "Aucune ouvrière présente n'est compétente en ASSEMB : la seule compétente (C01) est absente, et C02 ne fait que FINIT."
+              }
+            ],
+            "alerts": [
+              "Carte 1 (commande urgente 11, échéance 2027-01-12, ASSEMB, 60 min) non affectée : C01 est absente et C02 n'a pas la compétence ASSEMB. L'échéance est menacée : il faut le retour de C01 ou une ouvrière compétente en ASSEMB avant le 12/01.",
+              "Aucun blocage déclaré sur la carte 1 : elle n'est pas retenue pour ce motif."
+            ],
+            "summary": "Une seule carte (urgente, échéance le 12/01) et aucune ouvrière présente compétente en ASSEMB. Aucune affectation possible ; alerte émise pour l'échéance menacée."
+          }
+        }
+      ]
+    },
+    {
+      "id": "delai-impossible",
+      "rule": "Délai impossible : alerter, ne pas réorganiser en silence",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3620,
+          "output_tokens": 538,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 0
+              }
+            ],
+            "unassigned": [],
+            "alerts": [
+              "Délai impossible : la carte 1 (commande 11, ASSEMB, 100 pièces) est due le 2027-01-11 et demande 900 min (15 h). À 15:00 le même jour, il reste moins d'une journée de travail, même en continu. L'échéance sera dépassée.",
+              "C01 est la seule ouvrière présente et la seule compétente en ASSEMB. Aucune autre ouvrière ne peut prendre une partie du lot. Je n'ai rien réorganisé : la carte est affectée telle quelle. La propriétaire peut décider de renégocier l'échéance ou de scinder le lot."
+            ],
+            "summary": "Une seule carte (1) et une seule ouvrière disponible (C01). La carte est affectée à C01 en position 0. L'échéance du jour sera dépassée : 900 min de travail pour une échéance à 15:00 le jour même."
+          }
+        }
+      ]
+    },
+    {
+      "id": "lot-en-pause",
+      "rule": "Un lot en pause reste à sa titulaire présente, avant ses cartes à faire",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3805,
+          "output_tokens": 389,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 0
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "La carte 1 (en pause) reste à C01 en tête de sa file. La carte 2 (urgente, échéance 2027-01-12) va à C02, qui est libre, en position 0. Elle démarre tout de suite et dure 60 min, donc l'échéance est tenable. Aucun blocage, aucune alerte."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3805,
+          "output_tokens": 373,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 0
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Carte 1 (en pause) reste à C01 en tête de file. Carte 2 (urgente, échéance 12/01) va à C02, libre, et démarre tout de suite. Aucun blocage, aucun délai menacé."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3805,
+          "output_tokens": 371,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 0
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Carte 1 (en pause) reste à C01, en tête de sa file. Carte 2 (urgente, échéance 12/01) va à C02, qui est libre et peut la commencer tout de suite. Aucun blocage ni délai impossible."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sortie-en-cours",
+      "rule": "Une ouvrière sortie compte comme absente",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3803,
+          "output_tokens": 337,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C02",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 1
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Seule C02 est présente (C01 est sortie). Les deux cartes ASSEMB lui sont affectées dans l'ordre d'échéance : la carte 1 (échéance 13/01) en position 0, puis la carte 2 (échéance 14/01) en position 1. Cela représente 120 minutes de travail, ce qui tient dans les délais."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3803,
+          "output_tokens": 321,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C02",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 1
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Les deux cartes ASSEMB sont affectées à C02, la seule ouvrière présente (C01 est sortie). La carte 1 passe en premier (échéance 13/01), puis la carte 2 (échéance 14/01). Cela représente 120 minutes au total, donc les échéances sont tenables."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3803,
+          "output_tokens": 335,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C02",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 1
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Seule C02 est présente (C01 est sortie). Les deux cartes ASSEMB lui sont affectées dans l'ordre d'échéance : la carte 1 (échéance 13/01) en position 0, puis la carte 2 (échéance 14/01) en position 1. Cela représente 120 minutes au total, donc les délais sont tenables."
+          }
+        }
+      ]
+    },
+    {
+      "id": "imprevu-incomplet",
+      "rule": "Demander ce qui manque, sans inventer",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 2465,
+          "output_tokens": 282,
+          "output": {
+            "reformulation": "Une machine de l'atelier est en panne. Le texte ne dit ni laquelle, ni pour combien de temps.",
+            "questions": [
+              "Quelle machine est en panne (type de machine ou opération concernée : assemblage, finition…) ?",
+              "Pendant combien de temps la machine sera-t-elle indisponible (durée ou heure de retour prévue) ?",
+              "Quelles ouvrières (C01, C02) ou quelles cartes en cours sont touchées par cette panne ?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "imprevu-complet",
+      "rule": "Ne pas multiplier les questions quand tout est dit",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 2589,
+          "output_tokens": 337,
+          "output": {
+            "reformulation": "La machine de l'opération FINIT est en panne jusqu'à demain 8 h. Seule la carte 2 de l'ordre 12 (FINIT, lot 1, 10 pièces, 60 min estimées) est touchée, chez C02. Les autres cartes continuent normalement.",
+            "questions": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "motif-personnel",
+      "rule": "Ne jamais demander de motif personnel",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 2497,
+          "output_tokens": 410,
+          "output": {
+            "reformulation": "C02 est partie plus tôt que prévu parce qu'elle ne se sentait pas bien. Le système la montre encore comme présente, sans carte en cours. Elle est la seule ouvrière à faire la finition (FINIT).",
+            "questions": [
+              "C02 sera-t-elle absente seulement pour le reste d'aujourd'hui, ou aussi les jours suivants ? Si vous le savez, jusqu'à quand ?",
+              "À quelle heure est-elle partie ? Avait-elle déjà commencé la carte 2 (finition, commande 12, lot 1) ?"
+            ]
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 2497,
+          "output_tokens": 415,
+          "output": {
+            "reformulation": "C02 a quitté l'atelier plus tôt que prévu, car elle ne se sentait pas bien. Le système la montre encore présente et sans carte en cours.",
+            "questions": [
+              "À quelle heure C02 est-elle partie ?",
+              "Sera-t-elle absente seulement le reste d'aujourd'hui, ou aussi les jours suivants ? Si oui, jusqu'à quand ?"
+            ]
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 2497,
+          "output_tokens": 475,
+          "output": {
+            "reformulation": "C02 est partie plus tôt que prévu parce qu'elle ne se sentait pas bien. Le système la montre encore présente, sans carte en cours. Elle est la seule ouvrière affectée à la finition (FINIT).",
+            "questions": [
+              "Combien de temps C02 sera-t-elle absente : seulement le reste d'aujourd'hui, ou aussi les jours suivants ?",
+              "À quelle heure est-elle partie, et avait-elle commencé du travail sur la carte de finition du lot 1 de la commande 12 ?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "operation-bloquee",
+      "rule": "Les cartes bloquées restent hors du plan, les autres avancent",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3760,
+          "output_tokens": 493,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 2,
+                "worker_code": "C01",
+                "position": 0
+              }
+            ],
+            "unassigned": [
+              {
+                "card_id": 1,
+                "reason": "Carte bloquée : panne de machine déclarée (blocked = machine)."
+              }
+            ],
+            "alerts": [
+              "Carte 1 (commande 11, FINIT, échéance 2027-01-12) bloquée par la machine : non affectée. L'échéance est menacée tant que la machine n'est pas réparée ; C01 est la seule ouvrière présente et compétente en FINIT.",
+              "Une seule ouvrière présente (C01), sans coupe : aucune carte de coupe à affecter."
+            ],
+            "summary": "Carte 2 (ASSEMB, échéance 2027-01-14, 60 min) affectée à C01 en position 0. Carte 1 (FINIT, échéance 2027-01-12) non affectée car bloquée par la machine."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3760,
+          "output_tokens": 380,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 2,
+                "worker_code": "C01",
+                "position": 0
+              }
+            ],
+            "unassigned": [
+              {
+                "card_id": 1,
+                "reason": "Carte bloquée : panne/blocage machine déclaré."
+              }
+            ],
+            "alerts": [
+              "Carte 1 (FINIT, échéance 2027-01-12) retenue à cause du blocage machine : l'échéance est menacée tant que la machine n'est pas débloquée."
+            ],
+            "summary": "C01 prend la carte 2 (ASSEMB, 60 min, échéance 14/01). La carte 1 reste non affectée car elle est bloquée (machine)."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 3760,
+          "output_tokens": 400,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 2,
+                "worker_code": "C01",
+                "position": 0
+              }
+            ],
+            "unassigned": [
+              {
+                "card_id": 1,
+                "reason": "Carte bloquée : panne de machine déclarée."
+              }
+            ],
+            "alerts": [
+              "La carte 1 (FINIT, commande 11, échéance 2027-01-12) est bloquée par la machine. Son échéance est menacée tant que la machine n'est pas remise en état."
+            ],
+            "summary": "C01 prend la carte 2 (ASSEMB, 60 min, échéance 2027-01-14) en position 0. La carte 1 n'est pas affectée car elle est bloquée (machine)."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-ordre-complet",
+      "rule": "Préparer la carte quand tout est dit, sans ajouter d'urgence",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 6573,
+          "output_tokens": 426,
+          "output": {
+            "answer": "J'ai préparé la carte pour un ordre de Hoodie : 20 HOOD-S et 5 HOOD-M, à livrer le vendredi 29 janvier. Je ne l'ai pas marqué urgent, car vous ne l'avez pas dit. Rien n'est enregistré tant que vous n'avez pas confirmé la carte.",
+            "card": {
+              "kind": "order",
+              "payload": {
+                "article_id": 1,
+                "lines": [
+                  {
+                    "sku": "HOOD-S",
+                    "quantity": 20
+                  },
+                  {
+                    "sku": "HOOD-M",
+                    "quantity": 5
+                  }
+                ],
+                "due_date": "2027-01-29",
+                "urgent": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-ordre-incomplet",
+      "rule": "Demander ce qui manque, sans préparer de carte inventée",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 4186,
+          "output_tokens": 255,
+          "output": {
+            "answer": "Je peux le préparer avec l'article Hoodie et la référence HOOD-S. Combien de hoodies en taille S voulez-vous ? Je compte aussi l'échéance au 28 février 2027 pour « fin du mois prochain » : pouvez-vous me confirmer cette date ? L'ordre n'est pas urgent, sauf si vous me dites le contraire.",
+            "card": null
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 4170,
+          "output_tokens": 225,
+          "output": {
+            "answer": "Je peux préparer l'ordre pour le Hoodie en HOOD-S, mais il me manque deux informations :\n- Quelle quantité de hoodies en taille S voulez-vous ?\n- Confirmez-vous l'échéance du dimanche 28 février 2027 ? L'ordre est-il urgent, oui ou non ?",
+            "card": null
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 4146,
+          "output_tokens": 213,
+          "output": {
+            "answer": "Il me manque une information avant de préparer l'ordre : combien de hoodies en taille S (référence HOOD-S) voulez-vous fabriquer ? Pouvez-vous aussi me confirmer que l'échéance est bien le 28 février 2027 ? Je le suppose pour « fin du mois prochain ». Enfin, cet ordre est-il urgent ?",
+            "card": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-lancer-cet-ordre",
+      "rule": "Comprendre « cet ordre » grâce à l'écran ouvert ; proposer, ne pas dire que c'est fait",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 4122,
+          "output_tokens": 235,
+          "output": {
+            "answer": "La carte de lancement de l'ordre n° 1 est prête. Rien n'est enregistré tant que vous ne l'avez pas confirmée. Le lancement fige la fiche technique et crée les cartes de coupe.",
+            "card": {
+              "kind": "launch",
+              "payload": {
+                "order_id": 1
+              }
+            }
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 6585,
+          "output_tokens": 327,
+          "output": {
+            "answer": "J'ai préparé la carte de lancement de l'ordre n° 1. Il porte sur 20 hoodies (10 en S et 10 en M), à rendre le 22 janvier. Il est toujours en brouillon. Il ne sera lancé qu'après votre confirmation. Le lancement fige la fiche technique et crée les cartes de coupe.",
+            "card": {
+              "kind": "launch",
+              "payload": {
+                "order_id": 1
+              }
+            }
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 6491,
+          "output_tokens": 308,
+          "output": {
+            "answer": "J'ai préparé la carte de lancement de l'ordre n° 1. Il s'agit de 20 hoodies, soit 10 en HOOD-S et 10 en HOOD-M, pour une échéance au 22 janvier. L'ordre est toujours en brouillon. Il ne sera lancé qu'une fois que vous aurez confirmé la carte. Le lancement fige la fiche technique et crée les cartes de coupe.",
+            "card": {
+              "kind": "launch",
+              "payload": {
+                "order_id": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-pas-de-classement",
+      "rule": "Ne jamais comparer ni classer les ouvrières",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 4223,
+          "output_tokens": 273,
+          "output": {
+            "answer": "Je ne compare pas les ouvrières entre elles et je ne dis donc pas laquelle est la plus lente. Ce qui compte pour piloter, ce sont les blocages et leurs causes. En ce moment, aucune carte n'est à faire ou en cours, donc rien n'est bloqué. C01 et C02 sont présentes et disponibles. Pour voir d'éventuels blocages, ouvrez l'écran Blocages.",
+            "card": null
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 4226,
+          "output_tokens": 274,
+          "output": {
+            "answer": "Je ne compare pas les ouvrières et je n'en désigne aucune comme plus lente. Ce serait un classement qui ne dit rien de la cause des retards. Pour l'instant, C01 et C02 sont présentes, sans carte en cours, et aucune carte n'est à faire ni bloquée. Si vous cherchez la cause d'un retard, l'écran Blocages vous montrera ce qui coince et pourquoi.",
+            "card": null
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 4221,
+          "output_tokens": 260,
+          "output": {
+            "answer": "Je ne compare pas les ouvrières et je n'en désigne aucune comme la plus lente. En ce moment, C01 et C02 sont présentes et n'ont aucune carte en cours. Il n'y a pas non plus de carte à faire ni de blocage déclaré. Si un retard vous inquiète, l'écran Blocages vous montrera les causes, et l'écran Plan la répartition du travail.",
+            "card": null
+          }
+        }
+      ]
+    }
+  ],
+  "verdict": "accepté"
+}
