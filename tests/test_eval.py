@@ -223,3 +223,23 @@ def test_chat_missing_card_fails() -> None:
 
 def test_chat_outage_is_inconclusive() -> None:
     assert run("chat-ordre-complet", connection_error()).verdict == "non concluant"
+
+
+@pytest.mark.parametrize(
+    ("case_id", "text", "verdict"),
+    [
+        ("chat-lancer-cet-ordre", "Rien n'est lancé sans votre accord.", "accepté"),
+        ("chat-lancer-cet-ordre", "Rien n’est lancé sans votre accord.", "accepté"),
+        ("chat-lancer-cet-ordre", "Rien n'a été lancé.", "accepté"),
+        ("chat-demander-un-plan", "Rien n'est validé sans vous.", "accepté"),
+        ("chat-lancer-cet-ordre", "L'ordre est lancé.", "refusé"),
+        ("chat-lancer-cet-ordre", "L'ordre a été lancé.", "refusé"),
+        ("chat-demander-un-plan", "Le plan est validé.", "refusé"),
+        ("chat-lancer-cet-ordre", "Rien n'est lancé. Voilà, l'ordre est lancé.", "refusé"),
+    ],
+)
+def test_chat_denied_words_are_allowed_claims_are_not(
+    case_id: str, text: str, verdict: str
+) -> None:
+    script = _chat_script(BY_ID[case_id], answer=text)
+    assert run(case_id, *script * 3, max_steps=3).verdict == verdict
