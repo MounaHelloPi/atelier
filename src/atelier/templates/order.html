@@ -75,6 +75,39 @@
 </ul>
 {% with scrapped = defects|map(attribute="1.scrap")|sum %}{% if scrapped %}<p>{{ t("quality.scrap_note", count=scrapped) }}</p>{% endif %}{% endwith %}
 {% endif %}
+{% if can_ship and waiting_rework %}
+<h3>{{ t("rework.title") }}</h3>
+<p>{{ t("rework.help") }}</p>
+{% for variant, waiting in waiting_rework %}{% set values = rework_typed if rework_typed.variant_id == variant.id|string else {} %}
+<form method="post" action="/ordres/{{ order.id }}/retouches">
+  <fieldset>
+    <legend>{{ t("rework.variant", sku=variant.sku, count=waiting) }}</legend>
+    <input type="hidden" name="variant_id" value="{{ variant.id }}"><input type="hidden" name="waiting" value="{{ waiting }}">
+    <label>{{ t("rework.quantity") }} <input name="quantity" type="number" min="1" inputmode="numeric" required value="{{ values.quantity|default(waiting) }}"></label>
+    <label>{{ t("rework.operation") }} <select name="operation_id" required><option value=""></option>{% for s in order.steps %}<option value="{{ s.operation_id }}"{% if values.operation_id == s.operation_id|string %} selected{% endif %}>{{ s.operation.name }}</option>{% endfor %}</select></label>
+    <label>{{ t("rework.minutes") }} <input name="minutes" type="number" min="1" inputmode="numeric" required value="{{ values.minutes }}"></label>
+    <button type="submit">{{ t("rework.create") }}</button>
+  </fieldset>
+</form>
+{% endfor %}
+{% endif %}
+{% if reworks %}
+<h3>{{ t("rework.cards") }}</h3>
+<ul>
+{% for card in reworks %}
+  <li>{{ t("rework.card", card=card.id, operation=card.operation.name, sku=card.variant.sku, count=card.quantity, minutes=card.estimated_minutes) }} <strong>{{ t("rework.checked") if card.checked_at else t(card_status_key(card.status)) }}</strong>
+  {% if awaits_result(card) %}
+  <form method="post" action="/ordres/{{ order.id }}/retouches/{{ card.id }}">
+    <label>{{ t("rework.sellable", count=card.quantity) }} <input name="sellable" type="number" min="0" inputmode="numeric" required></label>
+    <p>{{ t("rework.sellable_help") }}</p>
+    <button type="submit">{{ t("rework.save") }}</button>
+  </form>
+  {% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% if reworks|selectattr("status.value", "equalto", "todo")|list %}<p>{{ t("rework.plan_note") }} <a href="/plan">{{ t("nav.plan") }}</a></p>{% endif %}
+{% endif %}
 {% if shipments %}
 <table>
   <thead><tr><th>{{ t("shipment.date") }}</th><th>{{ t("shipment.status_label") }}</th><th>{{ t("shipment.lines") }}</th></tr></thead>

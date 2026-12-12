@@ -17,7 +17,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.clock import to_local
-from atelier.models import Article, Operation, OrderStatus, ProductionOrder, Shipment, Variant
+from atelier.models import (
+    PRODUCING,
+    Article,
+    Card,
+    CardKind,
+    Operation,
+    OrderStatus,
+    ProductionOrder,
+    Shipment,
+    Variant,
+)
 from atelier.orders import (
     FrozenOrderError,
     StepInput,
@@ -32,13 +42,20 @@ from atelier.orders import (
 )
 from atelier.punching import operation_time
 from atelier.quality import DefectCount, DefectRefusedError, record_defects
+from atelier.rework import (
+    ReworkRefusedError,
+    awaits_result,
+    create_rework,
+    record_result,
+    rework_cards,
+)
 from atelier.shipments import (
     ShipmentRefusedError,
-    complete_order_if_all_sent,
     defect_totals,
     pending_shipment,
     ready_to_ship,
     send_shipment,
+    update_order_after_shipment,
     validate_shipment,
 )
 from atelier.shop import (
@@ -89,6 +106,13 @@ def _quantities(form: dict[str, list[str]]) -> dict[str, int]:
     return quantities
 
 
+def _number(form: dict[str, list[str]], name: str, error: str) -> int:
+    try:
+        return int(_one(form, name))
+    except ValueError as exc:
+        raise FormError(error) from exc
+
+
 def _defects(form: dict[str, list[str]]) -> dict[int, DefectCount]:
     """Une ligne par variante ; une case vide vaut zéro."""
     counts: dict[int, DefectCount] = {}
@@ -107,6 +131,7 @@ def register(
     factory: Callable[[], Session] = app.state.session_factory
     templates.env.globals["order_status_key"] = lambda s: f"order_status.{s.value}"
     templates.env.globals["shipment_status_key"] = lambda s: f"shipment.status.{s.value}"
+    templates.env.globals["awaits_result"] = awaits_result
     templates.env.globals["local_time"] = lambda at: to_local(at).strftime("%d/%m/%Y %H:%M")
 
     @contextmanager
@@ -291,8 +316,10 @@ def register(
         order: ProductionOrder,
         error: FormError | None = None,
         defect_form: dict[str, list[str]] | None = None,
+        rework_form: dict[str, list[str]] | None = None,
     ) -> Response:
         typed = defect_form or {}
+        defects = defect_totals(session, order)
         ctx = {
             "order": order,
             "editable": order.status is OrderStatus.DRAFT,
@@ -309,14 +336,18 @@ def register(
             "min_batches": min_batches,
             "empty_rows": EMPTY_ROWS,
             "error": error,
-            "can_ship": order.status is OrderStatus.IN_PRODUCTION,
+            "can_ship": order.status in PRODUCING,
             "ready": [
                 (_get(session, Variant, v), q) for v, q in ready_to_ship(session, order).items()
             ],
-            "defects": [
-                (_get(session, Variant, v).sku, total)
-                for v, total in defect_totals(session, order).items()
+            "defects": [(_get(session, Variant, v).sku, total) for v, total in defects.items()],
+            "waiting_rework": [
+                (_get(session, Variant, v), total.waiting)
+                for v, total in defects.items()
+                if total.waiting
             ],
+            "reworks": rework_cards(session, order),
+            "rework_typed": {name: values[0] for name, values in (rework_form or {}).items()},
             # Saisie refusée : les nombres tapés restent dans leur case.
             "defect_error": defect_form is not None,
             "typed": {
@@ -401,7 +432,7 @@ def register(
         if error is not None:
             session.commit()  # lignes déjà passées et trace de l'échec
             return order_page(request, session, order, error)
-        complete_order_if_all_sent(session, order, actor=OWNER)
+        update_order_after_shipment(session, order, actor=OWNER)
         session.commit()
         return see_other(f"/ordres/{order.id}")
 
@@ -415,6 +446,45 @@ def register(
             except (FormError, DefectRefusedError) as err:
                 session.rollback()
                 return order_page(request, session, order, FormError(err.key), form)
+            session.commit()
+        return see_other(f"/ordres/{order_id}")
+
+    @app.post("/ordres/{order_id}/retouches")
+    async def post_rework(request: Request, order_id: int) -> Response:
+        form = await _form(request)
+        with db() as session:
+            order = _get(session, ProductionOrder, order_id)
+            try:
+                create_rework(
+                    session,
+                    order,
+                    _number(form, "variant_id", "rework.error.changed"),
+                    quantity=_number(form, "quantity", "rework.error.quantity"),
+                    waiting=_number(form, "waiting", "rework.error.changed"),
+                    operation_id=_number(form, "operation_id", "rework.error.operation"),
+                    estimated_minutes=_number(form, "minutes", "rework.error.minutes"),
+                    actor=OWNER,
+                )
+            except (FormError, ReworkRefusedError) as err:
+                session.rollback()
+                return order_page(request, session, order, FormError(err.key), rework_form=form)
+            session.commit()
+        return see_other(f"/ordres/{order_id}")
+
+    @app.post("/ordres/{order_id}/retouches/{card_id}")
+    async def post_rework_result(request: Request, order_id: int, card_id: int) -> Response:
+        form = await _form(request)
+        with db() as session:
+            order = _get(session, ProductionOrder, order_id)
+            card = _get(session, Card, card_id)
+            if card.order_id != order.id or card.kind is not CardKind.REWORK:
+                raise HTTPException(404)
+            try:
+                sellable = _number(form, "sellable", "rework.error.result")
+                record_result(session, card, sellable=sellable, actor=OWNER)
+            except (FormError, ReworkRefusedError) as err:
+                session.rollback()
+                return order_page(request, session, order, FormError(err.key))
             session.commit()
         return see_other(f"/ordres/{order_id}")
 

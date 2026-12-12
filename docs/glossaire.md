@@ -22,7 +22,8 @@
 | Imprévu | Événement signalé en texte libre, reformulé par l'agent | incident |
 | Première pièce | Pièce validée par la propriétaire avant les autres lots d'une opération | |
 | Défaut | Pièce non conforme au contrôle : un seul type, sans classe (ADR 0024) | |
-| Retouche | Carte de reprise d'une pièce défectueuse, finie en « vendable » ou « rebut » | |
+| Retouche | Carte de reprise de pièces abîmées sur une opération ; la propriétaire note ensuite les pièces « vendables », les autres sont au rebut | |
+| Partiellement livré | Ordre dont un envoi est passé et dont il reste des pièces à finir, à retoucher ou à envoyer | |
 | Envoi | Entrée de stock vers la boutique, avec son propre identifiant | livraison |
 | Temps estimé | Temps par pièce saisi dans la fiche | |
 | Durée réelle | Médiane des durées mesurées après 5 lots d'une opération | |

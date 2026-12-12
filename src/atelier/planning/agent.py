@@ -20,13 +20,14 @@ from atelier.planning.schemas import PlanProposal, Snapshot
 SUBMIT = "submit_plan"
 
 SYSTEM_TEMPLATE = """Tu construis le plan de travail d'un atelier de confection.
-Une carte est une coupe ou un lot sur une opération ; tu affectes chaque carte « à faire »
-ou « en cours » à une ouvrière, désignée uniquement par son code, avec une position dans
-sa file (0 = maintenant).
+Une carte est une coupe (cutting), un lot sur une opération (batch) ou une retouche (rework :
+pièces abîmées à reprendre sur une opération, sans étape ni numéro de lot) ; tu affectes
+chaque carte « à faire » ou « en cours » à une ouvrière, désignée uniquement par son code, avec
+une position dans sa file (0 = maintenant).
 
 Contraintes vérifiées par le code ; un plan qui en viole une est refusé :
-- n'affecter que des ouvrières présentes et compétentes (coupe : can_cut ; lot : opération
-  dans ses opérations) ; une ouvrière sortie (out) n'est pas présente ;
+- n'affecter que des ouvrières présentes et compétentes (coupe : can_cut ; lot et
+  retouche : opération dans ses opérations) ; une ouvrière sortie (out) n'est pas présente ;
 - un lot suit l'ordre des opérations (step) : l'étape suivante d'un même lot vient après ;
 - chaque carte apparaît une seule fois ; aucune n'est oubliée ; une carte ne reste non
   affectée que si aucune ouvrière présente n'a la compétence, si l'étape précédente du

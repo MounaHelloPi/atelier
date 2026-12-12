@@ -11,9 +11,17 @@ from sqlalchemy.orm import Session
 
 from atelier.board import BoardRow, build_board
 from atelier.cutting import cutting_cards
-from atelier.models import CardStatus, Incident, IncidentStatus, OrderStatus, ProductionOrder
+from atelier.models import (
+    PRODUCING,
+    CardStatus,
+    Incident,
+    IncidentStatus,
+    OrderStatus,
+    ProductionOrder,
+)
 from atelier.planning.service import pending_plan
-from atelier.shipments import good_pieces, pending_shipment, ready_to_ship
+from atelier.rework import awaits_result, rework_cards
+from atelier.shipments import defect_totals, good_pieces, pending_shipment, ready_to_ship
 
 
 @dataclass(frozen=True)
@@ -58,8 +66,13 @@ def order_decision(session: Session, order: ProductionOrder) -> Decision | None:
         return Decision("cut", f"{url}/coupe", params)
     if pending_shipment(session, order) is not None:
         return Decision("resend", url, params)
-    if order.status is OrderStatus.IN_PRODUCTION and ready_to_ship(session, order):
-        return Decision("ship", url, params)
+    if order.status in PRODUCING:
+        if any(awaits_result(c) for c in rework_cards(session, order)):
+            return Decision("rework_result", url, params)
+        if ready_to_ship(session, order):
+            return Decision("ship", url, params)
+        if any(total.waiting for total in defect_totals(session, order).values()):
+            return Decision("rework", url, params)
     return None
 
 

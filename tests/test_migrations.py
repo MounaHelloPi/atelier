@@ -8,6 +8,7 @@ from alembic.migration import MigrationContext
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DatabaseError
 
+from atelier.db import make_engine
 from atelier.models import Base
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,4 +63,38 @@ def test_migration_0003_downgrades_and_upgrades_again(tmp_path: Path) -> None:
     engine = create_engine(url)
     columns = {c["name"] for c in inspect(engine).get_columns("card")}
     assert {"cut_quantity", "batch_number"} <= columns
+    engine.dispose()
+
+
+def test_migration_0011_keeps_cards_already_used(tmp_path: Path) -> None:
+    """La table des cartes est recréée : pointages et plans qui y renvoient restent valables."""
+    url = _upgrade(tmp_path)
+    cfg = Config(str(ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(ROOT / "migrations"))
+    cfg.set_main_option("sqlalchemy.url", url)
+    cfg.attributes["ignore_env"] = True
+    command.downgrade(cfg, "0010")
+    engine = make_engine(url)
+    with engine.begin() as conn:
+        for sql in (
+            "INSERT INTO article (id, name) VALUES (1, 'Robe')",
+            "INSERT INTO production_order (id, article_id, due_date, urgent, status, instructions)"
+            " VALUES (1, 1, '2027-01-10', 0, 'in_production', '')",
+            "INSERT INTO card (id, order_id, kind, quantity, status)"
+            " VALUES (7, 1, 'batch', 10, 'done')",
+            "INSERT INTO worker (id, code, first_name, active, can_cut)"
+            " VALUES (1, 'W1', 'Test', 1, 0)",
+            "INSERT INTO punch (worker_id, kind, at, card_id)"
+            " VALUES (1, 'card_end', '2027-01-04 08:00:00', 7)",
+        ):
+            conn.execute(text(sql))
+    engine.dispose()
+    command.upgrade(cfg, "head")
+    engine = make_engine(url)
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT id, quantity, checked_at FROM card")).all() == [
+            (7, 10, None)
+        ]
+        assert conn.execute(text("SELECT card_id FROM punch")).scalar_one() == 7
+        assert conn.execute(text("PRAGMA foreign_key_check")).all() == []
     engine.dispose()

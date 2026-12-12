@@ -11,6 +11,9 @@ terminé quand tous ses lots sont finis et toutes leurs pièces envoyées.
 
 Pièces abîmées (tâche 4.1, ADR 0028) : une pièce à retoucher ou à jeter n'est jamais prête.
 Une pièce jetée n'est plus attendue ; une pièce à retoucher empêche de terminer l'ordre.
+
+Envois partiels (tâche 4.2, ADR 0029) : dès qu'un envoi est passé et qu'il reste des pièces à
+finir, à retoucher ou à envoyer, l'ordre est « partiellement livré ».
 """
 
 import uuid
@@ -22,12 +25,14 @@ from sqlalchemy.orm import Session, UOWTransaction
 
 from atelier.events import record_event
 from atelier.models import (
+    PRODUCING,
     Card,
     CardKind,
     CardStatus,
     Defect,
     OrderStatus,
     ProductionOrder,
+    ReworkResult,
     Shipment,
     ShipmentLine,
     ShipmentStatus,
@@ -180,17 +185,32 @@ def finished_pieces(session: Session, order: ProductionOrder) -> dict[int, int]:
 
 @dataclass(frozen=True)
 class DefectTotal:
+    """`rework` : pas encore vendables ni jetées ; `waiting` : parmi elles, sans carte de
+    retouche ; `scrap` : jetées, tout de suite ou après une retouche."""
+
     rework: int = 0
     scrap: int = 0
+    waiting: int = 0
 
 
 def defect_totals(session: Session, order: ProductionOrder) -> dict[int, DefectTotal]:
     """Pièces abîmées par variante, toutes saisies confondues."""
-    totals: dict[int, DefectTotal] = {}
+    rework: Counter[int] = Counter()
+    scrap: Counter[int] = Counter()
+    planned: Counter[int] = Counter()
     for d in session.scalars(select(Defect).where(Defect.order_id == order.id)):
-        before = totals.get(d.variant_id, DefectTotal())
-        totals[d.variant_id] = DefectTotal(before.rework + d.rework, before.scrap + d.scrap)
-    return totals
+        rework[d.variant_id] += d.rework
+        scrap[d.variant_id] += d.scrap
+    waiting = Counter(rework)
+    for card in session.scalars(
+        select(Card).where(Card.order_id == order.id, Card.kind == CardKind.REWORK)
+    ):
+        if card.variant_id is not None:
+            planned[card.variant_id] += card.quantity
+    for r in session.scalars(select(ReworkResult).where(ReworkResult.order_id == order.id)):
+        rework[r.variant_id] -= r.sellable + r.scrap
+        scrap[r.variant_id] += r.scrap
+    return {v: DefectTotal(rework[v], scrap[v], waiting[v] - planned[v]) for v in rework}
 
 
 def good_pieces(session: Session, order: ProductionOrder) -> dict[int, int]:
@@ -233,7 +253,7 @@ def pending_shipment(session: Session, order: ProductionOrder) -> Shipment | Non
 def validate_shipment(session: Session, order: ProductionOrder, *, actor: str) -> Shipment:
     """La propriétaire valide l'envoi de toutes les pièces prêtes. Un envoi en attente
     doit d'abord être rejoué : un seul envoi en attente par ordre."""
-    if order.status is not OrderStatus.IN_PRODUCTION:
+    if order.status not in PRODUCING:
         raise ShipmentRefusedError("shipment.error.order_status")
     if pending_shipment(session, order) is not None:
         raise ShipmentRefusedError("shipment.error.pending")
@@ -255,7 +275,7 @@ def validate_shipment(session: Session, order: ProductionOrder, *, actor: str) -
 
 def complete_order_if_all_sent(session: Session, order: ProductionOrder, *, actor: str) -> bool:
     """Ordre terminé : lots finis, pièces bonnes envoyées, aucune retouche en attente."""
-    if order.status is not OrderStatus.IN_PRODUCTION:
+    if order.status not in PRODUCING:
         return False
     batches = _batches(session, order)
     if not batches or any(card.status is not CardStatus.DONE for card in batches):
@@ -269,6 +289,16 @@ def complete_order_if_all_sent(session: Session, order: ProductionOrder, *, acto
         return False
     transition_order(session, order, OrderStatus.DONE, actor=actor)
     return True
+
+
+def update_order_after_shipment(session: Session, order: ProductionOrder, *, actor: str) -> None:
+    """Après un envoi : ordre terminé, ou « partiellement livré » s'il reste des pièces."""
+    if complete_order_if_all_sent(session, order, actor=actor):
+        return
+    if order.status is OrderStatus.IN_PRODUCTION and any(
+        s.status is ShipmentStatus.SENT for s in _shipments(session, order)
+    ):
+        transition_order(session, order, OrderStatus.PARTIALLY_DELIVERED, actor=actor)
 
 
 def _changed(obj: object, attrs: tuple[str, ...]) -> bool:

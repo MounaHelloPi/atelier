@@ -2,7 +2,7 @@
 <li class="plan-card{% if c.moved_from or c.is_new %} changed{% endif %}"{% if plan_id %} id="carte-{{ c.id }}" tabindex="-1"{% endif %}>
   <p class="plan-work">{{ c.operation or t("plan.cutting") }}</p>
   <p>{{ c.article }}{% if c.urgent %} <strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}</p>
-  <p class="soft">{% if c.batch %}{{ t("plan.card.batch", batch=c.batch) }} {% endif %}{{ t("plan.card.pieces", sku=c.sku, quantity=c.quantity) }}</p>
+  <p class="soft">{% if c.batch %}{{ t("plan.card.batch", batch=c.batch) }} {% elif c.rework %}{{ t("plan.card.rework") }} {% endif %}{{ t("plan.card.pieces", sku=c.sku, quantity=c.quantity) }}</p>
   <p class="soft">{{ t("board.card_number", card=c.id) }}{% if c.in_progress %} <strong>{{ t("plan.card.in_progress") }}</strong>{% endif %}</p>
   {% if c.moved_from %}<p class="plan-change">{{ t("plan.card.moved", worker=c.moved_from) }}</p>{% elif c.is_new %}<p class="plan-change">{{ t("plan.card.new") }}</p>{% endif %}
   {% if c.reason %}<p>{{ c.reason }}</p>{% endif %}

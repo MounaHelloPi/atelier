@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from atelier.blockages import cause_of, open_blockages
 from atelier.events import record_event
 from atelier.models import (
+    PRODUCING,
     Assignment,
     Card,
     CardKind,
@@ -58,7 +59,7 @@ DEFAULT_RULES = """1. Commande urgente d'abord.
 4. Si l'échéance est menacée, la plus rapide.
 5. Si les délais sont impossibles, alerter, ne pas réorganiser en silence."""
 
-_OPEN_ORDERS = (OrderStatus.LAUNCHED, OrderStatus.CUTTING, OrderStatus.IN_PRODUCTION)
+_OPEN_ORDERS = (OrderStatus.LAUNCHED, OrderStatus.CUTTING, *PRODUCING)
 
 
 class PlanRefusedError(ValueError):
@@ -153,14 +154,13 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
         .filter(
             ProductionOrder.status.in_(_OPEN_ORDERS),
             Card.status.in_([CardStatus.TODO, CardStatus.IN_PROGRESS, CardStatus.PAUSED]),
-            Card.kind.in_([CardKind.CUTTING, CardKind.BATCH]),
         )
         .order_by(Card.id)
     )
     for card in query:
         order = card.order
         cause = cause_of(blockages, card)
-        step = estimate = None
+        step, estimate = None, card.estimated_minutes  # saisi pour une retouche
         if card.kind is CardKind.BATCH:
             order_step = next(s for s in order.steps if s.operation_id == card.operation_id)
             step = order_step.position

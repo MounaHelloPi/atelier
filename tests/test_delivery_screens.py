@@ -72,7 +72,7 @@ def test_validated_shipment_goes_to_the_shop(screen: Screen) -> None:
     assert response.status_code == 303  # type: ignore[attr-defined]
     assert screen.shop.stock == {M: 12}
     assert [st for st, _ in screen.shipments()] == [ShipmentStatus.SENT]
-    assert screen.status() is OrderStatus.IN_PRODUCTION  # L pas encore finie
+    assert screen.status() is OrderStatus.PARTIALLY_DELIVERED  # L pas encore finie
     assert escape(translate("fr", "shipment.status.sent")) in screen.page()
 
 

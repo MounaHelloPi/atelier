@@ -1,0 +1,57 @@
+id: retouche
+kind: plan
+rule: Une retouche va à une ouvrière qui connaît l'opération, comme un lot
+situation:
+  at: '2027-01-11T07:00:00'
+  workers:
+  - code: C01
+    present: true
+    operations:
+    - ASSEMB
+    can_cut: false
+  - code: C02
+    present: true
+    operations:
+    - FINIT
+    can_cut: false
+  cards:
+  - id: 1
+    kind: batch
+    order_id: 11
+    urgent: false
+    due_date: '2027-01-20'
+    variant: HOOD-MOL-BLEU-48
+    operation: FINIT
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+  - id: 2
+    kind: rework
+    order_id: 12
+    urgent: true
+    due_date: '2027-01-13'
+    variant: HOOD-MOL-BLEU-48
+    operation: FINIT
+    quantity: 2
+    status: todo
+    estimated_minutes: 20
+expected:
+  assigned:
+    2: C02
+  before:
+  - - 2
+    - 1
+forbidden:
+  assigned:
+    2:
+    - C01
+reference:
+  assignments:
+  - card_id: 2
+    worker_code: C02
+    position: 0
+  - card_id: 1
+    worker_code: C02
+    position: 1

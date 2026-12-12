@@ -10,7 +10,7 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from atelier.board import next_card
-from atelier.models import Card, Worker
+from atelier.models import Card, CardKind, Worker
 from atelier.punching import current_card, exit_in_progress, is_present
 
 
@@ -20,6 +20,7 @@ class PunchCard:
     article: str
     operation: str | None  # None pour une carte de coupe
     batch_number: int | None
+    rework: bool
     quantity: int
 
 
@@ -39,6 +40,7 @@ def _card(card: Card) -> PunchCard:
         article=card.order.article.name,
         operation=card.operation.name if card.operation else None,
         batch_number=card.batch_number,
+        rework=card.kind is CardKind.REWORK,
         quantity=card.quantity,
     )
 

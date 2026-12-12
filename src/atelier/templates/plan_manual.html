@@ -11,7 +11,7 @@
     {% for c in cards %}{% set pre = prefill.get(c.id) %}
     <tr>
       <td><input type="hidden" name="card_id" value="{{ c.id }}">{{ c.id }}</td>
-      <td>{% if c.operation %}{{ c.operation }}{% else %}{{ t("plan.cutting") }}{% endif %}</td>
+      <td>{% if c.operation %}{{ c.operation }}{% if c.kind == "rework" %} {{ t("punch.rework") }}{% endif %}{% else %}{{ t("plan.cutting") }}{% endif %}</td>
       <td>{{ c.quantity }}</td>
       {% if c.blocked and c.status != "in_progress" %}
       <td colspan="2"><input type="hidden" name="worker_code" value=""><input type="hidden" name="position" value="">{{ t("blockage.held", cause=t(cause_key(c.blocked))) }}</td>
