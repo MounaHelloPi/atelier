@@ -1,6 +1,6 @@
 # ADR 0024 : Périmètre de la démo : pas d'évaluation individuelle, règles fixes, boutique suspendue
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-11
 - **Complète :** ADR 0013, ADR 0016 (partiellement remplacés pour la démo), mentions dans ADR 0022 et 0023
 

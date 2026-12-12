@@ -25,7 +25,8 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0018 | Deux échanges avec la boutique derrière une interface | Accepté |
 | 0019 | Départ avec un lot en cours, le lot passe en pause | Accepté |
 | 0020 | Heures stockées en UTC, affichées dans le fuseau de l'atelier | Accepté |
-| 0021 | Reprise d'un lot en pause par une autre ouvrière, sortie en cours de journée | Proposé |
-| 0022 | Imprévus en texte libre envoyés au modèle, prénoms refusés avant l'envoi | Proposé |
-| 0023 | Correction des pointages par ajout ou annulation, jamais par modification | Proposé |
-| 0024 | Périmètre de la démo : pas d'évaluation individuelle, règles fixes, boutique suspendue | Proposé |
+| 0021 | Reprise d'un lot en pause par une autre ouvrière, sortie en cours de journée | Accepté |
+| 0022 | Imprévus en texte libre envoyés au modèle, prénoms refusés avant l'envoi | Accepté |
+| 0023 | Correction des pointages par ajout ou annulation, jamais par modification | Accepté |
+| 0024 | Périmètre de la démo : pas d'évaluation individuelle, règles fixes, boutique suspendue | Accepté |
+| 0025 | Chat avec l'agent comme accueil, formulaires en mode secours | Proposé |

@@ -1,6 +1,6 @@
 # ADR 0023 : Correction des pointages par ajout ou annulation, jamais par modification
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-10
 - **Complète :** ADR 0016
 

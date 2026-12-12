@@ -13,12 +13,15 @@
 | Lot | Groupe de pièces coupées suivi ensemble ; taille par défaut réglable | paquet |
 | Carte | Carte de travail du plan : coupe, lot sur une opération ou retouche | tâche, ticket |
 | Plan | Affectation des cartes aux ouvrières, construite par l'agent, vérifiée par le code, validée par la propriétaire | planning |
-| Règles du plan | Règles de priorité en français, modifiables à l'écran | |
+| Règles du plan | Règles de priorité en français, modifiées dans le dépôt et soumises à l'eval | |
+| Chat | Conversation unique de la propriétaire avec l'agent, présente sur tous ses écrans | assistant, bot |
+| Carte de confirmation | Modification préparée par l'agent, vérifiée par le code, enregistrée seulement si la propriétaire confirme | |
+| Mode secours | Formulaires affichés quand l'agent est en panne | mode dégradé |
 | Pointage | Arrivée, sortie, retour, départ, début et fin de lot, par code | |
 | Sortie | Absence en cours de journée : seule la durée est enregistrée | pause |
 | Imprévu | Événement signalé en texte libre, reformulé par l'agent | incident |
 | Première pièce | Pièce validée par la propriétaire avant les autres lots d'une opération | |
-| Défaut | Type de défaut avec sa classe (critique, majeur, mineur) | |
+| Défaut | Pièce non conforme au contrôle : un seul type, sans classe (ADR 0024) | |
 | Retouche | Carte de reprise d'une pièce défectueuse, finie en « vendable » ou « rebut » | |
 | Envoi | Entrée de stock vers la boutique, avec son propre identifiant | livraison |
 | Temps estimé | Temps par pièce saisi dans la fiche | |

@@ -1,25 +1,33 @@
 # SPEC : agent de pilotage d'un atelier de confection
 
-Version du 2026-12-11 (périmètre de la démo, ADR 0024). Décisions d'architecture : `docs/adr/`. Tâches : `docs/planification.md`.
+Version du 2026-12-12 (périmètre de la démo, ADR 0024 ; chat avec l'agent, ADR 0025). Décisions d'architecture : `docs/adr/`. Tâches : `docs/planification.md`.
 
 ## 1. Objet et périmètre
 - **Cliente cible :** la propriétaire d'un atelier de confection de 12 personnes au maximum. Le premier atelier est un prototype : rien de propre à un atelier n'est écrit en dur.
 - **Objectif :** personne n'a à réfléchir à quoi faire maintenant. L'agent propose le plan, la propriétaire décide.
-- **Entrée :** un ordre de fabrication saisi par la propriétaire. **Sortie :** des pièces entrées en stock dans la boutique (connecteur facultatif).
+- **Entrée :** un ordre de fabrication décrit par la propriétaire dans le chat. **Sortie :** des pièces entrées en stock dans la boutique (connecteur facultatif).
 - **Hors périmètre :** conception, patronnage, achats, coûts, prix, salaires.
 - **Démo :** 15 janvier 2027, sur un poste local (ADR 0017).
 
 ## 2. Rôles
-- **Propriétaire** (propriétaire-responsable) : saisit les ordres et les dossiers techniques, valide les plans, contrôle, corrige, règle les paramètres.
+- **Propriétaire** (propriétaire-responsable) : décrit à l'agent les ordres et les dossiers techniques, confirme, valide les plans, contrôle, corrige, règle les paramètres.
 - **Ouvrières** : tapent leur code pour pointer et pour débuter ou finir un lot.
 - Aucun nom en dur. L'agent ne reçoit que des codes d'ouvrières.
 
 ## 3. Agent
-Un seul agent (ADR 0013), SDK Anthropic direct, Sonnet 5.5 configurable à version fixée. Il construit le plan à partir de règles en français modifiables à l'écran ; le code vérifie le plan ; la propriétaire le valide. Il reformule les imprévus et demande ce qui manque, sans inventer. Invariants : voir `CLAUDE.md`.
+Un seul agent (ADR 0013), SDK Anthropic direct, Sonnet 5.5 configurable à version fixée. Il construit le plan à partir de règles en français, modifiées dans le dépôt ; le code vérifie le plan ; la propriétaire le valide. Il reformule les imprévus et demande ce qui manque, sans inventer. Invariants : voir `CLAUDE.md`.
+
+### Chat et mode secours (ADR 0025)
+- Un seul chat, le même sur tous les écrans de la propriétaire : la conversation continue quand elle change d'écran. Absent du pointage et du grand écran.
+- L'accueil est ce chat en pleine page. L'agent connaît l'écran ouvert ; il choisit la fonction du code à appeler ; les calculs et les contrôles restent en code.
+- Lecture : réponse immédiate. Modification : l'agent prépare, le code vérifie, la propriétaire confirme sur une carte, le code enregistre. Rien n'est enregistré sans confirmation.
+- Mode secours : si l'agent est en panne (pas de connexion, clé absente ou refusée, crédit épuisé, service saturé), un bandeau en donne la cause et les formulaires s'affichent, avec un bouton « Réessayer l'agent ».
+- Toujours hors du chat : pointage des ouvrières (par code), correction des heures (interdite à l'agent), prénoms (création d'une ouvrière par formulaire).
+- Tant qu'une saisie n'est pas dans le chat (tâche 3.6), son formulaire reste affiché.
 
 ## 4. Parcours
 ### Ordre et dossier technique
-- Saisie : quantité par variante, échéance, opérations, urgence éventuelle. Chaque référence (SKU) est vérifiée auprès de la boutique.
+- Contenu, par le chat ou par formulaire en secours : quantité par variante, échéance, opérations, urgence éventuelle. Chaque référence (SKU) est vérifiée auprès de la boutique.
 - Dossier technique saisi une fois par article (fiche) : liste ordonnée d'opérations choisies dans une liste gérée par la propriétaire, consigne libre, PDF facultatif, temps estimé par pièce pour chaque opération.
 - Chaque ordre reçoit une copie modifiable de la fiche, figée au lancement : modifier la fiche ne change pas les ordres en cours.
 
@@ -60,24 +68,24 @@ Voir §3 et ADR 0013 : règles, vérifications du code, validation avec ce qui c
 - Démo : données fictives uniquement. Avant usage réel : autorisation INPDP et avis juridique.
 - Chaque décision de l'agent est tracée et rejouable.
 - Deux échanges avec la boutique (ADR 0018) : vérifier une référence, entrée de stock idempotente. Contrat unique dans le dépôt de la boutique ; copie dans `docs/annexes/`.
-- Boutique suspendue jusqu'à la démo, pas arrêtée (ADR 0024) : ce qui est fusionné est gardé ; la démo tourne sans elle (adaptateur en mémoire).
+- Boutique suspendue jusqu'à la démo, pas arrêtée (ADR 0024) : ce qui est fusionné est gardé ; la démo tourne sans elle (adaptateur en mémoire ou serveur factice).
 - Base SQLite jusqu'à la démo (ADR 0024).
 - Aucun texte d'interface en dur (ADR 0014) : français, arabe après la démo.
 
 ## 7. Essais et eval
 - Mode démo seulement : générateur d'une semaine de données et date simulée.
 - Eval en Python, hors CI, une dizaine de cas : cas YAML (situation, attendu, interdits), notée par code, 3 répétitions pour les règles interdites, rapport Markdown (réussites, échecs, coût, comparaison). Une règle interdite violée = refus.
-- Démo : règles fixes, sans écran d'édition ni bouton « Tester » (ADR 0024). Toute modification future passera l'eval avant activation (ADR 0013).
+- Règles modifiées dans le dépôt, sans écran d'édition ni bouton « Tester » (ADR 0024). Toute modification d'une règle ou d'une consigne passe le script d'eval avant fusion.
 - Comparaison de modèles : après la démo, mêmes cas, résultat indicatif.
 
 ## 8. Ordre de construction
 1. **Parcours simple :** ordre → pointage → plan validé → début et fin de lot → fin d'ordre → stock.
 2. Absence, imprévus et sorties en cours de journée.
-3. Eval des consignes (une dizaine de cas).
+3. Eval des consignes (une dizaine de cas), puis chat avec l'agent et mode secours (ADR 0025).
 4. Défauts (un seul type), retouche, blocages et leur cause, données générées (une semaine).
 5. Hors démo (après la démo) : pause sur consigne, première pièce bloquante.
 
-S'il reste du temps : correction après coupe, documents imprimables, tableau de bord.
+S'il reste du temps : suite du chat (fiches, coupe, compétences, envois), correction après coupe, documents imprimables, tableau de bord.
 Après la démo : pause sur consigne, première pièce bloquante, classes et seuils de défauts, écran d'édition des règles avec « Tester », QR et lecteur, nettoyage, métrage et retrait, heures supplémentaires, arabe, mode sans boutique, comparaison de modèles (ADR 0024).
 
 ## 9. Critères de fin des étapes
