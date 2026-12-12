@@ -9,6 +9,14 @@
   {% if current %}{% with assignments = current.assignments %}{% include "_plan_table.html" %}{% endwith %}{% else %}<p>{{ t("plan.none") }}</p>{% endif %}
 </section>
 
+{% if blockages %}
+<section>
+  <h2>{{ t("blockage.open") }}</h2>
+  <ul>{% for b in blockages %}<li>{% include "_blockage_target.html" %} <strong>{{ t(cause_key(b.cause.value)) }}</strong></li>{% endfor %}</ul>
+  <p><a href="/blocages">{{ t("blockage.manage") }}</a></p>
+</section>
+{% endif %}
+
 {% if pending %}
 <section>
   <h2>{{ t("plan.pending") }}</h2>

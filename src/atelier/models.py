@@ -375,6 +375,31 @@ class Incident(Base):
     plan_event_id: Mapped[int | None] = mapped_column(ForeignKey("event.id"))
 
 
+class BlockageCause(StrEnum):
+    """Pourquoi le travail n'avance pas. L'absence n'y est pas : le pointage la donne."""
+
+    MACHINE = "machine"
+    MATERIAL = "material"
+    INSTRUCTION = "instruction"
+    OTHER = "other"
+
+
+class Blockage(Base):
+    """Blocage déclaré par la propriétaire, sur une opération entière ou une carte (ADR 0026)."""
+
+    __tablename__ = "blockage"
+    __table_args__ = (
+        CheckConstraint("(operation_id IS NULL) <> (card_id IS NULL)", name="ck_blockage_target"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cause: Mapped[BlockageCause] = mapped_column(_enum(BlockageCause))
+    operation_id: Mapped[int | None] = mapped_column(ForeignKey("operation.id"))
+    card_id: Mapped[int | None] = mapped_column(ForeignKey("card.id"))
+    opened_at: Mapped[datetime] = mapped_column(DateTime)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    operation: Mapped[Operation | None] = relationship()
+
+
 class Event(Base):
     """Journal en ajout seul : ni modification ni suppression (voir `atelier.events`)."""
 

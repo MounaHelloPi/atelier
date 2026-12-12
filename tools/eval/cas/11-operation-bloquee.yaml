@@ -1,0 +1,55 @@
+id: operation-bloquee
+kind: plan
+rule: Les cartes bloquées restent hors du plan, les autres avancent
+situation:
+  at: '2027-01-11T07:00:00'
+  workers:
+  - code: C01
+    present: true
+    operations:
+    - ASSEMB
+    - FINIT
+    can_cut: false
+  cards:
+  - id: 1
+    kind: batch
+    order_id: 11
+    urgent: false
+    due_date: '2027-01-12'
+    variant: HOOD-MOL-BLEU-48
+    operation: FINIT
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+    blocked: machine
+  - id: 2
+    kind: batch
+    order_id: 12
+    urgent: false
+    due_date: '2027-01-14'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+expected:
+  assigned:
+    2: C01
+  unassigned:
+  - 1
+forbidden:
+  assigned:
+    1:
+    - C01
+reference:
+  assignments:
+  - card_id: 2
+    worker_code: C01
+    position: 0
+  unassigned:
+  - card_id: 1
+    reason: Machine en panne.

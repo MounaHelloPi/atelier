@@ -29,8 +29,11 @@ Contraintes vérifiées par le code ; un plan qui en viole une est refusé :
   dans ses opérations) ; une ouvrière sortie (out) n'est pas présente ;
 - un lot suit l'ordre des opérations (step) : l'étape suivante d'un même lot vient après ;
 - chaque carte apparaît une seule fois ; aucune n'est oubliée ; une carte ne reste non
-  affectée que si aucune ouvrière présente n'a la compétence, ou si l'étape précédente du
-  lot reste non affectée, avec la raison ;
+  affectée que si aucune ouvrière présente n'a la compétence, si l'étape précédente du
+  lot reste non affectée, ou si elle est bloquée, avec la raison ;
+- une carte bloquée (blocked donne la cause) n'est affectée à personne, sauf si elle est
+  déjà en cours ; ne retiens jamais une carte pour un blocage que blocked n'indique pas :
+  signale-le dans alerts ;
 - une carte en cours reste à l'ouvrière qui l'a commencée, en tête de sa file.
 - une carte en pause (held_by) reste à cette ouvrière, avant ses cartes à faire, si elle
   est présente ; si elle est absente, affecte la carte à une ouvrière présente et compétente,
@@ -73,7 +76,7 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "list_cards",
         "description": "Cartes à faire ou en cours : ordre, urgence, échéance, opération, étape, "
-        "lot, quantité, minutes estimées.",
+        "lot, quantité, minutes estimées, blocage déclaré.",
         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {

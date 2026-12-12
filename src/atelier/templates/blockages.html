@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("blockage.title") }}</h1>
+{% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+<p>{{ t("blockage.help") }}</p>
+
+<h2>{{ t("blockage.open") }}</h2>
+{% if blockages %}
+<table>
+  <thead><tr><th>{{ t("blockage.target") }}</th><th>{{ t("blockage.cause") }}</th><th></th></tr></thead>
+  <tbody>
+  {% for b in blockages %}
+  <tr>
+    <td>{% include "_blockage_target.html" %}</td>
+    <td>{{ t(cause_key(b.cause.value)) }}</td>
+    <td><form method="post" action="/blocages/{{ b.id }}/lever"><button type="submit">{{ t("blockage.close") }}</button></form></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p>{{ t("blockage.none") }}</p>{% endif %}
+<p role="note">{{ t("blockage.replan_note") }} <a href="/plan">{{ t("nav.plan") }}</a></p>
+
+<h2>{{ t("blockage.declare") }}</h2>
+<form method="post" action="/blocages">
+  <label>{{ t("blockage.target") }}
+    <select name="target" required>
+      <option value=""></option>
+      <optgroup label="{{ t("nav.operations") }}">{% for op in operations %}<option value="operation:{{ op.id }}">{{ op.code }} {{ op.name }}</option>{% endfor %}</optgroup>
+      <optgroup label="{{ t("blockage.cards") }}">{% for c in cards %}<option value="card:{{ c.id }}">{{ t("blockage.card", card=c.id) ~ " - " ~ (c.operation.name if c.operation else t("plan.cutting")) }}</option>{% endfor %}</optgroup>
+    </select>
+  </label>
+  <label>{{ t("blockage.cause") }} <select name="cause">{% for c in causes %}<option value="{{ c }}">{{ t(cause_key(c)) }}</option>{% endfor %}</select></label>
+  <button type="submit">{{ t("blockage.submit") }}</button>
+</form>
+{% endblock %}

@@ -14,6 +14,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from atelier.blockages import open_blockages
 from atelier.config import Settings
 from atelier.models import Event, Operation, Plan, Skill, Worker
 from atelier.planning.agent import AgentClient
@@ -129,6 +130,7 @@ def register(
             "auto_minutes": settings.exit_replan_minutes if proposed_by == AUTO_ACTOR else None,
             "rules": active_rules(session, actor=OWNER),
             "current": current,
+            "blockages": open_blockages(session),
             "pending": pending,
             "changes": plan_changes(current, pending) if pending else [],
             "workers": sorted(workers.values(), key=lambda w: w.code),
