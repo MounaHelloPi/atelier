@@ -20,6 +20,7 @@ STYLESHEET = '<link rel="stylesheet" href="/static/atelier.css?v='
 OWNER_PAGES = [
     "/",
     "/a-faire",
+    "/envois",
     "/journee/equipe",
     "/journee/plan",
     "/operations",
@@ -32,6 +33,7 @@ OWNER_PAGES = [
 KIOSK_PAGES = ["/pointage", "/grand-ecran"]
 MENU = [
     "/a-faire",
+    "/envois",
     "/operations",
     "/articles",
     "/ordres",
@@ -111,10 +113,11 @@ def test_menu_shows_where_we_are(client: TestClient, path: str, link: str, state
 
 def test_menu_separates_orders_from_the_team(client: TestClient) -> None:
     menu = client.get("/").text.split("<nav", 1)[1].split("</nav>", 1)[0]
-    _, orders, team, screens = menu.split("<h2")
-    assert [re.findall(r'href="([^"]*)"', part) for part in (orders, team, screens)] == [
+    _, orders, team, shop, screens = menu.split("<h2")
+    assert [re.findall(r'href="([^"]*)"', part) for part in (orders, team, shop, screens)] == [
         ["/ordres", "/articles", "/operations"],
         ["/ouvrieres"],
+        ["/envois"],
         ["/grand-ecran", "/pointage"],
     ]
 

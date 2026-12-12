@@ -69,6 +69,7 @@ Voir §3 et ADR 0013 : règles, vérifications du code, validation avec ce qui c
 ## 6. Données et échanges
 - Démo : données fictives uniquement. Avant usage réel : autorisation INPDP et avis juridique.
 - Chaque décision de l'agent est tracée et rejouable.
+- Une page Envois réunit les envois de tous les ordres ; mêmes contrôles que l'écran de l'ordre.
 - Deux échanges avec la boutique (ADR 0018) : vérifier une référence, entrée de stock idempotente. Contrat unique dans le dépôt de la boutique ; copie dans `docs/annexes/`.
 - Boutique suspendue jusqu'à la démo, pas arrêtée (ADR 0024) : ce qui est fusionné est gardé ; la démo tourne sans elle (adaptateur en mémoire ou serveur factice).
 - Base SQLite jusqu'à la démo (ADR 0024).

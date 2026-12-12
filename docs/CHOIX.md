@@ -293,5 +293,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Un lot en pause reste « en cours » (**décidé par Claude**) | quatrième colonne | il est commencé et pas fini | `src/atelier/todo.py` |
 | Nombre de décisions dans le menu (**décidé par Claude**) | aucun rappel | visible depuis chaque écran | `templates/_nav.html` |
 
+## 21. Page Envois (12 décembre 2026)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Envois de tous les ordres sur une page, malgré la boutique suspendue | attendre la fin de la démo | accord de la porteuse du projet ; aucun nouvel échange avec la boutique | `templates/shipments.html` |
+| Mêmes routes d'envoi, avec `?liste=1` pour revenir à la page (**décidé par Claude**) | routes copiées | une seule vérification, rejeu sans doublon inchangé | `src/atelier/web_orders.py` |
+| Les 20 derniers envois reçus (**décidé par Claude**) | tout l'historique | page courte ; le reste est dans chaque ordre | `src/atelier/web_orders.py` |
+
 ## Écarts à traiter (résumé)
 HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

@@ -15,11 +15,12 @@ from atelier.todo import build_todo
 def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datetime]) -> None:
     factory: Callable[[], Session] = app.state.session_factory
 
-    def decision_count() -> int:
+    def waiting() -> dict[str, int]:
         with factory() as session:
-            return len(build_decisions(session))
+            kinds = [d.kind for d in build_decisions(session)]
+        return {"all": len(kinds), "shipments": sum(k in {"ship", "resend"} for k in kinds)}
 
-    templates.env.globals["decision_count"] = decision_count
+    templates.env.globals["waiting_decisions"] = waiting
 
     @app.get("/a-faire", response_class=HTMLResponse)
     def show_todo(request: Request) -> Response:
