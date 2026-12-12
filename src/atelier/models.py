@@ -348,6 +348,23 @@ class ShipmentLine(Base):
     shipment: Mapped[Shipment] = relationship(back_populates="lines")
 
 
+class Defect(Base):
+    """Pièces abîmées d'un ordre, notées avant l'envoi (ADR 0028) ; jamais d'ouvrière."""
+
+    __tablename__ = "defect"
+    __table_args__ = (
+        CheckConstraint(
+            "rework >= 0 AND scrap >= 0 AND rework + scrap > 0", name="ck_defect_quantity"
+        ),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    order_id: Mapped[int] = mapped_column(ForeignKey("production_order.id"))
+    variant_id: Mapped[int] = mapped_column(ForeignKey("variant.id"))
+    rework: Mapped[int] = mapped_column(Integer)
+    scrap: Mapped[int] = mapped_column(Integer)
+
+
 class IncidentStatus(StrEnum):
     REPORTED = "reported"  # saisi, pas encore lu par l'agent (ou l'agent n'a pas répondu)
     READ = "read"  # reformulé, questions posées

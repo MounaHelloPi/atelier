@@ -36,7 +36,7 @@
   </tbody>
 </table>
 <h2>{{ t("shipment.title") }}</h2>
-{% if order.status.value == "done" %}<p role="status">{{ t("shipment.order_done") }}</p>{% endif %}
+{% if order.status.value == "done" %}<p role="status">{{ t("shipment.order_done_scrap" if defects else "shipment.order_done") }}</p>{% endif %}
 {% if pending %}
 <p role="status">{{ t("shipment.pending_alert") }}</p>
 <form method="post" action="/ordres/{{ order.id }}/envois/{{ pending.id }}/renvoyer"><button type="submit">{{ t("shipment.replay") }}</button></form>
@@ -44,11 +44,36 @@
 <h3>{{ t("shipment.ready_title") }}</h3>
 <table>
   <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
-  <tbody>{% for sku, quantity in ready %}<tr><td>{{ sku }}</td><td>{{ quantity }}</td></tr>{% endfor %}</tbody>
+  <tbody>{% for variant, quantity in ready %}<tr><td>{{ variant.sku }}</td><td>{{ quantity }}</td></tr>{% endfor %}</tbody>
 </table>
+<details class="fallback defects"{% if defect_error %} open{% endif %}>
+<summary>{{ t("quality.question") }}</summary>
+<form method="post" action="/ordres/{{ order.id }}/pieces-abimees">
+  <p>{{ t("quality.help") }}</p>
+  {% for variant, quantity in ready %}{% set values = typed.get(variant.id|string, ("", "")) %}
+  <fieldset>
+    <legend>{{ t("quality.variant", sku=variant.sku, quantity=quantity) }}</legend>
+    <input type="hidden" name="variant_id" value="{{ variant.id }}"><input type="hidden" name="ready" value="{{ quantity }}">
+    <label>{{ t("quality.rework") }} <input name="rework" type="number" min="0" inputmode="numeric" value="{{ values[0] }}"></label>
+    <label>{{ t("quality.scrap") }} <input name="scrap" type="number" min="0" inputmode="numeric" value="{{ values[1] }}"></label>
+  </fieldset>
+  {% endfor %}
+  <p><button type="submit">{{ t("quality.save") }}</button></p>
+</form>
+</details>
 <form method="post" action="/ordres/{{ order.id }}/envois"><button type="submit">{{ t("shipment.validate") }}</button></form>
 {% elif can_ship %}
 <p>{{ t("shipment.nothing_ready") }}</p>
+{% endif %}
+{% if defects %}
+<h3>{{ t("quality.title") }}</h3>
+<ul>
+{% for sku, total in defects %}
+  {% if total.rework %}<li>{{ t("quality.rework_line", sku=sku, count=total.rework) }}</li>{% endif %}
+  {% if total.scrap %}<li>{{ t("quality.scrap_line", sku=sku, count=total.scrap) }}</li>{% endif %}
+{% endfor %}
+</ul>
+{% with scrapped = defects|map(attribute="1.scrap")|sum %}{% if scrapped %}<p>{{ t("quality.scrap_note", count=scrapped) }}</p>{% endif %}{% endwith %}
 {% endif %}
 {% if shipments %}
 <table>

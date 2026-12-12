@@ -8,10 +8,14 @@ les lignes manquantes, avec le même `batch_id` et la même date.
 Fin d'ordre (tâche 1.8) : une pièce est prête quand son lot a fini la dernière opération
 de l'ordre ; la propriétaire valide un envoi de toutes les pièces prêtes ; l'ordre est
 terminé quand tous ses lots sont finis et toutes leurs pièces envoyées.
+
+Pièces abîmées (tâche 4.1, ADR 0028) : une pièce à retoucher ou à jeter n'est jamais prête.
+Une pièce jetée n'est plus attendue ; une pièce à retoucher empêche de terminer l'ordre.
 """
 
 import uuid
 from collections import Counter
+from dataclasses import dataclass
 
 from sqlalchemy import event, inspect, select
 from sqlalchemy.orm import Session, UOWTransaction
@@ -21,6 +25,7 @@ from atelier.models import (
     Card,
     CardKind,
     CardStatus,
+    Defect,
     OrderStatus,
     ProductionOrder,
     Shipment,
@@ -173,6 +178,31 @@ def finished_pieces(session: Session, order: ProductionOrder) -> dict[int, int]:
     return dict(done)
 
 
+@dataclass(frozen=True)
+class DefectTotal:
+    rework: int = 0
+    scrap: int = 0
+
+
+def defect_totals(session: Session, order: ProductionOrder) -> dict[int, DefectTotal]:
+    """Pièces abîmées par variante, toutes saisies confondues."""
+    totals: dict[int, DefectTotal] = {}
+    for d in session.scalars(select(Defect).where(Defect.order_id == order.id)):
+        before = totals.get(d.variant_id, DefectTotal())
+        totals[d.variant_id] = DefectTotal(before.rework + d.rework, before.scrap + d.scrap)
+    return totals
+
+
+def good_pieces(session: Session, order: ProductionOrder) -> dict[int, int]:
+    """Pièces finies, sans celles à retoucher ni à jeter (envoyées ou non)."""
+    defects = defect_totals(session, order)
+    good = {}
+    for variant_id, quantity in finished_pieces(session, order).items():
+        bad = defects.get(variant_id, DefectTotal())
+        good[variant_id] = quantity - bad.rework - bad.scrap
+    return good
+
+
 def _shipped(order_shipments: list[Shipment], *, sent_only: bool) -> Counter[int]:
     total: Counter[int] = Counter()
     for shipment in order_shipments:
@@ -190,9 +220,9 @@ def _shipments(session: Session, order: ProductionOrder) -> list[Shipment]:
 
 
 def ready_to_ship(session: Session, order: ProductionOrder) -> dict[int, int]:
-    """Pièces finies pas encore mises dans un envoi (en attente ou passé)."""
+    """Pièces bonnes pas encore mises dans un envoi (en attente ou passé)."""
     shipped = _shipped(_shipments(session, order), sent_only=False)
-    ready = {v: q - shipped[v] for v, q in finished_pieces(session, order).items()}
+    ready = {v: q - shipped[v] for v, q in good_pieces(session, order).items()}
     return {v: q for v, q in ready.items() if q > 0}
 
 
@@ -224,7 +254,7 @@ def validate_shipment(session: Session, order: ProductionOrder, *, actor: str) -
 
 
 def complete_order_if_all_sent(session: Session, order: ProductionOrder, *, actor: str) -> bool:
-    """Ordre terminé quand tous ses lots sont finis et toutes leurs pièces envoyées."""
+    """Ordre terminé : lots finis, pièces bonnes envoyées, aucune retouche en attente."""
     if order.status is not OrderStatus.IN_PRODUCTION:
         return False
     batches = _batches(session, order)
@@ -233,7 +263,9 @@ def complete_order_if_all_sent(session: Session, order: ProductionOrder, *, acto
     shipments = _shipments(session, order)
     if any(s.status is ShipmentStatus.PENDING for s in shipments):
         return False
-    if _shipped(shipments, sent_only=True) != Counter(finished_pieces(session, order)):
+    if any(total.rework for total in defect_totals(session, order).values()):
+        return False
+    if _shipped(shipments, sent_only=True) != Counter(good_pieces(session, order)):
         return False
     transition_order(session, order, OrderStatus.DONE, actor=actor)
     return True

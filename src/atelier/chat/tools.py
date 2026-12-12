@@ -20,7 +20,7 @@ from atelier.orders import UnknownSkuError, get_tech_sheet, verify_quantities
 from atelier.planning.incidents import IncidentError, check_text, plannable_incident
 from atelier.planning.schemas import Violation
 from atelier.planning.service import build_snapshot, current_plan, pending_plan
-from atelier.shipments import finished_pieces
+from atelier.shipments import good_pieces
 from atelier.shop import ShopGateway, ShopUnavailableError
 
 DONE_ORDERS = 10  # ordres terminés montrés à l'agent, les plus récents
@@ -276,7 +276,7 @@ class ChatToolbox:
                     "lines": [
                         {"sku": line.variant.sku, "quantity": line.quantity} for line in order.lines
                     ],
-                    "pieces_ready": sum(finished_pieces(session, order).values()),
+                    "pieces_ready": sum(good_pieces(session, order).values()),
                     "pieces_ordered": sum(line.quantity for line in order.lines),
                     "waiting_for_owner": decision.kind if decision else None,
                 }

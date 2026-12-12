@@ -13,7 +13,7 @@ from atelier.board import BoardRow, build_board
 from atelier.cutting import cutting_cards
 from atelier.models import CardStatus, Incident, IncidentStatus, OrderStatus, ProductionOrder
 from atelier.planning.service import pending_plan
-from atelier.shipments import finished_pieces, pending_shipment, ready_to_ship
+from atelier.shipments import good_pieces, pending_shipment, ready_to_ship
 
 
 @dataclass(frozen=True)
@@ -89,7 +89,7 @@ def build_home(session: Session, at: datetime) -> Home:
                     article=order.article.name,
                     due_date=order.due_date,
                     urgent=order.urgent,
-                    ready=sum(finished_pieces(session, order).values()),
+                    ready=sum(good_pieces(session, order).values()),
                     total=sum(line.quantity for line in order.lines),
                 )
             )
