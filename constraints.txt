@@ -6,7 +6,6 @@ annotated-doc==0.0.7
 annotated-types==0.8.0
 anthropic==2.13.0
 anyio==4.16.0
-apscheduler==3.11.3
 certifi==2026.11.20
 click==8.5.1
 docstring-parser==0.18.0
@@ -31,5 +30,4 @@ truststore==0.10.5
 typing-extensions==4.16.0
 typing-inspection==0.4.5
 tzdata==2026.6
-tzlocal==5.4.5
 uvicorn==0.54.0

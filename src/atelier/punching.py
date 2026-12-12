@@ -1,10 +1,13 @@
 """Pointage par code (ADR 0015, tâche 1.4) et durées mesurées.
 
-L'ouvrière tape son code : arrivée, départ, début et fin de lot. Les durées sont des
+L'ouvrière tape son code : arrivée, sortie, retour, départ, début et fin de lot. Les durées sont des
 minutes réelles (horloge), sans correction. Le temps par pièce d'une opération reste
 l'estimation de la fiche tant que moins de `min_batches` lots ont été mesurés, puis
 devient la médiane des lots mesurés ; l'estimation reste toujours visible.
-Sorties et retours : tâche 2.2.
+Sortie en cours de journée (tâche 2.2, ADR 0021) : aucun motif, seule l'heure est gardée.
+Le lot en cours passe en pause à la sortie et redémarre seul au retour s'il lui revient
+encore. Pendant la sortie, l'ouvrière reste « présente » (arrivée sans départ) mais n'est pas
+« disponible » : le plan la compte comme absente.
 
 Reprise d'un lot en pause (tâche 2.1, ADR 0021) : sa titulaire le reprend toujours ; une autre
 ouvrière seulement si la titulaire est absente et que le plan validé lui affecte le lot.
@@ -38,9 +41,11 @@ from atelier.models import (
 from atelier.states import transition_card
 
 CODE_PATTERN = re.compile(r"^[A-Z0-9]{2,16}$")
-STEP_1_KINDS = frozenset(
-    {PunchKind.ARRIVAL, PunchKind.DEPARTURE, PunchKind.CARD_START, PunchKind.CARD_END}
-)
+_DAY_KINDS = frozenset({PunchKind.ARRIVAL, PunchKind.DEPARTURE, PunchKind.EXIT, PunchKind.RETURN})
+# Intervalles travaillés sur un lot : ouverts par un début de lot ou un retour qui le reprend,
+# fermés par une fin de lot, ou par un départ ou une sortie qui le met en pause.
+_OPENS = frozenset({PunchKind.CARD_START, PunchKind.RETURN})
+_CLOSES = frozenset({PunchKind.CARD_END, PunchKind.DEPARTURE, PunchKind.EXIT})
 _ORDER_OPEN = frozenset(
     {
         OrderStatus.LAUNCHED,
@@ -121,6 +126,19 @@ def is_present(session: Session, worker: Worker, at: datetime) -> bool:
     )
 
 
+def exit_in_progress(session: Session, worker: Worker, at: datetime) -> Punch | None:
+    """Sortie du jour pas encore suivie d'un retour (ni d'un départ), ou None."""
+    last = _last_punch(session, worker, _DAY_KINDS)
+    if last is None or last.kind is not PunchKind.EXIT or workshop_day(last.at) != workshop_day(at):
+        return None
+    return last
+
+
+def is_available(session: Session, worker: Worker, at: datetime) -> bool:
+    """Présente et pas sortie : ce que le plan appelle « présente »."""
+    return is_present(session, worker, at) and exit_in_progress(session, worker, at) is None
+
+
 def current_card(session: Session, worker: Worker) -> Card | None:
     last = _last_punch(session, worker, frozenset({PunchKind.CARD_START, PunchKind.CARD_END}))
     if last is None or last.kind is not PunchKind.CARD_START or last.card_id is None:
@@ -152,14 +170,29 @@ def _validated_assignee(session: Session, card: Card) -> int | None:
 
 def can_resume(session: Session, card: Card, worker: Worker, at: datetime) -> bool:
     """Un lot en pause est repris par sa titulaire ; par une autre ouvrière seulement si la
-    titulaire est absente et que le plan validé lui affecte le lot (ADR 0021)."""
+    titulaire est absente ou sortie et que le plan validé lui affecte le lot (ADR 0021)."""
     holder_id = started_by(session, card)
     if holder_id is None or holder_id == worker.id:
         return True
     holder = session.get(Worker, holder_id)
-    if holder is not None and is_present(session, holder, at):
+    if holder is not None and is_available(session, holder, at):
         return False
     return _validated_assignee(session, card) == worker.id
+
+
+def _card_to_resume(session: Session, exit_punch: Punch, worker: Worker) -> Card | None:
+    """Au retour : le lot mis en pause par la sortie, s'il lui revient encore (personne ne l'a
+    repris, et le plan validé ne le donne pas à une autre)."""
+    if exit_punch.card_id is None:
+        return None
+    card = session.get(Card, exit_punch.card_id)
+    if card is None or card.status is not CardStatus.PAUSED:
+        return None
+    if started_by(session, card) != worker.id:
+        return None
+    if _validated_assignee(session, card) not in {None, worker.id}:
+        return None
+    return card
 
 
 def punch(
@@ -167,13 +200,12 @@ def punch(
 ) -> Punch:
     """Enregistre un pointage après vérification ; lève une erreur sans rien écrire sinon."""
     worker = find_worker(session, code)
-    if kind not in STEP_1_KINDS:
-        raise PunchRefusedError("punch.error.kind")
     last = _last_punch(session, worker, frozenset(PunchKind))
     if last is not None and at < last.at:
         raise PunchRefusedError("punch.error.time")
 
     present = is_present(session, worker, at)
+    out = exit_in_progress(session, worker, at)
     running = current_card(session, worker)
     card: Card | None = None
 
@@ -184,8 +216,19 @@ def punch(
         if not present:
             raise PunchRefusedError("punch.error.not_present")
         # ADR 0019 : le départ n'est jamais bloqué ; le lot en cours passe en pause,
-        # son temps s'arrête ici et il reste à cette ouvrière.
+        # son temps s'arrête ici et il reste à cette ouvrière. Pendant une sortie, le lot
+        # est déjà en pause : `running` est vide.
         card = running
+    elif kind is PunchKind.EXIT:
+        if not present:
+            raise PunchRefusedError("punch.error.not_present")
+        if out is not None:
+            raise PunchRefusedError("punch.error.already_out")
+        card = running
+    elif kind is PunchKind.RETURN:
+        if out is None:
+            raise PunchRefusedError("punch.error.not_out")
+        card = _card_to_resume(session, out, worker)
     else:
         card = session.get(Card, card_id) if card_id is not None else None
         if card is None:
@@ -193,6 +236,8 @@ def punch(
         if kind is PunchKind.CARD_START:
             if not present:
                 raise PunchRefusedError("punch.error.not_present")
+            if out is not None:
+                raise PunchRefusedError("punch.error.out")
             if running is not None:
                 raise PunchRefusedError("punch.error.card_in_progress")
             if (
@@ -210,6 +255,8 @@ def punch(
             PunchKind.CARD_START: CardStatus.IN_PROGRESS,
             PunchKind.CARD_END: CardStatus.DONE,
             PunchKind.DEPARTURE: CardStatus.PAUSED,
+            PunchKind.EXIT: CardStatus.PAUSED,
+            PunchKind.RETURN: CardStatus.IN_PROGRESS,
         }[kind]
         transition_card(session, card, target, actor=worker.code)
         if kind is PunchKind.CARD_START:
@@ -230,19 +277,17 @@ def punch(
 
 def card_duration_seconds(session: Session, card: Card) -> int:
     """Somme des intervalles travaillés, en secondes réelles : chaque intervalle va d'un début
-    de lot à sa fin, ou au départ qui a mis le lot en pause (la nuit n'est jamais comptée)."""
+    de lot (ou d'un retour qui le reprend) à sa fin, ou au départ ou à la sortie qui l'a mis en
+    pause. La nuit et le temps de sortie ne sont jamais comptés."""
     punches = (
         session.query(Punch)
-        .filter(
-            Punch.card_id == card.id,
-            Punch.kind.in_([PunchKind.CARD_START, PunchKind.CARD_END, PunchKind.DEPARTURE]),
-        )
+        .filter(Punch.card_id == card.id, Punch.kind.in_(_OPENS | _CLOSES))
         .order_by(Punch.at, Punch.id)
         .all()
     )
     total, started = 0, None
     for p in punches:
-        if p.kind is PunchKind.CARD_START:
+        if p.kind in _OPENS:
             started = p.at
         elif started is not None:
             total += int((p.at - started).total_seconds())

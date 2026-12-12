@@ -154,3 +154,29 @@ def test_departure_with_a_card_in_progress_is_accepted(client: TestClient, clock
         "fr", "punch.ok.departure_paused", name="Prénom", time="17:00", card=card_id
     )
     assert escape(expected) in response.text
+
+
+def test_exit_and_return_on_the_punch_screen(client: TestClient, clock: Clock) -> None:
+    card_id = _seed_card(client)
+    _post(client, "/ouvrieres", "code=A12&first_name=Prénom")
+    page = client.get("/pointage").text
+    for action in ("exit", "return"):
+        assert f'value="{action}"' in page
+        assert escape(translate("fr", f"punch.{action}")) in page
+    client.post("/pointage", content="code=A12&action=arrival", headers=FORM)
+    client.post("/pointage", content=f"code=A12&action=card_start&card={card_id}", headers=FORM)
+    clock.now += timedelta(minutes=30)
+    out = client.post("/pointage", content="code=A12&action=exit", headers=FORM)
+    assert out.status_code == 200
+    expected = translate("fr", "punch.ok.exit_paused", name="Prénom", time="09:30", card=card_id)
+    assert escape(expected) in out.text
+    # Aucun champ de motif à l'écran.
+    assert "motif" not in page.lower() and "reason" not in page.lower()
+    clock.now += timedelta(minutes=20)
+    back = client.post("/pointage", content="code=A12&action=return", headers=FORM)
+    assert back.status_code == 200
+    expected = translate("fr", "punch.ok.return_resumed", name="Prénom", time="09:50", card=card_id)
+    assert escape(expected) in back.text
+    again = client.post("/pointage", content="code=A12&action=return", headers=FORM)
+    assert again.status_code == 422
+    assert escape(translate("fr", "punch.error.not_out")) in again.text

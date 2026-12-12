@@ -12,7 +12,7 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 | Dépendances en bornes basses (`>=`), **sans fichier de verrouillage** | versions figées (`pip-tools`, `uv lock`) | simple ; **risque** : une mise à jour casse la CI ou la démo sans changement de code | `pyproject.toml` |
 | `ruff` (lint `E,F,I,B,UP` et format), lignes de 100 | flake8 + black + isort | un seul outil, rapide | `pyproject.toml` |
 | Vérification de types : annotations partout, mais **aucun vérificateur lancé** (ni mypy ni pyright) ; des `# type: ignore` existent | mypy en CI | **écart** avec « typage complet » : les types ne sont vérifiés par rien | `pyproject.toml`, `.github/workflows/ci.yml` |
-| `apscheduler` déclaré mais **non utilisé** | le retirer | reste de l'ancien plan (rattrapage périodique, ADR 0008 remplacé) | `pyproject.toml` |
+| `apscheduler` **retiré** (tâche 2.2), avec `tzlocal`, qu'il était seul à tirer ; la seule tâche périodique est une boucle `asyncio` de l'application | garder `apscheduler` pour la surveillance des sorties | une boucle de quelques lignes suffit sur un poste local ; une dépendance de moins (ADR 0021) | `pyproject.toml`, `constraints.txt`, `src/atelier/main.py` |
 | Usine d'application `create_app()` (aucune base ouverte à l'import) ; dépendances injectées en paramètres (base, boutique, horloge, client de l'agent) | objets globaux, `Depends` FastAPI | les tests remplacent chaque dépendance par un faux sans « monkeypatch » | `src/atelier/main.py` |
 | Configuration en variables d'environnement, lue une fois dans un `dataclass` figé ; valeur invalide = refus de démarrer | `pydantic-settings`, fichier `.ini` | pas de dépendance ; erreur visible au démarrage | `src/atelier/config.py` |
 
@@ -104,6 +104,9 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 | Revérification à chaque modification et à la validation ; plan devenu faux = invalidé | vérifier une seule fois | l'atelier bouge entre proposition et validation | `src/atelier/planning/service.py` |
 | Trace de chaque décision dans le journal : modèle, version des règles, tokens, photo, proposition, violations, transcription ; rejouable par `replay_decision` | journaux texte | invariant « tracé et rejouable » ; **écart** : tokens relevés, **coût non calculé** | `src/atelier/planning/service.py` |
 | Repli manuel si le modèle ne répond pas, avec la même vérification | pas de repli | démo sans réseau | `src/atelier/planning/service.py` (`manual_plan`) |
+| Surveillance des sorties : tâche `asyncio` lancée au démarrage de l'application (`lifespan`), toutes les 60 s **par défaut** (paramètre `replan_check_seconds` de `create_app`, None la coupe) ; vérification dans un fil à part (`asyncio.to_thread`), une erreur est journalisée et la boucle continue (**décidé par Claude**) | `apscheduler`, tâche externe (cron) | aucune dépendance ; **effet** : avec plusieurs processus du serveur, chacun surveillerait (un seul processus en démo) | `src/atelier/main.py` |
+| Plan demandé après 30 min de sortie **par défaut** (`ATELIER_EXIT_REPLAN_MINUTES`) ; une demande au plus par sortie, notée `plan.auto_requested` avant l'appel au modèle, même si l'agent ne répond pas ou si le plan est refusé ; aucune demande tant qu'un plan attend (**décidé par Claude**) | redemander à chaque passage | borne le coût : pas un appel par minute quand le modèle est en panne | `src/atelier/planning/auto.py` |
+| L'agent voit `out` (sortie en cours) en plus de `present` ; une sortie compte comme absente (**décidé par Claude** pour le champ, règle validée) | `present` seul | le modèle peut garder un lot pour une ouvrière qui va revenir ; ancienne photo rejouable (`out` vaut faux par défaut) | `src/atelier/planning/schemas.py` |
 | Mise en cache du prompt : **absente** | `cache_control` | coût faible à cette échelle | `src/atelier/planning/agent.py` |
 | Tests avec un faux client (`fake_anthropic.py`), jamais le vrai modèle | appels réels | invariant de `CLAUDE.md` | `tests/fake_anthropic.py` |
 | Eval des consignes : **absente** (étape 3) | — | prévue par SPEC §7 ; aujourd'hui aucune règle ne peut être modifiée à l'écran | — |
@@ -120,6 +123,9 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 | Au lancement, une carte de coupe par variante, pour la quantité commandée | `src/atelier/cutting.py` |
 | Durée réelle = médiane après 5 lots mesurés **par défaut** (`ATELIER_MEDIAN_MIN_BATCHES`), sinon estimation | `src/atelier/punching.py` |
 | Départ jamais bloqué ; le lot en cours passe en pause et reste à son ouvrière (ADR 0019) | `src/atelier/punching.py`, `src/atelier/planning/verifier.py` |
+| Sortie et retour sans motif ; le lot en cours passe en pause à la sortie ; au retour il redémarre seul si personne ne l'a repris et que le plan validé ne le donne pas à une autre ; départ accepté pendant une sortie ; arrivée, début de lot et nouvelle sortie refusés pendant une sortie (ADR 0021) | `src/atelier/punching.py` |
+| Durée d'un lot : intervalles ouverts par un début de lot ou un retour qui le reprend, fermés par une fin de lot, un départ ou une sortie : le temps de sortie est déduit | `src/atelier/punching.py` (`card_duration_seconds`) |
+| Grand écran : une ouvrière sortie reste affichée (sinon son absence se verrait) ; son lot en pause redevient son lot suivant (**décidé par Claude**) | `src/atelier/board.py` |
 | Quantité coupée saisie seulement sur une carte de coupe terminée ; 0 refusé ; supérieure à la commande acceptée, aucun contrôle (à confirmer avec la propriétaire) | `src/atelier/cutting.py` |
 | Lots proposés : lots pleins de 10 **par défaut** (`ATELIER_DEFAULT_BATCH_SIZE`) plus un lot pour le reste ; tailles ajustables, chacune ≥ 1, somme = quantité coupée | `src/atelier/cutting.py` |
 | Mêmes lots, avec le même numéro, créés sur chaque opération de l'ordre | `src/atelier/cutting.py` |
@@ -135,4 +141,4 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 | Lot suivant = première carte de l'ouvrière dans le plan **validé** (par rang), à faire, ou en pause et qu'elle peut reprendre (ADR 0021) ; sans plan validé, aucun lot suivant (**décidé par Claude**) | `src/atelier/board.py` |
 
 ## Écarts à traiter (résumé)
-HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · `apscheduler` inutilisé · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
+HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

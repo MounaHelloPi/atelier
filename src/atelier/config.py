@@ -13,6 +13,7 @@ class Settings:
     default_batch_size: int = 10
     agent_model: str = "claude-sonnet-5-5"
     agent_max_steps: int = 6
+    exit_replan_minutes: int = 30
     timezone: str = "Africa/Tunis"
     shop_url: str | None = None
     # Secret : jamais affiché, ni dans `repr` (journaux d'erreur) ni dans le journal.
@@ -50,6 +51,8 @@ def load_settings() -> Settings:
         agent_model=os.environ.get("ATELIER_AGENT_MODEL") or "claude-sonnet-5-5",
         # Nombre maximal d'appels au modèle pour un plan.
         agent_max_steps=_positive_int("ATELIER_AGENT_MAX_STEPS", 6),
+        # Minutes de sortie sans retour avant qu'un nouveau plan soit demandé à l'agent.
+        exit_replan_minutes=_positive_int("ATELIER_EXIT_REPLAN_MINUTES", 30),
         # Fuseau de l'atelier (nom IANA) : heures stockées en UTC, affichées dans ce fuseau.
         timezone=os.environ.get("ATELIER_TIMEZONE") or "Africa/Tunis",
         # Boutique (ADR 0018) : adresse définie = adaptateur HTTP ; sinon adaptateur en mémoire.

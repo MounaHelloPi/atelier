@@ -3,7 +3,10 @@
 Pas d'application créée à l'import : aucune base n'est ouverte par un simple import.
 """
 
-from collections.abc import Callable
+import asyncio
+import logging
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime
 from functools import partial
 from pathlib import Path
@@ -20,6 +23,7 @@ from atelier.config import load_settings
 from atelier.db import make_engine, make_session_factory
 from atelier.i18n import translate
 from atelier.planning.agent import AgentClient
+from atelier.planning.auto import replan_after_exits
 from atelier.shop import FakeShop, HttpShop, ShopGateway
 from atelier.web_board import register as register_board_screen
 from atelier.web_cutting import register as register_cutting_screens
@@ -32,6 +36,7 @@ TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 PROBLEM = "application/problem+json"
 _TITLES = {404: "error.not_found", 422: "error.validation"}
+logger = logging.getLogger(__name__)
 
 
 def _problem(
@@ -54,17 +59,53 @@ def create_app(
     shop: ShopGateway | None = None,
     clock: Callable[[], datetime] = utc_now,
     agent_client: Callable[[], AgentClient] | None = None,
+    replan_check_seconds: float | None = 60.0,
 ) -> FastAPI:
     """`shop` : adaptateur boutique. Par défaut : HTTP si `ATELIER_SHOP_URL` est défini,
-    sinon l'adaptateur en mémoire, rempli avec les SKU fictifs de `ATELIER_DEMO_SKUS`."""
+    sinon l'adaptateur en mémoire, rempli avec les SKU fictifs de `ATELIER_DEMO_SKUS`.
+    `replan_check_seconds` : intervalle de la tâche de fond qui demande un plan après une
+    sortie sans retour (tâche 2.2) ; None la désactive."""
     settings = load_settings()
     set_workshop_timezone(settings.timezone)
     locale = settings.locale
     engine = make_engine(database_url or settings.database_url)
+    session_factory = make_session_factory(engine)
+    client_factory = agent_client or default_agent_client
 
-    app = FastAPI(title="atelier")
+    def check_exits() -> None:
+        replan_after_exits(
+            session_factory,
+            client_factory,
+            at=clock(),
+            minutes=settings.exit_replan_minutes,
+            model=settings.agent_model,
+            max_steps=settings.agent_max_steps,
+            min_batches=settings.median_min_batches,
+        )
+
+    async def watch_exits(interval: float) -> None:
+        while True:
+            await asyncio.sleep(interval)
+            try:
+                # Base et modèle bloquants : dans un fil à part, le serveur reste libre.
+                await asyncio.to_thread(check_exits)
+            except Exception:  # la surveillance ne s'arrête jamais sur une erreur
+                logger.exception("exit watch failed")
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        task = None
+        if replan_check_seconds is not None:
+            task = asyncio.create_task(watch_exits(replan_check_seconds))
+        yield
+        if task is not None:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+    app = FastAPI(title="atelier", lifespan=lifespan)
     app.state.engine = engine
-    app.state.session_factory = make_session_factory(engine)
+    app.state.session_factory = session_factory
     # Feuille de style servie depuis le dépôt (tâche 1.10) : aucun CDN.
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     templates = Jinja2Templates(directory=TEMPLATES_DIR)
@@ -96,7 +137,7 @@ def create_app(
     register_order_screens(app, templates, shop, min_batches=settings.median_min_batches)
     register_punching_screens(app, templates, clock)
     register_cutting_screens(app, templates, default_batch_size=settings.default_batch_size)
-    register_plan_screens(app, templates, settings, clock, agent_client or default_agent_client)
+    register_plan_screens(app, templates, settings, clock, client_factory)
     register_board_screen(app, templates, clock)
 
     return app

@@ -80,6 +80,16 @@ def cards(session: Session) -> dict[str, int]:
     return {b.operation.code: b.id for b in batches if b.operation}
 
 
+def test_worker_out_is_absent_for_the_plan(session: Session, cards: dict[str, int]) -> None:
+    punch(session, "A1", PunchKind.EXIT, at=NOW - timedelta(minutes=5))
+    by_code = {w.code: w for w in build_snapshot(session, NOW, min_batches=5).workers}
+    assert not by_code["A1"].present and by_code["A1"].out
+    assert not by_code["C3"].present and not by_code["C3"].out
+    punch(session, "A1", PunchKind.RETURN, at=NOW)
+    by_code = {w.code: w for w in build_snapshot(session, NOW, min_batches=5).workers}
+    assert by_code["A1"].present and not by_code["A1"].out
+
+
 def _good(cards: dict[str, int]) -> Response:
     return submit([(cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0)], summary="ok")
 
