@@ -5,7 +5,7 @@
 - **Complète :** ADR 0016
 
 ## Contexte
-La propriétaire doit pouvoir corriger les pointages, avec un motif tracé (SPEC §4 « Suivi », tâche 2.4). Cas fréquent : un départ oublié laisse un lot « en cours » toute la nuit ; l'ouvrière ne peut plus commencer d'autre lot, et la durée du lot (donc la médiane) est fausse. L'ADR 0016 impose un journal en ajout seul ; les heures de pointage nourrissent l'évaluation (étape 4) et ne doivent pas pouvoir être réécrites sans trace.
+La propriétaire doit pouvoir corriger les pointages, avec un motif tracé (SPEC §4 « Suivi », tâche 2.4). Cas fréquent : un départ oublié laisse un lot « en cours » toute la nuit ; l'ouvrière ne peut plus commencer d'autre lot, et la durée du lot (donc la médiane) est fausse. L'ADR 0016 impose un journal en ajout seul ; les heures de pointage servent aux durées et à la médiane, et ne doivent pas pouvoir être réécrites sans trace (l'évaluation est retirée de la démo, ADR 0024).
 
 ## Décision
 - Un pointage n'est **jamais modifié ni supprimé**. Corriger, c'est ajouter une ligne :

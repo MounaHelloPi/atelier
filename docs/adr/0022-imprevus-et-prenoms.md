@@ -12,7 +12,7 @@ L'étape 2 prévoit que la propriétaire signale un imprévu en texte libre ; l'
 - **Prénoms :** avant tout envoi au modèle, le code compare le texte (imprévu ou réponse) aux prénoms de toutes les ouvrières, sans tenir compte de la casse, des accents ni des tirets ; un prénom de plusieurs mots doit apparaître en entier. S'il en trouve un, l'envoi est refusé, rien n'est enregistré, et l'écran demande d'utiliser le code. Rien n'est remplacé automatiquement.
 - **Un seul échange :** la propriétaire répond une fois à toutes les questions ; la réponse passe le même contrôle. Le plan est ensuite demandé à l'agent avec l'imprévu reformulé, les questions et la réponse ; il est vérifié par le code et validé par elle comme tout plan.
 - **Trace :** saisie, lecture (entrée, photo, sortie, tokens, transcription), réponse et décision du plan (avec l'imprévu à l'origine) sont dans le journal ; la lecture est rejouable.
-- **Journée à compléter :** cochée à la saisie ou plus tard ; elle sera exclue de l'évaluation (étape 4).
+- **Journée à compléter :** cochée à la saisie ou plus tard ; sans effet en démo, l'évaluation étant retirée (ADR 0024).
 - Chaque appel au modèle se fait hors transaction, comme pour le plan.
 
 ## Alternatives rejetées

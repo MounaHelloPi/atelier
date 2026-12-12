@@ -21,3 +21,7 @@ Ce qui n'a pas eu sa place dans la section « Pour moi » du compte rendu, et le
 10. Vérificateur de types (mypy ou pyright) en CI : « typage complet » n'est vérifié par rien.
 11. Verrouillage complet des dépendances : les versions d'exécution sont figées (`constraints.txt`), pas les outils de développement (pytest, ruff, faker) ni les dépendances indirectes de la boutique factice.
 12. Coût par appel de l'agent : tokens relevés, coût non calculé.
+
+## Décisions du 11 décembre 2026 (ADR 0024)
+13. **Blocages au grand écran ?** Décidé par Claude pour l'instant : seulement sur l'écran de la propriétaire, car le grand écran ne montre ni motif ni retard. Question à la propriétaire avant la tâche 4.3 : confirmer, ou afficher aussi les causes au grand écran (recommandé : non).
+14. **Libellé et commentaires à changer** : `src/atelier/locales/fr.json` ligne 207 (« Journée à compléter (exclue de l'évaluation) »), `src/atelier/planning/incidents.py` ligne 117 et `src/atelier/models.py` ligne 364 parlent d'une évaluation retirée. À changer dans une tâche de code, pas dans la PR de documentation.
