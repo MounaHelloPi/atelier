@@ -233,5 +233,13 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Opération choisie parmi celles de l'ordre (**décidé par Claude**) | toute la liste | on reprend un travail déjà prévu par la fiche | `src/atelier/rework.py` |
 | « Retouche » écrit au pointage et sur le plan, pas au grand écran (**décidé par Claude**) | partout | l'écran vu par toutes ne montre que ce qui sert à travailler | `src/atelier/punch_view.py` |
 
+## 14. Vue d'ensemble des blocages (12 décembre 2026, tâche 4.3, décidé par Claude)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Écran Blocages : avant, les blocages déclarés seulement ; après, aussi les opérations qu'aucune ouvrière présente ne sait faire | un second écran | tout ce qui est arrêté se lit au même endroit | `src/atelier/stoppages.py` |
+| Cause « compétence » quand personne dans l'atelier ne connaît l'opération | tout appeler « absence » | attendre une arrivée ne servirait à rien : il faut compléter les compétences | `src/atelier/stoppages.py` |
+| Personne de présent : une seule phrase | une ligne « absence » par opération | avant les arrivées du matin, tout serait en alerte | `src/atelier/templates/blockages.html` |
+| Même photo et même règle de compétence que le plan | une requête à part | l'écran et le vérificateur ne peuvent pas se contredire | `src/atelier/stoppages.py` |
+
 ## Écarts à traiter (résumé)
 HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

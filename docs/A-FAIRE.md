@@ -18,7 +18,7 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 6. HTMX absent des gabarits alors que l'ADR 0014 le prévoit : le retirer de l'ADR (formulaires classiques, recommandé) ou l'ajouter.
 7. Ajouter à `.env.example` (fichier fermé à Claude en lecture) : `ATELIER_TIMEZONE=Africa/Tunis`, `ATELIER_SHOP_URL=` (vide = boutique en mémoire ; `http://localhost:8081` pour le serveur factice) et `ATELIER_SHOP_API_KEY=` (`dev-key` pour le serveur factice, jamais la vraie clé), `ATELIER_EXIT_REPLAN_MINUTES=30` (tâche 2.2).
 8. Coupe : quantité coupée supérieure à la commande acceptée sans contrôle, règle à confirmer par la propriétaire.
-8 bis. **Blocages (ADR 0026) :** passer l'eval réelle avant de fusionner la PR, car la consigne de l'agent change (`python -m tools.eval`, clé API nécessaire).
+8 bis. ~~Blocages (ADR 0026) : eval réelle~~ : cas « operation-bloquee » réussi 3 fois sur 3 le 12 décembre 2026 (`docs/eval/2026-12-12-retouche.md`).
 8 ter. ~~Chat, imprévus et plan (tâche 3.5) : eval réelle~~ : acceptée le 12 décembre 2026, 41 essais sur 41 (`docs/eval/2026-12-12-chat-plan-2.md`).
 8 sexies. **Pièces abîmées ou retouches saisies par erreur (tâches 4.1 et 4.2) :** aucune correction à l'écran (nombre de pièces, carte de retouche, résultat). Question à la propriétaire : ajouter « Annuler la dernière saisie » tant que la retouche n'a pas commencé (recommandé) ?
 8 septies. ~~Retouche (tâche 4.2) : eval réelle~~ : acceptée le 12 décembre 2026, 44 essais sur 44 (`docs/eval/2026-12-12-retouche.md`).

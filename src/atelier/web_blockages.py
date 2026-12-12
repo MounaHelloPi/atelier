@@ -1,4 +1,4 @@
-"""Écran des blocages (tâche 4.3, ADR 0026) : la propriétaire déclare et lève."""
+"""Écran des blocages (tâche 4.3, ADR 0026) : vue d'ensemble, déclaration et levée."""
 
 from collections.abc import Callable
 from datetime import datetime
@@ -8,8 +8,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from atelier.blockages import BlockageError, close_blockage, open_blockage, open_blockages
+from atelier.blockages import BlockageError, close_blockage, open_blockage
 from atelier.models import Blockage, BlockageCause, Card, CardStatus, Operation
+from atelier.stoppages import build_stoppages
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
 
@@ -32,11 +33,12 @@ def _cause(value: str) -> BlockageCause:
 def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datetime]) -> None:
     factory: Callable[[], Session] = app.state.session_factory
     templates.env.globals["cause_key"] = lambda c: f"blockage.cause.{c}"
+    templates.env.globals["hint_key"] = lambda c: f"blockage.hint.{c}"
 
     def page(request: Request, session: Session, error: str | None = None) -> Response:
         open_cards = session.query(Card).filter(Card.status != CardStatus.DONE)
         ctx = {
-            "blockages": open_blockages(session),
+            "stopped": build_stoppages(session, clock()),
             "operations": session.query(Operation).order_by(Operation.code).all(),
             "cards": open_cards.order_by(Card.id).all(),
             "causes": [c.value for c in BlockageCause],
