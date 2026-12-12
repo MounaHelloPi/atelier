@@ -1,10 +1,11 @@
 # Planification avant la démo
 
-Légende : ☐ à faire · ◐ en cours · ☑ terminé. Une étape à la fois ; un plan validé par étape, puis les tâches s'enchaînent (ADR 0012).
+Légende : ☐ à faire · ◐ en cours · ☑ terminé · ⊘ hors démo (ADR 0024). Une étape à la fois ; un plan validé par étape, puis les tâches s'enchaînent (ADR 0012).
 Une tâche n'est terminée que si ses critères d'acceptation sont vérifiés et que `pytest` et `ruff` sont verts.
 
 **Démo : 15 janvier 2027.**
 **Repère du 20 décembre 2026 :** le parcours simple (étape 1) fonctionne sur le poste de la propriétaire, essayé par elle. Sinon : réduire les fonctionnalités d'abord.
+**Périmètre de la démo fixé le 11 décembre 2026 (ADR 0024)** : pas d'évaluation individuelle ; boutique suspendue jusqu'à la démo, pas arrêtée (tâches 1.2 et 1.8 gardées, aucun nouveau travail boutique avant la démo, la démo tourne sans elle) ; SQLite jusqu'à la démo.
 
 ## Acquis
 - ☑ 0.1 Dépôt installable (`pyproject.toml`, `src/atelier`, `ruff`, `pytest`, `.env.example`).
@@ -41,17 +42,17 @@ Règles métier validées :
 ## Étape 3 : eval des consignes
 - ☐ 3.1 Cas YAML (situation, attendu, interdits), notation par code, 3 répétitions pour les règles interdites, rapport Markdown (réussites, échecs, coût, comparaison). Hors CI.
 - ☐ 3.2 Environ 10 cas ; un avant/après montrable.
-- ☐ 3.3 Écran d'édition des règles avec bouton « Tester » ; activation seulement si l'eval passe et que la propriétaire accepte.
+- ⊘ 3.3 Écran d'édition des règles avec bouton « Tester » : hors démo (ADR 0024). Pour la démo, règles fixes ; toute modification future passera l'eval avant activation.
 
-## Étape 4 : défauts, évaluation, données générées
-- ☐ 4.1 Types de défauts avec classe ; contrôle : type puis « retouche » ou « rebut ».
+## Étape 4 : défauts, blocages, données générées (périmètre de la démo, ADR 0024)
+- ☐ 4.1 Un seul type de défaut, sans classe ni seuil ; contrôle : type puis « retouche » ou « rebut ».
 - ☐ 4.2 Retouche : carte avec temps estimé, fin « vendable » ou « rebut » ; envois partiels, ordre « partiellement livré ».
-- ☐ 4.3 Horaires par jour et tolérance, seuils saisis à l'écran ; évaluation J30 calculée en code, correction avec motif.
-- ☐ 4.4 Mode démo : générateur d'un mois de données (`Faker`, graine fixe, rejouable) et date simulée.
+- ☐ 4.3 Blocages et leur cause (absence, machine, matière, consigne…) affichés à la propriétaire. *Critères :* une cause par blocage ; « machine » est une cause sans table des machines ; aucune note, aucun classement, aucune évaluation ; pas d'horaire ni de seuil.
+- ☐ 4.4 Mode démo : générateur d'une semaine de données (`Faker`, graine fixe, rejouable) et date simulée.
 
-## Étape 5 (abandonnée pour la démo si le temps manque)
-- ☐ 5.1 Pause sur consigne : correction tracée, replanification, reprise.
-- ☐ 5.2 Première pièce bloquante, une fois par opération et par commande.
+## Hors démo : pause sur consigne et première pièce (étape 5)
+- ⊘ 5.1 Pause sur consigne : correction tracée, replanification, reprise. Après la démo (ADR 0024).
+- ⊘ 5.2 Première pièce bloquante, une fois par opération et par commande. Après la démo (ADR 0024).
 
 ## S'il reste du temps
 Correction après coupe, documents imprimables, tableau de bord.

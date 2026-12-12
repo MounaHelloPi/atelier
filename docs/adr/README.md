@@ -17,10 +17,10 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0010 | Le projet sert aussi de support à la certification Claude Certified Architect | Accepté (suspension du code remplacée par 0012) |
 | 0011 | Intégration continue avec GitHub Actions | Accepté |
 | 0012 | Reprise du code avant la démo et mode de travail par étape | Accepté |
-| 0013 | Un seul agent qui construit le plan, vérifié par le code, validé par la propriétaire | Accepté |
+| 0013 | Un seul agent qui construit le plan, vérifié par le code, validé par la propriétaire | Accepté ; partiellement remplacé par 0024 |
 | 0014 | Interfaces Jinja et HTMX seulement, textes traduisibles | Accepté |
 | 0015 | Pointage par code tapé, sans QR ni coupons avant la démo | Accepté |
-| 0016 | États d'ordre et de carte de travail, journal en ajout seul | Accepté |
+| 0016 | États d'ordre et de carte de travail, journal en ajout seul | Accepté ; partiellement remplacé par 0024 |
 | 0017 | Démo locale avec Docker Compose, cloud après la démo | Accepté |
 | 0018 | Deux échanges avec la boutique derrière une interface | Accepté |
 | 0019 | Départ avec un lot en cours, le lot passe en pause | Accepté |
@@ -28,3 +28,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0021 | Reprise d'un lot en pause par une autre ouvrière, sortie en cours de journée | Proposé |
 | 0022 | Imprévus en texte libre envoyés au modèle, prénoms refusés avant l'envoi | Proposé |
 | 0023 | Correction des pointages par ajout ou annulation, jamais par modification | Proposé |
+| 0024 | Périmètre de la démo : pas d'évaluation individuelle, règles fixes, boutique suspendue | Proposé |
