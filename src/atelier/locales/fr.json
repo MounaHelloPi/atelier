@@ -190,6 +190,7 @@
   "shipment.error.unknown_sku": "La boutique ne connaît pas la référence {sku}. L'envoi est gardé en attente.",
   "shipment.error.conflict": "La boutique a déjà reçu cet envoi avec d'autres quantités. L'envoi est gardé en attente : vérifier avec la boutique.",
   "nav.board": "Grand écran",
+  "nav.back_home": "← Retour à l'accueil",
   "board.title": "Atelier : lots du moment",
   "board.worker": "Prénom",
   "board.current": "Lot en cours",

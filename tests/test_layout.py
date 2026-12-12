@@ -7,8 +7,10 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from markupsafe import escape
 
 from atelier.db import create_all
+from atelier.i18n import translate
 from atelier.main import create_app
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -61,6 +63,13 @@ def test_kiosk_pages_have_no_owner_menu(client: TestClient, path: str) -> None:
     assert 'class="kiosk' in page
     assert "<nav" not in page
     assert 'href="/plan"' not in page and 'href="/ordres"' not in page
+
+
+@pytest.mark.parametrize("path", KIOSK_PAGES)
+def test_kiosk_pages_link_back_to_home_only(client: TestClient, path: str) -> None:
+    header = client.get(path).text.split("<header", 1)[1].split("</header>", 1)[0]
+    assert re.findall(r'href="([^"]*)"', header) == ["/"]
+    assert escape(translate("fr", "nav.back_home")) in header
 
 
 def test_error_messages_are_visible(client: TestClient) -> None:
