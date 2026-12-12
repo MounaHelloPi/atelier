@@ -21,7 +21,8 @@ import statistics
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy.orm import Session
+from sqlalchemy import Select, select
+from sqlalchemy.orm import Query, Session
 
 from atelier.clock import workshop_day
 from atelier.cutting import on_card_started
@@ -31,10 +32,12 @@ from atelier.models import (
     Card,
     CardKind,
     CardStatus,
+    CorrectionAction,
     OrderStatus,
     Plan,
     PlanStatus,
     Punch,
+    PunchCorrection,
     PunchKind,
     Worker,
 )
@@ -108,9 +111,19 @@ def find_worker(session: Session, code: str) -> Worker:
     return worker
 
 
+def cancelled_punch_ids() -> Select[tuple[int]]:
+    """Pointages annulés par la propriétaire (tâche 2.4) : gardés en base, jamais comptés."""
+    return select(PunchCorrection.punch_id).where(PunchCorrection.action == CorrectionAction.CANCEL)
+
+
+def valid_punches(session: Session) -> Query[Punch]:
+    """Pointages qui comptent : tous, sauf ceux annulés."""
+    return session.query(Punch).filter(Punch.id.not_in(cancelled_punch_ids()))
+
+
 def _last_punch(session: Session, worker: Worker, kinds: frozenset[PunchKind]) -> Punch | None:
     return (
-        session.query(Punch)
+        valid_punches(session)
         .filter(Punch.worker_id == worker.id, Punch.kind.in_(kinds))
         .order_by(Punch.at.desc(), Punch.id.desc())
         .first()
@@ -149,7 +162,7 @@ def current_card(session: Session, worker: Worker) -> Card | None:
 
 def started_by(session: Session, card: Card) -> int | None:
     last = (
-        session.query(Punch)
+        valid_punches(session)
         .filter(Punch.card_id == card.id, Punch.kind == PunchKind.CARD_START)
         .order_by(Punch.at.desc(), Punch.id.desc())
         .first()
@@ -280,7 +293,7 @@ def card_duration_seconds(session: Session, card: Card) -> int:
     de lot (ou d'un retour qui le reprend) à sa fin, ou au départ ou à la sortie qui l'a mis en
     pause. La nuit et le temps de sortie ne sont jamais comptés."""
     punches = (
-        session.query(Punch)
+        valid_punches(session)
         .filter(Punch.card_id == card.id, Punch.kind.in_(_OPENS | _CLOSES))
         .order_by(Punch.at, Punch.id)
         .all()

@@ -9,8 +9,6 @@ contient le prénom d'une ouvrière est refusé avant tout envoi et n'est pas en
 n'est remplacé automatiquement. La comparaison ignore la casse, les accents et les tirets.
 """
 
-import re
-import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -19,7 +17,8 @@ from sqlalchemy.orm import Session
 
 from atelier.clock import workshop_day
 from atelier.events import record_event
-from atelier.models import Event, Incident, IncidentStatus, Worker
+from atelier.models import Event, Incident, IncidentStatus
+from atelier.names import contains_worker_name
 from atelier.planning.agent import TOOLS, AgentClient, AgentResult, LoopResult, run_tool_loop
 from atelier.planning.schemas import Snapshot, _Frozen
 from atelier.planning.service import (
@@ -80,23 +79,6 @@ class NameInTextError(IncidentError):
 
     def __init__(self) -> None:
         super().__init__("incident.error.name")
-
-
-# Prénoms -----------------------------------------------------------------------------
-def _words(text: str) -> list[str]:
-    folded = unicodedata.normalize("NFKD", text.casefold())
-    plain = "".join(c for c in folded if not unicodedata.combining(c))
-    return re.findall(r"[^\W_]+", plain)
-
-
-def contains_worker_name(session: Session, text: str) -> bool:
-    """Vrai si le texte contient le prénom (tous ses mots, à la suite) d'une ouvrière."""
-    padded = f" {' '.join(_words(text))} "
-    for (first_name,) in session.query(Worker.first_name):
-        name = _words(first_name)
-        if name and f" {' '.join(name)} " in padded:
-            return True
-    return False
 
 
 def _clean(session: Session, text: str, *, required: bool) -> str:

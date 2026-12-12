@@ -6,11 +6,11 @@ import pytest
 from sqlalchemy.orm import Session
 
 from atelier.models import Event, Incident, IncidentStatus, Plan, PlanStatus, PunchKind, Worker
+from atelier.names import contains_worker_name
 from atelier.planning.incidents import (
     IncidentError,
     NameInTextError,
     answer_and_plan,
-    contains_worker_name,
     incomplete_days,
     mark_day_incomplete,
     read_incident,

@@ -29,6 +29,11 @@ def to_local(at: datetime) -> datetime:
     return at.replace(tzinfo=UTC).astimezone(_workshop_tz).replace(tzinfo=None)
 
 
+def from_local(local: datetime) -> datetime:
+    """Heure de l'atelier saisie à l'écran (sans fuseau) -> UTC sans fuseau, pour la base."""
+    return local.replace(tzinfo=_workshop_tz).astimezone(UTC).replace(tzinfo=None)
+
+
 def workshop_day(at: datetime) -> date:
     """Jour de l'atelier d'une date-heure UTC : minuit est celui de l'atelier, pas d'UTC."""
     return to_local(at).date()

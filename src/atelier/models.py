@@ -78,6 +78,11 @@ class PunchKind(StrEnum):
     CARD_END = "card_end"
 
 
+class CorrectionAction(StrEnum):
+    ADD = "add"  # pointage oublié, ajouté par la propriétaire
+    CANCEL = "cancel"  # pointage erroné, annulé (jamais supprimé ni modifié)
+
+
 class Operation(Base):
     """Opération de la liste gérée par la propriétaire."""
 
@@ -229,6 +234,20 @@ class Punch(Base):
     kind: Mapped[PunchKind] = mapped_column(_enum(PunchKind))
     at: Mapped[datetime] = mapped_column(DateTime)
     card_id: Mapped[int | None] = mapped_column(ForeignKey("card.id"))
+
+
+class PunchCorrection(Base):
+    """Correction d'un pointage par la propriétaire (tâche 2.4, ADR 0023) : un pointage n'est
+    jamais modifié ; l'ajout et l'annulation sont des lignes de plus, avec leur motif."""
+
+    __tablename__ = "punch_correction"
+    __table_args__ = (UniqueConstraint("punch_id", "action"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    punch_id: Mapped[int] = mapped_column(ForeignKey("punch.id"))
+    action: Mapped[CorrectionAction] = mapped_column(_enum(CorrectionAction))
+    reason: Mapped[str] = mapped_column(Text)
+    actor: Mapped[str] = mapped_column(String(32))
 
 
 class PlanSource(StrEnum):

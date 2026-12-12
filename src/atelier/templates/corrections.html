@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("correction.title", code=worker.code, name=worker.first_name) }}</h1>
+{% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+<p>{{ t("correction.help") }}</p>
+
+<h2>{{ t("correction.add_title") }}</h2>
+<form method="post" action="/ouvrieres/{{ worker.id }}/pointages">
+  <label>{{ t("correction.kind") }} <select name="kind">{% for k in kinds %}<option value="{{ k.value }}">{{ t(punch_action_key(k.value)) }}</option>{% endfor %}</select></label>
+  <label>{{ t("correction.date") }} <input name="date" type="date" required></label>
+  <label>{{ t("correction.time") }} <input name="time" type="time" required></label>
+  <label>{{ t("punch.card") }} <input name="card" inputmode="numeric"></label>
+  <label>{{ t("correction.reason") }} <input name="reason" required maxlength="{{ max_reason }}"></label>
+  <p role="note">{{ t("incident.reminder") }}</p>
+  <button type="submit">{{ t("correction.add") }}</button>
+</form>
+
+<h2>{{ t("correction.history") }}</h2>
+{% if rows %}
+<table>
+  <thead><tr><th>{{ t("correction.when") }}</th><th>{{ t("correction.kind") }}</th><th>{{ t("cut.card") }}</th><th>{{ t("correction.state") }}</th><th>{{ t("correction.cancel") }}</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{{ local_time(r.punch.at) }}</td>
+    <td>{{ t(punch_action_key(r.punch.kind.value)) }}</td>
+    <td>{{ r.punch.card_id or "" }}</td>
+    <td>
+      {% if r.added_reason %}<span>{{ t("correction.added", reason=r.added_reason) }}</span>{% endif %}
+      {% if r.cancelled_reason %}<strong>{{ t("correction.cancelled", reason=r.cancelled_reason) }}</strong>{% endif %}
+    </td>
+    <td>{% if not r.cancelled_reason %}
+      <form method="post" action="/ouvrieres/{{ worker.id }}/pointages/{{ r.punch.id }}/annuler">
+        <label>{{ t("correction.reason") }} <input name="reason" required maxlength="{{ max_reason }}"></label>
+        <button type="submit">{{ t("correction.cancel") }}</button>
+      </form>
+    {% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p>{{ t("correction.none") }}</p>{% endif %}
+<p><a href="/ouvrieres">{{ t("correction.back") }}</a></p>
+{% endblock %}
