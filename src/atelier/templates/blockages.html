@@ -5,20 +5,22 @@
 <p>{{ t("blockage.help") }}</p>
 
 <h2>{{ t("blockage.open") }}</h2>
-{% if blockages %}
+{% if stopped.nobody_present %}<p role="status">{{ t("blockage.nobody_present") }}</p>{% endif %}
+{% if stopped.rows %}
 <table>
-  <thead><tr><th>{{ t("blockage.target") }}</th><th>{{ t("blockage.cause") }}</th><th></th></tr></thead>
+  <thead><tr><th>{{ t("blockage.target") }}</th><th>{{ t("blockage.cause") }}</th><th>{{ t("blockage.waiting") }}</th><th>{{ t("blockage.action") }}</th></tr></thead>
   <tbody>
-  {% for b in blockages %}
+  {% for s in stopped.rows %}
   <tr>
-    <td>{% include "_blockage_target.html" %}</td>
-    <td>{{ t(cause_key(b.cause.value)) }}</td>
-    <td><form method="post" action="/blocages/{{ b.id }}/lever"><button type="submit">{{ t("blockage.close") }}</button></form></td>
+    <td>{% if s.card_id %}{{ t("blockage.card", card=s.card_id) }}{% elif s.operation %}{{ t("blockage.operation", name=s.operation) }}{% else %}{{ t("plan.cutting") }}{% endif %}</td>
+    <td><strong>{{ t(cause_key(s.cause)) }}</strong></td>
+    <td>{% if s.cards %}{{ t("blockage.cards_waiting", count=s.cards) }}{% for order in s.orders %} <a href="/ordres/{{ order }}">{{ t("blockage.order", number=order) }}</a>{% endfor %}{% else %}{{ t("blockage.no_card") }}{% endif %}</td>
+    <td>{% if s.blockage_id %}<form method="post" action="/blocages/{{ s.blockage_id }}/lever"><button type="submit">{{ t("blockage.close") }}</button></form>{% else %}{{ t(hint_key(s.cause)) }}{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
-{% else %}<p>{{ t("blockage.none") }}</p>{% endif %}
+{% elif not stopped.nobody_present %}<p>{{ t("blockage.none") }}</p>{% endif %}
 <p role="note">{{ t("blockage.replan_note") }} <a href="/plan">{{ t("nav.plan") }}</a></p>
 
 <h2>{{ t("blockage.declare") }}</h2>
