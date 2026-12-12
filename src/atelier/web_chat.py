@@ -41,7 +41,7 @@ from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
 
 # Écrans rechargés quand le plan change : ils le montrent.
-PLAN_SCREENS = {"/", "/plan"}
+PLAN_SCREENS = {"/", "/plan", "/journee/plan"}
 
 
 def register(

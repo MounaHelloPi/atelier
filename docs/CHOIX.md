@@ -252,5 +252,15 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Base de démo à part et bandeau sur chaque écran | même base | ne pas confondre avec la base habituelle | `compose.demo.yaml`, `src/atelier/templates/base.html` |
 | Photo du plan : la médiane est calculée une fois par opération au lieu d'une fois par carte, même résultat | ne rien changer | calcul répété inutile | `src/atelier/planning/service.py` |
 
+## 16. Démarche guidée (12 décembre 2026, ADR 0031)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Quatre écrans qui servent aussi quand l'agent fonctionne | chat seul | plan validé par la porteuse du projet le 12 décembre 2026 | `src/atelier/web_day.py` |
+| Avancement lu dans les données (**décidé par Claude**) | étape enregistrée | toujours juste, même après un passage par le chat ou le menu | `src/atelier/day.py` |
+| Plan « fait » s'il tient encore d'après le vérificateur (**décidé par Claude**) | plan validé aujourd'hui | une arrivée, un départ ou un nouvel ordre le remet « à faire » | `src/atelier/day.py` (`plan_still_holds`) |
+| Code d'opération calculé à partir du nom, code d'ouvrière proposé (**décidé par Claude**) | les faire saisir | la propriétaire n'a pas à inventer un code | `src/atelier/day.py` |
+| Mêmes routes pour le plan, avec `?journee=1` (**décidé par Claude**) | routes copiées | une seule vérification | `src/atelier/web_plan.py` |
+| Une seule PR au lieu des deux prévues (**décidé par Claude**) | équipe et commandes d'abord | une démarche à moitié faite renverrait au menu | |
+
 ## Écarts à traiter (résumé)
 HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

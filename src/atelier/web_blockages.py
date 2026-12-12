@@ -15,7 +15,7 @@ from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
 
 
-def _target(value: str) -> dict[str, int]:
+def parse_target(value: str) -> dict[str, int]:
     """« operation:3 » ou « card:12 » : une seule liste à l'écran pour les deux cibles."""
     kind, _, raw = value.partition(":")
     if kind not in {"operation", "card"} or not raw.isdecimal():
@@ -23,7 +23,7 @@ def _target(value: str) -> dict[str, int]:
     return {f"{kind}_id": int(raw)}
 
 
-def _cause(value: str) -> BlockageCause:
+def parse_cause(value: str) -> BlockageCause:
     try:
         return BlockageCause(value)
     except ValueError as exc:
@@ -58,8 +58,8 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
         form = await read_form(request)
         with factory() as session:
             try:
-                target = _target(field(form, "target"))
-                cause = _cause(field(form, "cause"))
+                target = parse_target(field(form, "target"))
+                cause = parse_cause(field(form, "cause"))
                 open_blockage(session, cause, at=clock(), actor=OWNER, **target)
                 session.commit()
             except BlockageError as err:

@@ -9,7 +9,7 @@
   {% if plan_id and c.places %}
   <details>
     <summary aria-label="{{ t("plan.card.move_label", card=c.id) }}">{{ t("plan.card.move") }}</summary>
-    <form method="post" action="/plan/{{ plan_id }}/affectation">
+    <form method="post" action="/plan/{{ plan_id }}/affectation{{ query }}">
       <input type="hidden" name="card_id" value="{{ c.id }}">
       <label>{{ t("plan.card.place") }} <select name="place" required><option value="">{{ t("plan.card.choose") }}</option>{% for g in c.places %}<optgroup label="{{ g.worker }}">{% for p in g.places %}<option value="{{ p.value }}">{% if p.after %}{{ t("plan.card.after", worker=g.worker, card=p.after) }}{% else %}{{ t("plan.card.first", worker=g.worker) }}{% endif %}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
       <button type="submit" class="quiet">{{ t("plan.change_assignment") }}</button>

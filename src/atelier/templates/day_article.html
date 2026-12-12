@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+{% with current = "orders" %}{% include "_day_steps.html" %}{% endwith %}
+<p><a href="/journee/commandes">{{ t("day.article.back") }}</a></p>
+<h1>{{ t("day.article.title", article=article.name) }}</h1>
+{% include "_error.html" %}
+{% if not has_steps %}
+<h2>{{ t("day.article.steps") }}</h2>
+<form method="post" action="/journee/articles/{{ article.id }}/fiche">
+  {% include "_day_operations.html" %}
+  <button type="submit">{{ t("day.article.save_steps") }}</button>
+</form>
+{% else %}
+<h2>{{ t("day.article.how_many") }}</h2>
+<p class="soft">{{ t("day.orders.sku_help") }}</p>
+<form method="post" action="/journee/articles/{{ article.id }}/commande" class="day-main">
+  <table>
+    <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
+    <tbody>
+    {% for sku, quantity in lines %}
+    <tr><td><input name="sku" maxlength="64" aria-label="{{ t("orders.sku") }}" value="{{ sku }}"{% if sku in known %} readonly{% endif %}></td><td><input name="quantity" type="number" min="1" aria-label="{{ t("orders.quantity") }}" value="{{ quantity }}"></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <label>{{ t("orders.due_date") }} <input name="due_date" type="date" required value="{{ due_date }}"></label>
+  <label><input name="urgent" type="checkbox"{% if urgent %} checked{% endif %}> {{ t("orders.urgent") }}</label>
+  <button type="submit">{{ t("day.article.submit") }}</button>
+</form>
+{% endif %}
+{% endblock %}

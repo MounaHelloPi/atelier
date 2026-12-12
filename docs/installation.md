@@ -30,6 +30,8 @@ La base de l'atelier est gardée entre deux démarrages (volume Docker `atelier-
 
 ## 3. Essayer le parcours simple
 
+Le plus simple : sur l'accueil, **Préparer ma journée** guide de l'équipe jusqu'au plan validé, une question par écran. Les étapes ci-dessous passent par le menu et vont jusqu'à l'entrée en stock.
+
 Chaque écran est aussi dans le menu en haut de page.
 
 1. **Opérations** (http://localhost:8000/operations) : ajouter par exemple `ASSEMB` « Assemblage » et `FINIT` « Finition ».

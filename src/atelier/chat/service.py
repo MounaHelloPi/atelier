@@ -68,9 +68,12 @@ _SCREENS = [
     r"/articles/\d+/fiche",
     r"/imprevus/\d+",
     r"/plan/manuel",
+    r"/journee/articles/\d+",
+    r"/journee/(?:equipe|commandes|soucis|plan)",
     r"/(?:ordres|plan|imprevus|blocages|ouvrieres|articles|operations)",
 ]
 _SCREEN_KEYS = {
+    "journee": "day.title",
     "ordres": "nav.orders",
     "plan": "nav.plan",
     "imprevus": "nav.incidents",

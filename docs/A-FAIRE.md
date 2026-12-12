@@ -25,6 +25,8 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 8 quinquies. **Échéance passée :** refusée dans le chat (ADR 0025 : le code vérifie la date), encore acceptée par le formulaire. Question à la propriétaire : refuser aussi dans le formulaire (recommandé) ?
 9. Secours de la démo prévu par l'ADR 0017 : mode simulé et données générées faits (tâche 4.4, ADR 0030). Essayé dans Docker le 12 décembre 2026. Reste, avant le 15 janvier : la vidéo.
 
+9 bis. **Démarche « Préparer ma journée » (tâche 3.10) :** la faire essayer par une personne qui ne connaît pas l'outil, sans l'aider, sur une base vide puis en mode démo. Noter où elle hésite.
+
 ## Basse (après la démo)
 10. Vérificateur de types (mypy ou pyright) en CI : « typage complet » n'est vérifié par rien.
 11. Verrouillage complet des dépendances : les versions d'exécution sont figées (`constraints.txt`), pas les outils de développement (pytest, ruff, faker) ni les dépendances indirectes de la boutique factice.
