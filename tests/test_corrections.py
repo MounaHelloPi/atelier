@@ -3,9 +3,9 @@
 from datetime import date, datetime, timedelta
 
 import pytest
-from atelier.corrections import CorrectionError, add_punch, cancel_punch, punch_history
 from sqlalchemy.orm import Session
 
+from atelier.corrections import CorrectionError, add_punch, cancel_punch, punch_history
 from atelier.models import (
     Article,
     Card,
