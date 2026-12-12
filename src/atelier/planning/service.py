@@ -419,12 +419,20 @@ def change_assignment(
     min_batches: int,
     actor: str,
 ) -> None:
-    """La propriétaire change une affectation du plan proposé ; le code revérifie tout."""
+    """La propriétaire change une affectation du plan proposé ; le code revérifie tout.
+    `position` : place dans la file de l'ouvrière ; les cartes suivantes sont décalées."""
     if plan.status is not PlanStatus.PROPOSED:
         raise ValueError("plan is not pending")
     current = plan_as_proposal(plan)
-    rows = [a for a in current.assignments if a.card_id != card_id]
-    rows.append(PlannedCard(card_id=card_id, worker_code=worker_code, position=position))
+    others = [a for a in current.assignments if a.card_id != card_id]
+    queue = [a for a in others if a.worker_code == worker_code]
+    order = [a.card_id for a in sorted(queue, key=lambda a: a.position)]
+    order.insert(position, card_id)
+    rows = [a for a in others if a.worker_code != worker_code]
+    rows += [
+        PlannedCard(card_id=c, worker_code=worker_code, position=rank)
+        for rank, c in enumerate(order)
+    ]
     unassigned = [u for u in current.unassigned if u.card_id != card_id]
     proposal = PlanProposal(assignments=rows, unassigned=unassigned, alerts=current.alerts)
     snapshot = build_snapshot(session, at, min_batches=min_batches)
@@ -432,11 +440,12 @@ def change_assignment(
     if violations:
         raise PlanRefusedError(violations)
     worker = session.query(Worker).filter_by(code=worker_code).one()
-    existing = next((a for a in plan.assignments if a.card_id == card_id), None)
-    if existing is None:
-        plan.assignments.append(Assignment(card_id=card_id, worker=worker, position=position))
-    else:
-        existing.worker, existing.position = worker, position
+    existing = {a.card_id: a for a in plan.assignments}
+    for rank, c in enumerate(order):
+        if c in existing:
+            existing[c].worker, existing[c].position = worker, rank
+        else:
+            plan.assignments.append(Assignment(card_id=c, worker=worker, position=rank))
     plan.unassigned = [u.model_dump(mode="json") for u in unassigned]
     session.flush()
     record_event(

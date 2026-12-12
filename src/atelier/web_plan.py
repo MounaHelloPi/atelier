@@ -16,9 +16,10 @@ from sqlalchemy.orm import Session
 
 from atelier.blockages import open_blockages
 from atelier.config import Settings
-from atelier.models import Event, Operation, Plan, Skill, Worker
+from atelier.models import Card, Event, Operation, Plan, Skill, Worker
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import AUTO_ACTOR
+from atelier.planning.columns import PlanColumns, build_columns, parse_place
 from atelier.planning.schemas import PlannedCard, PlanProposal, UnassignedCard, Violation
 from atelier.planning.service import (
     PlanRefusedError,
@@ -31,7 +32,6 @@ from atelier.planning.service import (
     manual_plan,
     pending_plan,
     plan_as_proposal,
-    plan_changes,
     prepare_planning,
     record_decision,
     reject_plan,
@@ -117,9 +117,21 @@ def register(
         *,
         refusal: list[Violation] | None = None,
         error: str | None = None,
+        change_refused: bool = False,
     ) -> Response:
         current, pending = current_plan(session), pending_plan(session)
         workers = {w.code: w for w in session.query(Worker)}
+
+        def columns(plan: Plan | None) -> PlanColumns | None:
+            if plan is None:
+                return None
+            ids = [a.card_id for a in plan.assignments] + [u["card_id"] for u in plan.unassigned]
+            cards = {c.id: c for c in session.query(Card).filter(Card.id.in_(ids))}
+            if plan is not pending:
+                return build_columns(plan, cards, workers)
+            snapshot = build_snapshot(session, clock(), min_batches=min_batches)
+            return build_columns(plan, cards, workers, followed=current, snapshot=snapshot)
+
         proposed_by = (
             session.query(Event.actor)
             .filter_by(kind="plan.proposed", entity="plan", entity_id=pending.id)
@@ -131,12 +143,12 @@ def register(
             # Plan demandé par la tâche de fond après une sortie sans retour (tâche 2.2).
             "auto_minutes": settings.exit_replan_minutes if proposed_by == AUTO_ACTOR else None,
             "rules": active_rules(session, actor=OWNER),
-            "current": current,
+            "current": columns(current),
             "blockages": open_blockages(session),
             "pending": pending,
-            "changes": plan_changes(current, pending) if pending else [],
-            "workers": sorted(workers.values(), key=lambda w: w.code),
+            "pending_columns": columns(pending),
             "refusal": refusal or [],
+            "change_refused": change_refused,
             "error": error,
         }
         session.commit()  # règles par défaut enregistrées au premier affichage
@@ -227,12 +239,13 @@ def register(
         with factory() as session:
             plan = _pending(session, plan_id)
             try:
-                card_id, position = int(field(form, "card_id")), int(field(form, "position"))
+                card_id = int(field(form, "card_id"))
+                worker_code, position = parse_place(field(form, "place"))
                 change_assignment(
                     session,
                     plan,
                     card_id,
-                    field(form, "worker_code"),
+                    worker_code,
                     position,
                     at=clock(),
                     min_batches=min_batches,
@@ -241,11 +254,12 @@ def register(
                 session.commit()
             except PlanRefusedError as err:
                 session.rollback()
-                return plan_page(request, session, refusal=err.violations)
+                return plan_page(request, session, refusal=err.violations, change_refused=True)
             except ValueError:
                 session.rollback()
                 return plan_page(request, session, error="unreadable")
-        return RedirectResponse("/plan", status_code=303)
+        # Retour sur la carte changée : le clavier et le regard restent au même endroit.
+        return RedirectResponse(f"/plan#carte-{card_id}", status_code=303)
 
     # Repli manuel -----------------------------------------------------------------------
     def manual_page(

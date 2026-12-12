@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from atelier.planning.schemas import CardView, PlanProposal, Snapshot, Violation, WorkerView
 
 
-def _competent(worker: WorkerView, card: CardView) -> bool:
+def competent(worker: WorkerView, card: CardView) -> bool:
     if card.kind == "cutting":
         return worker.can_cut
     return card.operation is not None and card.operation in worker.operations
@@ -67,7 +67,7 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
         queues[worker.code].append(a.position)
         if not worker.present:
             add("absent", card.id, worker.code)
-        if not _competent(worker, card):
+        if not competent(worker, card):
             add("skill", card.id, worker.code)
         if card.id in held_back:
             add("blocked", card.id, worker.code)
@@ -127,7 +127,7 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
         if a is None:
             if card.status == "paused" and card.id not in held_back:
                 continue  # traité plus haut (ADR 0019)
-            nobody = not any(w.present and _competent(w, card) for w in workers.values())
+            nobody = not any(w.present and competent(w, card) for w in workers.values())
             waiting = previous is not None and previous.id not in assigned
             allowed = nobody or waiting or card.id in held_back
             if card.id not in unassigned_ids or not allowed:

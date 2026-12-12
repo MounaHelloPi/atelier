@@ -150,6 +150,23 @@ progress::-webkit-progress-bar { background: var(--hairline); }
 progress::-webkit-progress-value { background: var(--sage); }
 progress::-moz-progress-bar { background: var(--sage); }
 
+/* Plan en colonnes (tâche 3.9) : une colonne par ouvrière, à la ligne quand la place manque. */
+.plan-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; align-items: start; margin: 1rem 0; }
+.plan-column { margin: 0; padding: 0.75rem; background: var(--muted); border-radius: var(--radius); }
+.plan-column.waiting { background: none; border: 2px dashed var(--line); }
+.plan-column h3 { margin: 0 0 0.75rem; }
+.plan-column ol, .plan-column ul { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.plan-card { padding: 0.75rem; background: var(--card); border: 1px solid var(--hairline); border-radius: var(--radius); overflow-wrap: anywhere; }
+.plan-card.changed { border: 2px solid var(--warn); }
+.plan-card:target { outline: 3px solid var(--focus); outline-offset: 2px; }
+.plan-card p, .plan-column > p { margin: 0 0 0.25rem; }
+.plan-work { font-weight: 700; }
+.plan-change { padding: 0.25rem 0.5rem; border-radius: 0.5rem; background: var(--warn-bg); color: var(--warn); font-weight: 600; }
+.plan-card summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--accent); font-weight: 600; }
+.plan-card summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.plan-card label { display: flex; margin: 0 0 0.75rem; width: 100%; }
+.plan-card select { width: 100%; }
+
 /* Écrans de poste (pointage, grand écran) : lisibles de loin, sans menu. --------------- */
 .kiosk { font-size: 1.5rem; }
 .kiosk .site-header { justify-content: center; }

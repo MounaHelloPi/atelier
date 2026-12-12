@@ -115,7 +115,8 @@ def test_proposal_then_validation(client: TestClient, script: Script) -> None:
     assert response.headers["location"] == "/plan"  # type: ignore[attr-defined]
     page = client.get("/plan").text
     assert escape(translate("fr", "plan.pending_alert")) in page
-    assert escape(translate("fr", "plan.change", card=cards["FIN"], before="-", after="B2")) in page
+    assert "Prénomdeux (B2)" in page and "Finition" in page and "Hoodie" in page
+    assert escape(translate("fr", "plan.card.new")) not in page  # aucun plan suivi à comparer
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
         plan_id = s.query(Plan).one().id
     assert _post(client, f"/plan/{plan_id}/valider").status_code == 303  # type: ignore[attr-defined]
@@ -149,13 +150,9 @@ def test_owner_changes_an_assignment(client: TestClient, script: Script) -> None
     _post(client, "/plan/proposer")
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
         plan_id = s.query(Plan).one().id
-    ok = _post(
-        client, f"/plan/{plan_id}/affectation", f"card_id={cards['FIN']}&worker_code=A1&position=1"
-    )
+    ok = _post(client, f"/plan/{plan_id}/affectation", f"card_id={cards['FIN']}&place=A1:1")
     assert ok.status_code == 303  # type: ignore[attr-defined]
-    bad = _post(
-        client, f"/plan/{plan_id}/affectation", f"card_id={cards['ASM']}&worker_code=B2&position=0"
-    )
+    bad = _post(client, f"/plan/{plan_id}/affectation", f"card_id={cards['ASM']}&place=B2:0")
     assert bad.status_code == 422  # type: ignore[attr-defined]
 
 
@@ -273,3 +270,135 @@ def test_manual_plan_auto_ranks_and_justified_blank(client: TestClient) -> None:
     )
     assert unreadable.status_code == 422
     assert escape(translate("fr", "plan.error.unreadable")) in unreadable.text
+
+
+# Colonnes (tâche 3.9) ------------------------------------------------------------------------
+def _propose(client: TestClient, script: Script, *assignments: tuple[int, str, int]) -> str:
+    script.next = [submit(list(assignments))]
+    _post(client, "/plan/proposer")
+    return client.get("/plan").text
+
+
+def _pending(client: TestClient) -> tuple[int, dict[int, tuple[str, int]]]:
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        plan = s.query(Plan).filter_by(status=PlanStatus.PROPOSED).one()
+        return plan.id, {a.card_id: (a.worker.code, a.position) for a in plan.assignments}
+
+
+def _columns(page: str) -> list[str]:
+    parts = page.split('<section class="plan-column')[1:]
+    return [part.split("</section>", 1)[0] for part in parts]
+
+
+def test_one_column_per_worker_in_queue_order(client: TestClient, script: Script) -> None:
+    cards = _cards(client)
+    page = _propose(client, script, (cards["FIN"], "A1", 1), (cards["ASM"], "A1", 0))
+    (column,) = _columns(page)
+    assert "Prénomun (A1)" in column and "H-S" in column
+    assert column.index("Assemblage") < column.index("Finition")
+
+
+def test_card_is_moved_from_its_own_menu(client: TestClient, script: Script) -> None:
+    cards = _cards(client)
+    page = _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    plan_id, _ = _pending(client)
+    assembly, finishing = _columns(page)
+    assert "<form" not in assembly  # seule A1 sait assembler : aucune autre place à proposer
+    assert 'value="A1:1"' in finishing and 'value="B2:0"' not in finishing
+    moved = client.post(
+        f"/plan/{plan_id}/affectation",
+        content=f"card_id={cards['FIN']}&place=A1:1",
+        headers=FORM,
+    )
+    assert moved.headers["location"] == f"/plan#carte-{cards['FIN']}"
+    assert f'id="carte-{cards["FIN"]}"' in client.get("/plan").text
+    assert _pending(client)[1] == {cards["ASM"]: ("A1", 0), cards["FIN"]: ("A1", 1)}
+
+
+def test_moving_first_shifts_the_queue_and_is_still_checked(
+    client: TestClient, script: Script
+) -> None:
+    """La place demandée est libérée ; ici l'ordre des opérations est violé : rien ne change."""
+    cards = _cards(client)
+    _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    plan_id, before = _pending(client)
+    refused = client.post(
+        f"/plan/{plan_id}/affectation",
+        content=f"card_id={cards['FIN']}&place=A1:0",
+        headers=FORM,
+    )
+    assert refused.status_code == 422
+    expected = translate("fr", "plan.violation.operation_order", card=cards["FIN"])
+    assert escape(expected) in refused.text
+    assert escape(translate("fr", "plan.change_refused")) in refused.text
+    assert escape(translate("fr", "plan.refused")) not in refused.text
+    position = translate("fr", "plan.violation.position", worker="A1")
+    assert escape(position) not in refused.text
+    assert _pending(client)[1] == before
+
+
+@pytest.mark.parametrize("place", ["", "A1", "A1:", ":0", "A1:-1", "A1:x"])
+def test_unreadable_place_is_refused(client: TestClient, script: Script, place: str) -> None:
+    cards = _cards(client)
+    _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    plan_id, before = _pending(client)
+    body = f"card_id={cards['FIN']}&place={place}"
+    response = client.post(f"/plan/{plan_id}/affectation", content=body, headers=FORM)
+    assert response.status_code == 422
+    assert _pending(client)[1] == before
+
+
+def test_changes_are_marked_on_the_cards(client: TestClient, script: Script) -> None:
+    cards = _cards(client)
+    _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    _post(client, f"/plan/{_pending(client)[0]}/valider")
+    same = _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    assert escape(translate("fr", "plan.no_change")) in same and "plan-card changed" not in same
+    other = _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "A1", 1))
+    assert other.count("plan-card changed") == 1
+    assert escape(translate("fr", "plan.card.moved", worker="Prénomdeux (B2)")) in other
+    assert escape(translate("fr", "plan.changes")) in other
+
+
+def test_nothing_is_offered_before_a_card_in_progress(client: TestClient, script: Script) -> None:
+    cards = _cards(client)
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        punch(s, "A1", PunchKind.CARD_START, at=T0 + timedelta(hours=1), card_id=cards["ASM"])
+        s.commit()
+    page = _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    assert 'value="A1:1"' in page and 'value="A1:0"' not in page
+    assert page.index(str(escape(translate("fr", "plan.pending")))) < page.index(
+        str(escape(translate("fr", "plan.current")))
+    )  # ce qui attend une décision vient en premier
+
+
+def test_absent_worker_is_never_offered(client: TestClient, script: Script) -> None:
+    cards = _cards(client)
+    _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        punch(s, "A1", PunchKind.DEPARTURE, at=T0 + timedelta(hours=1))
+        s.commit()
+    assert 'value="A1:' not in client.get("/plan").text
+
+
+def test_columns_show_nothing_to_compare_workers() -> None:
+    """Liste blanche : ajouter un total, une durée ou une charge casse ce test (ADR 0024)."""
+    from dataclasses import fields
+
+    from atelier.planning.columns import Column, PlanCard
+
+    assert {f.name for f in fields(Column)} == {"worker", "cards", "reordered"}
+    assert {f.name for f in fields(PlanCard)} == {
+        "id",
+        "article",
+        "operation",
+        "batch",
+        "sku",
+        "quantity",
+        "urgent",
+        "in_progress",
+        "moved_from",
+        "is_new",
+        "reason",
+        "places",
+    }

@@ -1,6 +1,6 @@
 {% if refusal %}
 <div role="alert" class="error">
-  <p>{{ t("plan.refused") }}</p>
+  <p>{% if change_refused %}{{ t("plan.change_refused") }}{% else %}{{ t("plan.refused") }}{% endif %}</p>
   <ul>{% for v in refusal %}<li>{{ t(violation_key(v), card=v.card_id, worker=v.worker_code) }}</li>{% endfor %}</ul>
 </div>
 {% endif %}
