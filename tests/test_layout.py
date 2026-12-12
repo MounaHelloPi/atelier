@@ -19,6 +19,7 @@ STATIC = ROOT / "src" / "atelier" / "static"
 STYLESHEET = '<link rel="stylesheet" href="/static/atelier.css?v='
 OWNER_PAGES = [
     "/",
+    "/a-faire",
     "/journee/equipe",
     "/journee/plan",
     "/operations",
@@ -29,7 +30,16 @@ OWNER_PAGES = [
     "/plan/manuel",
 ]
 KIOSK_PAGES = ["/pointage", "/grand-ecran"]
-MENU = ["/operations", "/articles", "/ordres", "/ouvrieres", "/pointage", "/plan", "/grand-ecran"]
+MENU = [
+    "/a-faire",
+    "/operations",
+    "/articles",
+    "/ordres",
+    "/ouvrieres",
+    "/pointage",
+    "/plan",
+    "/grand-ecran",
+]
 
 
 @pytest.fixture

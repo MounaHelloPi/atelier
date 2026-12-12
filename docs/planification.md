@@ -73,7 +73,7 @@ Plan et règles métier validés par la porteuse du projet le 12 décembre 2026.
 ### Navigation (demande de la porteuse du projet, plan validé le 12 décembre 2026)
 Ordre : 4.5 → 4.6 → 4.7, une PR chacune.
 - ☑ **4.5 Menu latéral.** Commandes et articles séparés de l'équipe ; écrans de l'atelier à part. *Critères :* la rubrique ouverte est marquée ; menu derrière un bouton sur un écran étroit ; marche sans JavaScript ; ni menu ni chat au pointage et au grand écran.
-- ☐ **4.6 Tableau « À faire ».** Trois colonnes rangées par le code : à décider, en cours, fait aujourd'hui. *Critères :* mêmes décisions qu'à l'accueil ; aucune carte ne nomme une ouvrière ; lecture seule.
+- ☑ **4.6 Tableau « À faire ».** Trois colonnes rangées par le code : à décider, en cours, fait aujourd'hui. *Critères :* mêmes décisions qu'à l'accueil ; aucune carte ne nomme une ouvrière ; lecture seule.
 - ☐ **4.7 Page Envois.** Les envois de tous les ordres au même endroit. *Critères :* mêmes contrôles que l'écran de l'ordre ; aucun nouvel échange avec la boutique ; rejeu sans doublon.
 
 ## Hors démo : pause sur consigne et première pièce (étape 5)
