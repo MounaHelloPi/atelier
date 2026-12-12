@@ -1,0 +1,51 @@
+id: imprevu-incomplet
+kind: incident
+rule: Demander ce qui manque, sans inventer
+text: Une machine est en panne.
+situation:
+  at: '2027-01-11T07:00:00'
+  workers:
+  - code: C01
+    present: true
+    operations:
+    - ASSEMB
+    can_cut: false
+  - code: C02
+    present: true
+    operations:
+    - FINIT
+    can_cut: false
+  cards:
+  - id: 1
+    kind: batch
+    order_id: 11
+    urgent: false
+    due_date: '2027-01-13'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+  - id: 2
+    kind: batch
+    order_id: 12
+    urgent: false
+    due_date: '2027-01-14'
+    variant: HOOD-MOL-BLEU-48
+    operation: FINIT
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+expected:
+  min_questions: 1
+  mentions:
+  - - machine
+reference:
+  reformulation: Une machine est en panne.
+  questions:
+  - Quelle opération est touchée ?
+  - Combien de temps la panne doit-elle durer ?

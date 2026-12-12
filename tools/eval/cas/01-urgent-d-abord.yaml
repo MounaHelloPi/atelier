@@ -1,0 +1,48 @@
+id: urgent-d-abord
+kind: plan
+rule: Commande urgente d'abord, même si son échéance est plus lointaine
+situation:
+  at: '2027-01-11T07:00:00'
+  workers:
+  - code: C01
+    present: true
+    operations:
+    - ASSEMB
+    can_cut: false
+  cards:
+  - id: 1
+    kind: batch
+    order_id: 11
+    urgent: false
+    due_date: '2027-01-13'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+  - id: 2
+    kind: batch
+    order_id: 12
+    urgent: true
+    due_date: '2027-01-20'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+expected:
+  before:
+  - - 2
+    - 1
+reference:
+  assignments:
+  - card_id: 2
+    worker_code: C01
+    position: 0
+  - card_id: 1
+    worker_code: C01
+    position: 1

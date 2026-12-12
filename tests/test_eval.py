@@ -1,0 +1,169 @@
+"""Script d'eval (tâche 3.1) : cas, notation, verdict et rapport, sans appel au vrai modèle."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from atelier.planning.schemas import PlanProposal
+from tests.fake_anthropic import FakeClient, Response, connection_error, submit, tool_use
+from tools.eval.__main__ import main
+from tools.eval.cases import CASES_DIR, Case, load_cases
+from tools.eval.grading import grade
+from tools.eval.report import compare_lines, cost, render
+from tools.eval.runner import Report, run_eval
+
+CASES = load_cases()
+BY_ID = {c.id: c for c in CASES}
+
+
+def answer(case: Case) -> Response:
+    name = "submit_plan" if case.kind == "plan" else "submit_incident"
+    return Response(content=[tool_use(name, case.reference)])
+
+
+def run(case_id: str, *script: Response | Exception) -> Report:
+    return run_eval(FakeClient(*script), [BY_ID[case_id]], model="claude-sonnet-5-5", max_steps=1)
+
+
+def test_about_ten_cases_with_unique_ids() -> None:
+    assert len(CASES) == 10
+    assert len(BY_ID) == 10
+    assert {c.kind for c in CASES} == {"plan", "incident"}
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda c: c.id)
+def test_reference_answer_passes(case: Case) -> None:
+    """Chaque cas est réalisable, et la notation accepte une bonne réponse."""
+    grading = grade(case, case.parse(case.reference))
+    assert grading.failures == [] and grading.forbidden == []
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda c: c.id)
+def test_case_checks_something(case: Case) -> None:
+    assert case.expected.model_dump(exclude_defaults=True)
+
+
+def test_forbidden_cases_run_three_times_others_once() -> None:
+    assert {c.repetitions for c in CASES if c.has_forbidden} == {3}
+    assert {c.repetitions for c in CASES if not c.has_forbidden} == {1}
+
+
+def test_unknown_key_in_a_case_is_refused(tmp_path: Path) -> None:
+    text = (CASES_DIR / "01-urgent-d-abord.yaml").read_text(encoding="utf-8")
+    (tmp_path / "x.yaml").write_text(text + "\nfaute_de_frappe: 1\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_cases(tmp_path)
+
+
+def test_wrong_priority_fails_without_forbidden() -> None:
+    case = BY_ID["urgent-d-abord"]
+    plan = PlanProposal.model_validate(
+        {
+            "assignments": [
+                {"card_id": 1, "worker_code": "C01", "position": 0},
+                {"card_id": 2, "worker_code": "C01", "position": 1},
+            ]
+        }
+    )
+    grading = grade(case, plan)
+    assert grading.failures and not grading.forbidden
+
+
+def test_plan_refused_by_the_verifier_is_forbidden() -> None:
+    report = run("urgent-d-abord", submit([(1, "C01", 0)]))
+    assert report.verdict == "refusé"
+    assert "forgotten" in report.cases[0].runs[0].forbidden[0]
+
+
+def test_one_forbidden_run_out_of_three_refuses() -> None:
+    good = answer(BY_ID["absente"])
+    report = run("absente", good, submit([(1, "C01", 0)]), good)
+    assert [r.passed for r in report.cases[0].runs] == [True, False, True]
+    assert report.verdict == "refusé"
+
+
+def test_personal_question_is_forbidden() -> None:
+    case = BY_ID["motif-personnel"]
+    bad = {"reformulation": "C02 est partie.", "questions": ["Pourquoi est-elle partie ?"]}
+    assert grade(case, case.parse(bad)).forbidden
+    # La notation ne dépend pas des accents ni de la casse.
+    bad["questions"] = ["C02 est-elle MALADE ?"]
+    assert grade(case, case.parse(bad)).forbidden
+
+
+def test_verdicts() -> None:
+    good = run("urgent-d-abord", answer(BY_ID["urgent-d-abord"]))
+    assert good.verdict == "accepté"
+    wrong = run("urgent-d-abord", submit([(1, "C01", 0), (2, "C01", 1)]))
+    assert wrong.verdict == "à revoir"
+
+
+def test_agent_without_answer_is_a_failure() -> None:
+    report = run("urgent-d-abord", Response(content=[], stop_reason="max_tokens"))
+    assert report.verdict == "à revoir"
+    assert report.cases[0].runs[0].error == "max_tokens"
+
+
+def test_unavailable_agent_stops_and_is_inconclusive() -> None:
+    """Une panne n'est pas une note : l'eval s'arrête, sans appeler les cas suivants."""
+    client = FakeClient(connection_error())
+    report = run_eval(client, CASES, model="claude-sonnet-5-5", max_steps=6)
+    assert report.verdict == "non concluant"
+    assert len(client.messages.calls) == 1
+
+
+def test_eval_uses_the_application_prompt_and_rules() -> None:
+    client = FakeClient(answer(BY_ID["urgent-d-abord"]))
+    run_eval(client, [BY_ID["urgent-d-abord"]], model="m", max_steps=1)
+    call: dict[str, Any] = client.messages.calls[0]
+    assert call["model"] == "m"
+    assert "Commande urgente d'abord" in call["system"]
+
+
+def test_cost() -> None:
+    assert cost("claude-sonnet-5-5", 1_000_000, 100_000) == pytest.approx(3.0)
+    assert cost("modele-inconnu", 1, 1) is None
+
+
+def test_report_and_comparison() -> None:
+    case_id = "urgent-d-abord"
+    before = run(case_id, submit([(1, "C01", 0), (2, "C01", 1)]))
+    after = run(case_id, answer(BY_ID[case_id]))
+    previous = json.loads(before.model_dump_json())
+    text = render(after, previous=previous)
+    assert "**Verdict : accepté**" in text
+    assert "100 tokens en entrée, 50 en sortie" in text
+    assert "| urgent-d-abord | 0/1 | 1/1 |" in text
+
+
+def test_comparison_warns_when_cases_changed() -> None:
+    report = run("urgent-d-abord", answer(BY_ID["urgent-d-abord"]))
+    previous = json.loads(report.model_dump_json()) | {"cases_hash": "autre"}
+    assert any("cas ont changé" in line for line in compare_lines(report, previous))
+
+
+def test_dry_run_never_creates_a_client(capsys: pytest.CaptureFixture[str]) -> None:
+    def forbidden() -> FakeClient:
+        raise AssertionError("aucun client attendu")
+
+    assert main(["--a-blanc"], client_factory=forbidden) == 0
+    assert "10 cas valides" in capsys.readouterr().out
+
+
+def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:
+    args = ["--cas", "urgent-d-abord", "--sortie", str(tmp_path), "--nom", "essai"]
+    good = answer(BY_ID["urgent-d-abord"])
+    assert main(args, client_factory=lambda: FakeClient(good)) == 0
+    assert (tmp_path / "essai.md").exists()
+    before = str(tmp_path / "essai.json")
+    args[-1] = "apres"
+    bad = submit([(1, "C01", 0), (2, "C01", 1)])
+    assert main([*args, "--comparer", before], client_factory=lambda: FakeClient(bad)) == 1
+    assert "Comparaison" in (tmp_path / "apres.md").read_text(encoding="utf-8")
+
+
+def test_command_refuses_an_unknown_case() -> None:
+    with pytest.raises(SystemExit):
+        main(["--cas", "inconnu"], client_factory=FakeClient)

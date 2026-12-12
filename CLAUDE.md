@@ -99,6 +99,7 @@ Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par co
 ## Commandes
 - `pip install -e ".[dev]"` : installation.
 - `pytest` : tests. `ruff check . && ruff format --check .` : qualité.
+- `python -m tools.eval` : eval des consignes, avec le vrai modèle (`tools/eval/README.md`) ; `--a-blanc` pour vérifier les cas sans appel.
 - `uvicorn --factory atelier.main:create_app --reload` : serveur (à partir de la tâche 1.1).
 - Serveur factice de la boutique : voir `tools/boutique-mock/README.md`.
 

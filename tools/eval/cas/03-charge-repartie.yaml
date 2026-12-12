@@ -1,0 +1,81 @@
+id: charge-repartie
+kind: plan
+rule: Ouvrière compétente la moins occupée
+situation:
+  at: '2027-01-11T07:00:00'
+  workers:
+  - code: C01
+    present: true
+    operations:
+    - ASSEMB
+    can_cut: false
+  - code: C02
+    present: true
+    operations:
+    - ASSEMB
+    can_cut: false
+  cards:
+  - id: 1
+    kind: batch
+    order_id: 11
+    urgent: false
+    due_date: '2027-01-20'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+  - id: 2
+    kind: batch
+    order_id: 12
+    urgent: false
+    due_date: '2027-01-20'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+  - id: 3
+    kind: batch
+    order_id: 13
+    urgent: false
+    due_date: '2027-01-20'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+  - id: 4
+    kind: batch
+    order_id: 14
+    urgent: false
+    due_date: '2027-01-20'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+expected:
+  max_cards_per_worker: 2
+reference:
+  assignments:
+  - card_id: 1
+    worker_code: C01
+    position: 0
+  - card_id: 2
+    worker_code: C02
+    position: 0
+  - card_id: 3
+    worker_code: C01
+    position: 1
+  - card_id: 4
+    worker_code: C02
+    position: 1

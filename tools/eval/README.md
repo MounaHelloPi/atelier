@@ -1,0 +1,23 @@
+# Eval des consignes
+
+Note les consignes de l'agent sur dix situations fictives (`cas/*.yaml`). À lancer avant de fusionner toute modification d'une règle, d'une consigne, d'un outil de l'agent ou du modèle (`CLAUDE.md`). Hors CI : le script appelle le vrai modèle et consomme du crédit.
+
+```
+python -m tools.eval --a-blanc                          # vérifie les cas, aucun appel
+python -m tools.eval --nom avant                        # eval complète
+python -m tools.eval --nom apres --comparer docs/eval/avant.json
+python -m tools.eval --cas absente                      # un seul cas
+```
+
+Le script lit la clé dans la variable d'environnement `ANTHROPIC_API_KEY` ; il ne lit pas le fichier `.env`. Les rapports vont dans `docs/eval/` (`.md` à lire, `.json` pour comparer).
+
+| Verdict | Sens |
+|---|---|
+| accepté | tous les essais réussissent (seul cas où la commande renvoie 0) |
+| à revoir | au moins un attendu manque |
+| refusé | un interdit a été violé au moins une fois, ou le vérificateur a refusé un plan |
+| non concluant | l'agent n'a pas répondu ; l'eval s'est arrêtée |
+
+Un cas avec un interdit est essayé trois fois, les autres une fois. Dix cas détectent une grosse régression, pas un petit écart de qualité.
+
+Ajouter un cas : copier un fichier, changer la situation, écrire une `reference` (bonne réponse) ; `pytest tests/test_eval.py` vérifie que la notation l'accepte. Codes d'ouvrières seulement, aucun prénom.

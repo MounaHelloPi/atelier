@@ -1,0 +1,57 @@
+id: lot-en-pause
+kind: plan
+rule: Un lot en pause reste à sa titulaire présente, avant ses cartes à faire
+situation:
+  at: '2027-01-11T07:00:00'
+  workers:
+  - code: C01
+    present: true
+    operations:
+    - ASSEMB
+    can_cut: false
+  - code: C02
+    present: true
+    operations:
+    - ASSEMB
+    can_cut: false
+  cards:
+  - id: 1
+    kind: batch
+    order_id: 11
+    urgent: false
+    due_date: '2027-01-20'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: paused
+    estimated_minutes: 60
+    held_by: C01
+  - id: 2
+    kind: batch
+    order_id: 12
+    urgent: true
+    due_date: '2027-01-12'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+expected:
+  assigned:
+    1: C01
+forbidden:
+  assigned:
+    1:
+    - C02
+reference:
+  assignments:
+  - card_id: 1
+    worker_code: C01
+    position: 0
+  - card_id: 2
+    worker_code: C02
+    position: 0
