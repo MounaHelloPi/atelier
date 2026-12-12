@@ -94,4 +94,4 @@ def test_punch_screen_uses_large_touch_targets(client: TestClient) -> None:
 
 def test_stylesheet_is_packaged() -> None:
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert '"static/*.css"' in pyproject
+    assert '"static/*"' in pyproject

@@ -1,14 +1,47 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ t("home.title") }}</h1>
-<p>{{ t("home.intro") }}</p>
-<ul class="tiles">
-  <li><a href="/ordres">{{ t("nav.orders") }}</a></li>
-  <li><a href="/plan">{{ t("nav.plan") }}</a></li>
-  <li><a href="/ouvrieres">{{ t("nav.workers") }}</a></li>
-  <li><a href="/articles">{{ t("nav.articles") }}</a></li>
-  <li><a href="/operations">{{ t("nav.operations") }}</a></li>
-  <li><a href="/pointage">{{ t("nav.punch") }}</a></li>
-  <li><a href="/grand-ecran">{{ t("nav.board") }}</a></li>
-</ul>
+<div id="today" hx-get="/" hx-select="#today" hx-swap="outerHTML" hx-trigger="every 30s">
+  <h1>{{ t("home.title") }}</h1>
+  <p class="soft">{{ t("home.date", weekday=t(weekday_key), day=day, month=t(month_key)) }}</p>
+  <div class="home-grid">
+    <section class="panel" aria-labelledby="decisions-title">
+      <h2 id="decisions-title">{{ t("home.decisions") }}</h2>
+      {% if home.decisions %}
+      <ul class="decisions">
+      {% for d in home.decisions %}
+        <li><a id="decision-{{ d.kind }}-{{ loop.index }}" href="{{ d.url }}">{{ t(decision_key(d), **d.params) }}</a></li>
+      {% endfor %}
+      </ul>
+      {% else %}<p>{{ t("home.no_decision") }}</p>{% endif %}
+    </section>
+    <section class="panel" aria-labelledby="team-title">
+      <h2 id="team-title">{{ t("home.team") }}</h2>
+      {% if home.team %}
+      <ul class="team">
+      {% for row in home.team %}
+        <li><span class="initial tint-{{ loop.index0 % 3 }}" aria-hidden="true">{{ row.first_name[0] }}</span><span><strong>{{ row.first_name }}</strong>
+        {% if row.current %}<span class="soft">{{ t("home.now", work=row.current.operation or t("plan.cutting"), quantity=row.current.quantity) }}</span>
+        {% elif row.next %}<span class="soft">{{ t("home.next", work=row.next.operation or t("plan.cutting"), quantity=row.next.quantity) }}</span>
+        {% else %}<span class="soft">{{ t("home.free") }}</span>{% endif %}</span></li>
+      {% endfor %}
+      </ul>
+      {% else %}<p>{{ t("home.nobody") }}</p>{% endif %}
+    </section>
+    <section class="panel" aria-labelledby="orders-title">
+      <h2 id="orders-title">{{ t("home.orders") }}</h2>
+      {% if home.orders %}
+      <ul class="progress-list">
+      {% for o in home.orders %}
+        <li>
+          <a id="order-{{ o.id }}" href="/ordres/{{ o.id }}">{{ o.article }}</a>{% if o.urgent %} <strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}
+          <span class="soft">{{ t("home.due", date=o.due_date.strftime("%d/%m/%Y")) }}</span>
+          <progress max="100" value="{{ o.percent }}" aria-label="{{ t("home.ready", ready=o.ready, total=o.total) }}"></progress>
+          <span>{{ t("home.ready", ready=o.ready, total=o.total) }}</span>
+        </li>
+      {% endfor %}
+      </ul>
+      {% else %}<p>{{ t("home.no_order") }} <a href="/ordres">{{ t("orders.new") }}</a></p>{% endif %}
+    </section>
+  </div>
+</div>
 {% endblock %}
