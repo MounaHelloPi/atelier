@@ -487,7 +487,7 @@
   "incident.day_incomplete_yes": "Journée à compléter",
   "incident.new_form": "Signaler un imprévu avec le formulaire",
   "incident.error.unknown": "Imprévu introuvable.",
-  "incident.error.unanswered": "Cet imprévu attend une réponse sur son écran, dans Imprévus.",
+  "incident.error.unanswered": "Cet imprévu attend une réponse : l'ouvrir depuis l'accueil, dans « À vous de décider ».",
   "incident.submit": "Signaler l'imprévu",
   "incident.list": "Imprévus signalés",
   "incident.number": "N°",

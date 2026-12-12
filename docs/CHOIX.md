@@ -271,6 +271,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Police du système → Roboto, servie depuis le dépôt | la charger depuis Google | image fournie par la porteuse du projet ; démo hors ligne | `static/roboto-5.3.1.woff2` |
 | Adresse de la feuille de style liée au fichier (**décidé par Claude**) | vider le cache à la main | l'ancien style restait affiché après une mise à jour | `src/atelier/main.py` |
 
+## 18. Menu sans « Imprévus » (12 décembre 2026)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Entrée du menu retirée, page gardée | supprimer la page | décision de la porteuse du projet : le chat enregistre les imprévus ; la page sert aux questions de l'agent et aux pannes (ADR 0025) | `templates/_nav.html` |
+| Lien vers la liste depuis Blocages (**décidé par Claude**) | aucun lien en temps normal | les imprévus passés restent consultables | `templates/blockages.html` |
+
 ## 19. Menu latéral (12 décembre 2026)
 | Décision (avant → après) | Alternative écartée | Raison | Fichier |
 |---|---|---|---|
