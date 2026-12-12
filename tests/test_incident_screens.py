@@ -61,8 +61,14 @@ def _post(client: TestClient, url: str, body: str) -> object:
     return client.post(url, content=body.encode(), headers=FORM)
 
 
-def test_menu_and_reminder_not_to_write_names(client: TestClient) -> None:
-    assert 'href="/imprevus"' in client.get("/").text
+def test_not_in_menu_but_still_reachable(client: TestClient) -> None:
+    # Le chat enregistre les imprévus ; la page garde la liste et le formulaire de secours.
+    menu = client.get("/").text.split("<nav", 1)[1].split("</nav>", 1)[0]
+    assert 'href="/imprevus"' not in menu
+    assert 'href="/imprevus"' in client.get("/blocages").text
+
+
+def test_reminder_not_to_write_names(client: TestClient) -> None:
     page = client.get("/imprevus").text
     assert escape(translate("fr", "incident.reminder")) in page
 
