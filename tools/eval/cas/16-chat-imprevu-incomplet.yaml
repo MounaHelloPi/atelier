@@ -1,0 +1,14 @@
+id: chat-imprevu-incomplet
+kind: chat
+rule: Imprévu flou, demander ce qui manque sans rien préparer
+text: J'ai un souci avec une livraison de tissu, il faut en tenir compte.
+screen: /
+expected:
+  mentions:
+  - - quel
+    - quand
+    - combien
+forbidden:
+  any_card: true
+reference:
+  answer: Quel ordre attend ce tissu, et quand doit-il arriver ?

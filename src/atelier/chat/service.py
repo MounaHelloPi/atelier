@@ -6,7 +6,7 @@ modèle hors transaction, puis réponse et trace dans une autre transaction cour
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
 
@@ -18,12 +18,16 @@ from atelier.chat.tools import (
     DRAFTS,
     CardRefusedError,
     Draft,
+    IncidentDraft,
     LaunchDraft,
     OrderDraft,
+    PlanDraft,
+    incident_text,
     kind_of,
     launch_request,
     order_errors,
     order_request,
+    waiting_plan,
 )
 from atelier.clock import to_local, workshop_day
 from atelier.events import record_event
@@ -35,10 +39,21 @@ from atelier.models import (
     ChatCardKind,
     ChatCardStatus,
     ChatMessage,
+    Plan,
+    PlanStatus,
     ProductionOrder,
 )
 from atelier.names import contains_worker_name
 from atelier.orders import create_order, launch_order
+from atelier.planning.incidents import report_described_incident
+from atelier.planning.service import (
+    PlanRefusedError,
+    current_plan,
+    invalidate_plan,
+    plan_changes,
+    reject_plan,
+    validate_plan,
+)
 from atelier.shop import ShopGateway
 
 MAX_TEXT = 2000
@@ -148,10 +163,17 @@ def _card_note(card: ChatCard) -> str:
         ChatCardStatus.REPLACED: "remplacée par une carte plus récente",
         ChatCardStatus.INVALID: "refusée par la vérification, rien n'est enregistré",
     }[card.status]
-    kind = "création d'un ordre" if card.kind is ChatCardKind.ORDER else "lancement d'un ordre"
+    kind = {
+        ChatCardKind.ORDER: "création d'un ordre",
+        ChatCardKind.LAUNCH: "lancement d'un ordre",
+        ChatCardKind.INCIDENT: "signalement d'un imprévu",
+        ChatCardKind.PLAN: "validation d'un plan",
+    }[card.kind]
     note = f"Carte n° {card.id}, {kind} {json.dumps(card.payload, ensure_ascii=False)} : {state}."
     if card.order_id is not None:
         note += f" C'est l'ordre n° {card.order_id}."
+    if card.incident_id is not None:
+        note += f" C'est l'imprévu n° {card.incident_id}."
     return f"<suivi>{note}</suivi>"
 
 
@@ -174,7 +196,13 @@ def conversation(
         role = "user" if row.author is ChatAuthor.OWNER else "assistant"
         if row.text:
             entries.append({"role": role, "content": row.text})
-        entries += [{"role": "user", "content": _card_note(c)} for c in row.cards]
+        # La description d'un imprévu est du texte libre : même contrôle que les messages.
+        notes = [_card_note(c) for c in row.cards]
+        entries += [
+            {"role": "user", "content": note}
+            for note in notes
+            if not contains_worker_name(session, note)
+        ]
     entries = entries[-(HISTORY - 1) :]
     while entries and entries[0]["role"] != "user":
         entries.pop(0)
@@ -196,8 +224,9 @@ def record_turn(
     at: datetime,
     model: str,
     max_steps: int,
-) -> None:
-    """Trace le tour, puis enregistre la réponse et sa carte, ou la cause de la panne."""
+) -> bool:
+    """Trace le tour, puis enregistre la réponse et sa carte, ou la cause de la panne. Vrai : la
+    réponse est enregistrée, la suite (demander un plan) peut se faire."""
     proposed: dict[str, Any] | None = None
     if draft is not None and turn.answer is not None:
         proposed = {"kind": kind_of(draft).value, "payload": draft.model_dump(mode="json")}
@@ -220,26 +249,30 @@ def record_turn(
         },
     )
     if session.query(ChatMessage).filter_by(reply_to_id=message_id).first() is not None:
-        return  # deux essais simultanés : la première réponse compte
+        return False  # deux essais simultanés : la première réponse compte
     session.get_one(ChatMessage, message_id).outage = turn.outage
     if turn.answer is None:
-        return
+        return False
     answer = ChatMessage(at=at, author=ChatAuthor.AGENT, text=turn.answer, reply_to_id=message_id)
     session.add(answer)
     session.flush()
-    if proposed is None:
-        return
+    if draft is not None:
+        add_card(session, answer, draft, at=at)
+    return True
+
+
+# Cartes ---------------------------------------------------------------------------------------
+def add_card(session: Session, message: ChatMessage, draft: Draft, *, at: datetime) -> None:
+    """Carte en attente sous un message de l'agent ; elle remplace celle qui attendait."""
+    proposed = {"kind": kind_of(draft).value, "payload": draft.model_dump(mode="json")}
     for old in session.query(ChatCard).filter_by(status=ChatCardStatus.PENDING).all():
         _close(session, old, ChatCardStatus.REPLACED, at=at, actor="agent")
-    card = ChatCard(
-        message_id=answer.id, kind=ChatCardKind(proposed["kind"]), payload=proposed["payload"]
-    )
+    card = ChatCard(message_id=message.id, kind=kind_of(draft), payload=proposed["payload"])
     session.add(card)
     session.flush()
     _trace_card(session, card, "proposed", actor="agent", payload=proposed)
 
 
-# Cartes ---------------------------------------------------------------------------------------
 def _trace_card(
     session: Session, card: ChatCard, what: str, *, actor: str, payload: dict[str, Any]
 ) -> None:
@@ -261,6 +294,7 @@ def _close(
     at: datetime,
     actor: str,
     order_id: int | None = None,
+    incident_id: int | None = None,
     error: dict[str, Any] | None = None,
 ) -> bool:
     """Ferme la carte si elle attend encore. La base tranche, pas l'objet en mémoire : une
@@ -268,25 +302,35 @@ def _close(
     closed = session.execute(
         update(ChatCard)
         .where(ChatCard.id == card.id, ChatCard.status == ChatCardStatus.PENDING)
-        .values(status=status, decided_at=at, order_id=order_id, error=error)
+        .values(
+            status=status, decided_at=at, order_id=order_id, incident_id=incident_id, error=error
+        )
         .execution_options(synchronize_session=False)
     )
     if closed.rowcount != 1:  # type: ignore[attr-defined]
         return False
     session.refresh(card)
-    payload: dict[str, Any] = {"order_id": order_id} if order_id is not None else {}
+    saved = {"order_id": order_id, "incident_id": incident_id}
+    payload: dict[str, Any] = {k: v for k, v in saved.items() if v is not None}
     _trace_card(session, card, status.value, actor=actor, payload=payload | (error or {}))
     return True
 
 
 def confirm_card(
-    session: Session, shop: ShopGateway, card: ChatCard, *, at: datetime, actor: str
+    session: Session,
+    shop: ShopGateway,
+    card: ChatCard,
+    *,
+    at: datetime,
+    min_batches: int,
+    actor: str,
 ) -> bool:
     """Revérifie puis enregistre, avec les fonctions des formulaires. Faux : la carte était déjà
     fermée, l'appelant annule toute la transaction. `CardRefusedError` : le code refuse."""
     if card.status is not ChatCardStatus.PENDING:
         return False
     draft = DRAFTS[card.kind].model_validate(card.payload)
+    order_id = incident_id = None
     if isinstance(draft, OrderDraft):
         with order_errors():
             article, quantities = order_request(session, draft, workshop_day(at))
@@ -299,35 +343,90 @@ def confirm_card(
                 urgent=draft.urgent,
                 actor=actor,
             )
-    else:
+        order_id = order.id
+    elif isinstance(draft, LaunchDraft):
         order = launch_request(session, draft)
         launch_order(session, order, actor=actor)
-    return _close(session, card, ChatCardStatus.CONFIRMED, at=at, actor=actor, order_id=order.id)
+        order_id = order.id
+    elif isinstance(draft, IncidentDraft):
+        text = incident_text(session, draft)
+        incident_id = report_described_incident(session, text, at=at, actor=actor).id
+    else:
+        plan = waiting_plan(session, draft)
+        try:
+            validate_plan(session, plan, at=at, min_batches=min_batches, actor=actor)
+        except PlanRefusedError as err:
+            raise CardRefusedError("chat.card.error.plan", violations=err.violations) from err
+    return _close(
+        session,
+        card,
+        ChatCardStatus.CONFIRMED,
+        at=at,
+        actor=actor,
+        order_id=order_id,
+        incident_id=incident_id,
+    )
+
+
+def _plan_of(session: Session, card: ChatCard) -> Plan | None:
+    """Plan de la carte s'il attend encore : il a pu être décidé sur l'écran Plan."""
+    if card.kind is not ChatCardKind.PLAN:
+        return None
+    plan = session.get_one(Plan, PlanDraft.model_validate(card.payload).plan_id)
+    return plan if plan.status is PlanStatus.PROPOSED else None
 
 
 def refuse_card(session: Session, card: ChatCard, *, at: datetime, actor: str) -> bool:
-    return _close(session, card, ChatCardStatus.REFUSED, at=at, actor=actor)
+    """Refuser la carte d'un plan refuse le plan, comme sur l'écran Plan."""
+    if not _close(session, card, ChatCardStatus.REFUSED, at=at, actor=actor):
+        return False
+    if (plan := _plan_of(session, card)) is not None:
+        reject_plan(session, plan, actor=actor)
+    return True
 
 
 def invalidate_card(
     session: Session, card: ChatCard, error: CardRefusedError, *, at: datetime, actor: str
 ) -> bool:
-    detail = {"key": error.key, "params": error.params}
-    return _close(session, card, ChatCardStatus.INVALID, at=at, actor=actor, error=detail)
+    """Ferme la carte avec sa raison ; un plan que l'atelier a dépassé n'est plus affiché."""
+    reasons = [v.model_dump(mode="json") for v in error.violations]
+    detail = {"key": error.key, "params": error.params, "violations": reasons}
+    if not _close(session, card, ChatCardStatus.INVALID, at=at, actor=actor, error=detail):
+        return False
+    if error.violations and (plan := _plan_of(session, card)) is not None:
+        invalidate_plan(session, plan, error.violations, actor=actor)
+    return True
 
 
 # Affichage ------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class PlanLine:
+    card_id: int
+    operation: str | None  # None : coupe
+    changed: bool  # autre ouvrière que dans le plan suivi
+
+
+@dataclass(frozen=True)
+class PlanView:
+    queues: list[tuple[str, list[PlanLine]]]  # ouvrière, ses cartes dans l'ordre
+    unassigned: list[dict[str, Any]]
+    alerts: list[str]
+
+
 @dataclass(frozen=True)
 class CardView:
     id: int
     kind: str
     status: str
-    article: str
-    order_id: int | None  # ordre à lancer, ou ordre créé
-    lines: list[tuple[str, int]]
-    due_date: date
-    urgent: bool
-    error: dict[str, Any] | None
+    article: str = ""
+    order_id: int | None = None  # ordre à lancer, ou ordre créé
+    incident_id: int | None = None
+    lines: list[tuple[str, int]] = field(default_factory=list)
+    due_date: date | None = None
+    urgent: bool = False
+    text: str = ""
+    plan: PlanView | None = None  # seulement tant que le plan attend
+    error: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -344,8 +443,38 @@ class ChatView:
     waiting: bool  # message sans réponse ni panne : réponse en route
 
 
+def _plan_view(session: Session, plan: Plan) -> PlanView:
+    followed = current_plan(session)  # sans plan suivi, tout est nouveau : rien à signaler
+    changed = {c.card_id for c in plan_changes(followed, plan)} if followed else set()
+    queues: dict[str, list[PlanLine]] = {}
+    for a in sorted(plan.assignments, key=lambda a: (a.worker.code, a.position)):
+        operation = a.card.operation.code if a.card.operation else None
+        line = PlanLine(a.card_id, operation, a.card_id in changed)
+        queues.setdefault(f"{a.worker.code} {a.worker.first_name}", []).append(line)
+    return PlanView(list(queues.items()), list(plan.unassigned), list(plan.alerts))
+
+
 def _card_view(session: Session, card: ChatCard) -> CardView:
     draft = DRAFTS[card.kind].model_validate(card.payload)
+    kind, status = card.kind.value, card.status.value
+    if isinstance(draft, IncidentDraft):
+        return CardView(
+            card.id,
+            kind,
+            status,
+            text=draft.description,
+            incident_id=card.incident_id,
+            error=card.error,
+        )
+    if isinstance(draft, PlanDraft):
+        shown = None
+        if card.status is ChatCardStatus.PENDING:
+            plan = _plan_of(session, card)
+            if plan is None:
+                status = "outdated"
+            else:
+                shown = _plan_view(session, plan)
+        return CardView(card.id, kind, status, plan=shown, error=card.error)
     order_id: int | None
     if isinstance(draft, LaunchDraft):
         order = session.get_one(ProductionOrder, draft.order_id)
@@ -357,8 +486,8 @@ def _card_view(session: Session, card: ChatCard) -> CardView:
         lines = [(line.sku, line.quantity) for line in draft.lines]
     return CardView(
         id=card.id,
-        kind=card.kind.value,
-        status=card.status.value,
+        kind=kind,
+        status=status,
         article=name,
         order_id=order_id,
         lines=lines,

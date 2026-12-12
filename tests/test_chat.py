@@ -221,6 +221,9 @@ def test_no_tool_writes_or_touches_hours() -> None:
         "get_plan",
         "propose_order",
         "propose_launch",
+        "propose_incident",
+        "propose_waiting_plan",
+        "request_plan",
     }
 
 
@@ -301,11 +304,11 @@ def test_simultaneous_confirmations_create_one_order(tmp_path: Any) -> None:
         assert first.status is second.status is ChatCardStatus.PENDING
         a.rollback()
         b.rollback()
-        assert confirm_card(a, shop, first, at=T0, actor="owner")
+        assert confirm_card(a, shop, first, at=T0, min_batches=5, actor="owner")
         a.commit()
         # `second` garde en mémoire l'ancien état : c'est la base qui tranche.
         second.__dict__["status"] = ChatCardStatus.PENDING
-        assert not confirm_card(b, shop, second, at=T0, actor="owner")
+        assert not confirm_card(b, shop, second, at=T0, min_batches=5, actor="owner")
         b.rollback()
     with factory() as s:
         assert s.query(ProductionOrder).count() == 1

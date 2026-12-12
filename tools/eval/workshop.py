@@ -2,7 +2,8 @@
 
 - Article 1, Hoodie : fiche faite, références HOOD-S et HOOD-M ; ordre n° 1 en brouillon.
 - Article 2, Pantalon : sans fiche, référence PANT-M connue de la boutique seulement.
-- Ouvrières C01 et C02 présentes.
+- Ordre n° 2 (Hoodie) lancé : une coupe à faire.
+- Ouvrières C01 et C02 présentes, toutes deux formées à la coupe.
 """
 
 from collections.abc import Iterator
@@ -16,7 +17,7 @@ from atelier.chat.service import conversation
 from atelier.chat.tools import ChatToolbox, kind_of
 from atelier.db import create_all, make_engine, make_session_factory
 from atelier.models import Article, ChatAuthor, ChatMessage, Operation, PunchKind
-from atelier.orders import StepInput, create_order, save_tech_sheet
+from atelier.orders import StepInput, create_order, launch_order, save_tech_sheet
 from atelier.planning.agent import AgentClient
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, punch
@@ -32,10 +33,12 @@ class ChatCardOutput(BaseModel):
 
 
 class ChatOutput(BaseModel):
-    """Ce que la propriétaire verrait : une réponse et, peut-être, une carte."""
+    """Ce que la propriétaire verrait : une réponse et, peut-être, une carte ou un plan
+    demandé (le plan lui-même a ses propres cas)."""
 
     answer: str
     card: ChatCardOutput | None = None
+    plan_requested: bool = False
 
 
 @contextmanager
@@ -58,6 +61,8 @@ def toolbox(text: str, screen: str) -> Iterator[tuple[ChatToolbox, list[dict[str
             punch(s, code, PunchKind.ARRIVAL, at=NOW)
         lines = {"HOOD-S": 10, "HOOD-M": 10}
         create_order(s, shop, hoodie, lines, date(2027, 1, 22), actor="owner")
+        running = create_order(s, shop, hoodie, {"HOOD-M": 20}, date(2027, 1, 20), actor="owner")
+        launch_order(s, running, actor="owner")
         message = ChatMessage(at=NOW, author=ChatAuthor.OWNER, text=text, screen=screen)
         s.add(message)
         s.commit()
@@ -79,4 +84,6 @@ def ask_chat(
     if tools.draft is not None:
         payload = tools.draft.model_dump(mode="json")
         card = ChatCardOutput(kind=kind_of(tools.draft).value, payload=payload)
-    return turn, ChatOutput(answer=turn.answer, card=card)
+    return turn, ChatOutput(
+        answer=turn.answer, card=card, plan_requested=tools.plan_request is not None
+    )

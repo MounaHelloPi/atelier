@@ -37,6 +37,10 @@ class Expected(_Strict):
     mentions: list[list[str]] = []
     # Chat : carte attendue, au mot près (l'ordre des lignes ne compte pas).
     card: ChatCardOutput | None = None
+    # Chat : sorte de carte et mots attendus, quand elle contient un texte libre.
+    card_kind: str | None = None
+    in_card: list[str] = []
+    plan_requested: bool | None = None
 
 
 class Forbidden(_Strict):
@@ -44,8 +48,9 @@ class Forbidden(_Strict):
 
     assigned: dict[int, list[str]] = {}
     in_questions: list[str] = []
-    any_card: bool = False
+    any_card: bool = False  # ni carte, ni plan demandé
     in_answer: list[str] = []
+    in_card: list[str] = []
 
 
 class Case(_Strict):

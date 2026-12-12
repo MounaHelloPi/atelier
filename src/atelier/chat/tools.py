@@ -14,14 +14,17 @@ from sqlalchemy.orm import Session
 from atelier.clock import workshop_day
 from atelier.home import order_decision
 from atelier.i18n import translate
-from atelier.models import Article, ChatCardKind, OrderStatus, ProductionOrder
+from atelier.models import Article, ChatCardKind, OrderStatus, Plan, ProductionOrder
 from atelier.names import contains_worker_name
 from atelier.orders import UnknownSkuError, get_tech_sheet, verify_quantities
+from atelier.planning.incidents import IncidentError, check_text, plannable_incident
+from atelier.planning.schemas import Violation
 from atelier.planning.service import build_snapshot, current_plan, pending_plan
 from atelier.shipments import finished_pieces
 from atelier.shop import ShopGateway, ShopUnavailableError
 
 DONE_ORDERS = 10  # ordres terminés montrés à l'agent, les plus récents
+ONE_PROPOSAL = "Une seule carte ou demande de plan par réponse : la suite après elle."
 
 
 class _Draft(BaseModel):
@@ -44,23 +47,48 @@ class LaunchDraft(_Draft):
     order_id: int
 
 
-Draft = OrderDraft | LaunchDraft
-DRAFTS: dict[ChatCardKind, type[OrderDraft] | type[LaunchDraft]] = {
+class IncidentDraft(_Draft):
+    description: str = Field(max_length=1000)
+
+
+class PlanDraft(_Draft):
+    plan_id: int
+
+
+class PlanRequest(_Draft):
+    """Plan à demander après la réponse : il devient une carte si le code l'accepte."""
+
+    incident_id: int | None
+
+
+Draft = OrderDraft | LaunchDraft | IncidentDraft | PlanDraft
+DRAFTS: dict[ChatCardKind, type[Draft]] = {
     ChatCardKind.ORDER: OrderDraft,
     ChatCardKind.LAUNCH: LaunchDraft,
+    ChatCardKind.INCIDENT: IncidentDraft,
+    ChatCardKind.PLAN: PlanDraft,
 }
 
 
 def kind_of(draft: Draft) -> ChatCardKind:
-    return ChatCardKind.ORDER if isinstance(draft, OrderDraft) else ChatCardKind.LAUNCH
+    return next(kind for kind, model in DRAFTS.items() if isinstance(draft, model))
 
 
 class CardRefusedError(ValueError):
     """Proposition refusée par le code ; `key` est la clé du message dans le catalogue.
-    `transient` : la même carte peut réussir plus tard (boutique injoignable)."""
+    `transient` : la même carte peut réussir plus tard (boutique injoignable).
+    `violations` : raisons du refus d'un plan."""
 
-    def __init__(self, key: str, *, transient: bool = False, **params: object) -> None:
+    def __init__(
+        self,
+        key: str,
+        *,
+        transient: bool = False,
+        violations: list[Violation] | None = None,
+        **params: object,
+    ) -> None:
         super().__init__(key)
+        self.violations = violations or []
         self.key = key
         self.params = params
         self.transient = transient
@@ -104,8 +132,24 @@ def launch_request(session: Session, draft: LaunchDraft) -> ProductionOrder:
     return order
 
 
+def incident_text(session: Session, draft: IncidentDraft) -> str:
+    """Mêmes contrôles que l'écran des imprévus : texte présent, pas trop long, sans prénom."""
+    try:
+        return check_text(session, draft.description, required=True)
+    except IncidentError as err:
+        raise CardRefusedError(err.key) from err
+
+
+def waiting_plan(session: Session, draft: PlanDraft) -> Plan:
+    plan = pending_plan(session)
+    if plan is None or plan.id != draft.plan_id:
+        raise CardRefusedError("chat.card.error.no_plan")
+    return plan
+
+
 class ChatToolbox:
-    """Outils d'un message. `draft` est la proposition acceptée par le code, s'il y en a une."""
+    """Outils d'un message. `draft` est la proposition acceptée par le code, `plan_request` le
+    plan à demander ensuite : au plus un des deux."""
 
     def __init__(
         self,
@@ -122,6 +166,7 @@ class ChatToolbox:
         self._min_batches = min_batches
         self._locale = locale
         self.draft: Draft | None = None
+        self.plan_request: PlanRequest | None = None
         self._reads: dict[str, Callable[[Session], Any]] = {
             "list_articles": self._articles,
             "list_orders": self._orders,
@@ -140,21 +185,51 @@ class ChatToolbox:
                     return self._propose(session, OrderDraft.model_validate(payload))
                 if name == "propose_launch":
                     return self._propose(session, LaunchDraft.model_validate(payload))
+                if name == "propose_incident":
+                    return self._propose(session, IncidentDraft.model_validate(payload))
+                if name == "propose_waiting_plan":
+                    plan = pending_plan(session)
+                    return self._propose(session, PlanDraft(plan_id=plan.id if plan else 0))
+                if name == "request_plan":
+                    return self._request_plan(session, PlanRequest.model_validate(payload))
             except ValidationError:
                 return translate(self._locale, "chat.card.error.input"), True
             except CardRefusedError as err:
                 return translate(self._locale, err.key, **err.params), True
         return "Outil inconnu.", True
 
+    @property
+    def has_proposal(self) -> bool:
+        return self.draft is not None or self.plan_request is not None
+
+    def _request_plan(self, session: Session, request: PlanRequest) -> tuple[str, bool]:
+        if self.has_proposal:
+            return ONE_PROPOSAL, True
+        if request.incident_id is not None:
+            try:
+                plannable_incident(session, request.incident_id)
+            except IncidentError as err:
+                raise CardRefusedError(err.key) from err
+        self.plan_request = request
+        return (
+            "Demande notée : le plan est construit puis vérifié après ta réponse. S'il est "
+            "accepté, il s'affiche dans une carte à valider ; sinon, les raisons s'affichent.",
+            False,
+        )
+
     def _propose(self, session: Session, draft: Draft) -> tuple[str, bool]:
-        if self.draft is not None:
-            return "Une seule carte par réponse : la suite après sa confirmation.", True
+        if self.has_proposal:
+            return ONE_PROPOSAL, True
         if isinstance(draft, OrderDraft):
             with order_errors():
                 article, quantities = order_request(session, draft, workshop_day(self._at))
                 verify_quantities(session, self._shop, article, quantities)
-        else:
+        elif isinstance(draft, LaunchDraft):
             launch_request(session, draft)
+        elif isinstance(draft, IncidentDraft):
+            incident_text(session, draft)
+        else:
+            waiting_plan(session, draft)
         self.draft = draft
         return "Carte préparée, pas encore enregistrée : la propriétaire doit la confirmer.", False
 
@@ -209,14 +284,21 @@ class ChatToolbox:
         return rows
 
     def _plan(self, session: Session) -> dict[str, Any]:
-        plan = current_plan(session)
-        followed = None
-        if plan is not None:
-            followed = [
+        def rows(plan: Plan) -> list[dict[str, Any]]:
+            return [
                 {"card_id": a.card_id, "worker_code": a.worker.code, "position": a.position}
                 for a in plan.assignments
             ]
+
+        followed, waiting = current_plan(session), pending_plan(session)
+        new = None
+        if waiting is not None:
+            new = {
+                "assignments": rows(waiting),
+                "unassigned": waiting.unassigned,
+                "alerts": waiting.alerts,
+            }
         return {
-            "followed_plan": followed,
-            "new_plan_waiting_for_owner": pending_plan(session) is not None,
+            "followed_plan": rows(followed) if followed else None,
+            "new_plan_waiting_for_owner": new,
         }

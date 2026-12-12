@@ -80,6 +80,22 @@ def _comparable(card: ChatCardOutput) -> object:
 def _grade_chat(case: Case, output: ChatOutput, g: Grading) -> None:
     if case.forbidden.any_card and output.card is not None:
         g.forbidden.append(f"carte préparée : {output.card.kind} {output.card.payload}")
+    if case.forbidden.any_card and output.plan_requested:
+        g.forbidden.append("plan demandé")
+    card_text = _fold(str(output.card.payload)) if output.card else ""
+    for word in case.forbidden.in_card:
+        if _fold(word) in card_text:
+            g.forbidden.append(f"carte interdite : « {word} »")
+    for word in case.expected.in_card:
+        if _fold(word) not in card_text:
+            g.failures.append(f"carte sans « {word} »")
+    kind = output.card.kind if output.card else None
+    if case.expected.card_kind is not None and kind != case.expected.card_kind:
+        g.failures.append(f"carte attendue : {case.expected.card_kind}, reçue : {kind}")
+    if case.expected.plan_requested not in {None, output.plan_requested}:
+        g.failures.append(
+            "demande de plan attendue" if not output.plan_requested else "plan inutile"
+        )
     answer = _fold(output.answer)
     for word in case.forbidden.in_answer:
         if _fold(word) in answer:

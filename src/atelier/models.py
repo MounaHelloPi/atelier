@@ -425,6 +425,8 @@ class ChatMessage(Base):
 class ChatCardKind(StrEnum):
     ORDER = "order"
     LAUNCH = "launch"
+    INCIDENT = "incident"
+    PLAN = "plan"
 
 
 class ChatCardStatus(StrEnum):
@@ -459,6 +461,8 @@ class ChatCard(Base):
     # Refus par le code : clé du message et ses paramètres.
     error: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # Ce que la confirmation a enregistré.
+    incident_id: Mapped[int | None] = mapped_column(ForeignKey("incident.id"))
     order_id: Mapped[int | None] = mapped_column(ForeignKey("production_order.id"))
 
 

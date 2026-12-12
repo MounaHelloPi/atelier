@@ -14,16 +14,32 @@
       {% for card in m.cards %}
       <div class="chat-card {{ card.status }}">
         <h3>{{ t(chat_key("card", card.kind), article=card.article, order=card.order_id) }}</h3>
+        {% if card.kind == "incident" %}
+        <p>{{ card.text }}</p>
+        {% if card.status == "pending" %}<p class="soft">{{ t("chat.card.incident_note") }}</p>{% endif %}
+        {% elif card.kind == "plan" %}
+        {% if card.plan %}
+        {% for alert in card.plan.alerts %}<p class="alert">{{ alert }}</p>{% endfor %}
+        <dl class="chat-plan">
+        {% for worker, lines in card.plan.queues %}<dt>{{ worker }}</dt><dd><ol>{% for c in lines %}<li>{{ t("chat.card.plan_line", card=c.card_id, operation=c.operation or t("plan.cutting")) }}{% if c.changed %} <strong class="tag">{{ t("chat.card.plan_changed") }}</strong>{% endif %}</li>{% endfor %}</ol></dd>{% endfor %}
+        </dl>
+        {% if card.plan.unassigned %}<p>{{ t("chat.card.plan_unassigned") }}</p>
+        <ul>{% for u in card.plan.unassigned %}<li>{{ t("chat.card.plan_reason", card=u.card_id, reason=u.reason) }}</li>{% endfor %}</ul>{% endif %}
+        <p><a href="/plan">{{ t("chat.card.see_plan") }}</a></p>
+        {% endif %}
+        {% else %}
         <ul>{% for sku, quantity in card.lines %}<li>{{ t("chat.card.line", sku=sku, quantity=quantity) }}</li>{% endfor %}</ul>
         <p>{{ t("chat.card.due", date=card.due_date.strftime("%d/%m/%Y")) }}{% if card.urgent %} <strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}</p>
         {% if card.kind == "launch" and card.status == "pending" %}<p class="soft">{{ t("chat.card.launch_note") }}</p>{% endif %}
+        {% endif %}
         {% if card.status == "pending" %}
         <div class="chat-card-actions">
           {% call chat_form("/chat/cartes/" ~ card.id ~ "/confirmer") %}<button type="submit">{{ t(chat_key("card.confirm", card.kind)) }}</button>{% endcall %}
-          {% call chat_form("/chat/cartes/" ~ card.id ~ "/refuser") %}<button type="submit" class="quiet">{{ t("chat.card.refuse") }}</button>{% endcall %}
+          {% call chat_form("/chat/cartes/" ~ card.id ~ "/refuser") %}<button type="submit" class="quiet">{{ t("plan.reject" if card.kind == "plan" else "chat.card.refuse") }}</button>{% endcall %}
         </div>
         {% else %}
-        <p class="chat-card-state">{{ t(chat_key("card.status", card.status)) }}{% if card.error %} {{ t(card.error.key, **card.error.params) }}{% endif %}{% if card.status == "confirmed" %} <a href="/ordres/{{ card.order_id }}">{{ t("chat.card.see_order", order=card.order_id) }}</a>{% endif %}</p>
+        <p class="chat-card-state">{{ t(chat_key("card.status", card.status)) }}{% if card.error %} {{ t(card.error.key, **card.error.params) }}{% endif %}{% if card.status == "confirmed" %}{% if card.order_id %} <a href="/ordres/{{ card.order_id }}">{{ t("chat.card.see_order", order=card.order_id) }}</a>{% elif card.incident_id %} <a href="/imprevus/{{ card.incident_id }}">{{ t("chat.card.see_incident", incident=card.incident_id) }}</a>{% else %} <a href="/plan">{{ t("chat.card.see_plan") }}</a>{% endif %}{% endif %}</p>
+        {% if card.error and card.error.violations %}<ul>{% for v in card.error.violations %}<li>{{ t(violation_key(v), card=v.card_id, worker=v.worker_code) }}</li>{% endfor %}</ul>{% endif %}
         {% endif %}
       </div>
       {% endfor %}
