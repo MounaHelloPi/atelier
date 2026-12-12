@@ -14,7 +14,10 @@
   {% with steps = order.steps %}{% include "_steps.html" %}{% endwith %}
   <button type="submit">{{ t("sheet.save") }}</button>
 </form>
+<details class="fallback"{% if chat_outage() or error %} open{% endif %}>
+<summary>{{ t("order.launch_form") }}</summary>
 <form method="post" action="/ordres/{{ order.id }}/lancer"><button type="submit">{{ t("order.launch") }}</button></form>
+</details>
 {% else %}
 <p><a href="/ordres/{{ order.id }}/coupe">{{ t("order.cutting_link") }}</a></p>
 <h2>{{ t("order.copy_frozen") }}</h2>

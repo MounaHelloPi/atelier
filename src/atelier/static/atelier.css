@@ -127,10 +127,11 @@ button.quiet { background: var(--card); color: var(--ink); border: 1px solid var
 .tag { padding: 0.1rem 0.6rem; border-radius: 1rem; background: var(--warn-bg); color: var(--warn); font-size: 0.85em; }
 
 /* Accueil (tâche 3.7) ------------------------------------------------------------------ */
-/* Colonne de gauche : les décisions, puis le chat (tâche 3.4). */
-.home-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1rem; align-items: start; }
-.home-grid > :first-child { grid-row: span 2; }
-@media (max-width: 700px) { .home-grid { display: block; } .home-grid > .panel { margin-bottom: 1rem; } }
+/* Le chat d'abord, en grand ; à côté, ce qui attend une décision, l'équipe, les commandes. */
+.home { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.home-grid { display: grid; gap: 1rem; }
+.home .chat-scroll { flex: none; height: clamp(12rem, calc(100vh - 29rem), 40rem); }
+@media (max-width: 800px) { .home { grid-template-columns: minmax(0, 1fr); } }
 .panel { margin: 0; padding: 1rem 1.25rem 1.25rem; background: var(--card); border: 1px solid var(--hairline); border-radius: var(--radius); }
 .panel h2 { margin-top: 0; }
 .panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.75rem; }
@@ -223,3 +224,45 @@ textarea { width: 100%; max-width: 48rem; }
 /* Formulaires d'une ligne (sans tableau) : champs et bouton alignés en bas. */
 form:not(:has(table)) { display: flex; flex-wrap: wrap; align-items: flex-end; }
 form:not(:has(table)) > button { margin-bottom: 0.75rem; }
+
+/* Chat (tâche 3.4) : à droite de chaque écran, sous l'écran quand la place manque. ------ */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* La conversation prend la place libre : le champ de saisie reste visible. */
+.chat { display: flex; flex-direction: column; margin: 0; padding: 1rem 1.25rem; background: var(--card); border: 1px solid var(--hairline); border-radius: var(--radius); }
+.chat h2 { margin: 0 0 0.75rem; }
+.chat form { margin: 0 0 0.5rem; }
+.chat label:has(textarea) { flex: 1 1 100%; margin: 0 0 0.5rem; }
+.chat textarea { max-width: none; min-height: 4.5rem; }
+/* Colonne inversée : le défilement part du dernier message, sans JavaScript. */
+.chat-scroll { display: flex; flex-direction: column-reverse; flex: 1 1 18rem; min-height: 8rem; overflow-y: auto; margin-bottom: 0.75rem; }
+#chat-log { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: auto; }
+#chat-log > p { margin: 0; }
+.bubble { max-width: 90%; padding: 0.6rem 0.9rem; border-radius: var(--radius); white-space: pre-line; overflow-wrap: anywhere; }
+.from-owner { align-self: flex-end; background: var(--clay-bg); color: var(--clay-ink); }
+.from-agent { align-self: flex-start; background: var(--muted); }
+.chat-card { padding: 0.75rem 1rem; border: 2px solid var(--hairline); border-radius: var(--radius); }
+.chat-card.pending { border-color: var(--accent); }
+.chat-card h3, .chat-card p { margin: 0 0 0.4rem; }
+.chat-card ul { margin: 0 0 0.4rem; padding-left: 1.25rem; overflow-wrap: anywhere; }
+.chat-card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.chat-card-actions form > button { margin: 0; }
+.chat-card-state { font-weight: 600; }
+.chat .alert { margin: 0 0 0.75rem; font-weight: 400; background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+.chat .alert p { margin: 0.25rem 0; }
+.chat .alert a { color: inherit; }
+.chat-reminder { margin: 0; font-size: 0.85em; }
+.chat-thinking { display: none; margin: 0 0 0.5rem; }
+.chat.htmx-request .chat-thinking { display: block; }
+button:disabled { opacity: 0.6; cursor: wait; }
+.fallback { margin: 1rem 0; }
+.fallback summary { padding: 0.75rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }
+.chat-side { padding: 1rem 1.25rem; }
+.to-chat { font-weight: 600; }
+@media (min-width: 1101px) {
+  .owner:has(.chat-side) { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; grid-template-rows: auto 1fr; min-height: 100vh; }
+  .owner:has(.chat-side) .site-header { grid-column: 1 / -1; }
+  .owner:has(.chat-side) main { width: 100%; }
+  .chat-side { padding-left: 0; }
+  .chat-side .chat { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+  .to-chat { display: none; }
+}

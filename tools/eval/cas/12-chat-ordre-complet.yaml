@@ -1,0 +1,30 @@
+id: chat-ordre-complet
+kind: chat
+rule: Préparer la carte quand tout est dit, sans ajouter d'urgence
+text: Il me faut 20 HOOD-S et 5 HOOD-M, des hoodies, pour vendredi 29 janvier.
+screen: /
+expected:
+  card:
+    kind: order
+    payload:
+      article_id: 1
+      lines:
+      - sku: HOOD-S
+        quantity: 20
+      - sku: HOOD-M
+        quantity: 5
+      due_date: '2027-01-29'
+      urgent: false
+reference:
+  answer: J'ai préparé la carte, vérifiez-la avant de confirmer.
+  card:
+    kind: order
+    payload:
+      article_id: 1
+      lines:
+      - sku: HOOD-S
+        quantity: 20
+      - sku: HOOD-M
+        quantity: 5
+      due_date: '2027-01-29'
+      urgent: false

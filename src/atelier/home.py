@@ -46,7 +46,7 @@ class Home:
     orders: list[OrderProgress]
 
 
-def _order_decision(session: Session, order: ProductionOrder) -> Decision | None:
+def order_decision(session: Session, order: ProductionOrder) -> Decision | None:
     url = f"/ordres/{order.id}"
     params: dict[str, object] = {"order": order.id, "article": order.article.name}
     if order.status is OrderStatus.DRAFT:
@@ -79,7 +79,7 @@ def build_home(session: Session, at: datetime) -> Home:
     )
     progress = []
     for order in orders:
-        decision = _order_decision(session, order)
+        decision = order_decision(session, order)
         if decision is not None:
             decisions.append(decision)
         if order.status is not OrderStatus.DRAFT:

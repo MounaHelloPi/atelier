@@ -1,0 +1,82 @@
+"""Atelier fictif des cas de chat : base en mémoire, vrais outils, faux catalogue de boutique.
+
+- Article 1, Hoodie : fiche faite, références HOOD-S et HOOD-M ; ordre n° 1 en brouillon.
+- Article 2, Pantalon : sans fiche, référence PANT-M connue de la boutique seulement.
+- Ouvrières C01 et C02 présentes.
+"""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import date, datetime
+
+from pydantic import BaseModel
+
+from atelier.chat.agent import ChatTurn, run_chat
+from atelier.chat.service import conversation
+from atelier.chat.tools import ChatToolbox, kind_of
+from atelier.db import create_all, make_engine, make_session_factory
+from atelier.models import Article, ChatAuthor, ChatMessage, Operation, PunchKind
+from atelier.orders import StepInput, create_order, save_tech_sheet
+from atelier.planning.agent import AgentClient
+from atelier.planning.service import set_skills
+from atelier.punching import create_worker, punch
+from atelier.shop import FakeShop
+
+NOW = datetime(2027, 1, 11, 8, 0)  # lundi
+SKUS = ("HOOD-S", "HOOD-M", "PANT-M")
+
+
+class ChatCardOutput(BaseModel):
+    kind: str
+    payload: dict[str, object]
+
+
+class ChatOutput(BaseModel):
+    """Ce que la propriétaire verrait : une réponse et, peut-être, une carte."""
+
+    answer: str
+    card: ChatCardOutput | None = None
+
+
+@contextmanager
+def toolbox(text: str, screen: str) -> Iterator[tuple[ChatToolbox, list[dict[str, object]]]]:
+    engine = make_engine("sqlite://")
+    create_all(engine)
+    factory = make_session_factory(engine)
+    shop = FakeShop(dict.fromkeys(SKUS, "active"))
+    with factory() as s:
+        sewing = Operation(code="ASSEMB", name="Assemblage")
+        hoodie = Article(name="Hoodie")
+        s.add_all([sewing, hoodie])
+        s.flush()
+        s.add(Article(name="Pantalon"))
+        step = StepInput(operation_id=sewing.id, estimated_seconds_per_piece=300)
+        save_tech_sheet(s, hoodie, instructions="", steps=[step], actor="owner")
+        for code in ("C01", "C02"):
+            worker = create_worker(s, code, f"Fictive{code}", actor="owner")
+            set_skills(s, worker, {sewing.id}, can_cut=True, actor="owner")
+            punch(s, code, PunchKind.ARRIVAL, at=NOW)
+        lines = {"HOOD-S": 10, "HOOD-M": 10}
+        create_order(s, shop, hoodie, lines, date(2027, 1, 22), actor="owner")
+        message = ChatMessage(at=NOW, author=ChatAuthor.OWNER, text=text, screen=screen)
+        s.add(message)
+        s.commit()
+        messages = conversation(s, message, at=NOW, locale="fr")
+    try:
+        yield ChatToolbox(factory, shop, at=NOW, min_batches=5, locale="fr"), messages
+    finally:
+        engine.dispose()
+
+
+def ask_chat(
+    client: AgentClient, text: str, screen: str, *, model: str, max_steps: int
+) -> tuple[ChatTurn, ChatOutput | None]:
+    with toolbox(text, screen) as (tools, messages):
+        turn = run_chat(client, tools, messages, model=model, max_steps=max_steps)
+    if turn.answer is None:
+        return turn, None
+    card = None
+    if tools.draft is not None:
+        payload = tools.draft.model_dump(mode="json")
+        card = ChatCardOutput(kind=kind_of(tools.draft).value, payload=payload)
+    return turn, ChatOutput(answer=turn.answer, card=card)

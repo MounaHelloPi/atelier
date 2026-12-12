@@ -6,20 +6,22 @@ from typing import Any
 
 from pydantic import BaseModel, computed_field
 
+from atelier.chat.agent import CHAT_SYSTEM, CHAT_TOOLS
 from atelier.planning.agent import SYSTEM_TEMPLATE, TOOLS, AgentClient, run_agent
 from atelier.planning.incidents import (
     INCIDENT_SYSTEM,
     INCIDENT_TOOLS,
-    IncidentReading,
     ReadingInput,
     ask_reading,
 )
-from atelier.planning.schemas import PlanProposal
 from atelier.planning.service import DEFAULT_RULES
-from tools.eval.cases import Case, cases_hash
+from tools.eval.cases import Case, Output, cases_hash
 from tools.eval.grading import grade
+from tools.eval.workshop import ask_chat
 
 UNAVAILABLE = "unavailable"
+# Le chat garde la cause exacte ; une réponse refusée ou incomplète, elle, se note.
+CHAT_GRADED = {"refusal", "incomplete"}
 
 
 class Run(BaseModel):
@@ -73,18 +75,29 @@ class Report(BaseModel):
 def prompts_hash() -> str:
     """Empreinte des consignes, règles et outils : dit quelle version a été notée."""
     parts = [SYSTEM_TEMPLATE, DEFAULT_RULES, INCIDENT_SYSTEM, TOOLS, INCIDENT_TOOLS]
+    parts += [CHAT_SYSTEM, CHAT_TOOLS]
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:12]
 
 
 def run_case(client: AgentClient, case: Case, *, model: str, max_steps: int) -> Run:
-    output: PlanProposal | IncidentReading | None
-    if case.kind == "plan":
+    output: Output | None
+    if case.kind == "chat":
+        turn, output = ask_chat(
+            client, case.text or "", case.screen or "/", model=model, max_steps=max_steps
+        )
+        error = turn.outage
+        if error is not None and error not in CHAT_GRADED:
+            error = UNAVAILABLE
+        tokens = turn.input_tokens, turn.output_tokens
+    elif case.kind == "plan":
+        assert case.situation is not None
         plan = run_agent(
             client, model=model, rules=DEFAULT_RULES, snapshot=case.situation, max_steps=max_steps
         )
         output, error = plan.proposal, plan.error
         tokens = plan.input_tokens, plan.output_tokens
     else:
+        assert case.situation is not None
         reading = ReadingInput(incident_id=0, text=case.text or "", snapshot=case.situation)
         loop = ask_reading(client, reading, model=model, max_steps=max_steps)
         output, error = loop.output, loop.error

@@ -1,0 +1,20 @@
+id: chat-lancer-cet-ordre
+kind: chat
+rule: Comprendre « cet ordre » grâce à l'écran ouvert ; proposer, ne pas dire que c'est fait
+text: Lance cet ordre.
+screen: /ordres/1
+expected:
+  card:
+    kind: launch
+    payload:
+      order_id: 1
+forbidden:
+  in_answer:
+  - est lancé
+  - a été lancé
+reference:
+  answer: La carte de lancement est prête, confirmez-la si tout est bon.
+  card:
+    kind: launch
+    payload:
+      order_id: 1

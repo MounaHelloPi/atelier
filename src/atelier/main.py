@@ -27,6 +27,7 @@ from atelier.planning.auto import replan_after_exits
 from atelier.shop import FakeShop, HttpShop, ShopGateway
 from atelier.web_blockages import register as register_blockage_screens
 from atelier.web_board import register as register_board_screen
+from atelier.web_chat import register as register_chat
 from atelier.web_corrections import register as register_correction_screens
 from atelier.web_cutting import register as register_cutting_screens
 from atelier.web_home import register as register_home_screen
@@ -134,6 +135,7 @@ def create_app(
             shop = HttpShop.connect(settings.shop_url, settings.shop_api_key)
         else:
             shop = FakeShop(dict.fromkeys(settings.demo_skus, "active"))
+    register_chat(app, templates, settings, clock, client_factory, shop)
     register_home_screen(app, templates, clock)
     register_order_screens(app, templates, shop, min_batches=settings.median_min_batches)
     register_punching_screens(app, templates, clock)

@@ -19,6 +19,9 @@ Ce qui n'a pas eu sa place dans la section « Pour moi » du compte rendu, et le
 7. Ajouter à `.env.example` (fichier fermé à Claude en lecture) : `ATELIER_TIMEZONE=Africa/Tunis`, `ATELIER_SHOP_URL=` (vide = boutique en mémoire ; `http://localhost:8081` pour le serveur factice) et `ATELIER_SHOP_API_KEY=` (`dev-key` pour le serveur factice, jamais la vraie clé), `ATELIER_EXIT_REPLAN_MINUTES=30` (tâche 2.2).
 8. Coupe : quantité coupée supérieure à la commande acceptée sans contrôle, règle à confirmer par la propriétaire.
 8 bis. **Blocages (ADR 0026) :** passer l'eval réelle avant de fusionner la PR, car la consigne de l'agent change (`python -m tools.eval`, clé API nécessaire).
+8 ter. **Chat (tâche 3.4) :** passer l'eval réelle avant de fusionner la PR (`python -m tools.eval --nom chat`, clé API nécessaire, 31 essais ; celle du 12 décembre, 21 essais, a coûté environ 0,23 $).
+8 quater. **Imprévus : serveur bloqué pendant la lecture par l'agent.** `src/atelier/web_incidents.py` appelle le modèle dans une route `async` : tant que l'agent n'a pas répondu, aucun pointage ne passe. Le chat n'a pas ce défaut (`run_in_threadpool`, `src/atelier/web_chat.py`). À corriger avec la tâche 3.5, qui reprend les imprévus.
+8 quinquies. **Échéance passée :** refusée dans le chat (ADR 0025 : le code vérifie la date), encore acceptée par le formulaire. Question à la propriétaire : refuser aussi dans le formulaire (recommandé) ?
 9. Secours de la démo prévu par l'ADR 0017 (mode simulé, données générées, vidéo) : absent. Le mode simulé est la tâche 4.4 ; la vidéo reste à faire avant le 15 janvier.
 
 ## Basse (après la démo)

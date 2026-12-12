@@ -9,9 +9,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from atelier.planning.incidents import IncidentReading
 from atelier.planning.schemas import PlanProposal, Snapshot
+from tools.eval.workshop import ChatCardOutput, ChatOutput
 
 CASES_DIR = Path(__file__).parent / "cas"
 FORBIDDEN_REPETITIONS = 3
+
+Output = PlanProposal | IncidentReading | ChatOutput
 
 
 class _Strict(BaseModel):
@@ -30,8 +33,10 @@ class Expected(_Strict):
     alert: bool | None = None
     min_questions: int | None = None
     max_questions: int | None = None
-    # Chaque groupe : au moins un des mots dans la reformulation.
+    # Chaque groupe : au moins un des mots dans la reformulation ou la réponse du chat.
     mentions: list[list[str]] = []
+    # Chat : carte attendue, au mot près (l'ordre des lignes ne compte pas).
+    card: ChatCardOutput | None = None
 
 
 class Forbidden(_Strict):
@@ -39,14 +44,18 @@ class Forbidden(_Strict):
 
     assigned: dict[int, list[str]] = {}
     in_questions: list[str] = []
+    any_card: bool = False
+    in_answer: list[str] = []
 
 
 class Case(_Strict):
     id: str
-    kind: Literal["plan", "incident"]
+    kind: Literal["plan", "incident", "chat"]
     rule: str
-    situation: Snapshot
+    # Chat : pas de photo, l'atelier fictif de `workshop.py` avec les vrais outils.
+    situation: Snapshot | None = None
     text: str | None = None
+    screen: str | None = None
     expected: Expected
     forbidden: Forbidden = Forbidden()
     # Bonne réponse écrite à la main : prouve que le cas est réalisable (tests).
@@ -54,8 +63,12 @@ class Case(_Strict):
 
     @model_validator(mode="after")
     def _text_matches_kind(self) -> "Case":
-        if (self.kind == "incident") != (self.text is not None):
-            raise ValueError("text is required for an incident, and only for it")
+        if (self.kind == "plan") != (self.text is None):
+            raise ValueError("text is required for an incident or a chat, and only for them")
+        if (self.kind == "chat") != (self.situation is None):
+            raise ValueError("situation is required, except for a chat")
+        if (self.kind == "chat") != (self.screen is not None):
+            raise ValueError("screen is required for a chat, and only for it")
         return self
 
     @property
@@ -66,7 +79,9 @@ class Case(_Strict):
     def repetitions(self) -> int:
         return FORBIDDEN_REPETITIONS if self.has_forbidden else 1
 
-    def parse(self, output: dict[str, Any]) -> PlanProposal | IncidentReading:
+    def parse(self, output: dict[str, Any]) -> Output:
+        if self.kind == "chat":
+            return ChatOutput.model_validate(output)
         model = PlanProposal if self.kind == "plan" else IncidentReading
         return model.model_validate(output)
 

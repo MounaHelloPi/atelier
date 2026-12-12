@@ -10,6 +10,8 @@
   {% endfor %}
   </tbody>
 </table>
+<details class="fallback"{% if chat_outage() or error %} open{% endif %}>
+<summary>{{ t("orders.new_form") }}</summary>
 <h2>{{ t("orders.new") }}</h2>
 <form method="post" action="/ordres">
   <label>{{ t("orders.article") }} <select name="article_id" required>{% for a in articles %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></label>
@@ -25,4 +27,5 @@
   </table>
   <button type="submit">{{ t("orders.create") }}</button>
 </form>
+</details>
 {% endblock %}
