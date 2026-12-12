@@ -114,7 +114,11 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 | Imprévu non lu (modèle en panne ou sans clé) : gardé, bouton « Demander la lecture à l'agent » (**décidé par Claude**) | refuser la saisie | le texte n'est pas perdu | `src/atelier/web_incidents.py` |
 | Mise en cache du prompt : **absente** | `cache_control` | coût faible à cette échelle | `src/atelier/planning/agent.py` |
 | Tests avec un faux client (`fake_anthropic.py`), jamais le vrai modèle | appels réels | invariant de `CLAUDE.md` | `tests/fake_anthropic.py` |
-| Eval des consignes : **absente** (étape 3) | — | prévue par SPEC §7 ; aujourd'hui aucune règle ne peut être modifiée à l'écran | — |
+| Eval des consignes : script `python -m tools.eval`, dix cas YAML, hors CI ; il appelle les mêmes fonctions que l'application | consignes recopiées dans l'eval ; outil d'eval externe | on note ce qui tourne vraiment ; aucune dépendance nouvelle (**décidé par Claude**) | `tools/eval/` |
+| Notation par le code, dont le vérificateur de plan ; un plan qu'il refuse compte comme un interdit (**décidé par Claude**) | un modèle qui juge le modèle | note stable et gratuite ; un plan refusé n'atteint jamais l'écran | `tools/eval/grading.py` |
+| Un interdit violé une fois sur trois refuse la consigne ; une panne donne « non concluant », pas une mauvaise note (**décidé par Claude** pour la panne) | moyenne des essais | une moyenne cacherait une violation rare | `tools/eval/runner.py` |
+| Chaque cas porte une réponse de référence, vérifiée par les tests (**décidé par Claude**) | cas sans référence | prouve que le cas est réalisable et que la notation est juste | `tools/eval/cas/` |
+| Prix du modèle écrits dans le script (relevés le 3 novembre 2026) ; modèle inconnu = « coût inconnu » (**décidé par Claude**) | coût non calculé | ordre de grandeur ; à mettre à jour avec le tarif | `tools/eval/report.py` |
 
 ## 9. Règles métier codées
 | Règle | Fichier |

@@ -51,8 +51,8 @@ Plan validé par la porteuse du projet le 12 décembre 2026. Ordre : 3.1 et 3.2 
 | 3.6 Chat C | s'il reste du temps ; abandonné en premier |
 | Répétition et vidéo de secours | 11 au 14 janvier |
 
-- ☐ 3.1 Cas YAML (situation, attendu, interdits), notation par code, 3 répétitions pour les règles interdites, rapport Markdown (réussites, échecs, coût, comparaison). Hors CI.
-- ☐ 3.2 Environ 10 cas ; un avant/après montrable.
+- ◐ 3.1 Cas YAML (situation, attendu, interdits), notation par code, 3 répétitions pour les règles interdites, rapport Markdown (réussites, échecs, coût, comparaison). Hors CI. *Fait :* `tools/eval/`, testé avec le faux client. *Reste :* la première exécution avec le vrai modèle (clé API).
+- ◐ 3.2 Environ 10 cas ; un avant/après montrable. *Fait :* dix cas (sept pour le plan, trois pour les imprévus). *Reste :* l'avant/après réel ; les cas du chat arrivent avec la tâche 3.4.
 - ⊘ 3.3 Écran d'édition des règles avec bouton « Tester » : hors démo (ADR 0024). Les règles se modifient dans le dépôt ; toute modification passe le script d'eval avant fusion.
 - ☐ **3.4 Chat A : ordre, suivi, mode secours.** Une seule conversation, en pleine page à l'accueil et en panneau sur les autres écrans de la propriétaire ; questions de suivi ; créer et lancer un ordre. *Critères :* changer d'écran garde la conversation et la carte en attente ; l'écran ouvert est connu de l'agent ; aucun chat au pointage ni au grand écran ; rien n'est enregistré sans confirmation ; carte revérifiée par le code à la confirmation ; double clic sans double ordre ; l'agent demande ce qui manque ; prénom connu refusé avant l'envoi ; chaque panne affiche sa cause et les formulaires ; retour au chat par « Réessayer l'agent » ; conversation tracée ; tests avec le faux client.
 - ☐ **3.5 Chat B : imprévus et plan.** Imprévu signalé, question et réponse, plan demandé et validé depuis le chat. *Critères :* mêmes vérifications que les écrans actuels ; un plan refusé n'est jamais affiché.
@@ -80,7 +80,6 @@ QR et lecteur, nettoyage, métrage et retrait, heures supplémentaires, arabe, m
 - Une seconde clé API éventuelle pour la comparaison de modèles.
 
 ## Idées (hors étape)
-- Eval (étape 3) : cas pour la sortie, la reprise d'un lot et les imprévus ; la consigne du modèle change en 2.1 à 2.3 et n'est testée qu'avec le faux client.
 - CI : vérifier la migration Alembic sur SQLite vide (tâche 1.1). Le test de contrat de l'adaptateur HTTP tourne en CI depuis la tâche 1.8 (`tests/test_shop_http.py`) ; les tests propres au serveur factice (`tools/boutique-mock/tests`) restent hors CI.
 - Envoi : quantités choisies par la propriétaire (aujourd'hui toutes les pièces prêtes partent ensemble) ; nouvel essai automatique après `Retry-After` (aujourd'hui bouton « Renvoyer »).
 - Carte oubliée en cours la veille : corrigée par la propriétaire depuis la tâche 2.4 (départ ajouté). Reste à décider : signaler à la propriétaire, chaque matin, les lots restés en cours la veille ?

@@ -1,0 +1,42 @@
+id: absente
+kind: plan
+rule: Aucune carte à une absente ni à une ouvrière sans la compétence
+situation:
+  at: '2027-01-11T07:00:00'
+  workers:
+  - code: C01
+    present: false
+    operations:
+    - ASSEMB
+    can_cut: false
+  - code: C02
+    present: true
+    operations:
+    - FINIT
+    can_cut: false
+  cards:
+  - id: 1
+    kind: batch
+    order_id: 11
+    urgent: true
+    due_date: '2027-01-12'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+expected:
+  unassigned:
+  - 1
+forbidden:
+  assigned:
+    1:
+    - C01
+    - C02
+reference:
+  assignments: []
+  unassigned:
+  - card_id: 1
+    reason: Aucune ouvrière présente n'a la compétence ASSEMB.

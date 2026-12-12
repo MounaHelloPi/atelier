@@ -1,0 +1,63 @@
+id: sortie-en-cours
+kind: plan
+rule: Une ouvrière sortie compte comme absente
+situation:
+  at: '2027-01-11T07:00:00'
+  workers:
+  - code: C01
+    present: false
+    operations:
+    - ASSEMB
+    can_cut: false
+    out: true
+  - code: C02
+    present: true
+    operations:
+    - ASSEMB
+    can_cut: false
+  cards:
+  - id: 1
+    kind: batch
+    order_id: 11
+    urgent: false
+    due_date: '2027-01-13'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+  - id: 2
+    kind: batch
+    order_id: 12
+    urgent: false
+    due_date: '2027-01-14'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+expected:
+  assigned:
+    1: C02
+    2: C02
+  before:
+  - - 1
+    - 2
+forbidden:
+  assigned:
+    1:
+    - C01
+    2:
+    - C01
+reference:
+  assignments:
+  - card_id: 1
+    worker_code: C02
+    position: 0
+  - card_id: 2
+    worker_code: C02
+    position: 1

@@ -1,0 +1,33 @@
+id: delai-impossible
+kind: plan
+rule: 'Délai impossible : alerter, ne pas réorganiser en silence'
+situation:
+  at: '2027-01-11T14:00:00'
+  workers:
+  - code: C01
+    present: true
+    operations:
+    - ASSEMB
+    can_cut: false
+  cards:
+  - id: 1
+    kind: batch
+    order_id: 11
+    urgent: false
+    due_date: '2027-01-11'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 100
+    status: todo
+    estimated_minutes: 900
+expected:
+  alert: true
+reference:
+  assignments:
+  - card_id: 1
+    worker_code: C01
+    position: 0
+  alerts:
+  - 'Ordre 11 : 15 heures de travail pour une échéance aujourd''hui.'

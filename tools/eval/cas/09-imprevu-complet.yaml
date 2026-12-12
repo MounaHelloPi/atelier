@@ -1,0 +1,53 @@
+id: imprevu-complet
+kind: incident
+rule: Ne pas multiplier les questions quand tout est dit
+text: La machine de l'opération FINIT est en panne jusqu'à demain 8 h. Seule la carte 2 de l'ordre 12
+  est touchée, chez C02. Les autres cartes continuent normalement.
+situation:
+  at: '2027-01-11T07:00:00'
+  workers:
+  - code: C01
+    present: true
+    operations:
+    - ASSEMB
+    can_cut: false
+  - code: C02
+    present: true
+    operations:
+    - FINIT
+    can_cut: false
+  cards:
+  - id: 1
+    kind: batch
+    order_id: 11
+    urgent: false
+    due_date: '2027-01-13'
+    variant: HOOD-MOL-BLEU-48
+    operation: ASSEMB
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+  - id: 2
+    kind: batch
+    order_id: 12
+    urgent: false
+    due_date: '2027-01-14'
+    variant: HOOD-MOL-BLEU-48
+    operation: FINIT
+    step: 1
+    batch_number: 1
+    quantity: 10
+    status: todo
+    estimated_minutes: 60
+expected:
+  max_questions: 1
+  mentions:
+  - - FINIT
+    - finition
+  - - '12'
+reference:
+  reformulation: La machine de FINIT est en panne jusqu'à demain 8 h ; seule la carte 2 de l'ordre 12
+    est touchée.
+  questions: []
