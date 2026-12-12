@@ -36,12 +36,12 @@ Chaque écran est aussi dans le menu en haut de page.
 2. **Articles** (http://localhost:8000/articles) : ajouter « Hoodie oversize » (le nom est libre : seul le SKU de l'ordre est vérifié auprès de la boutique), puis ouvrir sa fiche technique et y mettre les deux opérations dans l'ordre, avec un temps estimé par pièce.
 3. **Ouvrières** (http://localhost:8000/ouvrieres) : ajouter deux ou trois ouvrières fictives (code et prénom), puis leurs **compétences** : au moins une sait couper, chaque opération a au moins une ouvrière.
 4. **Ordre** (http://localhost:8000/ordres) : créer un ordre pour l'article, avec un SKU de la boutique factice et une quantité, par exemple `HOOD-MOL-BLEU-48`, 25 pièces. Autres SKU connus : `PANT-CRE-NOIR-40`, `VEST-MOL-NUIT-50`. Un autre SKU est refusé : c'est la vérification de la référence. Ouvrir l'ordre, puis **Lancer l'ordre**.
-5. **Pointage** (http://localhost:8000/pointage), dans un autre onglet : chaque ouvrière tape son code puis **Arrivée**.
+5. **Pointage** (http://localhost:8000/pointage), dans un autre onglet : chaque ouvrière tape son code, **Continuer**, puis **J'arrive**.
 6. **Plan** (http://localhost:8000/plan) : **Demander un plan à l'agent** (ou **Faire le plan à la main**), regarder « Ce qui change », puis **Valider ce plan**. Le plan affecte la carte de coupe ; son numéro est dans le plan, et sur l'ordre, dans **Coupe et lots** (« carte de coupe … »).
-7. **Coupe** : au pointage, la coupeuse tape son code, le numéro de la carte de coupe, **Début de lot**, puis **Fin de lot**. Sur l'ordre, ouvrir **Coupe et lots**, saisir la quantité coupée, ajuster si besoin les tailles des lots, puis **Enregistrer la coupe et créer les lots**.
+7. **Coupe** : au pointage, la coupeuse tape son code : l'écran propose la carte de coupe. **Je commence**, puis, une fois la coupe faite, son code et **J'ai fini ce lot**. Sur l'ordre, ouvrir **Coupe et lots**, saisir la quantité coupée, ajuster si besoin les tailles des lots, puis **Enregistrer la coupe et créer les lots**.
 8. **Plan** : demander un nouveau plan pour les lots, le valider.
 9. **Grand écran** (http://localhost:8000/grand-ecran), dans un autre onglet : chaque ouvrière présente, son lot en cours et son lot suivant.
-10. **Production** : au pointage, pour chaque lot et chaque opération, **Début de lot** puis **Fin de lot** avec le numéro de carte.
+10. **Production** : au pointage, pour chaque lot et chaque opération, le code puis **Je commence**, ensuite le code puis **J'ai fini ce lot**. L'écran propose le bon lot ; **Commencer un autre lot** accepte un numéro de carte.
 11. **Envoi** : sur l'ordre, les pièces prêtes apparaissent ; **Valider l'envoi**. Quand toutes les pièces coupées sont envoyées, l'ordre passe à « terminé ».
 12. **Stock à la boutique** : vérifier ce que la boutique factice a reçu, par exemple http://localhost:8081/_mock/stock/HOOD-MOL-BLEU-48. À faire **juste après l'envoi, sans redémarrer** : après un redémarrage, la boutique factice affiche 0 même si l'envoi a bien eu lieu. Un SKU mal tapé affiche « SKU inconnu ».
 

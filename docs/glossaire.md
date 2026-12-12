@@ -18,7 +18,7 @@
 | Carte de confirmation | Modification préparée par l'agent, vérifiée par le code, enregistrée seulement si la propriétaire confirme | |
 | Mode secours | Formulaires affichés quand l'agent est en panne | mode dégradé |
 | Pointage | Arrivée, sortie, retour, départ, début et fin de lot, par code | |
-| Sortie | Absence en cours de journée : seule la durée est enregistrée | pause |
+| Sortie | Absence en cours de journée : seule la durée est enregistrée (bouton « Je fais une pause ») | pause (sauf sur ce bouton) |
 | Imprévu | Événement signalé en texte libre, reformulé par l'agent | incident |
 | Première pièce | Pièce validée par la propriétaire avant les autres lots d'une opération | |
 | Défaut | Pièce non conforme au contrôle : un seul type, sans classe (ADR 0024) | |

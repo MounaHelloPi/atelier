@@ -24,11 +24,6 @@
   --clay-bg: #f2d3c4;
   --warn: #6b4300;
   --warn-bg: #fbe9c6;
-  --board: #000000;
-  --board-head: #222222;
-  --board-line: #555555;
-  --board-ink: #ffffff;
-  --board-soft: #cccccc;
   --radius: 12px;
   font-family: system-ui, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
   font-size: 18px;
@@ -171,29 +166,32 @@ progress::-moz-progress-bar { background: var(--sage); }
 .kiosk main { max-width: 60rem; }
 .kiosk h1 { font-size: 2.25rem; text-align: center; }
 
-/* Pointage : deux grands champs, quatre gros boutons. */
-form.punch-form { display: grid; gap: 1rem; }
+/* Pointage en deux temps (tâche 3.8) : le code, puis l'écran de la personne. */
+form.punch-form { display: grid; gap: 1rem; max-width: 44rem; margin: 1rem auto; }
 .punch-form label { display: flex; margin: 0; font-size: 1.5rem; }
-.punch-form input { font-size: 2.5rem; min-height: 4.5rem; letter-spacing: 0.1em; width: 100%; }
+.punch-form input { font-size: 2.5rem; min-height: 4.5rem; letter-spacing: 0.1em; width: 100%; text-align: center; }
 .punch-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
-.punch-actions button { min-height: 6rem; font-size: 1.75rem; }
+.punch-actions button { min-height: 5.5rem; font-size: 1.6rem; }
+.punch-actions button:not(.quiet), .punch-actions button:only-child { grid-column: 1 / -1; }
+.punch-card { max-width: 44rem; margin: 0 auto; text-align: center; }
+.punch-card p { margin: 0.25rem 0; }
+.punch-work { font-size: 2.25rem; font-weight: 700; }
+.punch-none, .punch-leave { text-align: center; }
+.punch-other { max-width: 44rem; margin: 0 auto; }
+.punch-other summary { padding: 0.75rem 0; cursor: pointer; text-align: center; color: var(--accent); }
+.punch-leave a { display: inline-block; padding: 0.75rem; }
 .kiosk [role="alert"], .kiosk [role="status"] { font-size: 1.75rem; text-align: center; }
 
-/* Grand écran : blanc sur noir, très gros caractères. */
-.kiosk.board-screen { background: var(--board); color: var(--board-ink); }
-.kiosk.board-screen .site-header { background: var(--board); border-bottom: 2px solid var(--board-line); }
-.kiosk.board-screen .brand { color: inherit; }
-.kiosk.board-screen table { background: none; }
-.board { font-size: 2rem; }
-.board th { background: var(--board-head); color: var(--board-ink); }
-.board th, .board td { border-bottom: 2px solid var(--board-line); padding: 0.75rem 1rem; }
-.board td:first-child { font-weight: 800; font-size: 2.5rem; white-space: nowrap; }
+/* Grand écran : mêmes couleurs, très gros caractères ; le travail d'abord, le numéro ensuite. */
+.kiosk.board-screen main { max-width: 90rem; }
+.board { font-size: 1.75rem; }
+.board th, .board td { border-bottom: 2px solid var(--hairline); padding: 1rem 1.25rem; }
+.board td:first-child { font-weight: 800; font-size: 2.5rem; white-space: nowrap; color: var(--accent); }
 .board-empty { font-size: 2rem; text-align: center; margin-top: 3rem; }
-/* Carte : le numéro en gros (c'est lui qu'on tape au pointage), puis l'opération et les pièces,
-   puis le SKU sur une ligne qui ne se coupe pas au trait d'union. */
 .board .card-no, .board .card-work, .board .sku { display: block; }
-.board .card-no { font-size: 1.6em; font-weight: 800; line-height: 1.1; }
-.board .sku { white-space: nowrap; color: var(--board-soft); }
+.board .card-work { font-size: 1.3em; font-weight: 700; line-height: 1.2; }
+.board .sku { white-space: nowrap; }
+.board .card-no { color: var(--soft-ink); font-size: 0.8em; }
 
 /* Tablette (portrait et paysage) et écrans plus étroits. */
 @media (max-width: 1024px) {
@@ -201,16 +199,14 @@ form.punch-form { display: grid; gap: 1rem; }
   .board { font-size: 1.5rem; }
   .board td:first-child { font-size: 1.75rem; }
 }
-/* Tablette en paysage (peu de hauteur) : pointage sur moins de lignes, pour garder les quatre
-   boutons à l'écran ; champs côte à côte, boutons sur une seule rangée. */
+/* Tablette en paysage (peu de hauteur) : tous les boutons restent à l'écran. */
 @media (orientation: landscape) and (max-height: 820px) {
   .kiosk:not(.board-screen) main { padding-top: 0.25rem; }
   .kiosk:not(.board-screen) h1 { font-size: 1.75rem; margin: 0.25rem 0 0.5rem; }
   .kiosk [role="alert"], .kiosk [role="status"] { font-size: 1.4rem; margin: 0.5rem 0; padding: 0.5rem 1rem; }
-  form.punch-form { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-  .punch-form label { font-size: 1.25rem; }
-  .punch-actions { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); }
-  .punch-actions button { min-height: 5rem; font-size: 1.5rem; }
+  .punch-card { padding: 0.5rem 1rem; }
+  .punch-work { font-size: 1.75rem; }
+  .punch-actions button { min-height: 4rem; font-size: 1.4rem; }
 }
 @media (max-width: 600px) {
   .punch-actions { grid-template-columns: 1fr; }
