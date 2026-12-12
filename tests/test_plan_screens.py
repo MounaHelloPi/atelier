@@ -121,6 +121,10 @@ def test_proposal_then_validation(client: TestClient, script: Script) -> None:
     assert _post(client, f"/plan/{plan_id}/valider").status_code == 303  # type: ignore[attr-defined]
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
         assert s.get(Plan, plan_id).status is PlanStatus.VALIDATED  # type: ignore[union-attr]
+    # Un plan est suivi : le bouton devient « Replanifier » (tâche 2.1).
+    page = client.get("/plan").text
+    assert escape(translate("fr", "plan.replan")) in page
+    assert escape(translate("fr", "plan.propose")) not in page
 
 
 def test_refused_plan_is_not_displayed(client: TestClient, script: Script) -> None:

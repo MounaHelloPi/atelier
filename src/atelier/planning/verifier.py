@@ -3,8 +3,10 @@
 Vérifications : aucune absente affectée, compétence requise, ordre des opérations d'un
 même lot, aucun lot oublié ni en double, lot en cours laissé à l'ouvrière qui l'a commencé
 et en tête de sa file (sauf si elle est absente :
-il peut alors être réaffecté). Une carte peut rester non affectée seulement si aucune ouvrière
-présente n'a la compétence, ou si l'étape précédente du lot reste elle-même non affectée.
+il peut alors être réaffecté), lot en pause laissé à sa titulaire présente (absente : il
+attend ou est repris par une autre, ADR 0021). Une carte peut rester non affectée seulement
+si aucune ouvrière présente n'a la compétence, ou si l'étape précédente du lot reste
+elle-même non affectée.
 """
 
 from collections import Counter, defaultdict
@@ -85,7 +87,7 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
             add("in_progress_moved", worker.current_card_id, worker.code)
 
     # ADR 0019 : un lot en pause reste à son ouvrière ; si elle est présente, il passe avant
-    # ses cartes à faire. Si elle est absente, il attend (reprise par une autre : tâche 2.1).
+    # ses cartes à faire. Si elle est absente, il attend ou va à une autre (ADR 0021).
     for card in cards.values():
         if card.status != "paused" or card.held_by is None:
             continue
@@ -96,7 +98,8 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
                 add("paused_moved", card.id, card.held_by)
             continue
         if a.worker_code != card.held_by:
-            add("paused_moved", card.id, a.worker_code)
+            if holder is not None and holder.present:
+                add("paused_moved", card.id, a.worker_code)
             continue
         todo_positions = [
             x.position

@@ -32,8 +32,9 @@ Contraintes vérifiées par le code ; un plan qui en viole une est refusé :
   affectée que si aucune ouvrière présente n'a la compétence, ou si l'étape précédente du
   lot reste non affectée, avec la raison ;
 - une carte en cours reste à l'ouvrière qui l'a commencée, en tête de sa file.
-- une carte en pause (held_by) reste à cette ouvrière, avant ses cartes à faire ; si elle
-  est absente, laisse la carte non affectée.
+- une carte en pause (held_by) reste à cette ouvrière, avant ses cartes à faire, si elle
+  est présente ; si elle est absente, affecte la carte à une ouvrière présente et compétente,
+  ou laisse-la non affectée avec la raison.
 
 Règles de la propriétaire, à appliquer dans cet ordre :
 {rules}

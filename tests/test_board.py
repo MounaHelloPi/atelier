@@ -152,6 +152,27 @@ def test_paused_batch_of_the_worker_is_her_next(session: Session) -> None:
     assert session.get(Card, ids["a2"]).status is CardStatus.PAUSED  # type: ignore[union-attr]
 
 
+def test_paused_batch_reassigned_by_the_validated_plan_is_next_for_the_new_worker(
+    session: Session,
+) -> None:
+    ids = _workshop(session)
+    # ZK7Q part avec le lot 2 en pause et ne revient pas ; le plan validé le donne à WX4R.
+    punch(session, "ZK7Q", PunchKind.DEPARTURE, at=T0 + timedelta(hours=8))
+    session.query(Plan).one().status = PlanStatus.SUPERSEDED
+    wx4r = session.query(Worker).filter_by(code="WX4R").one()
+    session.add(
+        Plan(
+            status=PlanStatus.VALIDATED,
+            assignments=[Assignment(card_id=ids["a2"], worker_id=wx4r.id, position=0)],
+        )
+    )
+    session.flush()
+    tomorrow = T0 + timedelta(days=1)
+    punch(session, "WX4R", PunchKind.ARRIVAL, at=tomorrow)
+    row = _row(build_board(session, tomorrow), "Prénomdeux")
+    assert row.next is not None and row.next.card_id == ids["a2"]
+
+
 def test_no_validated_plan_means_no_next_batch(session: Session) -> None:
     _workshop(session)
     session.query(Plan).one().status = PlanStatus.PROPOSED  # proposé, pas encore validé

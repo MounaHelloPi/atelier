@@ -25,3 +25,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0018 | Deux échanges avec la boutique derrière une interface | Accepté |
 | 0019 | Départ avec un lot en cours, le lot passe en pause | Accepté |
 | 0020 | Heures stockées en UTC, affichées dans le fuseau de l'atelier | Accepté |
+| 0021 | Reprise d'un lot en pause par une autre ouvrière, sortie en cours de journée | Proposé |

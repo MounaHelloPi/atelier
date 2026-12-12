@@ -31,7 +31,7 @@
 {% endif %}
 
 <section>
-  <form method="post" action="/plan/proposer"><button type="submit">{{ t("plan.propose") }}</button></form>
+  <form method="post" action="/plan/proposer"><button type="submit">{{ t("plan.replan" if current else "plan.propose") }}</button></form>
   <p><a href="/plan/manuel">{{ t("plan.manual_link") }}</a></p>
 </section>
 
