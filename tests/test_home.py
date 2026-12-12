@@ -202,7 +202,12 @@ def test_colors_are_named_once() -> None:
         ("danger", "danger-bg", 4.5),
         ("ok", "ok-bg", 4.5),
         ("warn", "warn-bg", 4.5),
-        ("clay-ink", "clay-bg", 4.5),
+        ("lilac-ink", "lilac-bg", 4.5),
+        ("lilac-ink", "muted", 4.5),  # menu survolé
+        ("accent-ink", "lilac-ink", 4.5),  # bouton survolé
+        ("accent", "muted", 4.5),
+        ("ok", "card", 4.5),
+        ("done", "card", 3.0),  # avancement
         ("soft-ink", "card", 4.5),
         ("line", "card", 3.0),  # bord d'un champ
         ("focus", "paper", 3.0),

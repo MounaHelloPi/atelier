@@ -36,3 +36,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0029 | La retouche est une carte du plan, l'ordre peut être partiellement livré | Proposé |
 | 0030 | Le mode démo joue une semaine fictive et simule la date | Proposé |
 | 0031 | Une démarche guidée « Préparer ma journée », en plus du chat | Proposé |
+| 0032 | Style clair et violet (remplace les couleurs de l'ADR 0027) | Proposé |

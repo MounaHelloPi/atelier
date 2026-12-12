@@ -15,7 +15,8 @@ from atelier.main import create_app
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "src" / "atelier" / "templates"
-STYLESHEET = '<link rel="stylesheet" href="/static/atelier.css">'
+STATIC = ROOT / "src" / "atelier" / "static"
+STYLESHEET = '<link rel="stylesheet" href="/static/atelier.css?v='
 OWNER_PAGES = [
     "/",
     "/journee/equipe",
@@ -47,6 +48,22 @@ def test_stylesheet_is_served_from_the_repository(client: TestClient) -> None:
     # Aucune ressource extérieure : ni @import, ni police ou image chargée ailleurs.
     assert "@import" not in css
     assert not re.search(r"url\(\s*['\"]?(https?:)?//", css)
+
+
+def test_font_is_served_from_the_repository(client: TestClient) -> None:
+    css = client.get("/static/atelier.css").text
+    font = re.search(r'url\("(/static/roboto[^"]+\.woff2)"\)', css)
+    assert font
+    response = client.get(font.group(1))
+    assert response.status_code == 200
+    assert response.content.startswith(b"wOF2")
+    assert "SIL Open Font License" in client.get("/static/roboto-LICENSE.txt").text
+
+
+def test_stylesheet_address_changes_with_the_file(client: TestClient) -> None:
+    # Sinon le navigateur garde l'ancien style en mémoire après une mise à jour.
+    version = int((STATIC / "atelier.css").stat().st_mtime)
+    assert f"{STYLESHEET}{version}" in client.get("/").text
 
 
 def test_every_page_template_extends_the_common_layout() -> None:
