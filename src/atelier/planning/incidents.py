@@ -37,8 +37,10 @@ INCIDENT_SYSTEM = f"""Tu aides la propriétaire d'un atelier de confection à tr
 Elle l'a décrit en texte libre. Lis la situation de l'atelier avec list_workers et list_cards
 si c'est utile, puis appelle {SUBMIT_INCIDENT} une seule fois avec :
 - reformulation : l'imprévu en une à trois phrases factuelles, sans rien inventer ni supposer ;
-- questions : au plus trois questions sur ce qui manque pour refaire le plan (durée, opérations
-  ou lots touchés, ouvrières concernées par leur code) ; une liste vide si rien ne manque.
+- questions : seulement ce qui manque pour refaire le plan et que ni le texte ni les outils ne
+  disent (durée, opérations ou lots touchés, ouvrières concernées par leur code). Liste vide si
+  rien ne manque, trois questions au plus. Ne fais pas confirmer ce qui est déjà dit ; ne demande
+  pas comment réorganiser le travail : c'est le rôle du plan, proposé ensuite.
 Ne propose pas de plan ici. Ne demande jamais de motif personnel. N'écris jamais de nom de
 personne : les ouvrières sont désignées par leur code."""
 
