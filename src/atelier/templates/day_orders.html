@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+{% with current = "orders" %}{% include "_day_steps.html" %}{% endwith %}
+<h1>{{ t("day.orders.title") }}</h1>
+{% include "_error.html" %}
+{% if unknown_work %}<p class="alert">{{ t("day.orders.unknown_work", names=unknown_work|join(", ")) }} <a href="/journee/equipe">{{ t("day.orders.fix_skills") }}</a></p>{% endif %}
+{% macro line(o) %}{{ t("day.orders.line", article=o.article.name, order=o.id, date=o.due_date.strftime("%d/%m/%Y")) }}{% if o.urgent %} <strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}{% endmacro %}
+{% if drafts %}
+<h2>{{ t("day.orders.drafts") }}</h2>
+<ul class="day-list">{% for o in drafts %}<li>{{ line(o) }}<form method="post" action="/journee/ordres/{{ o.id }}/lancer"><button type="submit">{{ t("day.orders.launch") }}</button></form></li>{% endfor %}</ul>
+{% endif %}
+{% if articles %}
+<h2>{{ t("day.orders.which") }}</h2>
+<ul class="day-articles">{% for a in articles %}<li><a class="action" href="/journee/articles/{{ a.id }}">{{ a.name }}</a></li>{% endfor %}</ul>
+{% endif %}
+<details class="fallback"{% if not articles or new_article %} open{% endif %}>
+  <summary>{{ t("day.orders.new_article") }}</summary>
+  <form method="post" action="/journee/articles">
+    <label>{{ t("articles.name") }} <input name="name" required maxlength="200" value="{{ name }}"></label>
+    {% include "_day_operations.html" %}
+    <button type="submit">{{ t("day.orders.add_article") }}</button>
+  </form>
+</details>
+{% if running %}
+<h2>{{ t("day.orders.running") }}</h2>
+<ul class="day-list">{% for o in running %}<li>{{ line(o) }}</li>{% endfor %}</ul>
+<p><a class="action" href="/journee/soucis">{{ t("day.orders.none") }}</a></p>
+{% endif %}
+{% endblock %}

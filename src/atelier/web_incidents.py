@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.config import Settings
+from atelier.day import URLS
 from atelier.models import Incident, IncidentStatus
 from atelier.planning.agent import AgentClient, AgentResult
 from atelier.planning.incidents import (
@@ -33,6 +34,26 @@ from atelier.planning.incidents import (
 from atelier.planning.service import ask_agent
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
+
+KNOWN_ERRORS = {"incident.error.empty", "incident.error.name", "incident.error.too_long"}
+
+
+def read_with_agent(
+    factory: Callable[[], Session],
+    settings: Settings,
+    agent_client: Callable[[], AgentClient],
+    reading: ReadingInput,
+) -> None:
+    """Lecture par l'agent : appel hors transaction, puis trace."""
+    model, max_steps = settings.agent_model, settings.agent_max_steps
+    try:
+        client = agent_client()
+    except Exception:  # client impossible à créer : l'imprévu reste à lire
+        return
+    loop = ask_reading(client, reading, model=model, max_steps=max_steps)
+    with factory() as session:
+        record_reading(session, reading, loop, model=model, max_steps=max_steps)
+        session.commit()
 
 
 def register(
@@ -63,17 +84,6 @@ def register(
             raise HTTPException(404)
         return incident
 
-    def _read(reading: ReadingInput) -> None:
-        """Lecture par l'agent : appel hors transaction, puis trace."""
-        try:
-            client = agent_client()
-        except Exception:  # client impossible à créer : l'imprévu reste à lire
-            return
-        loop = ask_reading(client, reading, model=model, max_steps=max_steps)
-        with factory() as session:
-            record_reading(session, reading, loop, model=model, max_steps=max_steps)
-            session.commit()
-
     @app.get("/imprevus", response_class=HTMLResponse)
     def show_incidents(request: Request) -> Response:
         with factory() as session:
@@ -97,29 +107,29 @@ def register(
             except IncidentError as err:
                 session.rollback()
                 return list_page(request, session, error=err.key, text=text)
-        await run_in_threadpool(_read, reading)
+        await run_in_threadpool(read_with_agent, factory, settings, agent_client, reading)
         return RedirectResponse(f"/imprevus/{reading.incident_id}", status_code=303)
 
     @app.get("/imprevus/{incident_id}", response_class=HTMLResponse)
     def show_incident(request: Request, incident_id: int, erreur: str | None = None) -> Response:
         with factory() as session:
             incident = _incident(session, incident_id)
-            known = {"incident.error.empty", "incident.error.name", "incident.error.too_long"}
-            error = erreur if erreur in known else None
+            error = erreur if erreur in KNOWN_ERRORS else None
             ctx = {"incident": incident, "error": error, "statuses": IncidentStatus}
             return render(request, "incident.html", ctx, 422 if error else 200)
 
     @app.post("/imprevus/{incident_id}/lecture")
-    def post_read_again(incident_id: int) -> Response:
+    def post_read_again(incident_id: int, journee: bool = False) -> Response:
+        back = URLS["issues"] if journee else f"/imprevus/{incident_id}"
         with factory() as session:
             incident = _incident(session, incident_id)
             try:
                 reading = prepare_reading(session, incident, at=clock(), min_batches=min_batches)
             except IncidentError:
-                return RedirectResponse(f"/imprevus/{incident_id}", status_code=303)
+                return RedirectResponse(back, status_code=303)
             session.commit()
-        _read(reading)
-        return RedirectResponse(f"/imprevus/{incident_id}", status_code=303)
+        read_with_agent(factory, settings, agent_client, reading)
+        return RedirectResponse(back, status_code=303)
 
     @app.post("/imprevus/{incident_id}/journee")
     def post_day_incomplete(incident_id: int) -> Response:
@@ -129,7 +139,9 @@ def register(
         return RedirectResponse(f"/imprevus/{incident_id}", status_code=303)
 
     @app.post("/imprevus/{incident_id}/plan")
-    async def post_answer(request: Request, incident_id: int) -> Response:
+    async def post_answer(request: Request, incident_id: int, journee: bool = False) -> Response:
+        back = URLS["issues"] if journee else f"/imprevus/{incident_id}"
+        plan_url = URLS["plan"] if journee else "/plan"
         form = await read_form(request)
         with factory() as session:
             incident = _incident(session, incident_id)
@@ -146,9 +158,7 @@ def register(
             except IncidentError as err:
                 session.rollback()
                 # La réponse refusée n'est pas gardée : un prénom ne doit pas rester en base.
-                return RedirectResponse(
-                    f"/imprevus/{incident_id}?erreur={err.key}", status_code=303
-                )
+                return RedirectResponse(f"{back}?erreur={err.key}", status_code=303)
         try:
             client = agent_client()
         except Exception:
@@ -170,9 +180,9 @@ def register(
                 session.commit()
             except IntegrityError:
                 session.rollback()
-                return RedirectResponse("/plan?erreur=concurrent", status_code=303)
+                return RedirectResponse(f"{plan_url}?erreur=concurrent", status_code=303)
         if decision.error:
-            return RedirectResponse(f"/plan?erreur={decision.error}", status_code=303)
+            return RedirectResponse(f"{plan_url}?erreur={decision.error}", status_code=303)
         if decision.plan is None:
-            return RedirectResponse(f"/plan?refus={decision.event_id}", status_code=303)
-        return RedirectResponse("/plan", status_code=303)
+            return RedirectResponse(f"{plan_url}?refus={decision.event_id}", status_code=303)
+        return RedirectResponse(plan_url, status_code=303)

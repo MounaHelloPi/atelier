@@ -106,6 +106,25 @@ def _quantities(form: dict[str, list[str]]) -> dict[str, int]:
     return quantities
 
 
+def order_from_form(
+    session: Session, shop: ShopGateway, article: Article, form: dict[str, list[str]]
+) -> ProductionOrder:
+    """Ordre en brouillon lu dans un formulaire ; tout refus devient un message du catalogue."""
+    try:
+        due = date.fromisoformat(_one(form, "due_date"))
+    except ValueError as exc:
+        raise FormError("form.error.due_date") from exc
+    quantities, urgent = _quantities(form), _one(form, "urgent") == "on"
+    try:
+        return create_order(session, shop, article, quantities, due, urgent=urgent, actor=OWNER)
+    except UnknownSkuError as err:
+        raise FormError("form.error.unknown_sku", skus=", ".join(err.skus)) from err
+    except ShopUnavailableError as err:
+        raise FormError("form.error.shop_unavailable") from err
+    except ValueError as err:
+        raise FormError("form.error.sku_article") from err
+
+
 def _number(form: dict[str, list[str]], name: str, error: str) -> int:
     try:
         return int(_one(form, name))
@@ -277,36 +296,10 @@ def register(
                 article = session.get(Article, _int(_one(form, "article_id")))
                 if article is None:
                     raise FormError("form.error.article")
-                try:
-                    due = date.fromisoformat(_one(form, "due_date"))
-                except ValueError as exc:
-                    raise FormError("form.error.due_date") from exc
-                order = create_order(
-                    session,
-                    shop,
-                    article,
-                    _quantities(form),
-                    due,
-                    urgent=_one(form, "urgent") == "on",
-                    actor=OWNER,
-                )
+                order = order_from_form(session, shop, article, form)
             except FormError as err:
                 session.rollback()
                 return orders_page(request, session, err, form)
-            except UnknownSkuError as err:
-                session.rollback()
-                return orders_page(
-                    request,
-                    session,
-                    FormError("form.error.unknown_sku", skus=", ".join(err.skus)),
-                    form,
-                )
-            except ShopUnavailableError:
-                session.rollback()
-                return orders_page(request, session, FormError("form.error.shop_unavailable"), form)
-            except ValueError:
-                session.rollback()
-                return orders_page(request, session, FormError("form.error.sku_article"), form)
             session.commit()
             return see_other(f"/ordres/{order.id}")
 

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from atelier.blockages import open_blockages
 from atelier.config import Settings
+from atelier.day import URLS
 from atelier.models import Card, Event, Operation, Plan, Skill, Worker
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import AUTO_ACTOR
@@ -111,6 +112,18 @@ def register(
         return RedirectResponse("/ouvrieres", status_code=303)
 
     # Plan ---------------------------------------------------------------------------
+    # Mêmes routes pour l'écran Plan et pour la démarche guidée (ADR 0031) : `?journee=1`
+    # choisit seulement l'écran affiché ensuite.
+    def guided(request: Request) -> bool:
+        return request.url.path == URLS["plan"] or request.query_params.get("journee") == "1"
+
+    def back(request: Request, suffix: str = "") -> Response:
+        url = URLS["plan"] if guided(request) else "/plan"
+        return RedirectResponse(url + suffix, status_code=303)
+
+    def guide_ctx(request: Request) -> dict[str, Any]:
+        return {"guided": guided(request), "query": "?journee=1" if guided(request) else ""}
+
     def plan_page(
         request: Request,
         session: Session,
@@ -150,12 +163,14 @@ def register(
             "refusal": refusal or [],
             "change_refused": change_refused,
             "error": error,
+            **guide_ctx(request),
         }
         session.commit()  # règles par défaut enregistrées au premier affichage
         status = 422 if (refusal or error) else 200
-        return render(request, "plan.html", ctx, status)
+        return render(request, "day_plan.html" if guided(request) else "plan.html", ctx, status)
 
     @app.get("/plan", response_class=HTMLResponse)
+    @app.get(URLS["plan"], response_class=HTMLResponse)
     def show_plan(
         request: Request, refus: int | None = None, erreur: str | None = None
     ) -> Response:
@@ -178,11 +193,11 @@ def register(
             )
 
     @app.post("/plan/proposer")
-    def post_propose() -> Response:
+    def post_propose(request: Request) -> Response:
         try:
             client = agent_client()
         except Exception:  # client impossible à créer : repli manuel proposé à l'écran
-            return RedirectResponse("/plan?erreur=unavailable", status_code=303)
+            return back(request, "?erreur=unavailable")
         # Transaction courte avant l'appel au modèle, puis une autre pour tracer :
         # la base n'est pas verrouillée pendant que l'agent réfléchit (pointages libres).
         with factory() as session:
@@ -198,12 +213,12 @@ def register(
                 session.commit()
             except IntegrityError:
                 session.rollback()
-                return RedirectResponse("/plan?erreur=concurrent", status_code=303)
+                return back(request, "?erreur=concurrent")
         if decision.error:
-            return RedirectResponse(f"/plan?erreur={decision.error}", status_code=303)
+            return back(request, f"?erreur={decision.error}")
         if decision.plan is None:
-            return RedirectResponse(f"/plan?refus={decision.event_id}", status_code=303)
-        return RedirectResponse("/plan", status_code=303)
+            return back(request, f"?refus={decision.event_id}")
+        return back(request)
 
     def _pending(session: Session, plan_id: int) -> Plan:
         plan = session.get(Plan, plan_id)
@@ -224,14 +239,14 @@ def register(
                 invalidate_plan(session, plan, err.violations, actor=OWNER)
                 session.commit()
                 return plan_page(request, session, refusal=err.violations)
-        return RedirectResponse("/plan", status_code=303)
+        return back(request)
 
     @app.post("/plan/{plan_id}/refuser")
-    def post_reject(plan_id: int) -> Response:
+    def post_reject(request: Request, plan_id: int) -> Response:
         with factory() as session:
             reject_plan(session, _pending(session, plan_id), actor=OWNER)
             session.commit()
-        return RedirectResponse("/plan", status_code=303)
+        return back(request)
 
     @app.post("/plan/{plan_id}/affectation")
     async def post_assignment(request: Request, plan_id: int) -> Response:
@@ -259,7 +274,7 @@ def register(
                 session.rollback()
                 return plan_page(request, session, error="unreadable")
         # Retour sur la carte changée : le clavier et le regard restent au même endroit.
-        return RedirectResponse(f"/plan#carte-{card_id}", status_code=303)
+        return back(request, f"#carte-{card_id}")
 
     # Repli manuel -----------------------------------------------------------------------
     def manual_page(
@@ -275,6 +290,8 @@ def register(
             "cards": snapshot.cards,
             "workers": [w for w in snapshot.workers if w.present],
             "prefill": prefill,
+            "names": {w.code: w.first_name for w in session.query(Worker)},
+            **guide_ctx(request),
             "refusal": refusal or [],
             "error": error,
         }
@@ -321,4 +338,4 @@ def register(
             except ValueError:
                 session.rollback()
                 return manual_page(request, session, error="unreadable")
-        return RedirectResponse("/plan", status_code=303)
+        return back(request)

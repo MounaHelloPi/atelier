@@ -3,9 +3,15 @@
 {% block content %}
 <h1>{{ t("home.title") }}</h1>
 <p id="home-date" class="soft">{{ t("home.date", weekday=t(weekday_key), day=day, month=t(month_key)) }}</p>
+<section id="home-guide" class="panel guide" aria-labelledby="guide-title">
+  <h2 id="guide-title">{{ t("day.title") }}</h2>
+  {% if guide.next_step %}<p>{{ t("day.next") }} <strong>{{ t(day_step_key(guide.next_step)) }}</strong></p>
+  {% else %}<p>{{ t("day.ready") }}</p>{% endif %}
+  <p><a class="action" href="/journee">{{ t("day.resume" if guide.next_step else "day.see") }}</a></p>
+</section>
 <div class="home">
 {% include "_chat.html" %}
-<div id="today" hx-get="/" hx-select="#today" hx-select-oob="#home-date" hx-swap="outerHTML" hx-trigger="every 30s">
+<div id="today" hx-get="/" hx-select="#today" hx-select-oob="#home-date,#home-guide" hx-swap="outerHTML" hx-trigger="every 30s">
   <div class="home-grid">
     <section class="panel" aria-labelledby="decisions-title">
       <h2 id="decisions-title">{{ t("home.decisions") }}</h2>

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+{% set followed = current %}{% with current = "plan" %}{% include "_day_steps.html" %}{% endwith %}
+<h1>{{ t("day.plan.title") }}</h1>
+{% include "_violations.html" %}
+{% if error %}<p role="alert" class="error">{{ t(plan_error_key(error)) }} <a href="/plan/manuel?journee=1">{{ t("plan.manual_link") }}</a></p>{% endif %}
+{% set day = day_view().day %}
+{% if pending %}
+{% if auto_minutes %}<p role="status">{{ t("plan.auto_note", minutes=auto_minutes) }}</p>{% endif %}
+{% for alert in pending.alerts %}<p class="alert">{{ alert }}</p>{% endfor %}
+{% if followed %}<p>{{ t("plan.changes" if pending_columns.has_changes else "plan.no_change") }}</p>{% endif %}
+<form method="post" action="/plan/{{ pending.id }}/valider{{ query }}" class="day-main"><button type="submit">{{ t("plan.validate") }}</button></form>
+{% with board = pending_columns, plan_id = pending.id %}{% include "_plan_columns.html" %}{% endwith %}
+<form method="post" action="/plan/{{ pending.id }}/refuser{{ query }}"><button type="submit" class="quiet">{{ t("plan.reject") }}</button></form>
+{% else %}
+{% if not day.anyone_present %}<p class="alert">{{ t("day.plan.nobody") }} <a href="/journee/equipe">{{ t("day.step.team") }}</a></p>
+{% elif not day.open_cards %}<p class="alert">{{ t("day.plan.no_card") }} <a href="/journee/commandes">{{ t("day.step.orders") }}</a></p>
+{% else %}
+{% set ready = day.steps[-1].done %}
+{% if ready %}<p role="status">{{ t("day.plan.done") }}</p>
+<p><a class="action" href="/">{{ t("day.plan.home") }}</a></p>
+{% else %}<p>{{ t("day.plan.again" if followed else "day.plan.ask") }}</p>{% endif %}
+<form method="post" action="/plan/proposer{{ query }}" class="day-main"><button type="submit"{% if ready %} class="quiet"{% endif %}>{{ t("plan.replan" if followed else "plan.propose") }}</button></form>
+<p><a href="/plan/manuel{{ query }}">{{ t("plan.manual_link") }}</a></p>
+{% endif %}
+{% if followed %}<h2>{{ t("plan.current") }}</h2>{% with board = followed, plan_id = none %}{% include "_plan_columns.html" %}{% endwith %}{% endif %}
+{% endif %}
+{% endblock %}

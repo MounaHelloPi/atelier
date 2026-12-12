@@ -1,0 +1,402 @@
+"""Écrans de la démarche guidée (tâche 3.10, ADR 0031) : une question par écran.
+
+Équipe, commandes et soucis sont ici ; ils appellent les mêmes fonctions que les écrans du menu,
+donc avec les mêmes contrôles. L'écran du plan guidé est dans `web_plan`, avec l'autre.
+"""
+
+from collections.abc import Callable
+from datetime import datetime
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.templating import Jinja2Templates
+from pydantic import ValidationError
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from atelier.blockages import BlockageError, close_blockage, open_blockage
+from atelier.config import Settings
+from atelier.day import (
+    URLS,
+    build_day,
+    ensure_operation,
+    record_no_issue,
+    suggested_code,
+    unknown_work,
+)
+from atelier.models import (
+    Article,
+    Blockage,
+    BlockageCause,
+    Card,
+    CardStatus,
+    Incident,
+    IncidentStatus,
+    Operation,
+    OrderStatus,
+    ProductionOrder,
+    Skill,
+    Variant,
+    Worker,
+)
+from atelier.orders import StepInput, create_article, get_tech_sheet, launch_order, save_tech_sheet
+from atelier.planning.agent import AgentClient
+from atelier.planning.incidents import MAX_TEXT, IncidentError, prepare_reading, report_incident
+from atelier.planning.service import set_skills
+from atelier.punching import create_worker, is_present
+from atelier.shop import ShopGateway
+from atelier.stoppages import build_stoppages
+from atelier.web_blockages import parse_cause, parse_target
+from atelier.web_forms import FormError, field, read_form, rows
+from atelier.web_incidents import KNOWN_ERRORS, read_with_agent
+from atelier.web_orders import OWNER, order_from_form
+
+STEP_ROWS = 5
+NEW_VARIANT_ROWS = 3
+Form = dict[str, list[str]]
+
+
+def _steps(session: Session, form: Form) -> list[StepInput]:
+    """Une opération de la liste ou une nouvelle, avec son temps ; lignes vides ignorées."""
+    steps = []
+    for op_id, new_name, seconds in rows(form, "operation_id", "new_operation", "seconds"):
+        if not (op_id.strip() or new_name.strip() or seconds.strip()):
+            continue
+        # Une seule des deux cases : sinon on ne sait pas laquelle la propriétaire voulait.
+        if bool(op_id.strip()) == bool(new_name.strip()):
+            raise FormError("day.error.step")
+        try:
+            operation_id = (
+                int(op_id)
+                if op_id.strip()
+                else ensure_operation(session, new_name.strip(), actor=OWNER).id
+            )
+            steps.append(
+                StepInput(operation_id=operation_id, estimated_seconds_per_piece=int(seconds))
+            )
+        except (ValueError, ValidationError) as exc:
+            raise FormError("day.error.step") from exc
+    if not steps:
+        raise FormError("day.error.no_step")
+    return steps
+
+
+def register(
+    app: FastAPI,
+    templates: Jinja2Templates,
+    settings: Settings,
+    clock: Callable[[], datetime],
+    agent_client: Callable[[], AgentClient],
+    shop: ShopGateway,
+) -> None:
+    factory: Callable[[], Session] = app.state.session_factory
+    min_batches = settings.median_min_batches
+    templates.env.globals["day_step_key"] = lambda step: f"day.step.{step.key}"
+
+    def day_view(current: str | None = None) -> dict[str, Any]:
+        with factory() as session:
+            return {
+                "day": build_day(session, clock(), min_batches=min_batches),
+                "current": current,
+            }
+
+    # Appelée par l'en-tête commun des quatre écrans.
+    templates.env.globals["day_view"] = day_view
+
+    def render(request: Request, name: str, ctx: dict[str, Any]) -> Response:
+        status = 422 if ctx.get("error") else 200
+        return templates.TemplateResponse(request, name, ctx, status_code=status)
+
+    def go(url: str) -> Response:
+        return RedirectResponse(url, status_code=303)
+
+    def get[T](session: Session, cls: type[T], pk: int) -> T:
+        found = session.get(cls, pk)
+        if found is None:
+            raise HTTPException(404)
+        return found
+
+    def operations(session: Session) -> list[Operation]:
+        return session.query(Operation).order_by(Operation.name).all()
+
+    @app.get("/journee")
+    def next_screen() -> Response:
+        """Reprendre : la première étape à faire, ou le plan si tout est prêt."""
+        step = day_view()["day"].next_step
+        return RedirectResponse(step.url if step else URLS["plan"], status_code=303)
+
+    # 1. Équipe ------------------------------------------------------------------------
+    def team_page(
+        request: Request, session: Session, error: str | None = None, typed: Form | None = None
+    ) -> Response:
+        now = clock()
+        workers = session.query(Worker).filter_by(active=True).order_by(Worker.first_name).all()
+        skills: dict[int, set[int]] = {}
+        for skill in session.query(Skill):
+            skills.setdefault(skill.worker_id, set()).add(skill.operation_id)
+        ctx = {
+            "workers": [(w, is_present(session, w, now), skills.get(w.id, set())) for w in workers],
+            "nobody_cuts": bool(workers) and not any(w.can_cut for w in workers),
+            "operations": operations(session),
+            "code": suggested_code(session),
+            "typed": typed or {},
+            "error": error,
+        }
+        return render(request, "day_team.html", ctx)
+
+    def save_skills(session: Session, worker: Worker, form: Form) -> None:
+        known = {int(value) for value in form.get("operation_id", [])}
+        if new_name := field(form, "new_operation"):
+            known.add(ensure_operation(session, new_name, actor=OWNER).id)
+        set_skills(session, worker, known, can_cut=field(form, "can_cut") == "on", actor=OWNER)
+
+    @app.get("/journee/equipe", response_class=HTMLResponse)
+    def show_team(request: Request) -> Response:
+        with factory() as session:
+            return team_page(request, session)
+
+    @app.post("/journee/equipe")
+    async def post_worker(request: Request) -> Response:
+        form = await read_form(request)
+        with factory() as session:
+            try:
+                worker = create_worker(
+                    session, field(form, "code"), field(form, "first_name"), actor=OWNER
+                )
+                save_skills(session, worker, form)
+                session.commit()
+            except (ValueError, IntegrityError):
+                session.rollback()
+                return team_page(request, session, "workers.error", form)
+        return go(URLS["team"])
+
+    @app.post("/journee/equipe/{worker_id}")
+    async def post_worker_skills(request: Request, worker_id: int) -> Response:
+        form = await read_form(request)
+        with factory() as session:
+            worker = get(session, Worker, worker_id)
+            try:
+                save_skills(session, worker, form)
+                session.commit()
+            except (ValueError, IntegrityError):
+                session.rollback()
+                return team_page(request, session, "skills.error")
+        return go(URLS["team"])
+
+    # 2. Commandes ---------------------------------------------------------------------
+    def typed_steps(form: Form | None) -> list[tuple[str, ...]]:
+        names = ("operation_id", "new_operation", "seconds")
+        typed = list(zip(*((form or {}).get(n, []) for n in names), strict=False))
+        return typed + [("", "", "")] * (STEP_ROWS - len(typed))
+
+    def orders_page(
+        request: Request,
+        session: Session,
+        error: FormError | None = None,
+        typed: Form | None = None,
+    ) -> Response:
+        waiting = session.query(ProductionOrder).filter(ProductionOrder.status != OrderStatus.DONE)
+        orders = waiting.order_by(ProductionOrder.due_date, ProductionOrder.id).all()
+        ctx = {
+            "drafts": [o for o in orders if o.status is OrderStatus.DRAFT],
+            "running": [o for o in orders if o.status is not OrderStatus.DRAFT],
+            "articles": session.query(Article).order_by(Article.name).all(),
+            "operations": operations(session),
+            "unknown_work": unknown_work(session),
+            "step_rows": typed_steps(typed),
+            "name": field(typed, "name") if typed else "",
+            "new_article": typed is not None,
+            "error": error,
+        }
+        return render(request, "day_orders.html", ctx)
+
+    def article_page(
+        request: Request,
+        session: Session,
+        article: Article,
+        error: FormError | None = None,
+        typed: Form | None = None,
+    ) -> Response:
+        sheet = get_tech_sheet(session, article)
+        known = session.query(Variant).filter_by(article_id=article.id).order_by(Variant.sku).all()
+        form = typed or {}
+        lines = list(zip(form.get("sku", []), form.get("quantity", []), strict=False))
+        if not lines:
+            lines = [(v.sku, "") for v in known] + [("", "")] * NEW_VARIANT_ROWS
+        ctx = {
+            "article": article,
+            "has_steps": sheet is not None and bool(sheet.steps),
+            "operations": operations(session),
+            "step_rows": typed_steps(typed),
+            "lines": lines,
+            "known": {v.sku for v in known},
+            "due_date": field(form, "due_date"),
+            "urgent": field(form, "urgent") == "on",
+            "error": error,
+        }
+        return render(request, "day_article.html", ctx)
+
+    @app.get("/journee/commandes", response_class=HTMLResponse)
+    def show_orders(request: Request) -> Response:
+        with factory() as session:
+            return orders_page(request, session)
+
+    def save_steps(session: Session, article: Article, form: Form) -> None:
+        sheet = get_tech_sheet(session, article)
+        steps = _steps(session, form)
+        try:
+            save_tech_sheet(
+                session,
+                article,
+                instructions=sheet.instructions if sheet else "",
+                steps=steps,
+                actor=OWNER,
+            )
+        except ValueError as exc:
+            raise FormError("day.error.twice") from exc
+
+    @app.post("/journee/articles")
+    async def post_article(request: Request) -> Response:
+        form = await read_form(request)
+        with factory() as session:
+            try:
+                try:
+                    article = create_article(session, field(form, "name"), actor=OWNER)
+                except ValueError as exc:
+                    raise FormError("form.error.article_name") from exc
+                save_steps(session, article, form)
+                session.commit()
+            except FormError as err:
+                session.rollback()
+                return orders_page(request, session, err, form)
+            return go(f"/journee/articles/{article.id}")
+
+    @app.get("/journee/articles/{article_id}", response_class=HTMLResponse)
+    def show_article(request: Request, article_id: int) -> Response:
+        with factory() as session:
+            return article_page(request, session, get(session, Article, article_id))
+
+    @app.post("/journee/articles/{article_id}/fiche")
+    async def post_steps(request: Request, article_id: int) -> Response:
+        form = await read_form(request)
+        with factory() as session:
+            article = get(session, Article, article_id)
+            try:
+                save_steps(session, article, form)
+                session.commit()
+            except FormError as err:
+                session.rollback()
+                return article_page(request, session, article, err, form)
+        return go(f"/journee/articles/{article_id}")
+
+    @app.post("/journee/articles/{article_id}/commande")
+    async def post_order(request: Request, article_id: int) -> Response:
+        """Crée l'ordre et le lance d'un seul geste : tout ou rien."""
+        form = await read_form(request)
+        with factory() as session:
+            article = get(session, Article, article_id)
+            known = {v.sku for v in session.query(Variant).filter_by(article_id=article.id)}
+            try:
+                # Une variante connue laissée sans quantité n'est pas commandée.
+                lines = [
+                    line
+                    for line in rows(form, "sku", "quantity")
+                    if line[1].strip() or line[0].strip() not in known
+                ]
+                kept = {
+                    **form,
+                    "sku": [sku for sku, _ in lines],
+                    "quantity": [quantity for _, quantity in lines],
+                }
+                order = order_from_form(session, shop, article, kept)
+                try:
+                    launch_order(session, order, actor=OWNER)
+                except ValueError as exc:
+                    raise FormError("form.error.launch") from exc
+                session.commit()
+            except FormError as err:
+                session.rollback()
+                return article_page(request, session, article, err, form)
+        return go(URLS["orders"])
+
+    @app.post("/journee/ordres/{order_id}/lancer")
+    def post_launch(request: Request, order_id: int) -> Response:
+        with factory() as session:
+            order = get(session, ProductionOrder, order_id)
+            try:
+                launch_order(session, order, actor=OWNER)
+                session.commit()
+            except ValueError:
+                session.rollback()
+                return orders_page(request, session, FormError("form.error.launch"))
+        return go(URLS["orders"])
+
+    # 3. Un souci ? --------------------------------------------------------------------
+    def issues_page(
+        request: Request, session: Session, error: str | None = None, text: str = ""
+    ) -> Response:
+        unfinished = session.query(Card).filter(Card.status != CardStatus.DONE)
+        incidents = session.query(Incident).filter(Incident.status != IncidentStatus.PLANNED)
+        ctx = {
+            "stopped": build_stoppages(session, clock()),
+            "incidents": incidents.order_by(Incident.id).all(),
+            "statuses": IncidentStatus,
+            "operations": operations(session),
+            "cards": unfinished.order_by(Card.id).all(),
+            "causes": [c.value for c in BlockageCause],
+            "max_text": MAX_TEXT,
+            "text": text,
+            "error": error,
+        }
+        return render(request, "day_issues.html", ctx)
+
+    @app.get("/journee/soucis", response_class=HTMLResponse)
+    def show_issues(request: Request, erreur: str | None = None) -> Response:
+        with factory() as session:
+            return issues_page(request, session, erreur if erreur in KNOWN_ERRORS else None)
+
+    @app.post("/journee/soucis/aucun")
+    def post_no_issue() -> Response:
+        with factory() as session:
+            record_no_issue(session, clock(), actor=OWNER)
+            session.commit()
+        return go("/journee")
+
+    @app.post("/journee/soucis/blocage")
+    async def post_blockage(request: Request) -> Response:
+        form = await read_form(request)
+        with factory() as session:
+            try:
+                target = parse_target(field(form, "target"))
+                cause = parse_cause(field(form, "cause"))
+                open_blockage(session, cause, at=clock(), actor=OWNER, **target)
+                session.commit()
+            except BlockageError as err:
+                session.rollback()
+                return issues_page(request, session, err.key)
+        return go(URLS["issues"])
+
+    @app.post("/journee/soucis/blocages/{blockage_id}/lever")
+    def post_close(blockage_id: int) -> Response:
+        with factory() as session:
+            close_blockage(session, get(session, Blockage, blockage_id), at=clock(), actor=OWNER)
+            session.commit()
+        return go(URLS["issues"])
+
+    @app.post("/journee/soucis/imprevu")
+    async def post_incident(request: Request) -> Response:
+        text = field(await read_form(request), "text")
+        with factory() as session:
+            try:
+                incident = report_incident(
+                    session, text, at=clock(), day_incomplete=False, actor=OWNER
+                )
+                reading = prepare_reading(session, incident, at=clock(), min_batches=min_batches)
+                session.commit()
+            except IncidentError as err:
+                session.rollback()
+                return issues_page(request, session, err.key, text)
+        await run_in_threadpool(read_with_agent, factory, settings, agent_client, reading)
+        return go(URLS["issues"])

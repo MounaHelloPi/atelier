@@ -24,6 +24,7 @@ from atelier.models import (
     Operation,
     OrderLine,
     OrderStatus,
+    OrderStep,
     Plan,
     PlanStatus,
     ProductionOrder,
@@ -52,7 +53,13 @@ def _workshop(s: Session) -> dict[str, int]:
         instructions="Consigne de l'ordre",
     )
     order.lines.append(OrderLine(variant=variant, quantity=30))
-    s.add_all([asm, fin, order])
+    s.add_all([asm, fin])
+    s.flush()
+    order.steps = [
+        OrderStep(position=i, operation_id=op.id, estimated_seconds_per_piece=60)
+        for i, op in enumerate([asm, fin])
+    ]
+    s.add(order)
     s.flush()
 
     def batch(op: Operation, number: int) -> Card:

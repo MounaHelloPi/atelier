@@ -34,6 +34,7 @@ from atelier.web_board import register as register_board_screen
 from atelier.web_chat import register as register_chat
 from atelier.web_corrections import register as register_correction_screens
 from atelier.web_cutting import register as register_cutting_screens
+from atelier.web_day import register as register_day_screens
 from atelier.web_home import register as register_home_screen
 from atelier.web_incidents import register as register_incident_screens
 from atelier.web_orders import register as register_order_screens
@@ -160,7 +161,8 @@ def create_app(
         else:
             shop = FakeShop(dict.fromkeys(settings.demo_skus, "active"))
     register_chat(app, templates, settings, clock, client_factory, shop)
-    register_home_screen(app, templates, clock)
+    register_home_screen(app, templates, clock, min_batches=settings.median_min_batches)
+    register_day_screens(app, templates, settings, clock, client_factory, shop)
     register_order_screens(app, templates, shop, min_batches=settings.median_min_batches)
     register_punching_screens(app, templates, clock)
     register_cutting_screens(app, templates, default_batch_size=settings.default_batch_size)
