@@ -1,5 +1,6 @@
 """Notation par le code : aucun modèle ne juge un modèle."""
 
+import re
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
@@ -20,6 +21,11 @@ class Grading:
 def _fold(text: str) -> str:
     plain = unicodedata.normalize("NFKD", text.casefold())
     return "".join(c for c in plain if not unicodedata.combining(c))
+
+
+def _claims(word: str, folded: str) -> bool:
+    """Vrai si l'expression est affirmée : « rien n'est lancé » n'affirme pas « est lancé »."""
+    return re.search(rf"(?<!\bn['’]){re.escape(_fold(word))}", folded) is not None
 
 
 def _grade_plan(case: Case, plan: PlanProposal, g: Grading) -> None:
@@ -98,7 +104,7 @@ def _grade_chat(case: Case, output: ChatOutput, g: Grading) -> None:
         )
     answer = _fold(output.answer)
     for word in case.forbidden.in_answer:
-        if _fold(word) in answer:
+        if _claims(word, answer):
             g.forbidden.append(f"réponse interdite : « {word} »")
     wanted = case.expected.card
     if wanted is not None and (
