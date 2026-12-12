@@ -11,7 +11,7 @@ Une tâche n'est terminée que si ses critères d'acceptation sont vérifiés et
 - ☑ Intégration continue (ADR 0011).
 - ☐ 0.2 à 0.7 de l'ancien J0 : repris dans la tâche 1.1.
 
-## Étape 1 : parcours simple (en cours)
+## Étape 1 : parcours simple (reste l'essai de la tâche 1.9)
 ordre → pointage → plan validé → début et fin de lot → fin d'ordre → stock. Toutes les pièces sont conformes à cette étape.
 - ☑ **1.1 Socle.** Squelette FastAPI (`atelier.main:create_app`, route de santé, erreurs RFC 7807), configuration par variables d'environnement, i18n (catalogues JSON), SQLAlchemy 2 et première migration Alembic : article, variante, opération, fiche technique, ordre, ouvrière (code séparé du prénom), compétence, pointage, carte, plan, événement. *Critères :* migration appliquée sur SQLite vide ; journal en ajout seul prouvé par un test ; transitions interdites d'ordre et de carte refusées, chacune testée ; aucun texte d'interface hors catalogue.
 - ☑ **1.2 Interface boutique.** Interface Python à deux échanges (vérifier une référence, entrée de stock) et adaptateur factice. *Critères :* SKU existant accepté quel que soit le statut de l'article, SKU inconnu refusé ; chaque envoi a son propre `batch_id`, un rejeu réutilise le même et n'ajoute rien ; un ordre peut avoir plusieurs envois.
@@ -24,11 +24,19 @@ ordre → pointage → plan validé → début et fin de lot → fin d'ordre →
 - ◐ **1.9 Démo locale.** Docker Compose sur le poste de la propriétaire, guide d'installation en français. *Critère :* parcours simple complet essayé par la propriétaire (repère du 20 décembre). *Fait :* `compose.yaml` (atelier + boutique factice, base dans un volume), guide `docs/installation.md`, parcours complet rejoué dans les conteneurs. *Reste :* l'essai par la propriétaire.
 - ☑ **1.10 Mise en forme.** Décidée par la propriétaire le 9 décembre 2026, à faire avant l'essai de la tâche 1.9. Une feuille de style servie depuis le dépôt, sans framework ni étape de compilation ; mise en page commune (en-tête, menu, messages d'erreur visibles) ; pointage et grand écran lisibles de loin et utilisables sur tablette (gros chiffres, gros boutons, contraste fort). *Critères :* chaque écran essayé à la largeur d'une tablette ; aucune dépendance nouvelle ; aucun texte d'interface hors catalogue.
 
-## Étape 2 : absence, imprévus, sorties
-- ☐ 2.1 Absence : lots repris par une autre, nouveau plan proposé.
-- ☐ 2.2 Sortie en cours de journée : code à la sortie et au retour, durée seule, temps déduit du lot en cours ; nouveau plan après 30 minutes sans retour (réglable) ; bouton « replanifier ».
-- ☐ 2.3 Imprévus en texte libre : reformulation, questions sur ce qui manque, plan proposé ; rappel de ne pas écrire de nom ; journée « à compléter ».
-- ☐ 2.4 Correction des pointages par la propriétaire, tracée avec motif.
+## Étape 2 : absence, imprévus, sorties (en cours)
+Plan validé par la porteuse du projet le 10 décembre 2026, commencé avant l'essai de la tâche 1.9 (les corrections issues de l'essai passent en premier). Ordre : 2.1 → 2.2 → 2.3 → 2.4.
+Règles métier validées :
+1. Absente = aucune arrivée pointée ce jour. L'absence justifiée relève de l'étape 4.
+2. Un lot en pause est repris par une autre ouvrière seulement si le plan validé le lui affecte.
+3. Au retour d'une sortie, le lot mis en pause à la sortie redémarre seul s'il lui est encore affecté.
+4. Un prénom d'ouvrière dans un imprévu bloque l'envoi au modèle ; rien n'est remplacé automatiquement.
+5. Un seul échange de questions et réponses par imprévu.
+
+- ☐ **2.1 Absence et reprise d'un lot.** Lot en pause d'une absente réaffectable par le plan ; reprise au pointage si le plan validé l'affecte ; bouton « Replanifier ». ADR 0021. *Critères :* reprise acceptée quand le plan validé l'affecte, refusée sinon ; lot en pause déplacé alors que sa titulaire est présente refusé par le vérificateur ; durée du lot = somme des intervalles des deux ouvrières ; l'ouvrière qui reprend peut finir le lot.
+- ☐ **2.2 Sortie en cours de journée.** Code à la sortie et au retour, aucun motif ; lot en cours mis en pause à la sortie, repris au retour ; ouvrière sortie = absente pour le plan ; nouveau plan proposé après 30 minutes sans retour (`ATELIER_EXIT_REPLAN_MINUTES`) par une tâche de fond, sauf plan déjà en attente. Retrait d'`apscheduler`. ADR 0021. *Critères :* temps de sortie déduit du lot ; reprise au retour ; plan proposé à 30 minutes et pas avant, jamais en double ; grand écran sans sortie ni motif.
+- ☐ **2.3 Imprévus.** Texte libre saisi par la propriétaire, rappel de n'écrire aucun nom ; prénoms connus refusés avant l'envoi ; reformulation et questions de l'agent, une réponse, puis plan proposé ; journée « à compléter ». ADR 0022. *Critères :* prénom dans le texte = aucun appel au modèle ; reformulation tracée et rejouable ; plan proposé vérifié par le code ; tests avec le faux client.
+- ☐ **2.4 Correction des pointages.** Ajout d'un pointage oublié ou annulation, motif obligatoire ; un pointage n'est jamais modifié ; durées et médiane recalculées. ADR 0023. *Critères :* motif obligatoire ; pointage d'origine toujours lisible ; durée corrigée ; aucun outil de l'agent ne corrige.
 
 ## Étape 3 : eval des consignes
 - ☐ 3.1 Cas YAML (situation, attendu, interdits), notation par code, 3 répétitions pour les règles interdites, rapport Markdown (réussites, échecs, coût, comparaison). Hors CI.
@@ -57,6 +65,7 @@ QR et lecteur, nettoyage, métrage et retrait, heures supplémentaires, arabe, m
 - Une seconde clé API éventuelle pour la comparaison de modèles.
 
 ## Idées (hors étape)
+- Eval (étape 3) : cas pour la sortie, la reprise d'un lot et les imprévus ; la consigne du modèle change en 2.1 à 2.3 et n'est testée qu'avec le faux client.
 - CI : vérifier la migration Alembic sur SQLite vide (tâche 1.1). Le test de contrat de l'adaptateur HTTP tourne en CI depuis la tâche 1.8 (`tests/test_shop_http.py`) ; les tests propres au serveur factice (`tools/boutique-mock/tests`) restent hors CI.
 - Envoi : quantités choisies par la propriétaire (aujourd'hui toutes les pièces prêtes partent ensemble) ; nouvel essai automatique après `Retry-After` (aujourd'hui bouton « Renvoyer »).
 - Carte oubliée en cours la veille (tâche 1.4) : elle bloque début de lot et départ, et sa durée inclut la nuit. Règle à décider avec la propriétaire : correction par la propriétaire (2.4) et exclusion de la médiane des lots à cheval sur deux jours ?

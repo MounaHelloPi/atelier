@@ -10,7 +10,7 @@ Système qui pilote un atelier de confection de 12 personnes au maximum, de l'or
 - `docs/glossaire.md` : vocabulaire. Le respecter dans le code, les routes et les écrans.
 
 ## État
-Données fictives. Étape en cours : **1, parcours simple**. Repère : parcours simple essayé par la propriétaire le 20 décembre 2026. Démo le 15 janvier 2027. Mettre à jour cette ligne à chaque changement d'étape.
+Données fictives. Étape en cours : **2, absence, imprévus, sorties** (étape 1 : reste l'essai de la tâche 1.9). Repère : parcours simple essayé par la propriétaire le 20 décembre 2026. Démo le 15 janvier 2027. Mettre à jour cette ligne à chaque changement d'étape.
 
 ## Règles de travail
 1. Une seule étape à la fois. Une idée hors étape va dans `docs/planification.md` (section « Idées »), pas dans le code.
