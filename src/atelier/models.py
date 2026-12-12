@@ -329,6 +329,33 @@ class ShipmentLine(Base):
     shipment: Mapped[Shipment] = relationship(back_populates="lines")
 
 
+class IncidentStatus(StrEnum):
+    REPORTED = "reported"  # saisi, pas encore lu par l'agent (ou l'agent n'a pas répondu)
+    READ = "read"  # reformulé, questions posées
+    PLANNED = "planned"  # réponse donnée, plan demandé
+
+
+class Incident(Base):
+    """Imprévu saisi en texte libre par la propriétaire (tâche 2.3) ; jamais de prénom."""
+
+    __tablename__ = "incident"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    at: Mapped[datetime] = mapped_column(DateTime)
+    # Jour de l'atelier de l'imprévu ; « à compléter » l'exclut de l'évaluation (étape 4).
+    day: Mapped[date] = mapped_column(Date)
+    day_incomplete: Mapped[bool] = mapped_column(Boolean, default=False)
+    text: Mapped[str] = mapped_column(Text)
+    status: Mapped[IncidentStatus] = mapped_column(
+        _enum(IncidentStatus), default=IncidentStatus.REPORTED
+    )
+    reformulation: Mapped[str | None] = mapped_column(Text)
+    questions: Mapped[list[str]] = mapped_column(JSON, default=list)
+    answer: Mapped[str | None] = mapped_column(Text)
+    reading_event_id: Mapped[int | None] = mapped_column(ForeignKey("event.id"))
+    plan_event_id: Mapped[int | None] = mapped_column(ForeignKey("event.id"))
+
+
 class Event(Base):
     """Journal en ajout seul : ni modification ni suppression (voir `atelier.events`)."""
 

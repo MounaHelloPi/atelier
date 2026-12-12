@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 import anthropic
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from atelier.clock import to_local
 from atelier.planning.schemas import PlanProposal, Snapshot
@@ -38,6 +38,9 @@ Contraintes vérifiées par le code ; un plan qui en viole une est refusé :
 
 Règles de la propriétaire, à appliquer dans cet ordre :
 {rules}
+
+Un imprévu signalé par la propriétaire peut accompagner la demande : tiens-en compte sans
+enfreindre les contraintes ci-dessus.
 
 Lis la situation avec list_workers et list_cards, puis appelle {submit} une seule fois.
 Si les délais sont impossibles, écris-le dans alerts : ne réorganise pas en silence.
@@ -104,6 +107,18 @@ class AgentClient(Protocol):
 
 
 @dataclass
+class LoopResult[T: BaseModel]:
+    """Résultat d'une boucle d'outils : sortie validée (ou None), erreur, étapes, tokens."""
+
+    output: T | None
+    error: str | None
+    steps: int
+    input_tokens: int = 0
+    output_tokens: int = 0
+    transcript: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass
 class AgentResult:
     proposal: PlanProposal | None
     error: str | None
@@ -126,20 +141,22 @@ def _tool_output(name: str, snapshot: Snapshot) -> str:
     return json.dumps([c.model_dump(mode="json") for c in snapshot.cards])
 
 
-def run_agent(
+def run_tool_loop[T: BaseModel](
     client: AgentClient,
     *,
     model: str,
-    rules: str,
+    system: str,
+    first_message: str,
+    tools: list[dict[str, Any]],
+    submit: str,
+    output_model: type[T],
     snapshot: Snapshot,
     max_steps: int,
-) -> AgentResult:
-    system = SYSTEM_TEMPLATE.format(rules=rules, submit=SUBMIT)
-    messages: list[dict[str, Any]] = [
-        # Heure de l'atelier pour le modèle ; la photo, elle, garde l'heure UTC stockée.
-        {"role": "user", "content": f"Construis le plan pour {to_local(snapshot.at).isoformat()}."}
-    ]
-    result = AgentResult(proposal=None, error=None, steps=0, transcript=messages)
+) -> LoopResult[T]:
+    """Boucle commune : outils de lecture sur la photo, sortie par l'outil `submit` validée
+    par Pydantic. L'agent n'écrit rien ; la transcription complète est gardée pour le rejeu."""
+    messages: list[dict[str, Any]] = [{"role": "user", "content": first_message}]
+    result: LoopResult[T] = LoopResult(output=None, error=None, steps=0, transcript=messages)
     for _ in range(max_steps):
         result.steps += 1
         try:
@@ -147,7 +164,7 @@ def run_agent(
                 model=model,
                 max_tokens=16000,
                 system=system,
-                tools=TOOLS,
+                tools=tools,
                 tool_choice={"type": "auto"},
                 messages=messages,
             )
@@ -169,22 +186,22 @@ def run_agent(
             return result
 
         tool_results: list[dict[str, Any]] = []
-        proposal: PlanProposal | None = None
+        output: T | None = None
         for block in content:
             if block.get("type") != "tool_use":
                 continue
             name, use_id = block["name"], block["id"]
-            if name == SUBMIT:
+            if name == submit:
                 try:
-                    proposal = PlanProposal.model_validate(block["input"])
-                    output, is_error = "Plan reçu.", False
+                    output = output_model.model_validate(block["input"])
+                    text, is_error = "Reçu.", False
                 except ValidationError:
-                    output, is_error = "Plan illisible : respecter le schéma.", True
+                    text, is_error = "Sortie illisible : respecter le schéma.", True
             elif name in {"list_workers", "list_cards"}:
-                output, is_error = _tool_output(name, snapshot), False
+                text, is_error = _tool_output(name, snapshot), False
             else:
-                output, is_error = "Outil inconnu.", True
-            item: dict[str, Any] = {"type": "tool_result", "tool_use_id": use_id, "content": output}
+                text, is_error = "Outil inconnu.", True
+            item: dict[str, Any] = {"type": "tool_result", "tool_use_id": use_id, "content": text}
             if is_error:
                 item["is_error"] = True
             tool_results.append(item)
@@ -192,9 +209,46 @@ def run_agent(
             # Chaque appel d'outil reçoit sa réponse, même au dernier tour (transcription complète).
             messages.append({"role": "user", "content": tool_results})
         else:
-            messages.append({"role": "user", "content": f"Appelle {SUBMIT} avec le plan complet."})
-        if proposal is not None:
-            result.proposal = proposal
+            messages.append(
+                {"role": "user", "content": f"Appelle {submit} avec la réponse complète."}
+            )
+        if output is not None:
+            result.output = output
             return result
     result.error = "max_steps"
     return result
+
+
+def run_agent(
+    client: AgentClient,
+    *,
+    model: str,
+    rules: str,
+    snapshot: Snapshot,
+    max_steps: int,
+    context: str | None = None,
+) -> AgentResult:
+    """Plan de travail. `context` : imprévu reformulé, questions et réponse (tâche 2.3)."""
+    # Heure de l'atelier pour le modèle ; la photo, elle, garde l'heure UTC stockée.
+    first = f"Construis le plan pour {to_local(snapshot.at).isoformat()}."
+    if context:
+        first += f"\n\n{context}"
+    loop = run_tool_loop(
+        client,
+        model=model,
+        system=SYSTEM_TEMPLATE.format(rules=rules, submit=SUBMIT),
+        first_message=first,
+        tools=TOOLS,
+        submit=SUBMIT,
+        output_model=PlanProposal,
+        snapshot=snapshot,
+        max_steps=max_steps,
+    )
+    return AgentResult(
+        proposal=loop.output,
+        error=loop.error,
+        steps=loop.steps,
+        input_tokens=loop.input_tokens,
+        output_tokens=loop.output_tokens,
+        transcript=loop.transcript,
+    )
