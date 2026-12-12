@@ -210,5 +210,14 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Écrans des imprévus : avant, l'attente de l'agent bloquait les pointages ; après, appel dans un autre fil (**décidé par Claude**) | laisser jusqu'à la fin de la démo | une ouvrière doit toujours pouvoir pointer | `src/atelier/web_incidents.py` |
 | Règles : avant, écran d'édition prévu ; après, modifiées dans le dépôt, eval avant fusion | écran d'édition | décision de la propriétaire | `CLAUDE.md`, `SPEC.md` §7 |
 
+## 12. Plan en colonnes (12 décembre 2026, ADR 0027, décidé par Claude)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Changer une affectation : avant, taper un numéro de carte et un rang ; après, un menu « Nouvelle place » sur la carte, rangé par ouvrière | glisser-déposer ; deux menus (ouvrière, rang) | marche au clavier et sans JavaScript ; une ouvrière et une place ne peuvent pas se contredire | `src/atelier/templates/_plan_columns.html` |
+| Rang : avant, un rang déjà pris était refusé ; après, la carte s'insère et les suivantes se décalent | échanger deux cartes | « en premier » doit marcher en un geste ; le code vérifie toujours le plan entier | `src/atelier/planning/service.py` (`change_assignment`) |
+| Le menu ne propose que des ouvrières présentes et compétentes, et rien avant une carte en cours | proposer tout, puis refuser | moins de refus ; le vérificateur tranche toujours | `src/atelier/planning/columns.py` |
+| Changements signalés sur les cartes et les colonnes, plan à valider placé au-dessus du plan suivi | liste « carte : avant → après » | ce qui attend une décision se voit en premier | `src/atelier/templates/plan.html` |
+| Champs affichés en liste blanche, protégés par un test : ni total, ni durée, ni charge par ouvrière | afficher la charge prévue | pas de comparaison entre ouvrières (ADR 0024) | `src/atelier/planning/columns.py` |
+
 ## Écarts à traiter (résumé)
 HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

@@ -4,9 +4,22 @@
 {% include "_violations.html" %}
 {% if error %}<p role="alert" class="error">{{ t(plan_error_key(error)) }} <a href="/plan/manuel">{{ t("plan.manual_link") }}</a></p>{% endif %}
 
+{% if pending %}
+<section>
+  <h2>{{ t("plan.pending") }}</h2>
+  <p role="status">{{ t("plan.pending_alert") }}</p>
+  {% if auto_minutes %}<p role="status">{{ t("plan.auto_note", minutes=auto_minutes) }}</p>{% endif %}
+  {% for alert in pending.alerts %}<p class="alert">{{ alert }}</p>{% endfor %}
+  {% if current %}<p>{{ t("plan.changes" if pending_columns.has_changes else "plan.no_change") }}</p>{% endif %}
+  {% with board = pending_columns, plan_id = pending.id %}{% include "_plan_columns.html" %}{% endwith %}
+  <form method="post" action="/plan/{{ pending.id }}/valider"><button type="submit">{{ t("plan.validate") }}</button></form>
+  <form method="post" action="/plan/{{ pending.id }}/refuser"><button type="submit" class="quiet">{{ t("plan.reject") }}</button></form>
+</section>
+{% endif %}
+
 <section>
   <h2>{{ t("plan.current") }}</h2>
-  {% if current %}{% with assignments = current.assignments %}{% include "_plan_table.html" %}{% endwith %}{% else %}<p>{{ t("plan.none") }}</p>{% endif %}
+  {% if current %}{% with board = current, plan_id = none %}{% include "_plan_columns.html" %}{% endwith %}{% else %}<p>{{ t("plan.none") }}</p>{% endif %}
 </section>
 
 {% if blockages %}
@@ -14,28 +27,6 @@
   <h2>{{ t("blockage.open") }}</h2>
   <ul>{% for b in blockages %}<li>{% include "_blockage_target.html" %} <strong>{{ t(cause_key(b.cause.value)) }}</strong></li>{% endfor %}</ul>
   <p><a href="/blocages">{{ t("blockage.manage") }}</a></p>
-</section>
-{% endif %}
-
-{% if pending %}
-<section>
-  <h2>{{ t("plan.pending") }}</h2>
-  <p role="status">{{ t("plan.pending_alert") }}</p>
-  {% if auto_minutes %}<p role="status">{{ t("plan.auto_note", minutes=auto_minutes) }}</p>{% endif %}
-  {% for alert in pending.alerts %}<p class="alert">{{ alert }}</p>{% endfor %}
-  <h3>{{ t("plan.changes") }}</h3>
-  {% if changes %}
-  <ul>{% for c in changes %}<li>{{ t("plan.change", card=c.card_id, before=c.before or "-", after=c.after or "-") }}</li>{% endfor %}</ul>
-  {% else %}<p>{{ t("plan.no_change") }}</p>{% endif %}
-  {% with assignments = pending.assignments %}{% include "_plan_table.html" %}{% endwith %}
-  <form method="post" action="/plan/{{ pending.id }}/affectation">
-    <label>{{ t("cut.card") }} <input name="card_id" type="number" required></label>
-    <label>{{ t("plan.worker") }} <select name="worker_code">{% for w in workers %}<option value="{{ w.code }}">{{ w.code }} {{ w.first_name }}</option>{% endfor %}</select></label>
-    <label>{{ t("plan.position") }} <input name="position" type="number" min="0" value="0" required></label>
-    <button type="submit" class="quiet">{{ t("plan.change_assignment") }}</button>
-  </form>
-  <form method="post" action="/plan/{{ pending.id }}/valider"><button type="submit">{{ t("plan.validate") }}</button></form>
-  <form method="post" action="/plan/{{ pending.id }}/refuser"><button type="submit" class="quiet">{{ t("plan.reject") }}</button></form>
 </section>
 {% endif %}
 

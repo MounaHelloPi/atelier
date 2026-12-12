@@ -1,0 +1,35 @@
+{% macro plan_card(c, plan_id) %}
+<li class="plan-card{% if c.moved_from or c.is_new %} changed{% endif %}"{% if plan_id %} id="carte-{{ c.id }}" tabindex="-1"{% endif %}>
+  <p class="plan-work">{{ c.operation or t("plan.cutting") }}</p>
+  <p>{{ c.article }}{% if c.urgent %} <strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}</p>
+  <p class="soft">{% if c.batch %}{{ t("plan.card.batch", batch=c.batch) }} {% endif %}{{ t("plan.card.pieces", sku=c.sku, quantity=c.quantity) }}</p>
+  <p class="soft">{{ t("board.card_number", card=c.id) }}{% if c.in_progress %} <strong>{{ t("plan.card.in_progress") }}</strong>{% endif %}</p>
+  {% if c.moved_from %}<p class="plan-change">{{ t("plan.card.moved", worker=c.moved_from) }}</p>{% elif c.is_new %}<p class="plan-change">{{ t("plan.card.new") }}</p>{% endif %}
+  {% if c.reason %}<p>{{ c.reason }}</p>{% endif %}
+  {% if plan_id and c.places %}
+  <details>
+    <summary aria-label="{{ t("plan.card.move_label", card=c.id) }}">{{ t("plan.card.move") }}</summary>
+    <form method="post" action="/plan/{{ plan_id }}/affectation">
+      <input type="hidden" name="card_id" value="{{ c.id }}">
+      <label>{{ t("plan.card.place") }} <select name="place" required><option value="">{{ t("plan.card.choose") }}</option>{% for g in c.places %}<optgroup label="{{ g.worker }}">{% for p in g.places %}<option value="{{ p.value }}">{% if p.after %}{{ t("plan.card.after", worker=g.worker, card=p.after) }}{% else %}{{ t("plan.card.first", worker=g.worker) }}{% endif %}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+      <button type="submit" class="quiet">{{ t("plan.change_assignment") }}</button>
+    </form>
+  </details>
+  {% endif %}
+</li>
+{% endmacro %}
+<div class="plan-columns">
+  {% for column in board.columns %}
+  <section class="plan-column">
+    <h3>{{ column.worker }}</h3>
+    {% if column.reordered %}<p class="plan-change">{{ t("plan.card.reordered") }}</p>{% endif %}
+    <ol>{% for c in column.cards %}{{ plan_card(c, plan_id) }}{% endfor %}</ol>
+  </section>
+  {% endfor %}
+  {% if board.unassigned %}
+  <section class="plan-column waiting">
+    <h3>{{ t("plan.unassigned") }}</h3>
+    <ul>{% for c in board.unassigned %}{{ plan_card(c, plan_id) }}{% endfor %}</ul>
+  </section>
+  {% endif %}
+</div>

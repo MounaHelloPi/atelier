@@ -364,3 +364,18 @@ def test_snapshot_shows_a_paused_batch_and_its_worker(
     snap = build_snapshot(session, NOW, min_batches=5)
     paused = next(c for c in snap.cards if c.id == cards["ASM"])
     assert (paused.status, paused.held_by) == ("paused", "A1")
+
+
+def test_moving_a_card_first_shifts_the_others(session: Session) -> None:
+    from tests.test_blockages import _workshop
+
+    ids = _workshop(session)
+    order = [ids["ASM1"], ids["FIN1"], ids["ASM2"], ids["FIN2"]]
+    rows = [PlannedCard(card_id=c, worker_code="A1", position=i) for i, c in enumerate(order)]
+    plan = manual_plan(
+        session, PlanProposal(assignments=rows), at=NOW, min_batches=5, actor="owner"
+    )
+    change_assignment(session, plan, ids["ASM2"], "A1", 0, at=NOW, min_batches=5, actor="owner")
+    queue = [a.card_id for a in sorted(plan.assignments, key=lambda a: a.position)]
+    assert queue == [ids["ASM2"], ids["ASM1"], ids["FIN1"], ids["FIN2"]]
+    assert sorted(a.position for a in plan.assignments) == [0, 1, 2, 3]
