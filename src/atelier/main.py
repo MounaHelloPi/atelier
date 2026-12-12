@@ -140,6 +140,10 @@ def create_app(
     templates = Jinja2Templates(directory=TEMPLATES_DIR)
     templates.env.globals["t"] = partial(translate, locale)
     templates.env.globals["locale"] = locale
+    # Adresse différente à chaque changement de style : le navigateur ne garde pas l'ancien.
+    templates.env.globals["style_version"] = lambda: int(
+        (STATIC_DIR / "atelier.css").stat().st_mtime
+    )
     templates.env.globals["demo_mode"] = demo_now is not None
 
     @app.exception_handler(HTTPException)

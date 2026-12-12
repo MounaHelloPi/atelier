@@ -262,5 +262,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Mêmes routes pour le plan, avec `?journee=1` (**décidé par Claude**) | routes copiées | une seule vérification | `src/atelier/web_plan.py` |
 | Une seule PR au lieu des deux prévues (**décidé par Claude**) | équipe et commandes d'abord | une démarche à moitié faite renverrait au menu | |
 
+## 17. Style violet (12 décembre 2026, ADR 0032)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Crème et terracotta → gris clair, blanc et violet | retoucher la terracotta | image fournie par la porteuse du projet | `static/atelier.css` |
+| Texte de 18 → 16 px, sauf pointage et grand écran (**décidé par Claude**) | même taille partout | tailles de l'image, sans perdre la lecture de loin | `static/atelier.css` |
+| Adresse de la feuille de style liée au fichier (**décidé par Claude**) | vider le cache à la main | l'ancien style restait affiché après une mise à jour | `src/atelier/main.py` |
+
 ## Écarts à traiter (résumé)
 HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
