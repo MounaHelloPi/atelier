@@ -1,6 +1,6 @@
 # À faire
 
-Ce qui n'a pas eu sa place dans la section « Pour moi » du compte rendu, et les écarts connus. Par priorité.
+Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts connus. Par priorité.
 
 ## Haute (repère du 20 décembre)
 1. Fusionner les PR dans l'ordre indiqué par le dernier compte rendu.

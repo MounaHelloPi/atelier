@@ -46,7 +46,7 @@ Données fictives. Étape en cours : **4, défauts, blocages et données génér
 - une fonctionnalité serait retirée, reportée ou ajoutée hors de la SPEC ;
 - il s'agit du plan d'une nouvelle étape.
 
-**Pour demander :** une seule demande par compte rendu (section « Pour moi »), avec options et recommandation ; les autres vont dans `docs/A-FAIRE.md`, par priorité. Continuer le travail qui n'en dépend pas.
+**Pour demander :** une seule demande par compte rendu, à la fin, avec options et recommandation ; les autres vont dans `docs/A-FAIRE.md`, par priorité. Continuer le travail qui n'en dépend pas.
 
 **PR :** ne jamais attendre une fusion. Si la tâche suivante dépend d'une PR ouverte, partir de sa branche et indiquer l'ordre de fusion.
 
@@ -55,23 +55,15 @@ Données fictives. Étape en cours : **4, défauts, blocages et données génér
 **Priorité :** parcours ordre → plan validé → lot → entrée de stock, fonctionnel en local au 20 décembre 2026, sans dépendre de la boutique.
 
 ## Compte rendu de fin de session
-Lectrice : tech lead Java. Elle veut suivre et comprendre les choix métier et techniques, comment s'élabore un projet Python et comment se construit un agent.
+Lectrice : tech lead Java, qui découvre Python et la construction d'un agent.
 
-En français, 40 lignes au plus, dans cet ordre :
-1. **Situation** (3 lignes) : où on en est, ce qui a changé, la suite (dont les PR à fusionner, dans l'ordre).
-2. **Pour moi** : une seule demande, soit une action (15 min au plus, durée indiquée), soit une question (options, recommandation). Sinon « Rien ». Les autres vont dans `docs/A-FAIRE.md`, par priorité.
-3. **Choix techniques** : choix | alternative écartée | raison | fichier. Inclure tout choix qui remplit au moins un critère :
-   - change l'architecture, un composant, une dépendance ou un service externe ;
-   - a un effet sur la fiabilité, la sécurité, les données, la performance, le coût ou l'exploitation ;
-   - est difficile ou coûteux à annuler ;
-   - introduit un concept ou un principe à comprendre ;
-   - vient d'une valeur par défaut qui a un de ces effets.
-   Exclure les détails d'écriture remplaçables sans effet sur ces points. En cas de doute, inclure en une ligne.
-4. **Choix métier** : avant → après.
-5. **Python et agent** : un seul concept nouveau, 10 lignes au plus, avec le fichier où le voir.
-6. **Vérifié / non vérifié** (dont les écarts avec les specs).
+En français, comme on parle à une collègue : quelques phrases simples, 10 lignes au plus, sans rubriques, sans tableau, sans numéros. Dire :
+- ce qui marche maintenant, et ce qui n'a pas été vérifié ;
+- le choix important de la session et sa raison, s'il y en a un (le détail va dans `docs/CHOIX.md`) ;
+- les PR à fusionner, dans l'ordre ;
+- pour finir, une seule demande, s'il y en a une, avec une recommandation.
 
-Aucune demande hors de la section 2. Quand la lectrice écrit « reprise » : sections 1 et 2 seulement, sans rien lancer.
+Expliquer une notion de Python ou d'agent en une phrase, seulement si elle aide à comprendre. Quand la lectrice écrit « reprise » : où on en est et ce qu'on attend d'elle, en trois phrases, sans rien lancer.
 
 ## Rôles
 Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par code). Aucun nom en dur.
