@@ -138,7 +138,7 @@ def test_report_and_comparison() -> None:
     text = render(after, previous=previous)
     assert "**Verdict : accepté**" in text
     assert "100 tokens en entrée, 50 en sortie" in text
-    assert "| urgent-d-abord | 0/1 | 1/1 |" in text
+    assert "| **urgent-d-abord** | 0/1 | **1/1** |" in text
 
 
 def test_comparison_warns_when_cases_changed() -> None:
@@ -170,6 +170,45 @@ def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:
 def test_command_refuses_an_unknown_case() -> None:
     with pytest.raises(SystemExit):
         main(["--cas", "inconnu"], client_factory=FakeClient)
+
+
+# Avant/après (tâche 3.2) : des règles à l'essai, sans toucher à celles de l'application. ---
+TRIAL = CASES_DIR.parent / "regles" / "echeance-avant-urgence.txt"
+
+
+def test_trial_rules_reach_the_agent_and_the_report(tmp_path: Path) -> None:
+    args = ["--cas", "urgent-d-abord", "--sortie", str(tmp_path), "--nom"]
+    good = FakeClient(answer(BY_ID["urgent-d-abord"]))
+    assert main([*args, "avant"], client_factory=lambda: good) == 0
+    late = FakeClient(submit([(1, "C01", 0), (2, "C01", 1)]))
+    trial = [*args, "apres", "--regles", str(TRIAL)]
+    trial += ["--comparer", str(tmp_path / "avant.json")]
+    assert main(trial, client_factory=lambda: late) == 1
+
+    rules = TRIAL.read_text(encoding="utf-8").strip()
+    assert rules in late.messages.calls[0]["system"]
+    assert rules not in good.messages.calls[0]["system"]
+    text = (tmp_path / "apres.md").read_text(encoding="utf-8")
+    assert "## Règles à l'essai" in text and rules in text
+    assert "| **urgent-d-abord** | 1/1 | **0/1** |" in text
+    before, after = (
+        json.loads((tmp_path / f"{name}.json").read_text(encoding="utf-8"))
+        for name in ("avant", "apres")
+    )
+    assert before["cases_hash"] == after["cases_hash"]
+    assert before["prompts_hash"] != after["prompts_hash"]
+    assert before["rules"] is None and after["rules"] == rules
+
+
+def test_empty_or_missing_trial_rules_stop_before_any_call(tmp_path: Path) -> None:
+    def forbidden() -> FakeClient:
+        raise AssertionError("aucun client attendu")
+
+    empty = tmp_path / "vide.txt"
+    empty.write_text(" \n", encoding="utf-8")
+    for path in (empty, tmp_path / "absent.txt"):
+        with pytest.raises(SystemExit):
+            main(["--regles", str(path)], client_factory=forbidden)
 
 
 # Chat (tâche 3.4) : les vrais outils tournent sur l'atelier fictif. ----------------------
