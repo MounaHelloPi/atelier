@@ -239,13 +239,13 @@ def test_board_screen_shows_name_current_and_next(client: TestClient) -> None:
     assert escape(translate("fr", "board.title")) in page
     assert "Prénomun" in page and "Prénomdeux" in page
     assert "Prénomtrois" not in page
-    current = translate(
-        "fr", "board.card", card=ids["a2"], operation="Assemblage", sku="HOOD-BLEU-M", quantity=10
-    )
-    following = translate(
-        "fr", "board.card", card=ids["a3"], operation="Assemblage", sku="HOOD-BLEU-M", quantity=10
-    )
-    assert escape(current) in page and escape(following) in page
+    for card in (ids["a2"], ids["a3"]):
+        number = escape(translate("fr", "board.card_number", card=card))
+        assert f'<span class="card-no">{number}</span>' in page
+    work = escape(translate("fr", "board.card_work", operation="Assemblage", quantity=10))
+    assert page.count(f'<span class="card-work">{work}</span>') == 2
+    # Le SKU a sa propre ligne, qui ne se coupe pas au trait d'union (feuille de style).
+    assert page.count('<span class="sku">HOOD-BLEU-M</span>') == 2
     assert 'http-equiv="refresh"' in page
 
 

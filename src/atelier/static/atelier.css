@@ -158,12 +158,28 @@ form.punch-form { display: grid; gap: 1rem; }
 .board th, .board td { border-bottom: 2px solid #555; padding: 0.75rem 1rem; }
 .board td:first-child { font-weight: 800; font-size: 2.5rem; white-space: nowrap; }
 .board-empty { font-size: 2rem; text-align: center; margin-top: 3rem; }
+/* Carte : le numéro en gros (c'est lui qu'on tape au pointage), puis l'opération et les pièces,
+   puis le SKU sur une ligne qui ne se coupe pas au trait d'union. */
+.board .card-no, .board .card-work, .board .sku { display: block; }
+.board .card-no { font-size: 1.6em; font-weight: 800; line-height: 1.1; }
+.board .sku { white-space: nowrap; color: #ccc; }
 
 /* Tablette (portrait et paysage) et écrans plus étroits. */
 @media (max-width: 1024px) {
   main { padding: 0.75rem 0.75rem 2rem; }
   .board { font-size: 1.5rem; }
   .board td:first-child { font-size: 1.75rem; }
+}
+/* Tablette en paysage (peu de hauteur) : pointage sur moins de lignes, pour garder les quatre
+   boutons à l'écran ; champs côte à côte, boutons sur une seule rangée. */
+@media (orientation: landscape) and (max-height: 820px) {
+  .kiosk:not(.board-screen) main { padding-top: 0.25rem; }
+  .kiosk:not(.board-screen) h1 { font-size: 1.75rem; margin: 0.25rem 0 0.5rem; }
+  .kiosk [role="alert"], .kiosk [role="status"] { font-size: 1.4rem; margin: 0.5rem 0; padding: 0.5rem 1rem; }
+  form.punch-form { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .punch-form label { font-size: 1.25rem; }
+  .punch-actions { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); }
+  .punch-actions button { min-height: 5rem; font-size: 1.5rem; }
 }
 @media (max-width: 600px) {
   .punch-actions { grid-template-columns: 1fr; }
