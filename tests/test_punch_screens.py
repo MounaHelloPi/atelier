@@ -160,9 +160,6 @@ def test_exit_and_return_on_the_punch_screen(client: TestClient, clock: Clock) -
     card_id = _seed_card(client)
     _post(client, "/ouvrieres", "code=A12&first_name=Prénom")
     page = client.get("/pointage").text
-    for action in ("exit", "return"):
-        assert f'value="{action}"' in page
-        assert escape(translate("fr", f"punch.{action}")) in page
     client.post("/pointage", content="code=A12&action=arrival", headers=FORM)
     client.post("/pointage", content=f"code=A12&action=card_start&card={card_id}", headers=FORM)
     clock.now += timedelta(minutes=30)

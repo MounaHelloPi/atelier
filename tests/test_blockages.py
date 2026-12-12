@@ -28,6 +28,7 @@ from atelier.models import (
     ProductionOrder,
     PunchKind,
     Variant,
+    Worker,
 )
 from atelier.planning.schemas import PlannedCard, PlanProposal, Snapshot, UnassignedCard
 from atelier.planning.service import (
@@ -39,6 +40,7 @@ from atelier.planning.service import (
     validate_plan,
 )
 from atelier.planning.verifier import verify
+from atelier.punch_view import build_punch_view
 from atelier.punching import create_worker, punch
 
 T0 = datetime(2027, 1, 4, 8, 0)
@@ -199,6 +201,9 @@ def test_board_skips_a_blocked_card(session: Session, ids: dict[str, int]) -> No
     open_blockage(session, BlockageCause.MACHINE, at=NOW, actor="owner", card_id=ids["ASM1"])
     (row,) = build_board(session, NOW)
     assert row.next is not None and row.next.card_id == ids["ASM2"]
+    # Le pointage propose le même lot que le grand écran.
+    view = build_punch_view(session, session.query(Worker).one(), NOW)
+    assert view.card is not None and view.card.id == ids["ASM2"]
 
 
 def test_open_and_close_are_traced(session: Session, ids: dict[str, int]) -> None:

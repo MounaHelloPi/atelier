@@ -18,7 +18,7 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from atelier.blockages import cause_of, open_blockages
-from atelier.models import Assignment, Card, CardStatus, Worker
+from atelier.models import Card, CardStatus, Worker
 from atelier.planning.service import current_plan
 from atelier.punching import can_resume, current_card, is_present
 
@@ -53,30 +53,46 @@ def _is_next_for(session: Session, card: Card, worker: Worker, at: datetime) -> 
     return card.status is CardStatus.PAUSED and can_resume(session, card, worker, at)
 
 
-def build_board(session: Session, at: datetime) -> list[BoardRow]:
-    """Lecture seule ; ouvrières présentes le jour de l'atelier de `at`, triées par prénom."""
+def _queues(session: Session) -> dict[int, list[Card]]:
+    """Cartes du plan validé, par ouvrière et dans l'ordre de sa file, sans les cartes bloquées."""
     plan = current_plan(session)
     blockages = open_blockages(session)
-    queues: dict[int, list[Assignment]] = {}
+    queues: dict[int, list[Card]] = {}
     if plan is not None:
         for a in sorted(plan.assignments, key=lambda a: (a.position, a.id)):
-            queues.setdefault(a.worker_id, []).append(a)
+            if cause_of(blockages, a.card) is None:
+                queues.setdefault(a.worker_id, []).append(a.card)
+    return queues
+
+
+def _first_open(session: Session, cards: list[Card], worker: Worker, at: datetime) -> Card | None:
+    running = current_card(session, worker)
+    return next(
+        (
+            card
+            for card in cards
+            if (running is None or card.id != running.id)
+            and _is_next_for(session, card, worker, at)
+        ),
+        None,
+    )
+
+
+def next_card(session: Session, worker: Worker, at: datetime) -> Card | None:
+    """Lot suivant d'une ouvrière : le même au grand écran et au pointage."""
+    return _first_open(session, _queues(session).get(worker.id, []), worker, at)
+
+
+def build_board(session: Session, at: datetime) -> list[BoardRow]:
+    """Lecture seule ; ouvrières présentes le jour de l'atelier de `at`, triées par prénom."""
+    queues = _queues(session)
     rows = []
     workers = session.query(Worker).filter_by(active=True).order_by(Worker.first_name, Worker.id)
     for worker in workers:
         if not is_present(session, worker, at):
             continue
         running = current_card(session, worker)
-        following = next(
-            (
-                a.card
-                for a in queues.get(worker.id, [])
-                if (running is None or a.card_id != running.id)
-                and cause_of(blockages, a.card) is None
-                and _is_next_for(session, a.card, worker, at)
-            ),
-            None,
-        )
+        following = _first_open(session, queues.get(worker.id, []), worker, at)
         rows.append(
             BoardRow(
                 first_name=worker.first_name,

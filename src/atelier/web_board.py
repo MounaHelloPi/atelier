@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from atelier.board import build_board
 
-# Rechargement de la page par le navigateur (balise meta) : ni JavaScript ni dépendance.
+# htmx remplace le tableau sans recharger la page : une coupure du serveur laisse le dernier
+# affichage. Sans JavaScript, la balise meta recharge la page entière.
 REFRESH_SECONDS = 30
 
 

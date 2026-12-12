@@ -203,7 +203,7 @@ def test_colors_are_named_once() -> None:
         ("ok", "ok-bg", 4.5),
         ("warn", "warn-bg", 4.5),
         ("clay-ink", "clay-bg", 4.5),
-        ("board-ink", "board", 4.5),
+        ("soft-ink", "card", 4.5),
         ("line", "card", 3.0),  # bord d'un champ
         ("focus", "paper", 3.0),
     ],

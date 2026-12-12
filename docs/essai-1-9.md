@@ -2,7 +2,7 @@
 
 But : vérifier, sur le poste de la propriétaire et avec Docker, que le parcours simple fonctionne de bout en bout, de l'ordre de fabrication à l'entrée en stock à la boutique (critère de la tâche 1.9, repère du 20 décembre 2026). Durée : environ 60 minutes. Données fictives uniquement.
 
-Rejoué dans Docker le 12 décembre 2026 : toutes les étapes conformes (`docs/CHOIX.md`, section 7).
+Rejoué dans Docker le 12 décembre 2026 : toutes les étapes conformes (`docs/CHOIX.md`, section 7). Étapes de pointage réécrites ensuite pour le pointage en deux temps (tâche 3.8).
 
 Le scénario suit `docs/installation.md` (sections 1 à 3) et y ajoute, pour chaque étape, **le résultat attendu** et quelques **essais de refus** : chacun vérifie un critère d'acceptation de l'étape 1. Cocher la colonne ✓ ou noter l'écart dans la grille de la fin.
 
@@ -48,9 +48,9 @@ Ouvrir **Pointage** dans un deuxième onglet et **Grand écran** dans un troisi�
 
 | # | Action | Attendu | ✓ |
 |---|---|---|---|
-| 2.1 | *Refus :* code `ZZ99`, **Arrivée** | « Code inconnu. Vérifier le code ou demander à la propriétaire. » | |
-| 2.2 | `C01` puis `C02` : **Arrivée** (pas `C03`) | « Bonjour Alpha, arrivée enregistrée à … » ; idem Beta | |
-| 2.3 | *Refus :* `C01`, **Arrivée** une seconde fois | « Arrivée déjà enregistrée aujourd'hui. » | |
+| 2.1 | *Refus :* code `ZZ99`, **Continuer** | « Code inconnu. Vérifier le code ou demander à la propriétaire. » | |
+| 2.2 | `C01` puis `C02` : **Continuer**, **J'arrive** (pas `C03`) | « Bonjour Alpha, arrivée enregistrée à … » ; idem Beta | |
+| 2.3 | `C01` une seconde fois | « Bonjour Alpha » ; **J'arrive** n'est plus proposé | |
 | 2.4 | Grand écran | Alpha et Beta seulement ; pas de Gamma, aucun code d'ouvrière | |
 | 2.5 | **Plan** : **Demander un plan à l'agent** (sans clé : **Faire le plan à la main**, carte de coupe à `C01`) | « Plan proposé, à valider » ; « Ce qui change » montre la carte de coupe affectée à `C01` | |
 | 2.6 | **Valider ce plan** ; noter le numéro de la carte de coupe | « Plan suivi (validé) » | |
@@ -60,8 +60,8 @@ Ouvrir **Pointage** dans un deuxième onglet et **Grand écran** dans un troisi�
 | # | Action | Attendu | ✓ |
 |---|---|---|---|
 | 3.1 | Ordre → **Coupe et lots**, avant toute coupe | « La coupe n'est pas terminée : pointer d'abord la fin de la carte de coupe. » | |
-| 3.2 | *Refus :* au pointage, `C02` + numéro de la carte de coupe, **Fin de lot** | « Cette carte n'est pas en cours à votre code. » | |
-| 3.3 | `C01` + carte de coupe : **Début de lot**, puis **Fin de lot** | « Alpha : fin de la carte … durée … min » | |
+| 3.2 | Au pointage, code `C02` | Aucun lot prévu ; **J'ai fini ce lot** n'est pas proposé | |
+| 3.3 | `C01` : la carte de coupe est proposée ; **Je commence**, puis de nouveau `C01` et **J'ai fini ce lot** | « Merci Alpha, lot terminé à … » | |
 | 3.4 | *Refus :* Coupe et lots : quantité 20, tailles `10 5` | « Les tailles des lots doivent être des nombres supérieurs à zéro dont le total égale la quantité coupée. » | |
 | 3.5 | Quantité 20, tailles `10 10`, **Enregistrer la coupe et créer les lots** | 4 cartes : lots 1 et 2 sur `ASSEMB` et sur `FINIT` ; ordre « En production » | |
 
@@ -80,9 +80,9 @@ Ouvrir **Pointage** dans un deuxième onglet et **Grand écran** dans un troisi�
 
 | # | Action | Attendu | ✓ |
 |---|---|---|---|
-| 5.1 | Lot 1 `ASSEMB` : son ouvrière **Début de lot** | Grand écran : le lot passe en « Lot en cours » | |
-| 5.2 | *Refus :* même ouvrière, **Début de lot** sur une autre carte | « Une carte est déjà en cours : pointer d'abord sa fin. » | |
-| 5.3 | Lot 1 `ASSEMB` **Fin de lot**, puis lot 1 `FINIT` début et fin | « fin de la carte … durée … min » ; sur l'ordre, « Estimation par pièce » visible et « 1 lot(s) mesuré(s) sur 5 » | |
+| 5.1 | Lot 1 `ASSEMB` : code de son ouvrière, **Je commence** | Grand écran : le lot passe en « Lot en cours » | |
+| 5.2 | Même ouvrière, de nouveau son code | Son lot en cours ; aucun autre lot ne peut être commencé | |
+| 5.3 | Lot 1 `ASSEMB` **J'ai fini ce lot**, puis lot 1 `FINIT` début et fin | « Merci …, lot terminé à … » ; sur l'ordre, « Estimation par pièce » visible et « 1 lot(s) mesuré(s) sur 5 » | |
 | 5.4 | Ordre : section **Envois vers la boutique** | « Pièces prêtes à entrer en stock » : tableau avec `HOOD-MOL-BLEU-48` et 10 | |
 | 5.5 | *Boutique coupée :* dans le terminal `docker compose stop boutique`, puis **Valider l'envoi** | « La boutique ne répond pas. L'envoi est gardé en attente : le renvoyer plus tard. » ; envoi « En attente » | |
 | 5.6 | `docker compose start boutique`, attendre 10 s, **Renvoyer l'envoi en attente** | Envoi « Reçu par la boutique » ; http://localhost:8081/_mock/stock/HOOD-MOL-BLEU-48 affiche `on_hand` à 10 | |
@@ -90,7 +90,7 @@ Ouvrir **Pointage** dans un deuxième onglet et **Grand écran** dans un troisi�
 | 5.8 | Lot 2 : `ASSEMB` puis `FINIT`, début et fin | Pièces prêtes : 10 | |
 | 5.9 | **Valider l'envoi** | « Ordre terminé : toutes ses pièces sont entrées en stock à la boutique. » ; état « Terminé » | |
 | 5.10 | Stock boutique (même lien qu'en 5.6), **sans redémarrer** | `on_hand` à 20 : aucune pièce en double malgré le renvoi | |
-| 5.11 | Pointage : `C01` et `C02` **Départ** | « Au revoir … » ; grand écran vide : « Personne n'a encore pointé son arrivée. » | |
+| 5.11 | Pointage : `C01` et `C02` **Je pars** | « Au revoir … » ; grand écran vide : « Personne n'a encore pointé son arrivée. » | |
 
 ## 6. Reprise après arrêt (5 min)
 
