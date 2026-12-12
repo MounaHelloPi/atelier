@@ -16,9 +16,8 @@ Ce qui n'a pas eu sa place dans la section « Pour moi » du compte rendu, et le
 7. Ajouter à `.env.example` (fichier fermé à Claude en lecture) : `ATELIER_TIMEZONE=Africa/Tunis`, `ATELIER_SHOP_URL=` (vide = boutique en mémoire ; `http://localhost:8081` pour le serveur factice) et `ATELIER_SHOP_API_KEY=` (`dev-key` pour le serveur factice, jamais la vraie clé), `ATELIER_EXIT_REPLAN_MINUTES=30` (tâche 2.2).
 8. Coupe : quantité coupée supérieure à la commande acceptée sans contrôle, règle à confirmer par la propriétaire.
 9. Secours de la démo prévu par l'ADR 0017 (mode simulé, données générées, vidéo) : absent. Le mode simulé est la tâche 4.4 ; la vidéo reste à faire avant le 15 janvier.
-10. Affichage tablette (vérifié le 12 décembre 2026 avec Edge sans fenêtre, 768 × 1024 et 1024 × 768 ; aucun débordement horizontal) : en paysage, la deuxième rangée de boutons du pointage (« Début de lot », « Fin de lot ») passe sous le bas de l'écran, et le clavier tactile en cachera davantage ; sur le grand écran, le SKU se coupe au trait d'union et le numéro de carte n'est pas mis en avant pour une lecture de loin. Correction de feuille de style, à faire avant l'essai si la propriétaire pointe sur tablette.
 
 ## Basse (après la démo)
-11. Vérificateur de types (mypy ou pyright) en CI : « typage complet » n'est vérifié par rien.
-12. Verrouillage complet des dépendances : les versions d'exécution sont figées (`constraints.txt`), pas les outils de développement (pytest, ruff, faker) ni les dépendances indirectes de la boutique factice.
-13. Coût par appel de l'agent : tokens relevés, coût non calculé.
+10. Vérificateur de types (mypy ou pyright) en CI : « typage complet » n'est vérifié par rien.
+11. Verrouillage complet des dépendances : les versions d'exécution sont figées (`constraints.txt`), pas les outils de développement (pytest, ruff, faker) ni les dépendances indirectes de la boutique factice.
+12. Coût par appel de l'agent : tokens relevés, coût non calculé.
