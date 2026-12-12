@@ -24,5 +24,5 @@ Une pièce notée « à retoucher » restait bloquée : rien ne permettait de la
 
 ## Conséquences
 - Migration 0011. Les anciennes traces de plan restent rejouables.
-- La consigne de l'agent change et un cas d'eval est ajouté (`20-retouche.yaml`) : eval réelle à passer avant la fusion.
+- La consigne de l'agent change et un cas d'eval est ajouté (`20-retouche.yaml`) : eval réelle acceptée le 12 décembre 2026, 44 essais sur 44 (`docs/eval/2026-12-12-retouche.md`).
 - Une carte ou un résultat saisi par erreur ne se corrige pas encore à l'écran (`docs/A-FAIRE.md`).
