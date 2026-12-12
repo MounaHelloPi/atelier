@@ -9,7 +9,7 @@
 
 ## Décision
 - Fond gris très clair, cartes blanches à ombre douce, violet pour l'action, vert pour ce qui est fait. Boutons en pilule ; étapes de la journée en pastilles reliées.
-- Police Roboto si le poste l'a, sinon celle du système. Texte de 16 px, titres de 24, 20 et 16 px, texte secondaire de 14 px.
+- Police Roboto, fichier du dépôt à version fixée (paquet `@fontsource-variable/roboto` 5.3.1, licence SIL OFL 1.1, 43 Ko), servi sous `/static` avec sa licence. Texte de 16 px, titres de 24, 20 et 16 px, texte secondaire de 14 px.
 - Pointage et grand écran gardent des caractères plus grands : ils se lisent debout ou de loin.
 - Le violet de l'image est un peu foncé là où il porte du texte : contraste d'au moins 4,5:1, vérifié par les tests.
 - L'adresse de la feuille de style change avec le fichier : le navigateur ne montre pas l'ancien style après une mise à jour.
@@ -22,4 +22,5 @@ Le reste de l'ADR 0027 ne change pas : mots de tous les jours, aucun chiffre par
 - **Framework CSS :** une dépendance pour une seule feuille de style.
 
 ## Conséquences
-- Sans Roboto sur le poste, la police affichée est celle du système (Segoe UI sous Windows). Pour l'avoir partout, il faudra mettre le fichier de police dans le dépôt.
+- Un fichier de plus à mettre à jour à la main, comme htmx.
+- Seuls les caractères latins courants sont fournis ; les autres s'affichent avec la police du système.

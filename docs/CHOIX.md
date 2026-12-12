@@ -268,6 +268,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Crème et terracotta → gris clair, blanc et violet | retoucher la terracotta | image fournie par la porteuse du projet | `static/atelier.css` |
 | Texte de 18 → 16 px, sauf pointage et grand écran (**décidé par Claude**) | même taille partout | tailles de l'image, sans perdre la lecture de loin | `static/atelier.css` |
 | Chat : hauteur fixe, champ puis bouton → hauteur qui suit la conversation, un seul bloc de saisie (**décidé par Claude**) | garder la hauteur fixe | grand vide au départ, signalé par la porteuse du projet | `templates/_chat.html`, `static/atelier.css` |
+| Police du système → Roboto, servie depuis le dépôt | la charger depuis Google | image fournie par la porteuse du projet ; démo hors ligne | `static/roboto-5.3.1.woff2` |
 | Adresse de la feuille de style liée au fichier (**décidé par Claude**) | vider le cache à la main | l'ancien style restait affiché après une mise à jour | `src/atelier/main.py` |
 
 ## Écarts à traiter (résumé)

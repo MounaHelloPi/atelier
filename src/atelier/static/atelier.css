@@ -27,11 +27,18 @@
   --radius: 8px;
   --pill: 999px;
   --shadow: 0 1px 2px rgb(56 47 94 / 6%), 0 6px 16px rgb(56 47 94 / 8%);
-  font-family: Roboto, system-ui, "Segoe UI", "Noto Sans", Arial, sans-serif;
+  font-family: "Roboto Atelier", Roboto, system-ui, "Segoe UI", "Noto Sans", Arial, sans-serif;
   font-size: 16px;
   line-height: 1.5;
   color: var(--ink);
   background: var(--paper);
+}
+/* Roboto, servie depuis le dépôt (licence : roboto-LICENSE.txt) : marche hors ligne. */
+@font-face {
+  font-family: "Roboto Atelier";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/static/roboto-5.3.1.woff2") format("woff2");
 }
 /* Écrans de poste : lus debout ou de loin, ils gardent des caractères plus grands. */
 :root:has(.kiosk) { font-size: 18px; }
