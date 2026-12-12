@@ -227,8 +227,9 @@ def client() -> Iterator[TestClient]:
 
 
 def _visible_text(html: str) -> str:
-    body = html.split("<body", 1)[1]
-    return re.sub(r"<[^>]*>", " ", body)
+    """Texte du contenu (`<main>`), sans l'en-tête, dont le bouton « Retour à l'accueil »."""
+    main = html.split("<main>", 1)[1].split("</main>", 1)[0]
+    return re.sub(r"<[^>]*>", " ", main)
 
 
 def test_board_screen_shows_name_current_and_next(client: TestClient) -> None:
