@@ -9,6 +9,8 @@
   <button type="submit">{{ t("incident.submit") }}</button>
 </form>
 
+<p>{{ t("incident.blockage_hint") }} <a href="/blocages">{{ t("blockage.manage") }}</a></p>
+
 <h2>{{ t("incident.list") }}</h2>
 {% if incidents %}
 <table>

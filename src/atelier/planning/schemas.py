@@ -36,6 +36,8 @@ class CardView(_Frozen):
     estimated_minutes: int | None = None
     # Lot en pause (départ, ADR 0019) : code de l'ouvrière qui le reprendra.
     held_by: str | None = None
+    # Blocage déclaré par la propriétaire (ADR 0026).
+    blocked: Literal["machine", "material", "instruction", "other"] | None = None
 
 
 class Snapshot(_Frozen):
@@ -75,6 +77,7 @@ ViolationCode = Literal[
     "in_progress_moved",
     "position",
     "paused_moved",
+    "blocked",
 ]
 
 
