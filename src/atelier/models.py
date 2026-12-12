@@ -49,6 +49,10 @@ class OrderStatus(StrEnum):
     DONE = "done"
 
 
+# L'ordre a des lots : contrôle, retouches et envois sont possibles.
+PRODUCING = frozenset({OrderStatus.IN_PRODUCTION, OrderStatus.PARTIALLY_DELIVERED})
+
+
 class CardKind(StrEnum):
     CUTTING = "cutting"
     BATCH = "batch"
@@ -203,6 +207,7 @@ class Card(Base):
     __table_args__ = (
         CheckConstraint("quantity >= 0", name="ck_card_quantity"),
         CheckConstraint("cut_quantity >= 0", name="ck_card_cut_quantity"),
+        CheckConstraint("estimated_minutes > 0", name="ck_card_estimated_minutes"),
         # Ne vise que les lots : batch_number est NULL sur coupe et retouche, et NULL est
         # toujours distinct dans SQLite et PostgreSQL.
         UniqueConstraint(
@@ -219,6 +224,10 @@ class Card(Base):
     operation_id: Mapped[int | None] = mapped_column(ForeignKey("operation.id"))
     variant_id: Mapped[int | None] = mapped_column(ForeignKey("variant.id"))
     quantity: Mapped[int] = mapped_column(Integer)
+    # Retouche : temps de toute la carte, estimé par la propriétaire.
+    estimated_minutes: Mapped[int | None] = mapped_column(Integer)
+    # Retouche finie : résultat noté par la propriétaire (les nombres sont dans ReworkResult).
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime)
     status: Mapped[CardStatus] = mapped_column(_enum(CardStatus), default=CardStatus.TODO)
     order: Mapped[ProductionOrder] = relationship()
     operation: Mapped[Operation | None] = relationship()
@@ -362,6 +371,24 @@ class Defect(Base):
     order_id: Mapped[int] = mapped_column(ForeignKey("production_order.id"))
     variant_id: Mapped[int] = mapped_column(ForeignKey("variant.id"))
     rework: Mapped[int] = mapped_column(Integer)
+    scrap: Mapped[int] = mapped_column(Integer)
+
+
+class ReworkResult(Base):
+    """Résultat d'une retouche, par variante (ADR 0029) ; jamais de carte ni d'ouvrière."""
+
+    __tablename__ = "rework_result"
+    __table_args__ = (
+        CheckConstraint(
+            "sellable >= 0 AND scrap >= 0 AND sellable + scrap > 0",
+            name="ck_rework_result_quantity",
+        ),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    order_id: Mapped[int] = mapped_column(ForeignKey("production_order.id"))
+    variant_id: Mapped[int] = mapped_column(ForeignKey("variant.id"))
+    sellable: Mapped[int] = mapped_column(Integer)
     scrap: Mapped[int] = mapped_column(Integer)
 
 

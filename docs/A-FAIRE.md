@@ -20,7 +20,8 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 8. Coupe : quantité coupée supérieure à la commande acceptée sans contrôle, règle à confirmer par la propriétaire.
 8 bis. **Blocages (ADR 0026) :** passer l'eval réelle avant de fusionner la PR, car la consigne de l'agent change (`python -m tools.eval`, clé API nécessaire).
 8 ter. ~~Chat, imprévus et plan (tâche 3.5) : eval réelle~~ : acceptée le 12 décembre 2026, 41 essais sur 41 (`docs/eval/2026-12-12-chat-plan-2.md`).
-8 sexies. **Pièces abîmées notées par erreur (tâche 4.1) :** aucune correction à l'écran. Question à la propriétaire : ajouter « Annuler la dernière saisie » tant que rien n'est parti en retouche (recommandé) ?
+8 sexies. **Pièces abîmées ou retouches saisies par erreur (tâches 4.1 et 4.2) :** aucune correction à l'écran (nombre de pièces, carte de retouche, résultat). Question à la propriétaire : ajouter « Annuler la dernière saisie » tant que la retouche n'a pas commencé (recommandé) ?
+8 septies. **Retouche (tâche 4.2, ADR 0029) :** passer l'eval réelle avant de fusionner la PR, car la consigne de l'agent change (`python -m tools.eval`, 20 cas, 44 essais, clé API nécessaire).
 8 quinquies. **Échéance passée :** refusée dans le chat (ADR 0025 : le code vérifie la date), encore acceptée par le formulaire. Question à la propriétaire : refuser aussi dans le formulaire (recommandé) ?
 9. Secours de la démo prévu par l'ADR 0017 (mode simulé, données générées, vidéo) : absent. Le mode simulé est la tâche 4.4 ; la vidéo reste à faire avant le 15 janvier.
 

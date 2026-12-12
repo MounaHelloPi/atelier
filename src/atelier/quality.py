@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session
 
 from atelier.events import record_event
-from atelier.models import Defect, OrderStatus, ProductionOrder
+from atelier.models import PRODUCING, Defect, ProductionOrder
 from atelier.shipments import complete_order_if_all_sent, ready_to_ship
 
 
@@ -38,7 +38,7 @@ def record_defects(
     Si le nombre de pièces prêtes n'est plus celui de l'écran (double clic, lot fini entre
     temps), la saisie est refusée : sans cela, un double clic compterait les pièces deux fois.
     """
-    if order.status is not OrderStatus.IN_PRODUCTION:
+    if order.status not in PRODUCING:
         raise DefectRefusedError("quality.error.order_status")
     if any(c.rework < 0 or c.scrap < 0 for c in counts.values()):
         raise DefectRefusedError("quality.error.quantity")

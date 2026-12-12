@@ -9,7 +9,7 @@
 {% if view.card %}
 <section class="panel punch-card">
   <p class="soft">{{ t("punch.card_running" if view.running else "punch.card_next") }}</p>
-  <p class="punch-work">{{ view.card.operation or t("plan.cutting") }}{% if view.card.batch_number %} {{ t("punch.batch", number=view.card.batch_number) }}{% endif %}</p>
+  <p class="punch-work">{{ view.card.operation or t("plan.cutting") }}{% if view.card.batch_number %} {{ t("punch.batch", number=view.card.batch_number) }}{% elif view.card.rework %} {{ t("punch.rework") }}{% endif %}</p>
   <p>{{ t("punch.pieces", article=view.card.article, quantity=view.card.quantity) }}</p>
   <p class="soft">{{ t("board.card_number", card=view.card.id) }}</p>
 </section>

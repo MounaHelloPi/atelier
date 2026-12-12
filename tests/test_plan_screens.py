@@ -393,6 +393,7 @@ def test_columns_show_nothing_to_compare_workers() -> None:
         "article",
         "operation",
         "batch",
+        "rework",
         "sku",
         "quantity",
         "urgent",

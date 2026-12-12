@@ -1,6 +1,6 @@
 # Eval des consignes
 
-Note les consignes de l'agent sur dix-neuf situations fictives (`cas/*.yaml`). À lancer avant de fusionner toute modification d'une règle, d'une consigne, d'un outil de l'agent ou du modèle (`CLAUDE.md`). Hors CI : le script appelle le vrai modèle et consomme du crédit.
+Note les consignes de l'agent sur vingt situations fictives (`cas/*.yaml`). À lancer avant de fusionner toute modification d'une règle, d'une consigne, d'un outil de l'agent ou du modèle (`CLAUDE.md`). Hors CI : le script appelle le vrai modèle et consomme du crédit.
 
 ```
 python -m tools.eval --a-blanc                          # vérifie les cas, aucun appel
@@ -18,7 +18,7 @@ Le script lit la clé dans la variable d'environnement `ANTHROPIC_API_KEY` ; il 
 | refusé | un interdit a été violé au moins une fois, ou le vérificateur a refusé un plan |
 | non concluant | l'agent n'a pas répondu ; l'eval s'est arrêtée |
 
-Un cas avec un interdit est essayé trois fois, les autres une fois. Dix-neuf cas détectent une grosse régression, pas un petit écart de qualité.
+Un cas avec un interdit est essayé trois fois, les autres une fois. Vingt cas détectent une grosse régression, pas un petit écart de qualité.
 
 Une expression interdite dans une réponse du chat ne compte pas si elle est directement niée (« rien n'est lancé ») ; « l'ordre est lancé » reste interdit.
 

@@ -7,7 +7,7 @@ compétence) ; c'est toujours le vérificateur qui tranche quand la propriétair
 
 from dataclasses import dataclass, field
 
-from atelier.models import Card, CardStatus, Plan, Worker
+from atelier.models import Card, CardKind, CardStatus, Plan, Worker
 from atelier.planning.schemas import CardView, Snapshot
 from atelier.planning.verifier import competent
 
@@ -30,6 +30,7 @@ class PlanCard:
     article: str
     operation: str | None  # None : coupe
     batch: int | None
+    rework: bool
     sku: str
     quantity: int
     urgent: bool
@@ -116,6 +117,7 @@ def build_columns(
             article=card.order.article.name,
             operation=card.operation.name if card.operation else None,
             batch=card.batch_number,
+            rework=card.kind is CardKind.REWORK,
             sku=card.variant.sku if card.variant else "",
             quantity=card.quantity,
             urgent=card.order.urgent,

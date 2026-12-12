@@ -7,7 +7,8 @@ il peut alors être réaffecté), lot en pause laissé à sa titulaire présente
 attend ou est repris par une autre, ADR 0021). Une carte peut rester non affectée seulement
 si aucune ouvrière présente n'a la compétence, ou si l'étape précédente du lot reste
 elle-même non affectée, ou si la propriétaire l'a déclarée bloquée (ADR 0026). Une carte
-bloquée n'est jamais affectée, sauf si une ouvrière présente l'a déjà en cours.
+bloquée n'est jamais affectée, sauf si une ouvrière présente l'a déjà en cours. Une retouche
+demande la compétence de son opération et ne suit aucune étape (ADR 0029).
 """
 
 from collections import Counter, defaultdict

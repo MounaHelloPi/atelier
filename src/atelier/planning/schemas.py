@@ -23,7 +23,7 @@ class WorkerView(_Frozen):
 
 class CardView(_Frozen):
     id: int
-    kind: Literal["cutting", "batch"]
+    kind: Literal["cutting", "batch", "rework"]
     order_id: int
     urgent: bool
     due_date: date

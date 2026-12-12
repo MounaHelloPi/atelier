@@ -223,5 +223,15 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Changements signalés sur les cartes et les colonnes, plan à valider placé au-dessus du plan suivi | liste « carte : avant → après » | ce qui attend une décision se voit en premier | `src/atelier/templates/plan.html` |
 | Champs affichés en liste blanche, protégés par un test : ni total, ni durée, ni charge par ouvrière | afficher la charge prévue | pas de comparaison entre ouvrières (ADR 0024) | `src/atelier/planning/columns.py` |
 
+## 13. Retouche (12 décembre 2026, ADR 0029)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Pièce à retoucher : avant, bloquée ; après, une carte du plan, avec l'opération et le temps choisis par la propriétaire ; ordre « partiellement livré » dès le premier envoi s'il reste des pièces | carte créée toute seule | règles validées par la porteuse du projet le 12 décembre 2026 | `src/atelier/rework.py` |
+| Résultat rangé par variante, pas sur la carte (**décidé par Claude**) | deux nombres sur la carte | avec le pointage, la carte dirait qui réussit ses retouches (ADR 0024) | `src/atelier/models.py` (`ReworkResult`) |
+| Un seul nombre à écrire, les pièces bonnes ; les autres sont jetées (**décidé par Claude**) | deux cases | la somme est toujours juste | `src/atelier/templates/order.html` |
+| Temps estimé pour toute la carte, hors de la médiane (**décidé par Claude**) | temps par pièce | une reprise n'est pas un lot normal et fausserait la médiane | `src/atelier/punching.py` (inchangé) |
+| Opération choisie parmi celles de l'ordre (**décidé par Claude**) | toute la liste | on reprend un travail déjà prévu par la fiche | `src/atelier/rework.py` |
+| « Retouche » écrit au pointage et sur le plan, pas au grand écran (**décidé par Claude**) | partout | l'écran vu par toutes ne montre que ce qui sert à travailler | `src/atelier/punch_view.py` |
+
 ## Écarts à traiter (résumé)
 HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
