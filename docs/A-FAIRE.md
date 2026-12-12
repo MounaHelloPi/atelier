@@ -27,8 +27,6 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 
 9 bis. **Démarche « Préparer ma journée » (tâche 3.10) :** la faire essayer par une personne qui ne connaît pas l'outil, sans l'aider, sur une base vide puis en mode démo. Noter où elle hésite.
 
-9 ter. **Page Imprévus :** la retirer du menu ? Le chat enregistre déjà un imprévu. La page resterait accessible depuis l'accueil, le chat et le message de panne : l'agent y pose ses questions, et son formulaire sert quand il est en panne. *Recommandation :* oui.
-
 ## Basse (après la démo)
 10. Vérificateur de types (mypy ou pyright) en CI : « typage complet » n'est vérifié par rien.
 11. Verrouillage complet des dépendances : les versions d'exécution sont figées (`constraints.txt`), pas les outils de développement (pytest, ruff, faker) ni les dépendances indirectes de la boutique factice.
