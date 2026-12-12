@@ -13,8 +13,12 @@
       <td><input type="hidden" name="card_id" value="{{ c.id }}">{{ c.id }}</td>
       <td>{% if c.operation %}{{ c.operation }}{% else %}{{ t("plan.cutting") }}{% endif %}</td>
       <td>{{ c.quantity }}</td>
+      {% if c.blocked and c.status != "in_progress" %}
+      <td colspan="2"><input type="hidden" name="worker_code" value=""><input type="hidden" name="position" value="">{{ t("blockage.held", cause=t(cause_key(c.blocked))) }}</td>
+      {% else %}
       <td><select name="worker_code"><option value=""></option>{% for w in workers %}<option value="{{ w.code }}" {% if pre and pre.worker_code == w.code %}selected{% endif %}>{{ w.code }}</option>{% endfor %}</select></td>
       <td><input name="position" type="number" min="0" value="{{ pre.position if pre else '' }}"></td>
+      {% endif %}
     </tr>
     {% endfor %}
     </tbody>

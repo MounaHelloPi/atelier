@@ -30,3 +30,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0023 | Correction des pointages par ajout ou annulation, jamais par modification | Accepté |
 | 0024 | Périmètre de la démo : pas d'évaluation individuelle, règles fixes, boutique suspendue | Accepté |
 | 0025 | Chat avec l'agent comme accueil, formulaires en mode secours | Proposé |
+| 0026 | Un blocage déclaré par la propriétaire retient les cartes dans le plan | Proposé |

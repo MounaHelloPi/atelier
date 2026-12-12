@@ -7,7 +7,8 @@ peut s'afficher ; un test casse si un champ y est ajouté.
 
 Lot en cours : celui que l'ouvrière a pointé et pas encore fini. Lot suivant : sa première
 carte du plan validé (par rang) encore à faire, ou en pause et qu'elle peut reprendre :
-commencée par elle, ou d'une titulaire absente (tâche 2.1).
+commencée par elle, ou d'une titulaire absente (tâche 2.1). Une carte bloquée est sautée,
+sans que la cause soit affichée (ADR 0026).
 Sans plan validé, pas de lot suivant : un plan proposé n'est jamais montré aux ouvrières.
 """
 
@@ -16,6 +17,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
+from atelier.blockages import cause_of, open_blockages
 from atelier.models import Assignment, Card, CardStatus, Worker
 from atelier.planning.service import current_plan
 from atelier.punching import can_resume, current_card, is_present
@@ -54,6 +56,7 @@ def _is_next_for(session: Session, card: Card, worker: Worker, at: datetime) -> 
 def build_board(session: Session, at: datetime) -> list[BoardRow]:
     """Lecture seule ; ouvrières présentes le jour de l'atelier de `at`, triées par prénom."""
     plan = current_plan(session)
+    blockages = open_blockages(session)
     queues: dict[int, list[Assignment]] = {}
     if plan is not None:
         for a in sorted(plan.assignments, key=lambda a: (a.position, a.id)):
@@ -69,6 +72,7 @@ def build_board(session: Session, at: datetime) -> list[BoardRow]:
                 a.card
                 for a in queues.get(worker.id, [])
                 if (running is None or a.card_id != running.id)
+                and cause_of(blockages, a.card) is None
                 and _is_next_for(session, a.card, worker, at)
             ),
             None,

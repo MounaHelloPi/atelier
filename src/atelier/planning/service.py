@@ -13,6 +13,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from atelier.blockages import cause_of, open_blockages
 from atelier.events import record_event
 from atelier.models import (
     Assignment,
@@ -144,6 +145,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
     ):
         if p.card_id is not None:
             holders[p.card_id] = codes[p.worker_id]
+    blockages = open_blockages(session)
     cards = []
     query = (
         session.query(Card)
@@ -157,6 +159,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
     )
     for card in query:
         order = card.order
+        cause = cause_of(blockages, card)
         step = estimate = None
         if card.kind is CardKind.BATCH:
             order_step = next(s for s in order.steps if s.operation_id == card.operation_id)
@@ -183,6 +186,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
                 status=card.status.value,  # type: ignore[arg-type]
                 estimated_minutes=estimate,
                 held_by=holders.get(card.id) if card.status is CardStatus.PAUSED else None,
+                blocked=cause.value if cause else None,
             )
         )
     return Snapshot(at=at, workers=workers, cards=cards)

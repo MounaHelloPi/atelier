@@ -6,7 +6,8 @@ et en tête de sa file (sauf si elle est absente :
 il peut alors être réaffecté), lot en pause laissé à sa titulaire présente (absente : il
 attend ou est repris par une autre, ADR 0021). Une carte peut rester non affectée seulement
 si aucune ouvrière présente n'a la compétence, ou si l'étape précédente du lot reste
-elle-même non affectée.
+elle-même non affectée, ou si la propriétaire l'a déclarée bloquée (ADR 0026). Une carte
+bloquée n'est jamais affectée, sauf si une ouvrière présente l'a déjà en cours.
 """
 
 from collections import Counter, defaultdict
@@ -39,6 +40,8 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
     cards = {c.id: c for c in snapshot.cards}
     workers = {w.code: w for w in snapshot.workers}
     violations: list[Violation] = []
+    running = {w.current_card_id for w in snapshot.workers if w.present}
+    held_back = {c.id for c in snapshot.cards if c.blocked and c.id not in running}
 
     def add(code: str, card_id: int | None = None, worker_code: str | None = None) -> None:
         v = Violation(code=code, card_id=card_id, worker_code=worker_code)  # type: ignore[arg-type]
@@ -66,6 +69,8 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
             add("absent", card.id, worker.code)
         if not _competent(worker, card):
             add("skill", card.id, worker.code)
+        if card.id in held_back:
+            add("blocked", card.id, worker.code)
     for code, positions in queues.items():
         if len(set(positions)) != len(positions):
             add("position", worker_code=code)
@@ -89,7 +94,7 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
     # ADR 0019 : un lot en pause reste à son ouvrière ; si elle est présente, il passe avant
     # ses cartes à faire. Si elle est absente, il attend ou va à une autre (ADR 0021).
     for card in cards.values():
-        if card.status != "paused" or card.held_by is None:
+        if card.status != "paused" or card.held_by is None or card.id in held_back:
             continue
         a = assigned.get(card.id)
         holder = workers.get(card.held_by)
@@ -120,10 +125,11 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
             if prev is None or (prev.worker_code == a.worker_code and prev.position >= a.position):
                 add("operation_order", card.id, a.worker_code)
         if a is None:
-            if card.status == "paused":
+            if card.status == "paused" and card.id not in held_back:
                 continue  # traité plus haut (ADR 0019)
             nobody = not any(w.present and _competent(w, card) for w in workers.values())
-            blocked = previous is not None and previous.id not in assigned
-            if card.id not in unassigned_ids or not (nobody or blocked):
+            waiting = previous is not None and previous.id not in assigned
+            allowed = nobody or waiting or card.id in held_back
+            if card.id not in unassigned_ids or not allowed:
                 add("forgotten", card.id)
     return violations
