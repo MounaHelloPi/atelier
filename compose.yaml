@@ -1,6 +1,7 @@
 # Démo locale (tâche 1.9, ADR 0017) : `docker compose up -d --build`, puis http://localhost:8000.
-# Guide : docs/installation.md. Aucune clé réelle ici : la clé du modèle vient du fichier
-# local `.env` (facultatif, jamais commité) ; `dev-key` est la clé publique du serveur factice.
+# Guide : docs/installation.md. Aucune clé réelle ici : la clé du modèle vient de la
+# variable d'environnement du poste, ou du fichier local `.env` (facultatif, jamais commité) ;
+# `dev-key` est la clé publique du serveur factice.
 name: atelier
 
 services:
@@ -13,6 +14,8 @@ services:
       - path: .env
         required: false
     environment:
+      # Poste d'abord, `.env` ensuite, vide sinon (mode secours).
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       DATABASE_URL: sqlite:////data/atelier.db
       ATELIER_SHOP_URL: http://boutique:8081
       ATELIER_SHOP_API_KEY: dev-key
