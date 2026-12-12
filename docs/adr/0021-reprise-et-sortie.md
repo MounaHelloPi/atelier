@@ -1,6 +1,6 @@
 # ADR 0021 : Reprise d'un lot en pause par une autre ouvrière, sortie en cours de journée
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-10
 - **Complète :** ADR 0013, ADR 0019
 

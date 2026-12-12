@@ -25,7 +25,7 @@ ordre → pointage → plan validé → début et fin de lot → fin d'ordre →
 - ◐ **1.9 Démo locale.** Docker Compose sur le poste de la propriétaire, guide d'installation en français. *Critère :* parcours simple complet essayé par la propriétaire (repère du 20 décembre). *Fait :* `compose.yaml` (atelier + boutique factice, base dans un volume), guide `docs/installation.md`, parcours complet rejoué dans les conteneurs. Scénario `docs/essai-1-9.md` rejoué dans les conteneurs le 12 décembre 2026, toutes les étapes conformes. *Reste :* l'essai par la propriétaire, selon ce scénario.
 - ☑ **1.10 Mise en forme.** Décidée par la propriétaire le 9 décembre 2026, à faire avant l'essai de la tâche 1.9. Une feuille de style servie depuis le dépôt, sans framework ni étape de compilation ; mise en page commune (en-tête, menu, messages d'erreur visibles) ; pointage et grand écran lisibles de loin et utilisables sur tablette (gros chiffres, gros boutons, contraste fort). *Critères :* chaque écran essayé à la largeur d'une tablette ; aucune dépendance nouvelle ; aucun texte d'interface hors catalogue.
 
-## Étape 2 : absence, imprévus, sorties (PR ouvertes, à fusionner)
+## Étape 2 : absence, imprévus, sorties (fusionnée)
 Plan validé par la porteuse du projet le 10 décembre 2026, commencé avant l'essai de la tâche 1.9 (les corrections issues de l'essai passent en premier). Ordre : 2.1 → 2.2 → 2.3 → 2.4.
 Règles métier validées :
 1. Absente = aucune arrivée pointée ce jour. L'absence justifiée relève de l'étape 4.
@@ -39,10 +39,24 @@ Règles métier validées :
 - ☑ **2.3 Imprévus.** Texte libre saisi par la propriétaire, rappel de n'écrire aucun nom ; prénoms connus refusés avant l'envoi ; reformulation et questions de l'agent, une réponse, puis plan proposé ; journée « à compléter ». ADR 0022. *Critères :* prénom dans le texte = aucun appel au modèle ; reformulation tracée et rejouable ; plan proposé vérifié par le code ; tests avec le faux client.
 - ☑ **2.4 Correction des pointages.** Ajout d'un pointage oublié ou annulation, motif obligatoire ; un pointage n'est jamais modifié ; durées et médiane recalculées. ADR 0023. *Critères :* motif obligatoire ; pointage d'origine toujours lisible ; durée corrigée ; aucun outil de l'agent ne corrige.
 
-## Étape 3 : eval des consignes
+## Étape 3 : eval des consignes et chat avec l'agent (ADR 0025)
+Plan validé par la porteuse du projet le 12 décembre 2026. Ordre : 3.1 et 3.2 → 3.4 → 3.5 → étape 4 → 3.6. Le chat (3.4 et suivantes) n'est fusionné qu'après l'essai de la tâche 1.9, qui valide aussi les formulaires du mode secours.
+
+| Travail | Période visée |
+|---|---|
+| Essai 1.9 ; ADR 0025 ; eval (3.1, 3.2) | avant le 20 décembre 2026 |
+| 3.4 Chat A | 21 au 28 décembre |
+| 3.5 Chat B | jusqu'au 2 janvier 2027 |
+| Étape 4 | 3 au 10 janvier |
+| 3.6 Chat C | s'il reste du temps ; abandonné en premier |
+| Répétition et vidéo de secours | 11 au 14 janvier |
+
 - ☐ 3.1 Cas YAML (situation, attendu, interdits), notation par code, 3 répétitions pour les règles interdites, rapport Markdown (réussites, échecs, coût, comparaison). Hors CI.
 - ☐ 3.2 Environ 10 cas ; un avant/après montrable.
-- ⊘ 3.3 Écran d'édition des règles avec bouton « Tester » : hors démo (ADR 0024). Pour la démo, règles fixes ; toute modification future passera l'eval avant activation.
+- ⊘ 3.3 Écran d'édition des règles avec bouton « Tester » : hors démo (ADR 0024). Les règles se modifient dans le dépôt ; toute modification passe le script d'eval avant fusion.
+- ☐ **3.4 Chat A : ordre, suivi, mode secours.** Une seule conversation, en pleine page à l'accueil et en panneau sur les autres écrans de la propriétaire ; questions de suivi ; créer et lancer un ordre. *Critères :* changer d'écran garde la conversation et la carte en attente ; l'écran ouvert est connu de l'agent ; aucun chat au pointage ni au grand écran ; rien n'est enregistré sans confirmation ; carte revérifiée par le code à la confirmation ; double clic sans double ordre ; l'agent demande ce qui manque ; prénom connu refusé avant l'envoi ; chaque panne affiche sa cause et les formulaires ; retour au chat par « Réessayer l'agent » ; conversation tracée ; tests avec le faux client.
+- ☐ **3.5 Chat B : imprévus et plan.** Imprévu signalé, question et réponse, plan demandé et validé depuis le chat. *Critères :* mêmes vérifications que les écrans actuels ; un plan refusé n'est jamais affiché.
+- ☐ **3.6 Chat C (s'il reste du temps).** Opérations, articles et fiches, quantité coupée, compétences, envois. *Critère :* mêmes règles de confirmation.
 
 ## Étape 4 : défauts, blocages, données générées (périmètre de la démo, ADR 0024)
 - ☐ 4.1 Un seul type de défaut, sans classe ni seuil ; contrôle : type puis « retouche » ou « rebut ».

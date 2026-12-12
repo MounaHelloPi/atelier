@@ -1,6 +1,6 @@
 # CLAUDE.md : agent de pilotage d'un atelier de confection
 
-Système qui pilote un atelier de confection de 12 personnes au maximum, de l'ordre de fabrication à l'entrée en stock dans la boutique : un seul agent construit le plan, le code le vérifie, la propriétaire le valide.
+Système qui pilote un atelier de confection de 12 personnes au maximum, de l'ordre de fabrication à l'entrée en stock : un seul agent construit le plan, le code le vérifie, la propriétaire le valide. Principe : l'ambiance de l'atelier doit être douce et efficace.
 
 ## Sources de vérité (à lire avant toute tâche)
 - `SPEC.md` : périmètre, rôles, parcours, ordre de construction.
@@ -9,8 +9,19 @@ Système qui pilote un atelier de confection de 12 personnes au maximum, de l'or
 - `docs/annexes/openapi-atelier.yaml` : copie du contrat de la boutique (mise à jour seulement quand un ticket l'annonce).
 - `docs/glossaire.md` : vocabulaire. Le respecter dans le code, les routes et les écrans.
 
+Les décisions de la section « Décisions de la propriétaire » priment sur `SPEC.md`, les ADR et la planification tant qu'elles n'y sont pas reportées. Signaler tout écart trouvé.
+
 ## État
-Données fictives. Étape en cours : **2, absence, imprévus, sorties** (étape 1 : reste l'essai de la tâche 1.9). Repère : parcours simple essayé par la propriétaire le 20 décembre 2026. Démo le 15 janvier 2027. Mettre à jour cette ligne à chaque changement d'étape.
+Données fictives. Étape en cours : **3, eval et chat avec l'agent** (étape 1 : reste l'essai de la tâche 1.9 ; étape 2 fusionnée). Repère : parcours simple essayé par la propriétaire le 20 décembre 2026. Démo le 15 janvier 2027. Mettre à jour cette ligne à chaque changement d'étape.
+
+## Décisions de la propriétaire (11 décembre 2026)
+- **Pas d'évaluation individuelle** : ni évaluation à 30 jours, ni rendement, retard ou classement par ouvrière. L'étape 4 montre les blocages et leur cause (machine, matière, consigne, absence…). « Machine » reste une simple cause, sans table des machines.
+- **Pas de coefficient de rendement pour les débutantes** : même temps estimé pour toutes, puis la médiane après 5 lots.
+- **Hors périmètre de la démo** : pause sur consigne, première pièce bloquante gérée par l'outil, classes et seuils de défauts (un seul type de défaut, puis retouche ou rebut), écran d'édition des règles avec bouton « Tester ».
+- **Réduits** : l'eval est un script d'une dizaine de cas ; le mode démo contient une semaine de données fictives.
+- **Boutique suspendue jusqu'à la démo** (pas arrêtée) : garder ce qui est fusionné, ne pas y ajouter de travail. La démo doit pouvoir tourner sans elle (serveur factice ou réglage).
+- **SQLite jusqu'à la démo** : pas de migration PostgreSQL avant.
+- **Chat d'abord (12 décembre 2026, ADR 0025)** : la propriétaire gère l'atelier par le chat avec l'agent ; l'agent délègue au code ce qui est déterministe. Les formulaires servent en cas de panne de l'agent.
 
 ## Règles de travail
 1. Une seule étape à la fois. Une idée hors étape va dans `docs/planification.md` (section « Idées »), pas dans le code.
@@ -32,7 +43,7 @@ Données fictives. Étape en cours : **2, absence, imprévus, sorties** (étape 
 - la sécurité, les secrets ou les données personnelles sont en jeu ;
 - l'action est irréversible (suppression de données, réécriture d'historique) ;
 - il faut une dépense ou une action manuelle de la porteuse du projet ;
-- une fonctionnalité serait retirée ou reportée ;
+- une fonctionnalité serait retirée, reportée ou ajoutée hors de la SPEC ;
 - il s'agit du plan d'une nouvelle étape.
 
 **Pour demander :** une seule demande par compte rendu (section « Pour moi »), avec options et recommandation ; les autres vont dans `docs/A-FAIRE.md`, par priorité. Continuer le travail qui n'en dépend pas.
@@ -41,7 +52,7 @@ Données fictives. Étape en cours : **2, absence, imprévus, sorties** (étape 
 
 **Accès bloqué :** ne pas contourner ; le signaler dans le rapport.
 
-**Priorité :** parcours ordre → plan validé → lot → entrée de stock boutique, fonctionnel en local au 20 décembre 2026.
+**Priorité :** parcours ordre → plan validé → lot → entrée de stock, fonctionnel en local au 20 décembre 2026, sans dépendre de la boutique.
 
 ## Compte rendu de fin de session
 Lectrice : tech lead Java. Elle veut suivre et comprendre les choix métier et techniques, comment s'élabore un projet Python et comment se construit un agent.
@@ -70,9 +81,9 @@ Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par co
 - L'agent construit le plan à partir des règles en français ; le code vérifie le plan (absentes, compétences, ordre des opérations, lots oubliés ou en double, lot en cours non déplacé) ; un plan refusé n'est jamais affiché.
 - L'agent n'écrit jamais en base : il appelle des fonctions du backend à droits limités, entrées et sorties validées par Pydantic.
 - L'agent ne reçoit que des codes d'ouvrières, jamais de nom.
-- Interdits à l'agent : payer, commander, publier, modifier des heures ou une évaluation, sanctionner, licencier.
-- Les calculs (totaux, durées, médianes, évaluation) se font en code, pas par le modèle.
-- Toute règle ou consigne modifiée passe l'eval avant activation. Chaque décision de l'agent est tracée et rejouable.
+- Interdits à l'agent : payer, commander, publier, modifier des heures, noter ou classer une ouvrière, sanctionner, licencier.
+- Les calculs (totaux, durées, médianes, blocages) se font en code, pas par le modèle.
+- Les règles se modifient dans le dépôt, pas à l'écran ; toute modification passe le script d'eval avant fusion. Chaque décision de l'agent est tracée et rejouable.
 
 ## Données et secrets
 - Uniquement des données fictives (`Faker`, graine fixe). Aucune donnée personnelle réelle.

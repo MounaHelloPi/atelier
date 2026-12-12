@@ -33,7 +33,7 @@ Couverture : **couvert** (une tâche le traite) · **partiel** · **non couvert*
 | Thème | Couverture | Où |
 |---|---|---|
 | Sorties structurées validées par Pydantic | couvert | Tâche 1.6, ADR 0013 |
-| Règles en langage naturel modifiables par l'utilisatrice | couvert | Tâches 1.6, 3.3 |
+| Règles en langage naturel | couvert | Tâche 1.6 ; modifiées dans le dépôt (ADR 0024) |
 | Jeu d'évaluation des consignes (*prompt eval*) | couvert | Étape 3 |
 | Exemples dans la consigne (*few-shot*) | partiel | Possible dans l'étape 3, non imposé |
 | Nouvel essai après un échec de validation | partiel | Tâche 1.6 (plan refusé), politique de nouvel essai à préciser |
@@ -52,7 +52,7 @@ Couverture : **couvert** (une tâche le traite) · **partiel** · **non couvert*
 | Thème | Couverture | Où |
 |---|---|---|
 | Validation humaine, ancien plan suivi en attente | couvert | Tâche 1.6 |
-| Repli quand le modèle est en panne | couvert | Tâche 1.6 (réaffectation à la main) |
+| Repli quand le modèle est en panne | couvert | Tâche 1.6 (réaffectation à la main), tâche 3.4 (mode secours) |
 | Trace complète, journal en ajout seul, décisions rejouables | couvert | Tâches 1.1, 1.6 ; ADR 0016 |
 | Idempotence et rejeu | couvert | Tâches 1.2, 1.8 ; ADR 0018 |
 | Suivi des tokens, limite d'étapes | couvert | Tâche 1.6, ADR 0013 |

@@ -168,5 +168,16 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | SQLite jusqu'à la démo. Avant : SQLite puis PostgreSQL (ADR 0002, sans date). Après : SQLite seul jusqu'à la démo ; ADR 0002 inchangé | PostgreSQL avant la démo | décision de la propriétaire ; pas de changement de base avant la démo | `src/atelier/db.py` |
 | Journée « à compléter » gardée comme donnée, sans effet en démo ; libellé et commentaires de code à changer dans une tâche de code (**décidé par Claude**) | changer le code dans cette PR | cette PR ne touche pas au code | `src/atelier/locales/fr.json`, `docs/A-FAIRE.md` |
 
+## 11. Chat avec l'agent (12 décembre 2026, ADR 0025)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Avant : formulaires partout, texte libre pour les imprévus seulement. Après : chat à l'accueil, formulaires en cas de panne | texte libre qui préremplit chaque formulaire | décision de la propriétaire : l'idée d'origine du projet | `SPEC.md` §3 |
+| Avant : chaque écran enregistre. Après : l'agent prépare une carte, le code vérifie, la propriétaire confirme, le code enregistre | l'agent enregistre directement | invariant de `CLAUDE.md` | `docs/adr/0025-chat-et-mode-secours.md` |
+| Avant : eval après l'étape 2, chat absent. Après : eval puis chat, avant l'étape 4 | chat avant l'eval | une consigne passe l'eval avant fusion | `docs/planification.md` |
+| Avant : une page par imprévu, chacune avec son échange. Après : une seule conversation sur tous les écrans de la propriétaire, gardée en base | un chat par écran | décision de la propriétaire | `docs/adr/0025-chat-et-mode-secours.md` |
+| Écran ouvert transmis à l'agent ; pas de chat au pointage ni au grand écran (**décidé par Claude**) | chat partout | « cet ordre » doit être compris ; ces deux écrans servent aux ouvrières | `docs/adr/0025-chat-et-mode-secours.md` |
+| Retour au chat par un bouton, sans test automatique de l'agent en arrière-plan (**décidé par Claude**) | sonder l'API régulièrement | chaque sonde est un appel facturé | `docs/adr/0025-chat-et-mode-secours.md` |
+| Règles : avant, écran d'édition prévu ; après, modifiées dans le dépôt, eval avant fusion | écran d'édition | décision de la propriétaire | `CLAUDE.md`, `SPEC.md` §7 |
+
 ## Écarts à traiter (résumé)
 HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
