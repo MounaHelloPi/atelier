@@ -58,8 +58,9 @@ def test_workshop_talks_to_the_fake_shop_with_its_test_key() -> None:
 
 def test_no_model_key_written_in_compose() -> None:
     atelier = _compose()["services"]["atelier"]
-    assert "ANTHROPIC_API_KEY" not in _env(atelier)
-    # La clé vient du fichier local `.env`, facultatif : sans lui, repli manuel du plan.
+    # Renvoi vers la variable du poste ou du fichier local `.env`, jamais une valeur. Sans
+    # clé, la variable est vide : mode secours.
+    assert _env(atelier)["ANTHROPIC_API_KEY"] == "${ANTHROPIC_API_KEY:-}"
     assert atelier["env_file"] == [{"path": ".env", "required": False}]
     assert not re.search(r"sk-ant-", (ROOT / "compose.yaml").read_text(encoding="utf-8"))
 
