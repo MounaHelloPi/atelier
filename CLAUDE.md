@@ -12,7 +12,7 @@ Système qui pilote un atelier de confection de 12 personnes au maximum, de l'or
 Les décisions de la section « Décisions de la propriétaire » priment sur `SPEC.md`, les ADR et la planification tant qu'elles n'y sont pas reportées. Signaler tout écart trouvé.
 
 ## État
-Données fictives. Étape en cours : **3, eval et chat avec l'agent** (étape 1 : reste l'essai de la tâche 1.9 ; étape 2 fusionnée). Repère : parcours simple essayé par la propriétaire le 20 décembre 2026. Démo le 15 janvier 2027. Mettre à jour cette ligne à chaque changement d'étape.
+Données fictives. Étape en cours : **3, eval et chat avec l'agent** (étapes 1 et 2 terminées ; essai 1.9 validé le 12 décembre 2026). Démo le 15 janvier 2027. Mettre à jour cette ligne à chaque changement d'étape.
 
 ## Décisions de la propriétaire (11 décembre 2026)
 - **Pas d'évaluation individuelle** : ni évaluation à 30 jours, ni rendement, retard ou classement par ouvrière. L'étape 4 montre les blocages et leur cause (machine, matière, consigne, absence…). « Machine » reste une simple cause, sans table des machines.

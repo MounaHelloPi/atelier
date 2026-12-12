@@ -1,0 +1,214 @@
+"""Accueil et socle de l'interface (tâche 3.7, ADR 0027)."""
+
+import hashlib
+import re
+from collections.abc import Iterator
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from markupsafe import escape
+from sqlalchemy.orm import Session
+
+from atelier.cutting import cutting_cards, record_cut
+from atelier.db import create_all
+from atelier.home import Decision, build_home
+from atelier.i18n import translate
+from atelier.main import create_app
+from atelier.models import (
+    Article,
+    Card,
+    CardKind,
+    Incident,
+    IncidentStatus,
+    Operation,
+    ProductionOrder,
+    PunchKind,
+)
+from atelier.orders import StepInput, create_order, launch_order, save_tech_sheet
+from atelier.planning.schemas import PlannedCard, PlanProposal
+from atelier.planning.service import manual_plan, set_skills
+from atelier.punching import create_worker, punch
+from atelier.shipments import validate_shipment
+from atelier.shop import FakeShop
+
+ROOT = Path(__file__).resolve().parent.parent
+TEMPLATES = ROOT / "src" / "atelier" / "templates"
+STATIC = ROOT / "src" / "atelier" / "static"
+T0 = datetime(2027, 1, 4, 8, 0)
+NOW = T0 + timedelta(hours=2)
+HTMX = "htmx-2.0.11.min.js"
+HTMX_SHA256 = "d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717"
+
+
+def _draft(session: Session) -> ProductionOrder:
+    asm = Operation(code="ASM", name="Assemblage")
+    article = Article(name="Hoodie")
+    session.add_all([asm, article])
+    session.flush()
+    step = StepInput(operation_id=asm.id, estimated_seconds_per_piece=60)
+    save_tech_sheet(session, article, instructions="", steps=[step], actor="owner")
+    worker = create_worker(session, "A1", "Amel", actor="owner")
+    set_skills(session, worker, {asm.id}, can_cut=True, actor="owner")
+    create_worker(session, "B2", "Absente", actor="owner")
+    shop = FakeShop({"H-S": "active"})
+    return create_order(session, shop, article, {"H-S": 20}, date(2027, 1, 10), actor="owner")
+
+
+def _work(session: Session, card: Card, minutes: int) -> None:
+    start = T0 + timedelta(minutes=minutes)
+    punch(session, "A1", PunchKind.CARD_START, at=start, card_id=card.id)
+    punch(session, "A1", PunchKind.CARD_END, at=start + timedelta(minutes=5), card_id=card.id)
+
+
+def _batches(session: Session) -> list[Card]:
+    return session.query(Card).filter_by(kind=CardKind.BATCH).order_by(Card.id).all()
+
+
+def _decisions(session: Session) -> list[str]:
+    return [d.kind for d in build_home(session, NOW).decisions]
+
+
+def test_empty_workshop(session: Session) -> None:
+    home = build_home(session, NOW)
+    assert home.team == [] and home.orders == [] and home.decisions == []
+
+
+def test_decisions_follow_the_order_until_the_shipment(session: Session) -> None:
+    order = _draft(session)
+    assert build_home(session, NOW).decisions == [
+        Decision("launch", f"/ordres/{order.id}", {"order": order.id, "article": "Hoodie"})
+    ]
+    launch_order(session, order, actor="owner")
+    assert _decisions(session) == []
+
+    punch(session, "A1", PunchKind.ARRIVAL, at=T0)
+    (cut,) = cutting_cards(session, order)
+    _work(session, cut, 1)
+    (decision,) = build_home(session, NOW).decisions
+    assert (decision.kind, decision.url) == ("cut", f"/ordres/{order.id}/coupe")
+
+    record_cut(session, cut, 20, default_batch_size=10, actor="owner")
+    assert _decisions(session) == []
+    first, second = _batches(session)
+    _work(session, first, 10)
+    view = build_home(session, NOW)
+    assert [d.kind for d in view.decisions] == ["ship"]
+    assert (view.orders[0].ready, view.orders[0].total, view.orders[0].percent) == (10, 20, 50)
+
+    validate_shipment(session, order, actor="owner")  # gardé en attente, pas encore envoyé
+    assert _decisions(session) == ["resend"]
+    assert second.id != first.id
+
+
+def test_pending_plan_and_incident_are_decisions(session: Session) -> None:
+    order = _draft(session)
+    launch_order(session, order, actor="owner")
+    punch(session, "A1", PunchKind.ARRIVAL, at=T0)
+    (cut,) = cutting_cards(session, order)
+    proposal = PlanProposal(
+        assignments=[PlannedCard(card_id=cut.id, worker_code="A1", position=0)], unassigned=[]
+    )
+    manual_plan(session, proposal, at=NOW, min_batches=5, actor="owner")
+    for status in (IncidentStatus.READ, IncidentStatus.PLANNED):
+        session.add(Incident(at=NOW, day=NOW.date(), text="Panne", status=status, questions=["?"]))
+    session.flush()
+    assert _decisions(session) == ["plan", "incident"]
+
+
+def test_team_shows_present_workers_only(session: Session) -> None:
+    _draft(session)
+    punch(session, "A1", PunchKind.ARRIVAL, at=T0)
+    assert [row.first_name for row in build_home(session, NOW).team] == ["Amel"]
+
+
+@pytest.fixture
+def client() -> Iterator[TestClient]:
+    app = create_app(database_url="sqlite://", clock=lambda: NOW, replan_check_seconds=None)
+    create_all(app.state.engine)
+    with app.state.session_factory() as s:
+        _draft(s)
+        punch(s, "A1", PunchKind.ARRIVAL, at=T0)
+        s.commit()
+    with TestClient(app) as c:
+        yield c
+
+
+def test_home_page(client: TestClient) -> None:
+    page = client.get("/").text
+    for text in ("Amel", "Hoodie", "lundi 4 janvier"):
+        assert text in page
+    assert str(escape(translate("fr", "home.decision.launch", order=1, article="Hoodie"))) in page
+    assert "Absente" not in page
+    main = page.split("<main", 1)[1]
+    assert "A1" not in main  # le code sert à pointer
+
+
+def test_home_refreshes_itself_without_a_dedicated_route(client: TestClient) -> None:
+    page = client.get("/").text
+    assert 'id="today" hx-get="/" hx-select="#today"' in page
+
+
+def test_htmx_is_the_checked_file_from_the_repository(client: TestClient) -> None:
+    assert f'<script src="/static/{HTMX}" defer></script>' in client.get("/").text
+    content = client.get(f"/static/{HTMX}").content
+    assert hashlib.sha256(content).hexdigest() == HTMX_SHA256
+    assert (STATIC / "htmx-LICENSE.txt").exists()
+    assert '"static/*"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+
+
+def test_htmx_never_evaluates_text(client: TestClient) -> None:
+    page = client.get("/").text
+    assert '"allowEval":false' in page and '"selfRequestsOnly":true' in page
+
+
+def test_templates_work_without_javascript_and_load_nothing_outside() -> None:
+    for tpl in TEMPLATES.glob("*.html"):
+        source = tpl.read_text(encoding="utf-8")
+        assert not re.search(r"https?://|['\"]//", source), tpl.name
+        assert "|safe" not in source.replace(" ", ""), tpl.name
+        assert not re.search(r"\son\w+=", source), tpl.name
+        for form in re.findall(r"<form[^>]*>", source):
+            assert 'method="post"' in form and "action=" in form, (tpl.name, form)
+
+
+# Couleurs ------------------------------------------------------------------------------
+def _css() -> str:
+    return (STATIC / "atelier.css").read_text(encoding="utf-8")
+
+
+def _luminance(color: str) -> float:
+    channels = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def test_colors_are_named_once() -> None:
+    root, rest = _css().split("}", 1)
+    assert "--accent:" in root
+    assert re.findall(r"#[0-9a-fA-F]{3,6}\b(?=[^{}]*;)", rest) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "background", "minimum"),
+    [
+        ("ink", "paper", 4.5),
+        ("ink", "card", 4.5),
+        ("soft-ink", "paper", 4.5),
+        ("soft-ink", "muted", 4.5),
+        ("accent", "paper", 4.5),
+        ("accent-ink", "accent", 4.5),
+        ("danger", "danger-bg", 4.5),
+        ("ok", "ok-bg", 4.5),
+        ("warn", "warn-bg", 4.5),
+        ("clay-ink", "clay-bg", 4.5),
+        ("board-ink", "board", 4.5),
+        ("line", "card", 3.0),  # bord d'un champ
+        ("focus", "paper", 3.0),
+    ],
+)
+def test_contrast(text: str, background: str, minimum: float) -> None:
+    colors = dict(re.findall(r"--([\w-]+):\s*(#[0-9a-fA-F]{6})", _css()))
+    lighter, darker = sorted((_luminance(colors[text]), _luminance(colors[background])))[::-1]
+    assert (lighter + 0.05) / (darker + 0.05) >= minimum

@@ -12,7 +12,7 @@ Une tâche n'est terminée que si ses critères d'acceptation sont vérifiés et
 - ☑ Intégration continue (ADR 0011).
 - ☐ 0.2 à 0.7 de l'ancien J0 : repris dans la tâche 1.1.
 
-## Étape 1 : parcours simple (reste l'essai de la tâche 1.9)
+## Étape 1 : parcours simple (terminée le 12 décembre 2026)
 ordre → pointage → plan validé → début et fin de lot → fin d'ordre → stock. Toutes les pièces sont conformes à cette étape.
 - ☑ **1.1 Socle.** Squelette FastAPI (`atelier.main:create_app`, route de santé, erreurs RFC 7807), configuration par variables d'environnement, i18n (catalogues JSON), SQLAlchemy 2 et première migration Alembic : article, variante, opération, fiche technique, ordre, ouvrière (code séparé du prénom), compétence, pointage, carte, plan, événement. *Critères :* migration appliquée sur SQLite vide ; journal en ajout seul prouvé par un test ; transitions interdites d'ordre et de carte refusées, chacune testée ; aucun texte d'interface hors catalogue.
 - ☑ **1.2 Interface boutique.** Interface Python à deux échanges (vérifier une référence, entrée de stock) et adaptateur factice. *Critères :* SKU existant accepté quel que soit le statut de l'article, SKU inconnu refusé ; chaque envoi a son propre `batch_id`, un rejeu réutilise le même et n'ajoute rien ; un ordre peut avoir plusieurs envois.
@@ -22,7 +22,7 @@ ordre → pointage → plan validé → début et fin de lot → fin d'ordre →
 - ☑ **1.6 Plan.** Règles en français stockées ; agent (SDK Anthropic, outils en lecture seule, sortie Pydantic, limite d'étapes, tokens relevés) ; vérificateur en code ; écran de validation avec ce qui change ; affectation modifiable ; repli manuel. *Critères :* chaque vérification (absente, compétence, ordre des opérations, lot oublié ou en double, lot en cours déplacé) a un test de refus ; un plan refusé n'est jamais affiché ; l'ancien plan reste suivi jusqu'à validation ; aucun nom envoyé au modèle ; décision tracée et rejouable ; tests avec un faux client, sans appel au vrai modèle.
 - ☑ **1.7 Grand écran.** Prénom, lot en cours, lot suivant. *Critère :* ni motif, ni retard, ni note affichés (test).
 - ☑ **1.8 Fin d'ordre et stock.** Envoi validé par la propriétaire via l'interface boutique. *Critères :* ordre terminé quand toutes ses pièces sont envoyées ; rejeu sans doublon.
-- ◐ **1.9 Démo locale.** Docker Compose sur le poste de la propriétaire, guide d'installation en français. *Critère :* parcours simple complet essayé par la propriétaire (repère du 20 décembre). *Fait :* `compose.yaml` (atelier + boutique factice, base dans un volume), guide `docs/installation.md`, parcours complet rejoué dans les conteneurs. Scénario `docs/essai-1-9.md` rejoué dans les conteneurs le 12 décembre 2026, toutes les étapes conformes. *Reste :* l'essai par la propriétaire, selon ce scénario.
+- ☑ **1.9 Démo locale.** Docker Compose sur le poste de la propriétaire, guide d'installation en français. *Critère :* parcours simple complet essayé par la propriétaire (repère du 20 décembre). *Fait :* `compose.yaml` (atelier + boutique factice, base dans un volume), guide `docs/installation.md`, parcours complet rejoué dans les conteneurs. Scénario `docs/essai-1-9.md` rejoué dans les conteneurs le 12 décembre 2026, toutes les étapes conformes. *Validée le 12 décembre 2026 :* à la demande de la porteuse du projet, qui a délégué l'essai et la décision, Claude a rejoué tout le scénario sur `master`, aucun écart ; le lot 1 a été pointé dans un navigateur. *Non couvert :* plan par l'agent (pas de clé API), tablette.
 - ☑ **1.10 Mise en forme.** Décidée par la propriétaire le 9 décembre 2026, à faire avant l'essai de la tâche 1.9. Une feuille de style servie depuis le dépôt, sans framework ni étape de compilation ; mise en page commune (en-tête, menu, messages d'erreur visibles) ; pointage et grand écran lisibles de loin et utilisables sur tablette (gros chiffres, gros boutons, contraste fort). *Critères :* chaque écran essayé à la largeur d'une tablette ; aucune dépendance nouvelle ; aucun texte d'interface hors catalogue.
 
 ## Étape 2 : absence, imprévus, sorties (fusionnée)
@@ -40,13 +40,14 @@ Règles métier validées :
 - ☑ **2.4 Correction des pointages.** Ajout d'un pointage oublié ou annulation, motif obligatoire ; un pointage n'est jamais modifié ; durées et médiane recalculées. ADR 0023. *Critères :* motif obligatoire ; pointage d'origine toujours lisible ; durée corrigée ; aucun outil de l'agent ne corrige.
 
 ## Étape 3 : eval des consignes et chat avec l'agent (ADR 0025)
-Plan validé par la porteuse du projet le 12 décembre 2026. Ordre : 3.1 et 3.2 → 3.4 → 3.5 → étape 4 → 3.6. Le chat (3.4 et suivantes) n'est fusionné qu'après l'essai de la tâche 1.9, qui valide aussi les formulaires du mode secours.
+Plan validé par la porteuse du projet le 12 décembre 2026. Ordre : 3.1 et 3.2 → 3.7 → 3.8 → 3.4 → 3.5 → 3.9 → étape 4 → 3.6. Les tâches 3.7 à 3.9 (interface, ADR 0027) sont ajoutées le 12 décembre 2026 ; plan validé par la porteuse du projet le même jour. Le chat (3.4 et suivantes) n'est fusionné qu'après l'essai de la tâche 1.9, qui valide aussi les formulaires du mode secours.
 
 | Travail | Période visée |
 |---|---|
 | Essai 1.9 ; ADR 0025 ; eval (3.1, 3.2) | avant le 20 décembre 2026 |
+| 3.7 Socle et accueil ; 3.8 Pointage et grand écran | 14 au 20 décembre |
 | 3.4 Chat A | 21 au 28 décembre |
-| 3.5 Chat B | jusqu'au 2 janvier 2027 |
+| 3.5 Chat B ; 3.9 Plan en colonnes | jusqu'au 2 janvier 2027 |
 | Étape 4 | 3 au 10 janvier |
 | 3.6 Chat C | s'il reste du temps ; abandonné en premier |
 | Répétition et vidéo de secours | 11 au 14 janvier |
@@ -57,6 +58,9 @@ Plan validé par la porteuse du projet le 12 décembre 2026. Ordre : 3.1 et 3.2 
 - ☐ **3.4 Chat A : ordre, suivi, mode secours.** Une seule conversation, en pleine page à l'accueil et en panneau sur les autres écrans de la propriétaire ; questions de suivi ; créer et lancer un ordre. *Critères :* changer d'écran garde la conversation et la carte en attente ; l'écran ouvert est connu de l'agent ; aucun chat au pointage ni au grand écran ; rien n'est enregistré sans confirmation ; carte revérifiée par le code à la confirmation ; double clic sans double ordre ; l'agent demande ce qui manque ; prénom connu refusé avant l'envoi ; chaque panne affiche sa cause et les formulaires ; retour au chat par « Réessayer l'agent » ; conversation tracée ; tests avec le faux client.
 - ☐ **3.5 Chat B : imprévus et plan.** Imprévu signalé, question et réponse, plan demandé et validé depuis le chat. *Critères :* mêmes vérifications que les écrans actuels ; un plan refusé n'est jamais affiché.
 - ☐ **3.6 Chat C (s'il reste du temps).** Opérations, articles et fiches, quantité coupée, compétences, envois. *Critère :* mêmes règles de confirmation.
+- ☑ **3.7 Interface : socle et accueil.** Couleurs et composants communs appliqués à tous les écrans de la propriétaire ; htmx dans le dépôt ; accueil : équipe du jour, commandes en cours, ce qui attend une décision, emplacement du chat. *Critères :* aucun texte en dur ; contraste vérifié ; tous les formulaires marchent sans JavaScript ; aucun appel réseau extérieur ; aucun chiffre par ouvrière ; regardé sur ordinateur et à la largeur d'une tablette.
+- ☐ **3.8 Interface : pointage et grand écran.** Code, puis prénom et lot proposé ; gros boutons ; retour automatique à la saisie du code ; grand écran aux mêmes couleurs, mis à jour tout seul. *Critères :* aucun numéro à taper dans le parcours normal ; code absent de l'adresse et de l'écran suivant ; un lot de plus ou hors plan reste pointable ; mêmes refus qu'aujourd'hui ; grand écran : mêmes données qu'aujourd'hui, rien de plus.
+- ☐ **3.9 Interface : plan en colonnes.** Une colonne par ouvrière, des cartes avec article, opération et lot ; changer une affectation depuis la carte ; ce qui change bien visible avant validation. *Critères :* même vérification par le code ; un plan refusé n'est jamais affiché ; aucun total ni comparaison entre ouvrières ; utilisable au clavier. Réduite aux couleurs du socle si le temps manque.
 
 ## Étape 4 : défauts, blocages, données générées (périmètre de la démo, ADR 0024)
 - ☐ 4.1 Un seul type de défaut, sans classe ni seuil ; contrôle : type puis « retouche » ou « rebut ».

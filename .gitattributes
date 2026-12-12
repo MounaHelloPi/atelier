@@ -1,0 +1,2 @@
+# Fichiers tiers gardés à l'octet près : leur empreinte est vérifiée par les tests.
+src/atelier/static/htmx-* -text

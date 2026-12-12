@@ -3,7 +3,9 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from markupsafe import escape
 
+from atelier.db import create_all
 from atelier.i18n import MissingTranslationError, load_catalog, translate
 from atelier.main import create_app
 
@@ -12,7 +14,9 @@ TEMPLATES = Path(__file__).resolve().parent.parent / "src" / "atelier" / "templa
 
 @pytest.fixture
 def client() -> TestClient:
-    return TestClient(create_app(database_url="sqlite://"))
+    app = create_app(database_url="sqlite://")
+    create_all(app.state.engine)
+    return TestClient(app)
 
 
 def test_health(client: TestClient) -> None:
@@ -54,7 +58,7 @@ def test_importing_main_creates_no_app() -> None:
 def test_home_page_is_french_from_catalog(client: TestClient) -> None:
     response = client.get("/")
     assert response.status_code == 200
-    assert translate("fr", "home.title") in response.text
+    assert str(escape(translate("fr", "home.title"))) in response.text
 
 
 def test_missing_key_is_an_error() -> None:
