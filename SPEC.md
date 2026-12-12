@@ -57,6 +57,7 @@ Voir §3 et ADR 0013 : règles, vérifications du code, validation avec ce qui c
 
 ## 5. Ambiance et blocages (ADR 0024)
 - Principe : l'ambiance de l'atelier doit être douce et efficace.
+- Interface chaleureuse (ADR 0027) : prénom d'abord, mots de tous les jours, avancement de la commande et jamais par ouvrière, blocage montré par sa cause.
 - Aucune évaluation individuelle : ni à 30 jours, ni note, ni classement, ni rendement, ni seuil, ni horaire ou tolérance.
 - L'écran montre les blocages et leur cause (absence, machine, matière, consigne, etc.). « Machine » est une simple cause, sans table des machines. Affiché à la propriétaire ; grand écran à confirmer (`docs/A-FAIRE.md`).
 - Même temps estimé pour toutes les ouvrières ; médiane après 5 lots d'une opération (§4).
