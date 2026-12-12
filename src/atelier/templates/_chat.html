@@ -1,6 +1,6 @@
 {% set chat = chat_view() %}
 {% set screen = chat_screen or screen_of(request.url.path) %}
-{% macro chat_form(action) %}<form method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="#chat" hx-swap="outerHTML" hx-disabled-elt="#chat button" hx-indicator="#chat">
+{% macro chat_form(action, style="") %}<form{% if style %} class="{{ style }}"{% endif %} method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="#chat" hx-swap="outerHTML" hx-disabled-elt="#chat button" hx-indicator="#chat">
   <input type="hidden" name="screen" value="{{ screen }}">
   {{ caller() }}
 </form>{% endmacro %}
@@ -56,9 +56,9 @@
   {% if chat.outage or chat.waiting %}{% call chat_form("/chat/reessayer") %}<button type="submit" class="quiet">{{ t("chat.retry") }}</button>{% endcall %}{% endif %}
   {% if chat_error %}<p role="alert" class="error">{{ t(chat_error[0], **chat_error[1]) }}</p>{% endif %}
   <p class="chat-thinking soft" aria-live="polite">{{ t("chat.thinking") }}</p>
-  {% call chat_form("/chat") %}
-  <label>{{ t("chat.message") }} <textarea name="text" rows="3" required maxlength="{{ chat_max_text }}" aria-describedby="chat-reminder"{% if chat_focus %} autofocus{% endif %}>{{ chat_text }}</textarea></label>
+  {% call chat_form("/chat", "chat-compose") %}
+  <label><span class="soft">{{ t("chat.message") }}</span> <textarea name="text" rows="2" required maxlength="{{ chat_max_text }}" aria-describedby="chat-reminder"{% if chat_focus %} autofocus{% endif %}>{{ chat_text }}</textarea></label>
+  <p id="chat-reminder" class="soft chat-reminder">{{ t("incident.reminder") }}</p>
   <button type="submit">{{ t("chat.send") }}</button>
   {% endcall %}
-  <p id="chat-reminder" class="soft chat-reminder">{{ t("incident.reminder") }}</p>
 </section>
