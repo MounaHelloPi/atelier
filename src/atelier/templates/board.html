@@ -3,7 +3,7 @@
 {% block header %}{% include "_kiosk_header.html" %}{% endblock %}
 {% block head %}<meta http-equiv="refresh" content="{{ refresh }}">{% endblock %}
 {% macro batch(card) -%}
-{% if card %}{{ t("board.card", card=card.card_id, operation=card.operation or t("plan.cutting"), sku=card.sku, quantity=card.quantity) }}{% else %}{{ t("board.nothing") }}{% endif %}
+{% if card %}<span class="card-no">{{ t("board.card_number", card=card.card_id) }}</span> <span class="card-work">{{ t("board.card_work", operation=card.operation or t("plan.cutting"), quantity=card.quantity) }}</span> <span class="sku">{{ card.sku }}</span>{% else %}{{ t("board.nothing") }}{% endif %}
 {%- endmacro %}
 {% block content %}
 <h1>{{ t("board.title") }}</h1>
