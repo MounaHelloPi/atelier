@@ -439,7 +439,7 @@
   "nav.open": "Menu",
   "nav.waiting": "en attente : {count}",
   "todo.title": "À faire",
-  "todo.order": "{article}, ordre n° {order}",
+  "todo.order": "{article}, ordre n° {order}",
   "todo.running": "En cours",
   "todo.no_running": "Aucun lot en cours.",
   "todo.done": "Fait aujourd'hui",
