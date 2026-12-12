@@ -5,9 +5,10 @@ Pas d'application créée à l'import : aucune base n'est ouverte par un simple 
 
 import asyncio
 import logging
+import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
 
@@ -16,12 +17,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
-from atelier.clock import set_workshop_timezone, utc_now
+from atelier.clock import from_local, set_workshop_timezone, simulate, utc_now
 from atelier.config import load_settings
 from atelier.db import make_engine, make_session_factory
 from atelier.i18n import translate
+from atelier.models import ChatMessage, Punch
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import replan_after_exits
 from atelier.shop import FakeShop, HttpShop, ShopGateway
@@ -59,6 +63,23 @@ def _problem(
     return JSONResponse(body, status_code=status, media_type=PROBLEM)
 
 
+def demo_clock(start: datetime, factory: Callable[[], Session]) -> Callable[[], datetime]:
+    """Heure simulée : part de `start` et avance comme une vraie horloge. Après un redémarrage,
+    elle repart du dernier moment enregistré : sinon les pointages suivants seraient refusés."""
+    origin: datetime | None = None
+    started = time.monotonic()
+
+    def now() -> datetime:
+        nonlocal origin
+        if origin is None:
+            with factory() as session:
+                seen = [session.scalar(select(func.max(c))) for c in (Punch.at, ChatMessage.at)]
+            origin = max([start, *(at for at in seen if at is not None)])
+        return origin + timedelta(seconds=int(time.monotonic() - started))
+
+    return now
+
+
 def create_app(
     database_url: str | None = None,
     shop: ShopGateway | None = None,
@@ -75,6 +96,8 @@ def create_app(
     locale = settings.locale
     engine = make_engine(database_url or settings.database_url)
     session_factory = make_session_factory(engine)
+    demo_now = settings.demo_now
+    simulate(demo_clock(from_local(demo_now), session_factory) if demo_now else None)
     client_factory = agent_client or default_agent_client
 
     def check_exits() -> None:
@@ -116,6 +139,7 @@ def create_app(
     templates = Jinja2Templates(directory=TEMPLATES_DIR)
     templates.env.globals["t"] = partial(translate, locale)
     templates.env.globals["locale"] = locale
+    templates.env.globals["demo_mode"] = demo_now is not None
 
     @app.exception_handler(HTTPException)
     async def _http_error(_req: Request, exc: HTTPException) -> JSONResponse:

@@ -1,5 +1,12 @@
 {
   "app.name": "Atelier",
+  "demo.banner": "Mode démo : données fictives, date simulée",
+  "demo.unassigned": "Personne de présent ne peut la faire, ou elle attend une étape.",
+  "demo.ready": "Semaine de démo prête.",
+  "demo.kept": "Base déjà remplie : elle est gardée telle quelle.",
+  "demo.error.no_date": "Définir ATELIER_DEMO_NOW, par exemple 2027-01-15T09:00.",
+  "demo.error.no_schema": "Base sans tables : lancer d'abord « alembic upgrade head ».",
+  "demo.error.not_empty": "La base contient déjà des données : rien n'a été écrit. Choisir une autre base avec DATABASE_URL.",
   "home.title": "Bonjour, voici l'atelier aujourd'hui",
   "date.weekday.0": "lundi",
   "date.weekday.1": "mardi",

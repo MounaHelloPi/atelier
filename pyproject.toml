@@ -16,6 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+demo = ["faker>=25"]
 dev = ["pytest>=8", "ruff>=0.6", "faker>=25", "jsonschema>=4.22", "pyyaml>=6"]
 
 [build-system]

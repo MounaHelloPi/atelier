@@ -3,14 +3,18 @@
 En base, toute date-heure est en UTC sans fuseau (`DateTime` naïf). La conversion vers
 l'heure de l'atelier ne se fait qu'à l'affichage et pour trouver le jour de l'atelier
 (présence du jour). Le fuseau vient de `ATELIER_TIMEZONE`, jamais de l'horloge du poste.
+
+En mode démo seulement (ADR 0030), une horloge simulée remplace celle du poste partout.
 """
 
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 DEFAULT_TIMEZONE = "Africa/Tunis"
 
 _workshop_tz = ZoneInfo(DEFAULT_TIMEZONE)
+_simulated: Callable[[], datetime] | None = None
 
 
 def set_workshop_timezone(name: str) -> None:
@@ -19,8 +23,20 @@ def set_workshop_timezone(name: str) -> None:
     _workshop_tz = ZoneInfo(name)
 
 
+def simulate(now: Callable[[], datetime] | None) -> None:
+    """Installe l'horloge simulée (UTC sans fuseau), ou revient à l'heure réelle avec None."""
+    global _simulated
+    _simulated = now
+
+
+def simulated() -> datetime | None:
+    return _simulated() if _simulated is not None else None
+
+
 def utc_now() -> datetime:
     """Maintenant, en UTC sans fuseau, à la seconde près : la forme stockée en base."""
+    if _simulated is not None:
+        return _simulated()
     return datetime.now(UTC).replace(tzinfo=None, microsecond=0)
 
 

@@ -1,0 +1,21 @@
+# Mode démo (tâche 4.4, ADR 0030) : une semaine fictive déjà jouée et une date simulée.
+#   docker compose -f compose.yaml -f compose.demo.yaml up -d --build
+# Base à part (volume `atelier-demo`) : la base habituelle n'est jamais touchée. La boutique est
+# remplacée par l'adaptateur en mémoire : la démo tourne sans elle (ADR 0024).
+services:
+  atelier:
+    environment:
+      ATELIER_DEMO_NOW: "2027-01-15T09:00"
+      ATELIER_SHOP_URL: ""
+    volumes:
+      - atelier-demo:/data
+    command:
+      - sh
+      - -c
+      - >-
+        alembic upgrade head && python -m atelier.demo --si-vide &&
+        exec uvicorn --factory atelier.main:create_app --host 0.0.0.0 --port 8000
+
+volumes:
+  atelier-demo:
+    name: atelier-demo

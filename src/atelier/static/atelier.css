@@ -290,3 +290,6 @@ button:disabled { opacity: 0.6; cursor: wait; }
   .chat-side .chat { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
   .to-chat { display: none; }
 }
+
+/* Mode démo (ADR 0030) */
+.demo-banner { margin: 0; padding: 0.25rem 1rem; text-align: center; font-size: 0.9rem; color: var(--soft-ink); }

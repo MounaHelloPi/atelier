@@ -241,5 +241,16 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Personne de présent : une seule phrase | une ligne « absence » par opération | avant les arrivées du matin, tout serait en alerte | `src/atelier/templates/blockages.html` |
 | Même photo et même règle de compétence que le plan | une requête à part | l'écran et le vérificateur ne peuvent pas se contredire | `src/atelier/stoppages.py` |
 
+## 15. Mode démo (12 décembre 2026, ADR 0030, décidé par Claude)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Semaine jouée avec les fonctions de l'application | écrire dans les tables | la démo ne montre que des états possibles | `src/atelier/demo.py` |
+| Générateur dans le paquet, pas dans `tools/demo/` comme prévu au plan | copier `tools/` dans l'image | l'image ne contient pas `tools/` | `src/atelier/demo.py`, `Dockerfile` |
+| Plans de la semaine enregistrés comme faits à la main | les attribuer à l'agent | ne pas faire croire que l'agent les a faits | `src/atelier/demo.py` |
+| Durées tirées au hasard par carte, jamais selon l'ouvrière | une vitesse par ouvrière | pas de rendement individuel (ADR 0024) | `src/atelier/demo.py` |
+| Une seule horloge simulée pour les écrans, les lignes et le journal | simuler les écrans seulement | sinon un envoi de la démo serait daté d'aujourd'hui | `src/atelier/clock.py`, `src/atelier/models.py` |
+| Base de démo à part et bandeau sur chaque écran | même base | ne pas confondre avec la base habituelle | `compose.demo.yaml`, `src/atelier/templates/base.html` |
+| Photo du plan : la médiane est calculée une fois par opération au lieu d'une fois par carte, même résultat | ne rien changer | calcul répété inutile | `src/atelier/planning/service.py` |
+
 ## Écarts à traiter (résumé)
 HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

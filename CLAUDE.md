@@ -93,6 +93,7 @@ Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par co
 - `pytest` : tests. `ruff check . && ruff format --check .` : qualité.
 - `python -m tools.eval` : eval des consignes, avec le vrai modèle (`tools/eval/README.md`) ; `--a-blanc` pour vérifier les cas sans appel.
 - `uvicorn --factory atelier.main:create_app --reload` : serveur (à partir de la tâche 1.1).
+- `python -m atelier.demo` : semaine de démo sur une base neuve, avec `ATELIER_DEMO_NOW` (ADR 0030, `docs/installation.md` §4 bis).
 - Serveur factice de la boutique : voir `tools/boutique-mock/README.md`.
 
 ## Commandes de session

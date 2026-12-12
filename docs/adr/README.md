@@ -34,3 +34,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0027 | Interface chaleureuse, pages du serveur et htmx | Proposé |
 | 0028 | Pièces abîmées notées avant l'envoi | Proposé |
 | 0029 | La retouche est une carte du plan, l'ordre peut être partiellement livré | Proposé |
+| 0030 | Le mode démo joue une semaine fictive et simule la date | Proposé |

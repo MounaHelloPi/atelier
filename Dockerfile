@@ -9,8 +9,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 COPY pyproject.toml constraints.txt ./
 COPY src ./src
+# `demo` : prénoms fictifs de la semaine de démo (ADR 0030).
 # Versions figées : l'image installe exactement ce que la CI a testé.
-RUN pip install -c constraints.txt .
+RUN pip install -c constraints.txt .[demo]
 COPY alembic.ini ./
 COPY migrations ./migrations
 
