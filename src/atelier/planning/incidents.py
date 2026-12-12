@@ -83,7 +83,7 @@ class NameInTextError(IncidentError):
         super().__init__("incident.error.name")
 
 
-def _clean(session: Session, text: str, *, required: bool) -> str:
+def check_text(session: Session, text: str, *, required: bool) -> str:
     text = text.strip()
     if required and not text:
         raise IncidentError("incident.error.empty")
@@ -98,7 +98,7 @@ def _clean(session: Session, text: str, *, required: bool) -> str:
 def report_incident(
     session: Session, text: str, *, at: datetime, day_incomplete: bool, actor: str
 ) -> Incident:
-    text = _clean(session, text, required=True)
+    text = check_text(session, text, required=True)
     incident = Incident(at=at, day=workshop_day(at), text=text, day_incomplete=False)
     session.add(incident)
     session.flush()
@@ -270,7 +270,7 @@ def prepare_incident_plan(
         raise IncidentError("incident.error.not_read")
     if incident.status is IncidentStatus.PLANNED:
         raise IncidentError("incident.error.done")
-    answer = _clean(session, answer, required=bool(incident.questions))
+    answer = check_text(session, answer, required=bool(incident.questions))
     incident.answer = answer or None
     incident.status = IncidentStatus.PLANNED
     session.flush()
@@ -282,6 +282,45 @@ def prepare_incident_plan(
         actor=actor,
         payload={"answer": incident.answer},
     )
+    return IncidentPlanning(
+        incident_id=incident.id,
+        context=planning_context(incident),
+        planning=prepare_planning(session, at=at, min_batches=min_batches, actor=actor),
+    )
+
+
+def report_described_incident(session: Session, text: str, *, at: datetime, actor: str) -> Incident:
+    """Imprévu déjà précisé dans le chat et relu par la propriétaire : rien à reformuler."""
+    incident = report_incident(session, text, at=at, day_incomplete=False, actor=actor)
+    incident.reformulation = incident.text
+    incident.status = IncidentStatus.READ
+    session.flush()
+    return incident
+
+
+def plannable_incident(session: Session, incident_id: int) -> Incident:
+    """Imprévu dont un plan peut tenir compte : lu, questions répondues, toujours sans prénom."""
+    incident = session.get(Incident, incident_id)
+    if incident is None:
+        raise IncidentError("incident.error.unknown")
+    if incident.status is IncidentStatus.REPORTED:
+        raise IncidentError("incident.error.not_read")
+    if incident.status is IncidentStatus.READ and incident.questions:
+        raise IncidentError("incident.error.unanswered")
+    if contains_worker_name(session, planning_context(incident)):
+        raise NameInTextError()
+    return incident
+
+
+def prepare_known_incident_plan(
+    session: Session, incident_id: int, *, at: datetime, min_batches: int, actor: str
+) -> IncidentPlanning:
+    """Premier plan pour un imprévu du chat, ou nouvel essai : la réponse n'est pas redemandée."""
+    incident = plannable_incident(session, incident_id)
+    if incident.status is IncidentStatus.READ:
+        return prepare_incident_plan(
+            session, incident, "", at=at, min_batches=min_batches, actor=actor
+        )
     return IncidentPlanning(
         incident_id=incident.id,
         context=planning_context(incident),

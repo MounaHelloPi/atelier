@@ -247,6 +247,11 @@ form:not(:has(table)) > button { margin-bottom: 0.75rem; }
 .chat-card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .chat-card-actions form > button { margin: 0; }
 .chat-card-state { font-weight: 600; }
+.chat-plan { margin: 0 0 0.4rem; }
+.chat-plan dt { font-weight: 600; }
+.chat-plan dd { margin: 0 0 0.4rem; }
+.chat-plan ol { margin: 0; padding-left: 1.5rem; }
+.bubble { white-space: pre-line; }
 .chat .alert { margin: 0 0 0.75rem; font-weight: 400; background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
 .chat .alert p { margin: 0.25rem 0; }
 .chat .alert a { color: inherit; }

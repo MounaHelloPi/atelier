@@ -203,6 +203,11 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Nom d'article qui contient un prénom d'ouvrière, et consignes des fiches : jamais donnés à l'agent (**décidé par Claude**) | tout envoyer | l'agent ne reçoit que des codes | `src/atelier/chat/tools.py` |
 | Échéance passée refusée dans le chat (**décidé par Claude**, ADR 0025) | l'accepter comme le formulaire | le code vérifie la date d'une proposition | `src/atelier/chat/tools.py` |
 | Eval du chat : vrais outils sur un atelier fictif en mémoire, quatre cas (**décidé par Claude**) | réponses d'outils écrites à la main | on note ce qui tourne vraiment | `tools/eval/workshop.py` |
+| Imprévu : avant, formulaire, lecture, réponse, puis bouton « Demander un plan » ; après, conversation, une carte, et sa confirmation enregistre l'imprévu et demande le plan (**décidé par Claude**) | deux confirmations | un imprévu signalé sert à refaire le plan ; le plan reste à valider | `src/atelier/web_chat.py` (`confirm`) |
+| Plan demandé après la réponse du chat, par la même fonction que l'écran Plan ; le code annonce le résultat (**décidé par Claude**) | le modèle du chat construit ou raconte le plan | une seule vérification et une seule trace ; un plan refusé n'atteint ni l'écran ni le modèle du chat | `src/atelier/chat/plans.py` |
+| La carte montre le plan tant qu'il attend ; décidé sur l'écran Plan, elle le dit et n'a plus de bouton (**décidé par Claude**) | copier le plan dans la carte | une seule source : pas de vieux plan validé par erreur | `src/atelier/chat/service.py` (`_plan_of`) |
+| Trois questions au plus pour un imprévu : limite donnée à l'agent, pas imposée par le code dans le chat (**décidé par Claude**) | compter les échanges | la propriétaire mène la conversation et peut s'arrêter | `src/atelier/chat/agent.py` |
+| Écrans des imprévus : avant, l'attente de l'agent bloquait les pointages ; après, appel dans un autre fil (**décidé par Claude**) | laisser jusqu'à la fin de la démo | une ouvrière doit toujours pouvoir pointer | `src/atelier/web_incidents.py` |
 | Règles : avant, écran d'édition prévu ; après, modifiées dans le dépôt, eval avant fusion | écran d'édition | décision de la propriétaire | `CLAUDE.md`, `SPEC.md` §7 |
 
 ## Écarts à traiter (résumé)

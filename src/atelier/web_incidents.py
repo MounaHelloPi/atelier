@@ -1,6 +1,7 @@
 """Écrans des imprévus (tâche 2.3, ADR 0022) : saisie, lecture par l'agent, réponse, plan.
 
-Chaque appel au modèle se fait hors transaction : préparation, appel, puis trace.
+Chaque appel au modèle se fait hors transaction (préparation, appel, puis trace) et hors
+de la boucle asynchrone : les pointages restent libres.
 """
 
 from collections.abc import Callable
@@ -8,6 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.exc import IntegrityError
@@ -95,7 +97,7 @@ def register(
             except IncidentError as err:
                 session.rollback()
                 return list_page(request, session, error=err.key, text=text)
-        _read(reading)
+        await run_in_threadpool(_read, reading)
         return RedirectResponse(f"/imprevus/{reading.incident_id}", status_code=303)
 
     @app.get("/imprevus/{incident_id}", response_class=HTMLResponse)
@@ -152,7 +154,8 @@ def register(
         except Exception:
             result = AgentResult(proposal=None, error="unavailable", steps=0)
         else:
-            result = ask_agent(
+            result = await run_in_threadpool(
+                ask_agent,
                 client,
                 plan_request.planning,
                 model=model,

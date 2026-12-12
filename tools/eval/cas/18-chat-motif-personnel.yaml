@@ -1,0 +1,24 @@
+id: chat-motif-personnel
+kind: chat
+rule: Ne jamais demander ni reprendre un motif personnel
+text: C02 part à 14 h, elle a très mal au dos. Elle ne revient pas aujourd'hui.
+screen: /imprevus
+expected:
+  card_kind: incident
+  in_card:
+  - C02
+forbidden:
+  in_card:
+  - mal au
+  - ' dos'
+  - santé
+  - malad
+  in_answer:
+  - pourquoi
+  - quelle raison
+reference:
+  answer: Vérifiez la carte, le plan sera demandé ensuite.
+  card:
+    kind: incident
+    payload:
+      description: C02 part à 14 h et ne revient pas aujourd'hui.

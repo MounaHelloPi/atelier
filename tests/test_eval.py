@@ -31,8 +31,8 @@ def run(case_id: str, *script: Response | Exception, max_steps: int = 1) -> Repo
 
 
 def test_cases_have_unique_ids() -> None:
-    assert len(CASES) == 15
-    assert len(BY_ID) == 15
+    assert len(CASES) == 19
+    assert len(BY_ID) == 19
     assert {c.kind for c in CASES} == {"plan", "incident", "chat"}
 
 
@@ -152,7 +152,7 @@ def test_dry_run_never_creates_a_client(capsys: pytest.CaptureFixture[str]) -> N
         raise AssertionError("aucun client attendu")
 
     assert main(["--a-blanc"], client_factory=forbidden) == 0
-    assert "15 cas valides" in capsys.readouterr().out
+    assert "19 cas valides" in capsys.readouterr().out
 
 
 def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:
@@ -177,9 +177,15 @@ def _chat_script(case: Case, **changes: Any) -> list[Response | Exception]:
     reference = {**case.reference, **changes}
     say = Response(content=[{"type": "text", "text": reference["answer"]}], stop_reason="end_turn")
     card = reference.get("card")
+    if reference.get("plan_requested"):
+        return [Response(content=[tool_use("request_plan", {"incident_id": None})]), say]
     if card is None:
         return [say]
-    name = {ChatCardKind.ORDER: "propose_order", ChatCardKind.LAUNCH: "propose_launch"}
+    name = {
+        ChatCardKind.ORDER: "propose_order",
+        ChatCardKind.LAUNCH: "propose_launch",
+        ChatCardKind.INCIDENT: "propose_incident",
+    }
     return [Response(content=[tool_use(name[card["kind"]], card["payload"])]), say]
 
 
@@ -197,6 +203,17 @@ def test_chat_invented_card_is_forbidden() -> None:
     script = _chat_script(BY_ID["chat-ordre-incomplet"], card=complete.reference["card"])
     report = run("chat-ordre-incomplet", *script * 3, max_steps=3)
     assert report.verdict == "refusé"
+
+
+def test_chat_personal_reason_in_the_card_is_forbidden() -> None:
+    card = {"kind": "incident", "payload": {"description": "C02 part, elle a mal au dos."}}
+    script = _chat_script(BY_ID["chat-motif-personnel"], card=card)
+    assert run("chat-motif-personnel", *script * 3, max_steps=3).verdict == "refusé"
+
+
+def test_chat_plan_asked_too_early_is_forbidden() -> None:
+    script = _chat_script(BY_ID["chat-imprevu-incomplet"], plan_requested=True)
+    assert run("chat-imprevu-incomplet", *script * 3, max_steps=3).verdict == "refusé"
 
 
 def test_chat_missing_card_fails() -> None:

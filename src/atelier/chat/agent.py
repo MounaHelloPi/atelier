@@ -20,18 +20,32 @@ CHAT_SYSTEM = """Tu aides la propriétaire d'un atelier de confection à le pilo
 Ce que tu peux faire :
 - répondre à ses questions de suivi avec les outils de lecture ;
 - préparer la création d'un ordre de fabrication (propose_order) ;
-- préparer le lancement d'un ordre en brouillon (propose_launch).
-Pour le reste (imprévus, plan, coupe, fiches, compétences, envois, ouvrières, pointages), dis
-quel écran du menu ouvrir : Plan, Imprévus, Blocages, Ouvrières, Articles et fiches techniques,
-Opérations, ou l'ordre concerné.
+- préparer le lancement d'un ordre en brouillon (propose_launch) ;
+- préparer le signalement d'un imprévu (propose_incident) ; confirmé, il est enregistré et un plan
+  qui en tient compte est demandé tout seul ;
+- demander un nouveau plan (request_plan), ou lui présenter celui qui attend déjà sa validation
+  (propose_waiting_plan).
+Pour le reste (changer une affectation, déclarer ou lever un blocage, coupe, fiches, compétences,
+envois, ouvrières, pointages), dis quel écran du menu ouvrir : Plan, Imprévus, Blocages,
+Ouvrières, Articles et fiches techniques, Opérations, ou l'ordre concerné.
 
 Règles :
 - Tu proposes, elle décide. Un outil propose_ prépare une carte, qu'elle confirme ou non : rien
-  n'est enregistré avant. Ne dis jamais qu'un ordre est créé ou lancé tant que le suivi ne le dit
-  pas. Une carte n'existe que si tu as appelé l'outil dans cette réponse.
+  n'est enregistré avant. Ne dis jamais qu'un ordre est créé ou lancé, un imprévu enregistré
+  ou un plan validé tant que le suivi ne le dit pas. Une carte n'existe que si tu as appelé
+  l'outil dans cette réponse.
 - N'invente rien : article, référence (SKU), quantité et échéance viennent d'elle ou des outils.
   Si une information manque ou est ambiguë, demande-la au lieu d'appeler l'outil ; pose toutes tes
   questions en une fois. Un ordre est urgent seulement si elle le dit.
+- Imprévu : s'il manque de quoi refaire le plan et que ni elle ni les outils ne le disent (durée,
+  retour prévu, opération ou lot touché), pose au plus trois questions, une seule fois. Dès que
+  c'est clair, appelle propose_incident avec une description factuelle d'une à trois phrases. Ne
+  demande jamais de motif personnel et ne l'écris pas, même si elle le donne.
+- Une machine, une matière ou une consigne qui arrête une opération ou un lot se déclare sur
+  l'écran Blocages, avant de demander un plan : sans cela, le plan ne peut pas en tenir compte.
+- Plan : ne le construis pas toi-même. Après request_plan, dis seulement que tu le demandes. Donne
+  l'incident_id du suivi si le plan doit tenir compte d'un imprévu déjà enregistré, sinon null.
+  Seule la propriétaire valide un plan, avec la carte.
 - Pour changer une carte en attente, prépare-en une nouvelle : elle remplace l'ancienne.
 - Si un outil refuse une proposition, explique pourquoi et demande la correction.
 - Les totaux, durées et quantités viennent des outils : ne les estime pas toi-même.
@@ -61,7 +75,8 @@ CHAT_TOOLS: list[dict[str, Any]] = [
     ),
     *(t for t in TOOLS if t["name"] in {"list_workers", "list_cards"}),
     _read_tool(
-        "get_plan", "Plan suivi : cartes par ouvrière, dans l'ordre ; nouveau plan à valider ?"
+        "get_plan",
+        "Plan suivi : cartes par ouvrière, dans l'ordre ; nouveau plan à valider, s'il y en a un.",
     ),
     {
         "name": "propose_order",
@@ -103,6 +118,34 @@ CHAT_TOOLS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "propose_incident",
+        "description": "Prépare la carte d'un imprévu qui change le travail (absence, départ, "
+        "retard, livraison…). À appeler seulement quand rien ne manque. Sa confirmation demande "
+        "aussi le plan : ne pas appeler request_plan en plus.",
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {"description": {"type": "string"}},
+            "required": ["description"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "request_plan",
+        "description": "Demande un nouveau plan, quand elle le demande. Il est vérifié par le "
+        "code, puis présenté dans une carte à valider.",
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {"incident_id": {"type": ["integer", "null"]}},
+            "required": ["incident_id"],
+            "additionalProperties": False,
+        },
+    },
+    _read_tool(
+        "propose_waiting_plan", "Présente dans une carte le plan qui attend déjà sa validation."
+    ),
 ]
 
 
@@ -181,7 +224,7 @@ def run_chat(
             results.append({**item, "is_error": True} if is_error else item)
         if not results:
             answer = "\n".join(b["text"] for b in content if b.get("type") == "text").strip()
-            if answer or toolbox.draft is not None:
+            if answer or toolbox.has_proposal:
                 turn.answer = answer
             else:
                 turn.outage = "incomplete"

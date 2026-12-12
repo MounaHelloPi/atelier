@@ -2,12 +2,15 @@
 {% block content %}
 <h1>{{ t("incident.title") }}</h1>
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+<details class="fallback"{% if chat_outage() or error %} open{% endif %}>
+<summary>{{ t("incident.new_form") }}</summary>
 <form method="post" action="/imprevus">
   <p role="note"><strong>{{ t("incident.reminder") }}</strong></p>
   <label>{{ t("incident.text") }} <textarea name="text" rows="5" required maxlength="{{ max_text }}">{{ text }}</textarea></label>
   <label><input type="checkbox" name="day_incomplete"> {{ t("incident.day_incomplete") }}</label>
   <button type="submit">{{ t("incident.submit") }}</button>
 </form>
+</details>
 
 <p>{{ t("incident.blockage_hint") }} <a href="/blocages">{{ t("blockage.manage") }}</a></p>
 

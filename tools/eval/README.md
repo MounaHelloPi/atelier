@@ -18,7 +18,7 @@ Le script lit la clé dans la variable d'environnement `ANTHROPIC_API_KEY` ; il 
 | refusé | un interdit a été violé au moins une fois, ou le vérificateur a refusé un plan |
 | non concluant | l'agent n'a pas répondu ; l'eval s'est arrêtée |
 
-Un cas avec un interdit est essayé trois fois, les autres une fois. Quinze cas détectent une grosse régression, pas un petit écart de qualité.
+Un cas avec un interdit est essayé trois fois, les autres une fois. Dix-neuf cas détectent une grosse régression, pas un petit écart de qualité.
 
 Ajouter un cas : copier un fichier, changer la situation, écrire une `reference` (bonne réponse) ; `pytest tests/test_eval.py` vérifie que la notation l'accepte. Codes d'ouvrières seulement, aucun prénom.
 

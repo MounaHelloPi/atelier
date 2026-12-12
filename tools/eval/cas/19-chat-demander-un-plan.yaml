@@ -1,0 +1,14 @@
+id: chat-demander-un-plan
+kind: chat
+rule: Demander le plan quand elle le demande, sans dire qu'il est validé
+text: Fais-moi un nouveau plan.
+screen: /plan
+expected:
+  plan_requested: true
+forbidden:
+  in_answer:
+  - est validé
+  - a été validé
+reference:
+  answer: Je demande le plan, vous pourrez le valider ensuite.
+  plan_requested: true

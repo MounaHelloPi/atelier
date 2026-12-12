@@ -62,7 +62,9 @@ def register(
     agent_client: Callable[[], AgentClient],
 ) -> None:
     factory: Callable[[], Session] = app.state.session_factory
-    templates.env.globals["violation_key"] = lambda v: f"plan.violation.{v.code}"
+    templates.env.globals["violation_key"] = lambda v: (
+        f"plan.violation.{v['code'] if isinstance(v, dict) else v.code}"
+    )
     templates.env.globals["plan_error_key"] = lambda e: f"plan.error.{e}"
     min_batches = settings.median_min_batches
 
