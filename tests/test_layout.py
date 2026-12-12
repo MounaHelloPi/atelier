@@ -83,6 +83,37 @@ def test_owner_pages_have_header_menu_and_stylesheet(client: TestClient, path: s
         assert f'href="{link}"' in menu, link
 
 
+@pytest.mark.parametrize(
+    ("path", "link", "state"),
+    [
+        ("/", "/", "page"),
+        ("/journee/equipe", "/", "true"),
+        ("/ordres", "/ordres", "page"),
+        ("/plan/manuel", "/plan", "true"),
+        ("/imprevus", "/blocages", "true"),
+    ],
+)
+def test_menu_shows_where_we_are(client: TestClient, path: str, link: str, state: str) -> None:
+    menu = client.get(path).text.split("<nav", 1)[1].split("</nav>", 1)[0]
+    current = re.findall(r'<a href="([^"]*)" aria-current="(\w+)"', menu)
+    assert current == [(link, state)]
+
+
+def test_menu_separates_orders_from_the_team(client: TestClient) -> None:
+    menu = client.get("/").text.split("<nav", 1)[1].split("</nav>", 1)[0]
+    _, orders, team, screens = menu.split("<h2")
+    assert [re.findall(r'href="([^"]*)"', part) for part in (orders, team, screens)] == [
+        ["/ordres", "/articles", "/operations"],
+        ["/ouvrieres"],
+        ["/grand-ecran", "/pointage"],
+    ]
+
+
+def test_menu_opens_with_a_button_on_a_narrow_screen(client: TestClient) -> None:
+    page = client.get("/").text
+    assert 'popovertarget="menu"' in page and '<nav id="menu" popover' in page
+
+
 @pytest.mark.parametrize("path", KIOSK_PAGES)
 def test_kiosk_pages_have_no_owner_menu(client: TestClient, path: str) -> None:
     page = client.get(path).text

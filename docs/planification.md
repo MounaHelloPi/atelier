@@ -70,6 +70,12 @@ Plan et règles métier validés par la porteuse du projet le 12 décembre 2026.
 - ☑ **4.3 Blocages et leur cause** (absence, machine, matière, consigne…) affichés à la propriétaire. *Critères :* une cause par blocage ; « machine » est une cause sans table des machines ; aucune note, aucun classement, aucune évaluation ; pas d'horaire ni de seuil. *Fait :* déclaration et levée, plan (ADR 0026) ; vue d'ensemble à l'écran Blocages, avec le travail qu'aucune ouvrière présente ne sait faire, sans jamais dire qui est absente.
 - ☑ **4.4 Mode démo (ADR 0030).** Générateur d'une semaine de données (`Faker`, graine fixe, rejouable) et date simulée. *Critères :* la semaine est identique à chaque génération ; une base déjà remplie est refusée ; aucun appel au modèle ni à la boutique ; sans réglage, rien n'est simulé. *Fait :* essayé dans Docker le 12 décembre 2026 (démarrage, écrans, envoi, redémarrage).
 
+### Navigation (demande de la porteuse du projet, plan validé le 12 décembre 2026)
+Ordre : 4.5 → 4.6 → 4.7, une PR chacune.
+- ☑ **4.5 Menu latéral.** Commandes et articles séparés de l'équipe ; écrans de l'atelier à part. *Critères :* la rubrique ouverte est marquée ; menu derrière un bouton sur un écran étroit ; marche sans JavaScript ; ni menu ni chat au pointage et au grand écran.
+- ☐ **4.6 Tableau « À faire ».** Trois colonnes rangées par le code : à décider, en cours, fait aujourd'hui. *Critères :* mêmes décisions qu'à l'accueil ; aucune carte ne nomme une ouvrière ; lecture seule.
+- ☐ **4.7 Page Envois.** Les envois de tous les ordres au même endroit. *Critères :* mêmes contrôles que l'écran de l'ordre ; aucun nouvel échange avec la boutique ; rejeu sans doublon.
+
 ## Hors démo : pause sur consigne et première pièce (étape 5)
 - ⊘ 5.1 Pause sur consigne : correction tracée, replanification, reprise. Après la démo (ADR 0024).
 - ⊘ 5.2 Première pièce bloquante, une fois par opération et par commande. Après la démo (ADR 0024).
