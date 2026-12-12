@@ -21,9 +21,12 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+from atelier.clock import simulated
+
 
 def utcnow() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    """Heure des lignes et du journal ; celle de la démo en mode démo (ADR 0030)."""
+    return simulated() or datetime.now(UTC).replace(tzinfo=None)
 
 
 class Base(DeclarativeBase):

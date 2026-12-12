@@ -2,6 +2,10 @@
 
 import os
 from dataclasses import dataclass, field
+from datetime import datetime
+
+# Références de la semaine de démo, connues aussi de la boutique factice.
+DEMO_SKUS = ("HOOD-MOL-BLEU-48", "PANT-CRE-NOIR-40", "VEST-MOL-NUIT-50")
 
 
 @dataclass(frozen=True)
@@ -15,6 +19,8 @@ class Settings:
     agent_max_steps: int = 6
     exit_replan_minutes: int = 30
     timezone: str = "Africa/Tunis"
+    # Mode démo (ADR 0030) : heure de l'atelier au démarrage ; None = heure réelle.
+    demo_now: datetime | None = None
     shop_url: str | None = None
     # Secret : jamais affiché, ni dans `repr` (journaux d'erreur) ni dans le journal.
     shop_api_key: str | None = field(default=None, repr=False)
@@ -35,12 +41,30 @@ def _positive_int(name: str, default: int) -> int:
     return value
 
 
+def _demo_now() -> datetime | None:
+    raw = os.environ.get("ATELIER_DEMO_NOW")
+    if not raw:
+        return None
+    try:
+        value = datetime.fromisoformat(raw)
+    except ValueError as exc:
+        raise SettingsError(f"ATELIER_DEMO_NOW must be like 2027-01-15T09:00, got {raw!r}") from exc
+    if value.tzinfo is not None:
+        raise SettingsError("ATELIER_DEMO_NOW is a workshop local time, without an offset")
+    return value
+
+
 def load_settings() -> Settings:
     shop_url = os.environ.get("ATELIER_SHOP_URL") or None
     shop_api_key = os.environ.get("ATELIER_SHOP_API_KEY") or None
     if shop_url and not shop_api_key:
         raise SettingsError("ATELIER_SHOP_URL is set but ATELIER_SHOP_API_KEY is missing")
+    demo_now = _demo_now()
+    demo_skus = tuple(
+        sku.strip() for sku in os.environ.get("ATELIER_DEMO_SKUS", "").split(",") if sku.strip()
+    )
     return Settings(
+        demo_now=demo_now,
         database_url=os.environ.get("DATABASE_URL") or "sqlite:///./atelier.db",
         locale=os.environ.get("ATELIER_LOCALE") or "fr",
         # Nombre de lots mesurés d'une opération avant de remplacer l'estimation par la médiane.
@@ -59,7 +83,6 @@ def load_settings() -> Settings:
         shop_url=shop_url,
         shop_api_key=shop_api_key,
         # SKU fictifs acceptés par l'adaptateur en mémoire, séparés par des virgules.
-        demo_skus=tuple(
-            sku.strip() for sku in os.environ.get("ATELIER_DEMO_SKUS", "").split(",") if sku.strip()
-        ),
+        # En mode démo, ceux de la semaine fictive, pour que ses envois puissent partir.
+        demo_skus=demo_skus or (DEMO_SKUS if demo_now else ()),
     )

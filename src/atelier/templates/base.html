@@ -10,6 +10,7 @@
   {% block head %}{% endblock %}
 </head>
 <body class="{% block layout %}{{ "owner" }}{% endblock %}">
+  {% if demo_mode %}<p class="demo-banner" role="note">{{ t("demo.banner") }}</p>{% endif %}
   {% block header %}
   <header class="site-header">
     <a class="brand" href="/">{{ t("app.name") }}</a>

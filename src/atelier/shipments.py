@@ -64,9 +64,15 @@ class ShipmentRefusedError(ValueError):
 
 
 def create_shipment(
-    session: Session, order: ProductionOrder, quantities: dict[int, int], *, actor: str
+    session: Session,
+    order: ProductionOrder,
+    quantities: dict[int, int],
+    *,
+    actor: str,
+    batch_id: str | None = None,
 ) -> Shipment:
-    """Prépare un envoi (variante -> quantité) ; identifiant et date fixés ici, une fois."""
+    """Prépare un envoi (variante -> quantité) ; identifiant et date fixés ici, une fois.
+    `batch_id` : donné seulement par la semaine de démo, toujours identique."""
     if not quantities:
         raise ValueError("empty shipment")
     order_variants = {line.variant_id for line in order.lines}
@@ -75,7 +81,7 @@ def create_shipment(
             raise ValueError(f"variant {variant_id} not in order {order.id}")
         if qty <= 0:
             raise ValueError("quantity must be positive")
-    shipment = Shipment(order=order, batch_id=str(uuid.uuid4()), entered_at=utcnow())
+    shipment = Shipment(order=order, batch_id=batch_id or str(uuid.uuid4()), entered_at=utcnow())
     shipment.lines = [ShipmentLine(variant_id=v, quantity=q) for v, q in quantities.items()]
     session.add(shipment)
     session.flush()
@@ -250,7 +256,9 @@ def pending_shipment(session: Session, order: ProductionOrder) -> Shipment | Non
     return next((s for s in _shipments(session, order) if s.status is ShipmentStatus.PENDING), None)
 
 
-def validate_shipment(session: Session, order: ProductionOrder, *, actor: str) -> Shipment:
+def validate_shipment(
+    session: Session, order: ProductionOrder, *, actor: str, batch_id: str | None = None
+) -> Shipment:
     """La propriétaire valide l'envoi de toutes les pièces prêtes. Un envoi en attente
     doit d'abord être rejoué : un seul envoi en attente par ordre."""
     if order.status not in PRODUCING:
@@ -260,7 +268,7 @@ def validate_shipment(session: Session, order: ProductionOrder, *, actor: str) -
     ready = ready_to_ship(session, order)
     if not ready:
         raise ShipmentRefusedError("shipment.error.nothing_ready")
-    shipment = create_shipment(session, order, ready, actor=actor)
+    shipment = create_shipment(session, order, ready, actor=actor, batch_id=batch_id)
     record_event(
         session,
         kind="shipment.validated",

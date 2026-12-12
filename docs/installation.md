@@ -55,6 +55,26 @@ Pour noter ce qui ne va pas : l'écran, ce qui a été fait, ce qui était atten
 - Après une mise à jour du projet : `docker compose up -d --build`.
 - **Repartir de zéro** (efface toute la base de la démo, sans retour possible) : `docker compose down -v`.
 
+## 4 bis. Mode démo : une semaine déjà remplie
+
+Pour montrer l'atelier en pleine activité, sans rien saisir :
+
+    docker compose -f compose.yaml -f compose.demo.yaml up -d --build
+
+L'atelier s'ouvre le vendredi 15 janvier 2027 à 9 h, avec une semaine de travail fictive derrière lui : ordres livrés, retouche à prévoir, coupe en attente de matière, brodeuse absente, ordre prêt à lancer. Un bandeau « Mode démo » le rappelle sur chaque écran. Tout fonctionne comme d'habitude ; la boutique est simulée dans l'atelier, donc rien n'apparaît sur http://localhost:8081.
+
+Cette base est à part : la base habituelle n'est pas touchée.
+
+- **Revenir à la base habituelle :** `docker compose up -d`.
+- **Recommencer la semaine de démo au début :** revenir d'abord à la base habituelle, puis `docker volume rm atelier-demo`, puis relancer la commande ci-dessus. Ne pas utiliser `docker compose down -v` : il efface **la base habituelle**.
+
+Sans Docker, en PowerShell, sur une base neuve :
+
+    $env:DATABASE_URL = "sqlite:///demo.db"; $env:ATELIER_DEMO_NOW = "2027-01-15T09:00"
+    alembic upgrade head
+    python -m atelier.demo
+    uvicorn --factory atelier.main:create_app
+
 ## 5. En cas de problème
 
 | Ce qu'on voit | Que faire |
