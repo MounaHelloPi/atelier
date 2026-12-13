@@ -76,7 +76,17 @@ def order_decision(session: Session, order: ProductionOrder) -> Decision | None:
     return None
 
 
-def build_home(session: Session, at: datetime) -> Home:
+def _open_orders(session: Session) -> list[ProductionOrder]:
+    return (
+        session.query(ProductionOrder)
+        .filter(ProductionOrder.status != OrderStatus.DONE)
+        .order_by(ProductionOrder.urgent.desc(), ProductionOrder.due_date, ProductionOrder.id)
+        .all()
+    )
+
+
+def build_decisions(session: Session) -> list[Decision]:
+    """Ce qui attend la propriétaire : le même à l'accueil, dans « À faire » et dans le menu."""
     decisions: list[Decision] = []
     if pending_plan(session) is not None:
         decisions.append(Decision("plan", "/plan", {}))
@@ -84,17 +94,13 @@ def build_home(session: Session, at: datetime) -> Home:
     decisions += [
         Decision("incident", f"/imprevus/{i.id}", {"number": i.id}) for i in waiting if i.questions
     ]
-    orders = (
-        session.query(ProductionOrder)
-        .filter(ProductionOrder.status != OrderStatus.DONE)
-        .order_by(ProductionOrder.urgent.desc(), ProductionOrder.due_date, ProductionOrder.id)
-        .all()
-    )
+    found = (order_decision(session, order) for order in _open_orders(session))
+    return decisions + [decision for decision in found if decision is not None]
+
+
+def build_home(session: Session, at: datetime) -> Home:
     progress = []
-    for order in orders:
-        decision = order_decision(session, order)
-        if decision is not None:
-            decisions.append(decision)
+    for order in _open_orders(session):
         if order.status is not OrderStatus.DRAFT:
             progress.append(
                 OrderProgress(
@@ -106,4 +112,4 @@ def build_home(session: Session, at: datetime) -> Home:
                     total=sum(line.quantity for line in order.lines),
                 )
             )
-    return Home(decisions=decisions, team=build_board(session, at), orders=progress)
+    return Home(decisions=build_decisions(session), team=build_board(session, at), orders=progress)

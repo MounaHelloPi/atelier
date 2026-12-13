@@ -43,6 +43,7 @@ Voir §3 et ADR 0013 : règles, vérifications du code, validation avec ce qui c
 ### Suivi
 - Chaque ouvrière tape son code : arrivée, début et fin de lot, départ (ADR 0015).
 - Durée réelle à la place de l'estimation après 5 lots de la même opération (réglable), en médiane ; l'estimation reste visible.
+- Tableau « À faire » : ce qui attend une décision, ce qui est en cours, ce qui est fini aujourd'hui. Rangé par le code, par ordre et opération, jamais par ouvrière.
 - Grand écran : prénom, lot en cours, lot suivant. Jamais de motif, de retard ni de note.
 - Imprévus en texte libre : l'agent reformule puis propose un plan ; il demande ce qui manque. Rappel à l'écran de ne pas écrire de nom. Journée « à compléter » marquée sur l'imprévu, sans effet en démo (ADR 0024).
 - Sortie en cours de journée : code à la sortie et au retour ; durée seule, jamais le motif ; temps déduit du lot en cours. Le lot peut être repris par une autre. L'agent propose un nouveau plan après 30 minutes sans retour (réglable) ; bouton « replanifier » disponible avant.

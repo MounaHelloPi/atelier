@@ -1,6 +1,7 @@
 {# Icônes du menu, dessinées pour l'atelier. Décoratives : le texte à côté dit tout. #}
 {% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
 {%- if name == "home" %}<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>
+{%- elif name == "todo" %}<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>
 {%- elif name == "plan" %}<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>
 {%- elif name == "issues" %}<path d="M12 4l9 16H3zM12 10v4M12 17v.01"/>
 {%- elif name == "orders" %}<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/>
