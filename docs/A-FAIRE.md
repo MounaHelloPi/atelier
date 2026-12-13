@@ -17,7 +17,7 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 ## Moyenne (avant la démo)
 6. ~~HTMX absent des gabarits~~ : ajouté avec l'ADR 0027 (tâche 3.7), servi depuis le dépôt.
 7. ~~Compléter `.env.example`~~ : fait le 13 décembre 2026, toutes les variables lues par le code, avec leur valeur par défaut ; un test vérifie qu'il n'en manque aucune. `.env` reste fermé à Claude.
-8. **Coupe : quantité coupée supérieure à la commande.** Décidé le 13 décembre 2026 : à l'envoi, la propriétaire choisit la commande seule ou tout ; le surplus reste à l'atelier. À faire.
+8. ~~Coupe : quantité coupée supérieure à la commande~~ : fait le 13 décembre 2026, à l'envoi la propriétaire choisit la commande seule ou tout (`docs/CHOIX.md` §26). Reste, avec la prochaine eval : la consigne du chat dit encore que « toutes partent à la boutique » (`src/atelier/chat/agent.py`) ; la carte, elle, montre le choix.
 8 bis. ~~Blocages (ADR 0026) : eval réelle~~ : cas « operation-bloquee » réussi 3 fois sur 3 le 12 décembre 2026 (`docs/eval/2026-12-12-retouche.md`).
 8 ter. ~~Chat, imprévus et plan (tâche 3.5) : eval réelle~~ : acceptée le 12 décembre 2026, 41 essais sur 41 (`docs/eval/2026-12-12-chat-plan-2.md`).
 8 sexies. **Pièces abîmées ou retouches saisies par erreur (tâches 4.1 et 4.2).** Décidé le 13 décembre 2026 : « Annuler la dernière saisie » tant que la retouche n'a pas commencé. À faire.

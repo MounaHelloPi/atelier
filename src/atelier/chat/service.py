@@ -77,7 +77,7 @@ from atelier.planning.service import (
     set_skills,
     validate_plan,
 )
-from atelier.shipments import ready_to_ship
+from atelier.shipments import ShipmentChoice, ready_to_ship, surplus
 from atelier.shop import ShopGateway
 
 MAX_TEXT = 2000
@@ -359,9 +359,11 @@ def confirm_card(
     at: datetime,
     min_batches: int,
     actor: str,
+    choice: ShipmentChoice | None = None,
 ) -> bool:
     """Revérifie puis enregistre, avec les fonctions des formulaires. Faux : la carte était déjà
-    fermée, l'appelant annule toute la transaction. `CardRefusedError` : le code refuse."""
+    fermée, l'appelant annule toute la transaction. `CardRefusedError` : le code refuse.
+    `choice` : bouton d'envoi choisi par la propriétaire quand il y a un surplus."""
     if card.status is not ChatCardStatus.PENDING:
         return False
     draft = DRAFTS[card.kind].model_validate(card.payload)
@@ -402,7 +404,7 @@ def confirm_card(
         sizes = draft.batch_sizes or [draft.cut_quantity]
         save_cut(session, draft, batch_sizes=sizes, actor=actor)
     elif isinstance(draft, ShipmentDraft):
-        order_id = validate_shipment_of(session, draft, actor=actor).id
+        order_id = validate_shipment_of(session, draft, actor=actor, choice=choice).id
     else:
         plan = waiting_plan(session, draft)
         try:
@@ -492,6 +494,8 @@ class CardView:
     quantity: int = 0  # coupe : quantité coupée ; `lines` garde la commande
     ordered: int = 0
     sizes: str = ""
+    surplus: list[tuple[str, int]] = field(default_factory=list)  # envoi : pièces en trop
+    send_order: int = 0  # envoi : pièces de la commande seule
 
 
 @dataclass(frozen=True)
@@ -534,9 +538,11 @@ def _card_view(session: Session, card: ChatCard) -> CardView:
     if isinstance(draft, ShipmentDraft):
         order = session.get(ProductionOrder, draft.order_id)
         ready: list[tuple[str, int]] = []
+        extra: list[tuple[str, int]] = []
         if order is not None and card.status is ChatCardStatus.PENDING:
             skus = {line.variant_id: line.variant.sku for line in order.lines}
             ready = [(skus[v], q) for v, q in ready_to_ship(session, order).items()]
+            extra = [(skus[v], q) for v, q in surplus(session, order).items()]
         return CardView(
             card.id,
             kind,
@@ -546,6 +552,8 @@ def _card_view(session: Session, card: ChatCard) -> CardView:
             order_id=draft.order_id if card.status is not ChatCardStatus.PENDING else None,
             ordered=draft.order_id,
             lines=ready,
+            surplus=extra,
+            send_order=sum(q for _, q in ready) - sum(q for _, q in extra),
         )
     if isinstance(draft, CutDraft):
         cut = session.get(Card, draft.card_id)

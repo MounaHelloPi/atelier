@@ -345,5 +345,13 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Un test vérifie que chaque variable `ATELIER_*` lue par le code est dans le modèle (**décidé par Claude**) | liste tenue à la main | le modèle avait pris du retard sans que rien ne le voie | `tests/test_smoke.py` |
 | `WEBHOOK_SECRETS` gardée, marquée « pas encore lue » (**décidé par Claude**) | la retirer | boutique suspendue, pas arrêtée | `.env.example` |
 
+## 26. Surplus de coupe à l'envoi (13 décembre 2026, décision de la propriétaire)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Surplus = pièces prêtes au-delà de ce qui reste à envoyer de la commande, par variante ; avant : tout partait (**décidé par Claude**) | contrôle à la coupe | la décision porte sur l'envoi ; la coupe reste libre | `src/atelier/shipments.py` |
+| Pièces gardées dans une table à part (`kept_piece`, migration 0012) (**décidé par Claude**) | une colonne sur l'ordre ; le journal | plusieurs envois partiels par ordre ; le journal n'est pas un état | `src/atelier/models.py` |
+| Avec un surplus, deux boutons : « Envoyer la commande seule » ou « Tout envoyer » ; sans choix, refus (**décidé par Claude**) | un réglage par ordre | la propriétaire choisit au moment où elle voit les pièces | `src/atelier/templates/_ship_choice.html` |
+| Dans le chat, le choix vient du bouton de la carte, jamais de l'agent ; brouillon et outil inchangés (**décidé par Claude**) | un champ dans `propose_shipment` | pas de changement de l'agent, donc pas d'eval | `src/atelier/chat/tools.py` |
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

@@ -19,7 +19,7 @@
         {% if card.status == "pending" %}<p class="soft">{{ t("chat.card.incident_note") }}</p>{% endif %}
         {% elif card.kind == "shipment" %}
         {% if card.lines %}<ul>{% for sku, quantity in card.lines %}<li>{{ t("chat.card.line", sku=sku, quantity=quantity) }}</li>{% endfor %}</ul>{% endif %}
-        {% if card.status == "pending" %}<p class="soft">{{ t("chat.card.shipment_note") }}</p>{% endif %}
+        {% if card.status == "pending" %}{% for sku, quantity in card.surplus %}<p>{{ t("shipment.surplus", sku=sku, quantity=quantity) }}</p>{% endfor %}<p class="soft">{{ t("shipment.surplus_note" if card.surplus else "chat.card.shipment_note") }}</p>{% endif %}
         {% elif card.kind == "cut" %}
         <ul><li>{{ t("chat.card.cut_quantity", quantity=card.quantity, ordered=card.ordered) }}</li><li>{{ t("chat.card.cut_batches", sizes=card.sizes) }}</li></ul>
         {% if card.status == "pending" %}<p class="soft">{{ t("chat.card.cut_note") }}</p>{% endif %}
@@ -52,7 +52,12 @@
         {% endif %}
         {% if card.status == "pending" %}
         <div class="chat-card-actions">
+          {% if card.surplus %}
+          {% call chat_form("/chat/cartes/" ~ card.id ~ "/confirmer") %}<input type="hidden" name="choix" value="commande"><button type="submit">{% if card.send_order %}{{ t("shipment.validate_order", quantity=card.send_order) }}{% else %}{{ t("shipment.keep_only") }}{% endif %}</button>{% endcall %}
+          {% call chat_form("/chat/cartes/" ~ card.id ~ "/confirmer") %}<input type="hidden" name="choix" value="tout"><button type="submit" class="quiet">{{ t("shipment.validate_all", quantity=card.send_order + card.surplus|sum(attribute=1)) }}</button>{% endcall %}
+          {% else %}
           {% call chat_form("/chat/cartes/" ~ card.id ~ "/confirmer") %}<button type="submit">{{ t(chat_key("card.confirm", card.kind)) }}</button>{% endcall %}
+          {% endif %}
           {% call chat_form("/chat/cartes/" ~ card.id ~ "/refuser") %}<button type="submit" class="quiet">{{ t("plan.reject" if card.kind == "plan" else "chat.card.refuse") }}</button>{% endcall %}
         </div>
         {% else %}

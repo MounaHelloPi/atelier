@@ -14,11 +14,16 @@ Une pièce jetée n'est plus attendue ; une pièce à retoucher empêche de term
 
 Envois partiels (tâche 4.2, ADR 0029) : dès qu'un envoi est passé et qu'il reste des pièces à
 finir, à retoucher ou à envoyer, l'ordre est « partiellement livré ».
+
+Surplus de coupe (décision du 13 décembre 2026) : quand les pièces prêtes dépassent ce qui
+reste de la commande, la propriétaire choisit d'envoyer la commande seule ou tout. Le surplus
+gardé reste à l'atelier, n'est plus proposé et ne retient pas l'ordre.
 """
 
 import uuid
 from collections import Counter
 from dataclasses import dataclass
+from enum import StrEnum
 
 from sqlalchemy import event, inspect, select
 from sqlalchemy.orm import Session, UOWTransaction
@@ -30,6 +35,7 @@ from atelier.models import (
     CardKind,
     CardStatus,
     Defect,
+    KeptPiece,
     OrderStatus,
     ProductionOrder,
     ReworkResult,
@@ -246,11 +252,41 @@ def _shipments(session: Session, order: ProductionOrder) -> list[Shipment]:
     )
 
 
+def _kept(session: Session, order: ProductionOrder) -> Counter[int]:
+    kept: Counter[int] = Counter()
+    for piece in session.scalars(select(KeptPiece).where(KeptPiece.order_id == order.id)):
+        kept[piece.variant_id] += piece.quantity
+    return kept
+
+
 def ready_to_ship(session: Session, order: ProductionOrder) -> dict[int, int]:
-    """Pièces bonnes pas encore mises dans un envoi (en attente ou passé)."""
+    """Pièces bonnes pas encore mises dans un envoi (en attente ou passé) ni gardées."""
     shipped = _shipped(_shipments(session, order), sent_only=False)
-    ready = {v: q - shipped[v] for v, q in good_pieces(session, order).items()}
+    kept = _kept(session, order)
+    ready = {v: q - shipped[v] - kept[v] for v, q in good_pieces(session, order).items()}
     return {v: q for v, q in ready.items() if q > 0}
+
+
+def surplus(session: Session, order: ProductionOrder) -> dict[int, int]:
+    """Pièces prêtes au-delà de ce qui reste à envoyer de la commande, par variante."""
+    shipped = _shipped(_shipments(session, order), sent_only=False)
+    ordered = {line.variant_id: line.quantity for line in order.lines}
+    extra = {
+        v: min(q, shipped[v] + q - ordered.get(v, 0))
+        for v, q in ready_to_ship(session, order).items()
+    }
+    return {v: q for v, q in extra.items() if q > 0}
+
+
+def kept_pieces(session: Session, order: ProductionOrder) -> dict[int, int]:
+    return dict(_kept(session, order))
+
+
+class ShipmentChoice(StrEnum):
+    """Choix de la propriétaire quand les pièces prêtes dépassent la commande."""
+
+    ORDER = "commande"
+    ALL = "tout"
 
 
 def pending_shipment(session: Session, order: ProductionOrder) -> Shipment | None:
@@ -258,10 +294,17 @@ def pending_shipment(session: Session, order: ProductionOrder) -> Shipment | Non
 
 
 def validate_shipment(
-    session: Session, order: ProductionOrder, *, actor: str, batch_id: str | None = None
-) -> Shipment:
+    session: Session,
+    order: ProductionOrder,
+    *,
+    actor: str,
+    batch_id: str | None = None,
+    choice: ShipmentChoice | None = None,
+) -> Shipment | None:
     """La propriétaire valide l'envoi de toutes les pièces prêtes. Un envoi en attente
-    doit d'abord être rejoué : un seul envoi en attente par ordre."""
+    doit d'abord être rejoué : un seul envoi en attente par ordre. Avec un surplus, elle
+    choisit ; « commande seule » garde le surplus, et s'il ne reste rien à envoyer, aucun
+    envoi n'est créé (None) et l'ordre peut se terminer."""
     if order.status not in PRODUCING:
         raise ShipmentRefusedError("shipment.error.order_status")
     if pending_shipment(session, order) is not None:
@@ -269,6 +312,26 @@ def validate_shipment(
     ready = ready_to_ship(session, order)
     if not ready:
         raise ShipmentRefusedError("shipment.error.nothing_ready")
+    extra = surplus(session, order)
+    if extra and choice is None:
+        raise ShipmentRefusedError("shipment.error.choose")
+    if extra and choice is ShipmentChoice.ORDER:
+        session.add_all(
+            KeptPiece(order_id=order.id, variant_id=v, quantity=q) for v, q in extra.items()
+        )
+        record_event(
+            session,
+            kind="order.surplus_kept",
+            entity="order",
+            entity_id=order.id,
+            actor=actor,
+            payload={"kept": {str(v): q for v, q in extra.items()}},
+        )
+        session.flush()
+        ready = {v: q - extra.get(v, 0) for v, q in ready.items() if q > extra.get(v, 0)}
+        if not ready:
+            update_order_after_shipment(session, order, actor=actor)
+            return None
     shipment = create_shipment(session, order, ready, actor=actor, batch_id=batch_id)
     record_event(
         session,
@@ -294,7 +357,8 @@ def complete_order_if_all_sent(session: Session, order: ProductionOrder, *, acto
         return False
     if any(total.rework for total in defect_totals(session, order).values()):
         return False
-    if _shipped(shipments, sent_only=True) != Counter(good_pieces(session, order)):
+    sent = _shipped(shipments, sent_only=True) + _kept(session, order)
+    if sent != Counter(good_pieces(session, order)):
         return False
     transition_order(session, order, OrderStatus.DONE, actor=actor)
     return True
