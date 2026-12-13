@@ -338,5 +338,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Panne de l'agent sur l'écran Plan : la cause du chat (`chat.outage.*`) dans l'adresse, au lieu de « L'agent ne répond pas » ; la trace garde `unavailable` (**décidé par Claude**) | une clé `plan.error.*` par cause | un seul jeu de messages pour le chat et le plan | `src/atelier/web_plan.py`, `src/atelier/planning/agent.py` |
 | Grand écran : article, référence et carte sur une ligne ; deux colonnes au-delà de six présentes (**décidé par Claude**) | défilement automatique | un écran mural ne se lit pas en défilant ; 12 ouvrières au plus | `src/atelier/templates/board.html` |
 
+## 25. Modèle `.env.example` (13 décembre 2026)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| `BOUTIQUE_BASE_URL` et `BOUTIQUE_API_KEY` → `ATELIER_SHOP_URL` et `ATELIER_SHOP_API_KEY`, adresse vide par défaut (**décidé par Claude**) | garder les deux noms | le code ne lit que les seconds ; vide = boutique en mémoire, comme la démo | `.env.example` |
+| Un test vérifie que chaque variable `ATELIER_*` lue par le code est dans le modèle (**décidé par Claude**) | liste tenue à la main | le modèle avait pris du retard sans que rien ne le voie | `tests/test_smoke.py` |
+| `WEBHOOK_SECRETS` gardée, marquée « pas encore lue » (**décidé par Claude**) | la retirer | boutique suspendue, pas arrêtée | `.env.example` |
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
