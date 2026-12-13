@@ -18,6 +18,7 @@ from atelier.chat.tools import (
     DRAFTS,
     ArticleDraft,
     CardRefusedError,
+    CutDraft,
     Draft,
     IncidentDraft,
     LaunchDraft,
@@ -33,6 +34,7 @@ from atelier.chat.tools import (
     operation_request,
     order_errors,
     order_request,
+    save_cut,
     sheet_request,
     skills_request,
     waiting_plan,
@@ -42,6 +44,7 @@ from atelier.events import record_event
 from atelier.i18n import translate
 from atelier.models import (
     Article,
+    Card,
     ChatAuthor,
     ChatCard,
     ChatCardKind,
@@ -195,6 +198,7 @@ def _card_note(card: ChatCard) -> str:
         ChatCardKind.OPERATION: "création d'une opération",
         ChatCardKind.ARTICLE: "création d'un article",
         ChatCardKind.SHEET: "fiche technique d'un article",
+        ChatCardKind.CUT: "quantité coupée",
     }[card.kind]
     note = f"Carte n° {card.id}, {kind} {json.dumps(card.payload, ensure_ascii=False)} : {state}."
     if card.order_id is not None:
@@ -390,6 +394,9 @@ def confirm_card(
     elif isinstance(draft, SheetDraft):
         article, instructions, steps = sheet_request(session, draft)
         save_tech_sheet(session, article, instructions=instructions, steps=steps, actor=actor)
+    elif isinstance(draft, CutDraft):
+        sizes = draft.batch_sizes or [draft.cut_quantity]
+        save_cut(session, draft, batch_sizes=sizes, actor=actor)
     else:
         plan = waiting_plan(session, draft)
         try:
@@ -475,6 +482,10 @@ class CardView:
     article_id: int | None = None  # fiche
     steps: list[tuple[str, int]] = field(default_factory=list)  # opération, secondes par pièce
     replaces: bool = False  # la fiche remplace une fiche existante
+    sku: str = ""  # coupe
+    quantity: int = 0  # coupe : quantité coupée ; `lines` garde la commande
+    ordered: int = 0
+    sizes: str = ""
 
 
 @dataclass(frozen=True)
@@ -513,6 +524,19 @@ def _card_view(session: Session, card: ChatCard) -> CardView:
             text=draft.description,
             incident_id=card.incident_id,
             error=card.error,
+        )
+    if isinstance(draft, CutDraft):
+        cut = session.get(Card, draft.card_id)
+        return CardView(
+            card.id,
+            kind,
+            status,
+            error=card.error,
+            order_id=cut.order_id if cut else None,
+            sku=cut.variant.sku if cut and cut.variant else "",
+            quantity=draft.cut_quantity,
+            ordered=cut.quantity if cut else 0,
+            sizes=", ".join(str(s) for s in draft.batch_sizes or []),
         )
     if isinstance(draft, OperationDraft):
         return CardView(card.id, kind, status, error=card.error, name=f"{draft.code} {draft.name}")

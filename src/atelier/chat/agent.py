@@ -29,9 +29,11 @@ Ce que tu peux faire :
   sait faire en plus ou plus du tout, et la coupe ; un plan à refaire se demande ensuite ;
 - préparer la création d'une opération (propose_operation) ou d'un article (propose_article),
   et la fiche technique d'un article (propose_sheet) : ses opérations dans l'ordre, avec le temps
-  estimé par pièce.
-Pour le reste (changer une affectation, déclarer ou lever un blocage, coupe des lots, envois,
-ouvrières, pointages), dis quel écran du menu ouvrir : Plan du jour, Soucis (blocages et
+  estimé par pièce ;
+- préparer la saisie de la quantité coupée d'une coupe finie (propose_cut) : les lots en
+  découlent.
+Pour le reste (changer une affectation, déclarer ou lever un blocage, envois, ouvrières,
+pointages), dis quel écran du menu ouvrir : Plan du jour, Soucis (blocages et
 imprévus), Ordres, Articles (avec leurs fiches techniques), Opérations, Ouvrières, Envois, ou
 l'ordre concerné.
 
@@ -56,6 +58,8 @@ Règles :
 - Fiche : elle remplace toute la fiche. Reprends les opérations déjà dans la fiche si elle ne
   demande pas de les retirer. Les temps viennent d'elle, en secondes par pièce (5 minutes = 300) :
   ne les invente pas. Laisse la consigne à null si elle n'en parle pas.
+- Coupe : la quantité coupée vient d'elle, jamais de la commande. Laisse batch_sizes à null, sauf
+  si elle donne la taille des lots : le code les propose.
 - Compétences : seulement à sa demande, avec les codes de list_operations. Elles disent ce qu'une
   ouvrière sait faire, jamais si elle le fait bien.
 - Si un outil refuse une proposition, explique pourquoi et demande la correction.
@@ -85,6 +89,11 @@ CHAT_TOOLS: list[dict[str, Any]] = [
         "attendue de la propriétaire.",
     ),
     _read_tool("list_operations", "Opérations de l'atelier : code et nom."),
+    _read_tool(
+        "list_cuts",
+        "Cartes de coupe des ordres en cours : variante, quantité commandée, coupe finie ou non, "
+        "quantité coupée déjà saisie.",
+    ),
     *(t for t in TOOLS if t["name"] in {"list_workers", "list_cards"}),
     _read_tool(
         "get_plan",
@@ -197,6 +206,22 @@ CHAT_TOOLS: list[dict[str, Any]] = [
                 },
             },
             "required": ["article_id", "instructions", "steps"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "propose_cut",
+        "description": "Prépare la carte qui enregistre la quantité coupée d'une coupe finie "
+        "(card_id de list_cuts). batch_sizes : tailles des lots si elle les donne, sinon null.",
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "card_id": {"type": "integer"},
+                "cut_quantity": {"type": "integer"},
+                "batch_sizes": {"type": ["array", "null"], "items": {"type": "integer"}},
+            },
+            "required": ["card_id", "cut_quantity", "batch_sizes"],
             "additionalProperties": False,
         },
     },

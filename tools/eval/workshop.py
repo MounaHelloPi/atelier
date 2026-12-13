@@ -3,6 +3,7 @@
 - Article 1, Hoodie : fiche faite, références HOOD-S et HOOD-M ; ordre n° 1 en brouillon.
 - Article 2, Pantalon : sans fiche, référence PANT-M connue de la boutique seulement.
 - Ordre n° 2 (Hoodie) lancé : une coupe à faire.
+- Ordre n° 3 (Hoodie, 12 HOOD-S) lancé : sa coupe (carte 2) est finie, quantité coupée à saisir.
 - Ouvrières C01 et C02 présentes, toutes deux formées à l'assemblage et à la coupe.
 - Opération FINIT « Finition » : hors fiche, personne ne la sait encore (tâche 3.6).
 """
@@ -16,8 +17,9 @@ from pydantic import BaseModel
 from atelier.chat.agent import ChatTurn, run_chat
 from atelier.chat.service import conversation
 from atelier.chat.tools import ChatToolbox, kind_of
+from atelier.cutting import cutting_cards
 from atelier.db import create_all, make_engine, make_session_factory
-from atelier.models import Article, ChatAuthor, ChatMessage, Operation, PunchKind
+from atelier.models import Article, CardStatus, ChatAuthor, ChatMessage, Operation, PunchKind
 from atelier.orders import StepInput, create_order, launch_order, save_tech_sheet
 from atelier.planning.agent import AgentClient
 from atelier.planning.service import set_skills
@@ -64,12 +66,18 @@ def toolbox(text: str, screen: str) -> Iterator[tuple[ChatToolbox, list[dict[str
         create_order(s, shop, hoodie, lines, date(2027, 1, 22), actor="owner")
         running = create_order(s, shop, hoodie, {"HOOD-M": 20}, date(2027, 1, 20), actor="owner")
         launch_order(s, running, actor="owner")
+        cut = create_order(s, shop, hoodie, {"HOOD-S": 12}, date(2027, 1, 25), actor="owner")
+        launch_order(s, cut, actor="owner")
+        s.flush()
+        for card in cutting_cards(s, cut):
+            card.status = CardStatus.DONE
         message = ChatMessage(at=NOW, author=ChatAuthor.OWNER, text=text, screen=screen)
         s.add(message)
         s.commit()
         messages = conversation(s, message, at=NOW, locale="fr")
     try:
-        yield ChatToolbox(factory, shop, at=NOW, min_batches=5, locale="fr"), messages
+        tools = ChatToolbox(factory, shop, at=NOW, min_batches=5, locale="fr", batch_size=10)
+        yield tools, messages
     finally:
         engine.dispose()
 
