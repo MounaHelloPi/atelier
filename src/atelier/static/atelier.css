@@ -315,6 +315,8 @@ form:not(:has(table)) > button { margin-bottom: 0.75rem; }
 .chat-card ul { margin: 0 0 0.4rem; padding-left: 1.25rem; overflow-wrap: anywhere; }
 .chat-card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .chat-card-actions form > button { margin: 0; }
+.ship-choice { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ship-choice form > button { margin: 0; }
 .chat-card-state { font-weight: 600; }
 .chat-plan { margin: 0 0 0.4rem; }
 .chat-plan dt { font-weight: 600; }

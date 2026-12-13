@@ -61,7 +61,7 @@
   <p><button type="submit">{{ t("quality.save") }}</button></p>
 </form>
 </details>
-<form method="post" action="/ordres/{{ order.id }}/envois"><button type="submit">{{ t("shipment.validate") }}</button></form>
+{% with action = "/ordres/" ~ order.id ~ "/envois" %}{% include "_ship_choice.html" %}{% endwith %}
 {% elif can_ship %}
 <p>{{ t("shipment.nothing_ready") }}</p>
 {% endif %}
@@ -108,6 +108,7 @@
 </ul>
 {% if reworks|selectattr("status.value", "equalto", "todo")|list %}<p>{{ t("rework.plan_note") }} <a href="/plan">{{ t("nav.plan") }}</a></p>{% endif %}
 {% endif %}
+{% if kept %}<ul>{% for sku, quantity in kept %}<li>{{ t("shipment.kept_line", sku=sku, quantity=quantity) }}</li>{% endfor %}</ul>{% endif %}
 {% if shipments %}
 <table>
   <thead><tr><th>{{ t("shipment.date") }}</th><th>{{ t("shipment.status_label") }}</th><th>{{ t("shipment.lines") }}</th></tr></thead>

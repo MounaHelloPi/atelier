@@ -395,6 +395,19 @@ class ReworkResult(Base):
     scrap: Mapped[int] = mapped_column(Integer)
 
 
+class KeptPiece(Base):
+    """Pièces coupées en plus de la commande, gardées à l'atelier quand la propriétaire envoie
+    la commande seule (décision du 13 décembre 2026) ; jamais d'ouvrière."""
+
+    __tablename__ = "kept_piece"
+    __table_args__ = (CheckConstraint("quantity > 0", name="ck_kept_piece_quantity"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    order_id: Mapped[int] = mapped_column(ForeignKey("production_order.id"))
+    variant_id: Mapped[int] = mapped_column(ForeignKey("variant.id"))
+    quantity: Mapped[int] = mapped_column(Integer)
+
+
 class IncidentStatus(StrEnum):
     REPORTED = "reported"  # saisi, pas encore lu par l'agent (ou l'agent n'a pas répondu)
     READ = "read"  # reformulé, questions posées

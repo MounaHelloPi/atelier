@@ -37,7 +37,13 @@ T0 = datetime(2027, 1, 4, 8, 0)
 class Workshop:
     """Un ordre de 2 variantes (12 M, 5 L), deux opérations, lots de 10 : M = 10 + 2, L = 5."""
 
-    def __init__(self, session: Session, shop: FakeShop | None = None) -> None:
+    def __init__(
+        self,
+        session: Session,
+        shop: FakeShop | None = None,
+        cuts: dict[str, list[int]] | None = None,
+    ) -> None:
+        """`cuts` : lots coupés par SKU, quand la coupe ne donne pas la quantité commandée."""
         self.s = session
         self.shop = shop if shop is not None else FakeShop({M: "active", L: "archived"})
         self.at = T0
@@ -63,7 +69,11 @@ class Workshop:
         punch(session, "W1", PunchKind.ARRIVAL, at=self._tick())
         for cut in cutting_cards(session, self.order):
             self.finish(cut)
-            record_cut(session, cut, cut.quantity, default_batch_size=10, actor="owner")
+            sizes = (cuts or {}).get(cut.variant.sku if cut.variant else "")
+            quantity = sum(sizes) if sizes else cut.quantity
+            record_cut(
+                session, cut, quantity, batch_sizes=sizes, default_batch_size=10, actor="owner"
+            )
         self.variants = {line.variant.sku: line.variant_id for line in self.order.lines}
 
     def _tick(self) -> datetime:

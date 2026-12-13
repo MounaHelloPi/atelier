@@ -10,6 +10,7 @@ from datetime import date
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
@@ -51,11 +52,14 @@ from atelier.rework import (
     rework_cards,
 )
 from atelier.shipments import (
+    ShipmentChoice,
     ShipmentRefusedError,
     defect_totals,
+    kept_pieces,
     pending_shipment,
     ready_to_ship,
     send_and_update,
+    surplus,
     validate_shipment,
 )
 from atelier.shop import (
@@ -102,6 +106,23 @@ def _quantities(form: dict[str, list[str]]) -> dict[str, int]:
     if not quantities or any(q <= 0 for q in quantities.values()):
         raise FormError("form.error.quantity")
     return quantities
+
+
+def ship_choice(session: Session, order: ProductionOrder) -> dict[str, Any]:
+    """Boutons d'envoi : avec un surplus, la commande seule ou tout (décision du 13 décembre)."""
+    ready = ready_to_ship(session, order)
+    extra = surplus(session, order)
+    skus = {line.variant_id: line.variant.sku for line in order.lines}
+    return {
+        "surplus": [(skus[v], q) for v, q in extra.items()],
+        "send_order": sum(ready.values()) - sum(extra.values()),
+        "send_all": sum(ready.values()),
+    }
+
+
+def choice_of(form: dict[str, list[str]]) -> ShipmentChoice | None:
+    raw = _one(form, "choix")
+    return ShipmentChoice(raw) if raw in ShipmentChoice.__members__.values() else None
 
 
 def order_from_form(
@@ -351,6 +372,10 @@ def register(
                 )
             },
             "pending": pending_shipment(session, order),
+            "choice": ship_choice(session, order),
+            "kept": [
+                (_get(session, Variant, v).sku, q) for v, q in kept_pieces(session, order).items()
+            ],
             "shipments": session.query(Shipment)
             .filter_by(order_id=order.id)
             .order_by(Shipment.id)
@@ -418,7 +443,11 @@ def register(
             .order_by(Shipment.id)
             .all(),
             "ready": [
-                (order, [(_get(session, Variant, v), q) for v, q in pieces.items()])
+                (
+                    order,
+                    [(_get(session, Variant, v), q) for v, q in pieces.items()],
+                    ship_choice(session, order),
+                )
                 for order in producing
                 if pending_shipment(session, order) is None
                 and (pieces := ready_to_ship(session, order))
@@ -504,12 +533,13 @@ def register(
             session.commit()
         return see_other(f"/ordres/{order_id}")
 
-    @app.post("/ordres/{order_id}/envois")
-    def post_shipment(request: Request, order_id: int, liste: bool = False) -> Response:
+    def ship(
+        request: Request, order_id: int, liste: bool, choice: ShipmentChoice | None
+    ) -> Response:
         with db() as session:
             order = _get(session, ProductionOrder, order_id)
             try:
-                shipment = validate_shipment(session, order, actor=OWNER)
+                shipment = validate_shipment(session, order, actor=OWNER, choice=choice)
             except ShipmentRefusedError as err:
                 session.rollback()
                 if liste:
@@ -517,7 +547,14 @@ def register(
                 return order_page(request, session, order, FormError(err.key))
             # Identifiant et date de l'envoi enregistrés avant l'appel : un rejeu les réutilise.
             session.commit()
+            if shipment is None:  # surplus gardé, rien à envoyer
+                return see_other("/envois" if liste else f"/ordres/{order.id}")
             return send_and_close(request, session, order, shipment, liste)
+
+    @app.post("/ordres/{order_id}/envois")
+    async def post_shipment(request: Request, order_id: int, liste: bool = False) -> Response:
+        choice = choice_of(await _form(request))
+        return await run_in_threadpool(ship, request, order_id, liste, choice)
 
     @app.post("/ordres/{order_id}/envois/{shipment_id}/renvoyer")
     def post_shipment_replay(

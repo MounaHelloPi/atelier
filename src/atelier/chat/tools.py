@@ -33,7 +33,12 @@ from atelier.orders import StepInput, UnknownSkuError, get_tech_sheet, verify_qu
 from atelier.planning.incidents import IncidentError, check_text, plannable_incident
 from atelier.planning.schemas import Violation
 from atelier.planning.service import build_snapshot, current_plan, pending_plan
-from atelier.shipments import ShipmentRefusedError, good_pieces, validate_shipment
+from atelier.shipments import (
+    ShipmentChoice,
+    ShipmentRefusedError,
+    good_pieces,
+    validate_shipment,
+)
 from atelier.shop import ShopGateway, ShopUnavailableError
 
 DONE_ORDERS = 10  # ordres terminés montrés à l'agent, les plus récents
@@ -356,15 +361,24 @@ def save_cut(session: Session, draft: CutDraft, *, batch_sizes: list[int], actor
         raise CardRefusedError(err.key) from err
 
 
-def validate_shipment_of(session: Session, draft: ShipmentDraft, *, actor: str) -> ProductionOrder:
-    """Valide l'envoi, sans rien envoyer à la boutique : l'appelant enregistre, puis envoie."""
+def validate_shipment_of(
+    session: Session,
+    draft: ShipmentDraft,
+    *,
+    actor: str,
+    choice: ShipmentChoice | None = None,
+) -> ProductionOrder:
+    """Valide l'envoi, sans rien envoyer à la boutique : l'appelant enregistre, puis envoie.
+    Avec un surplus, `choice` vient du bouton de la carte, jamais de l'agent."""
     order = session.get(ProductionOrder, draft.order_id)
     if order is None:
         raise CardRefusedError("chat.card.error.order")
     try:
-        validate_shipment(session, order, actor=actor)
+        validate_shipment(session, order, actor=actor, choice=choice)
     except ShipmentRefusedError as err:
-        raise CardRefusedError(err.key) from err
+        # Choix manquant : la carte attend toujours, la propriétaire clique sur un des boutons.
+        transient = err.key == "shipment.error.choose"
+        raise CardRefusedError(err.key, transient=transient) from err
     return order
 
 
@@ -472,7 +486,7 @@ class ChatToolbox:
             draft = draft.model_copy(update={"batch_sizes": sizes})
         elif isinstance(draft, ShipmentDraft):
             try:  # essai sans appel à la boutique, puis rien n'est gardé
-                validate_shipment_of(session, draft, actor="chat")
+                validate_shipment_of(session, draft, actor="chat", choice=ShipmentChoice.ALL)
             finally:
                 session.rollback()
         else:

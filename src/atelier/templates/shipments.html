@@ -17,11 +17,11 @@
 <h2>{{ t("shipment.ready_title") }}</h2>
 {% if ready %}
 <ul class="day-list">
-{% for order, lines in ready %}
+{% for order, lines, choice in ready %}
   <li><strong>{{ order_link(order) }}</strong>
     <ul>{% for variant, quantity in lines %}<li>{{ t("shipment.line", sku=variant.sku, quantity=quantity) }}</li>{% endfor %}</ul>
     <p>{{ t("shipment.check_first") }} <a href="/ordres/{{ order.id }}">{{ t("shipment.note_defects") }}</a></p>
-    <form method="post" action="/ordres/{{ order.id }}/envois?liste=1"><button type="submit">{{ t("shipment.validate") }}</button></form></li>
+    {% with action = "/ordres/" ~ order.id ~ "/envois?liste=1" %}{% include "_ship_choice.html" %}{% endwith %}</li>
 {% endfor %}
 </ul>
 {% else %}<p>{{ t("shipment.nothing_ready") }}</p>{% endif %}

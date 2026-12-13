@@ -36,10 +36,10 @@ from atelier.config import Settings
 from atelier.models import ChatCard, ChatCardKind, ProductionOrder, Shipment
 from atelier.planning.agent import AgentClient, AgentResult
 from atelier.planning.service import ask_agent
-from atelier.shipments import pending_shipment, send_and_update
+from atelier.shipments import ShipmentChoice, pending_shipment, send_and_update
 from atelier.shop import ShopGateway
 from atelier.web_forms import field, read_form
-from atelier.web_orders import OWNER
+from atelier.web_orders import OWNER, choice_of
 
 # Écrans rechargés quand le plan change : ils le montrent.
 PLAN_SCREENS = {"/", "/plan", "/journee/plan"}
@@ -192,13 +192,21 @@ def register(
             raise HTTPException(404)
         return card
 
-    def confirm(card_id: int) -> tuple[bool, CardRefusedError | None]:
+    def confirm(
+        card_id: int, choice: ShipmentChoice | None = None
+    ) -> tuple[bool, CardRefusedError | None]:
         """Vrai : enregistré. Une erreur n'est renvoyée que si la carte attend toujours."""
         with factory() as session:
             card = _card(session, card_id)
             try:
                 done = confirm_card(
-                    session, shop, card, at=clock(), min_batches=min_batches, actor=OWNER
+                    session,
+                    shop,
+                    card,
+                    at=clock(),
+                    min_batches=min_batches,
+                    actor=OWNER,
+                    choice=choice,
                 )
                 if not done:
                     session.rollback()
@@ -242,8 +250,9 @@ def register(
 
     @app.post("/chat/cartes/{card_id}/confirmer")
     async def post_confirm(request: Request, card_id: int) -> Response:
-        screen = screen_of(field(await read_form(request), "screen"))
-        done, error = await run_in_threadpool(confirm, card_id)
+        form = await read_form(request)
+        screen = screen_of(field(form, "screen"))
+        done, error = await run_in_threadpool(confirm, card_id, choice_of(form))
         # La page montre ce qui a changé ; ailleurs, un formulaire en cours de saisie est gardé.
         refresh = done and (screen in PLAN_SCREENS or screen.startswith(("/ordres", "/ouvrieres")))
         return reply(request, screen, error=error, refresh=refresh)
