@@ -105,3 +105,4 @@ Interface en React (décision de la porteuse du projet du 12 décembre 2026) : d
 - Pointage : la responsable d'atelier peut générer pour une ouvrière un code temporaire, valable seulement la journée en cours (code oublié), tracé.
 - Plan (tâche 1.6) : un lot en cours réaffecté parce que son ouvrière est absente ne peut pas encore être fini par la nouvelle (fin de lot réservée à celle qui l'a commencé) : reprise à traiter en 2.1.
 - Plan : règles version 1 enregistrées au premier affichage de `/plan` ; les enregistrer à l'installation (migration ou démarrage). Index uniques partiels du plan à vérifier sur PostgreSQL avant l'hébergement.
+- Coût de l'agent : activer le cache de prompt (consigne et outils, environ 11 000 tokens renvoyés à chaque message du chat). Estimation du 13 décembre 2026 : 10 à 25 $ par mois sans cache, moins de 5 $ avec. Toucher au chat : l'eval passe avant fusion.
