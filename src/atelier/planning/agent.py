@@ -18,6 +18,9 @@ from atelier.clock import to_local
 from atelier.planning.schemas import PlanProposal, Snapshot
 
 SUBMIT = "submit_plan"
+# Effort du modèle, écrit ici plutôt que laissé à sa valeur par défaut, qui peut changer d'un
+# modèle à l'autre ; comme le modèle (ADR 0013), tout changement relance l'eval.
+AGENT_EFFORT = "medium"
 
 SYSTEM_TEMPLATE = """Tu construis le plan de travail d'un atelier de confection.
 Une carte est une coupe (cutting), un lot sur une opération (batch) ou une retouche (rework :
@@ -208,6 +211,7 @@ def run_tool_loop[T: BaseModel](
                 tools=tools,
                 tool_choice={"type": "auto"},
                 messages=messages,
+                output_config={"effort": AGENT_EFFORT},
             )
         # `AnthropicError` couvre `APIError` et les refus d'identifiant (`CredentialsError`) ;
         # le SDK lève `TypeError` quand aucune méthode d'authentification n'est trouvée.

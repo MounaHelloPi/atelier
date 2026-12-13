@@ -7,7 +7,7 @@ from typing import Any
 from pydantic import BaseModel, computed_field
 
 from atelier.chat.agent import CHAT_SYSTEM, CHAT_TOOLS
-from atelier.planning.agent import SYSTEM_TEMPLATE, TOOLS, AgentClient, run_agent
+from atelier.planning.agent import AGENT_EFFORT, SYSTEM_TEMPLATE, TOOLS, AgentClient, run_agent
 from atelier.planning.incidents import (
     INCIDENT_SYSTEM,
     INCIDENT_TOOLS,
@@ -76,7 +76,7 @@ class Report(BaseModel):
 def prompts_hash(rules: str = DEFAULT_RULES) -> str:
     """Empreinte des consignes, règles et outils : dit quelle version a été notée."""
     parts = [SYSTEM_TEMPLATE, rules, INCIDENT_SYSTEM, TOOLS, INCIDENT_TOOLS]
-    parts += [CHAT_SYSTEM, CHAT_TOOLS]
+    parts += [CHAT_SYSTEM, CHAT_TOOLS, AGENT_EFFORT]
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:12]
 
 

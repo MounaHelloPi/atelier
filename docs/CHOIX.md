@@ -368,5 +368,11 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | « La retouche a commencé » = ses pièces sont déjà sur une carte de retouche ; l'ordre doit être en production (**décidé par Claude**) | attendre le premier pointage | une carte déjà créée peut être dans un plan validé | `src/atelier/quality.py` |
 | Seule la dernière saisie s'annule ; une carte de retouche ou un résultat mal saisis restent sans correction à l'écran (**décidé par Claude**) | tout rendre annulable | c'est ce que la décision couvre ; le reste touche aux plans | `docs/A-FAIRE.md` |
 
+## 29. Effort de l'agent (13 décembre 2026, décision de la propriétaire)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Effort `medium` écrit dans le code (`AGENT_EFFORT`), compté dans l'empreinte des consignes ; avant : valeur par défaut du modèle (`high`) | `high` | choix de la propriétaire (coût) ; eval complète 59/60 (`docs/eval/2026-12-13-effort-medium.md`), le cas `imprevu-complet` relancé 3 fois : 3/3 | `src/atelier/planning/agent.py` |
+| Consigne d'envoi du chat : la carte propose « commande seule » ou « tout », la propriétaire choisit (**décidé par Claude**) | — | suit la PR 83 | `src/atelier/chat/agent.py` |
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

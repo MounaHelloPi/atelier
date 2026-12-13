@@ -123,6 +123,8 @@ def test_agent_plan_checked_and_proposed(session: Session, cards: dict[str, int]
     assert len(calls) == 2
     assert calls[0]["model"] == "claude-sonnet-5-5"
     assert calls[0]["tool_choice"] == {"type": "auto"}
+    # Effort écrit dans le code, pas laissé à la valeur par défaut du modèle.
+    assert all(call["output_config"] == {"effort": "medium"} for call in calls)
     assert "Commande urgente d'abord" in calls[0]["system"]
 
 
