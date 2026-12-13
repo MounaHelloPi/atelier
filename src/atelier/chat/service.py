@@ -70,10 +70,11 @@ _SCREENS = [
     r"/plan/manuel",
     r"/journee/articles/\d+",
     r"/journee/(?:equipe|commandes|soucis|plan)",
-    r"/(?:a-faire|ordres|plan|imprevus|blocages|ouvrieres|articles|operations)",
+    r"/(?:a-faire|envois|ordres|plan|imprevus|blocages|ouvrieres|articles|operations)",
 ]
 _SCREEN_KEYS = {
     "a-faire": "todo.title",
+    "envois": "shipment.title",
     "journee": "day.title",
     "ordres": "nav.orders",
     "plan": "nav.plan",

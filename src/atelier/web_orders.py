@@ -26,6 +26,7 @@ from atelier.models import (
     OrderStatus,
     ProductionOrder,
     Shipment,
+    ShipmentStatus,
     Variant,
 )
 from atelier.orders import (
@@ -71,6 +72,7 @@ from atelier.web_forms import read_form as _form
 
 OWNER = "owner"
 EMPTY_ROWS = 5
+RECENT_SHIPMENTS = 20
 
 
 def _int(value: str) -> int:
@@ -403,8 +405,46 @@ def register(
         return see_other(f"/ordres/{order_id}")
 
     # Envois vers la boutique (tâche 1.8) ---------------------------------------
+    # Envois de tous les ordres (tâche 4.7) : mêmes routes que l'écran de l'ordre, avec
+    # `?liste=1` pour revenir ici.
+    def shipments_page(
+        request: Request, session: Session, error: FormError | None = None
+    ) -> Response:
+        producing = (
+            session.query(ProductionOrder)
+            .filter(ProductionOrder.status.in_(PRODUCING))
+            .order_by(ProductionOrder.urgent.desc(), ProductionOrder.due_date, ProductionOrder.id)
+        )
+        shipments = session.query(Shipment)
+        ctx = {
+            "error": error,
+            "pending": shipments.filter_by(status=ShipmentStatus.PENDING)
+            .order_by(Shipment.id)
+            .all(),
+            "ready": [
+                (order, [(_get(session, Variant, v), q) for v, q in pieces.items()])
+                for order in producing
+                if pending_shipment(session, order) is None
+                and (pieces := ready_to_ship(session, order))
+            ],
+            "sent": shipments.filter_by(status=ShipmentStatus.SENT)
+            .order_by(Shipment.id.desc())
+            .limit(RECENT_SHIPMENTS)
+            .all(),
+        }
+        return render(request, "shipments.html", ctx, 422 if error else 200)
+
+    @app.get("/envois", response_class=HTMLResponse)
+    def show_shipments(request: Request) -> Response:
+        with db() as session:
+            return shipments_page(request, session)
+
     def send_and_close(
-        request: Request, session: Session, order: ProductionOrder, shipment: Shipment
+        request: Request,
+        session: Session,
+        order: ProductionOrder,
+        shipment: Shipment,
+        from_list: bool,
     ) -> Response:
         """Envoie (ou rejoue) ; en cas d'échec l'envoi reste en attente, progrès gardé."""
         error: FormError | None = None
@@ -424,10 +464,12 @@ def register(
             error = FormError("shipment.error.conflict")
         if error is not None:
             session.commit()  # lignes déjà passées et trace de l'échec
+            if from_list:
+                return shipments_page(request, session, error)
             return order_page(request, session, order, error)
         update_order_after_shipment(session, order, actor=OWNER)
         session.commit()
-        return see_other(f"/ordres/{order.id}")
+        return see_other("/envois" if from_list else f"/ordres/{order.id}")
 
     @app.post("/ordres/{order_id}/pieces-abimees")
     async def post_defects(request: Request, order_id: int) -> Response:
@@ -482,23 +524,27 @@ def register(
         return see_other(f"/ordres/{order_id}")
 
     @app.post("/ordres/{order_id}/envois")
-    def post_shipment(request: Request, order_id: int) -> Response:
+    def post_shipment(request: Request, order_id: int, liste: bool = False) -> Response:
         with db() as session:
             order = _get(session, ProductionOrder, order_id)
             try:
                 shipment = validate_shipment(session, order, actor=OWNER)
             except ShipmentRefusedError as err:
                 session.rollback()
+                if liste:
+                    return shipments_page(request, session, FormError(err.key))
                 return order_page(request, session, order, FormError(err.key))
             # Identifiant et date de l'envoi enregistrés avant l'appel : un rejeu les réutilise.
             session.commit()
-            return send_and_close(request, session, order, shipment)
+            return send_and_close(request, session, order, shipment, liste)
 
     @app.post("/ordres/{order_id}/envois/{shipment_id}/renvoyer")
-    def post_shipment_replay(request: Request, order_id: int, shipment_id: int) -> Response:
+    def post_shipment_replay(
+        request: Request, order_id: int, shipment_id: int, liste: bool = False
+    ) -> Response:
         with db() as session:
             order = _get(session, ProductionOrder, order_id)
             shipment = session.get(Shipment, shipment_id)
             if shipment is None or shipment.order_id != order.id:
                 raise HTTPException(404)
-            return send_and_close(request, session, order, shipment)
+            return send_and_close(request, session, order, shipment, liste)

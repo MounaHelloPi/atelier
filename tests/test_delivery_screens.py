@@ -131,3 +131,53 @@ def test_replay_of_an_unknown_shipment_is_404(screen: Screen) -> None:
         f"/ordres/{screen.order_id}/envois/999/renvoyer", content="", headers=FORM
     )
     assert response.status_code == 404
+
+
+# Page Envois (tâche 4.7) ------------------------------------------------------------------
+def _main(page: str) -> str:
+    return page.split("<main", 1)[1].split("</main>", 1)[0]
+
+
+def test_shipments_page_sends_and_comes_back(screen: Screen) -> None:
+    url = f"/ordres/{screen.order_id}/envois?liste=1"
+    page = _main(screen.client.get("/envois").text)
+    assert M in page and f'action="{url}"' in page
+    sent = screen.client.post(url, content="", headers=FORM)
+    assert sent.status_code == 303 and sent.headers["location"] == "/envois"
+    assert screen.shop.stock == {M: 12}
+    page = _main(screen.client.get("/envois").text)
+    assert "<form" not in page and M in page  # plus rien à envoyer, l'envoi reçu est listé
+
+
+def test_shipments_page_keeps_a_failed_shipment_then_replays_it(screen: Screen) -> None:
+    screen.shop.available = False
+    refused = screen.client.post(
+        f"/ordres/{screen.order_id}/envois?liste=1", content="", headers=FORM
+    )
+    assert refused.status_code == 422
+    page = _main(refused.text)
+    assert escape(translate("fr", "shipment.error.unavailable")) in page
+    [(_, shipment_id)] = screen.shipments()
+    replay = f"/ordres/{screen.order_id}/envois/{shipment_id}/renvoyer?liste=1"
+    assert page.count("<form") == 1 and f'action="{replay}"' in page
+
+    screen.shop.available = True
+    for _ in range(2):  # double clic
+        response = screen.client.post(replay, content="", headers=FORM)
+        assert response.headers["location"] == "/envois"
+    assert screen.shop.stock == {M: 12}
+
+
+def test_shipments_page_refuses_when_nothing_is_ready(screen: Screen) -> None:
+    screen.ship()
+    refused = screen.client.post(
+        f"/ordres/{screen.order_id}/envois?liste=1", content="", headers=FORM
+    )
+    assert refused.status_code == 422
+    assert escape(translate("fr", "shipment.error.nothing_ready")) in _main(refused.text)
+
+
+def test_menu_shows_the_waiting_shipments(screen: Screen) -> None:
+    menu = screen.client.get("/envois").text.split("<nav", 1)[1].split("</nav>", 1)[0]
+    entry = menu.split('href="/envois"', 1)[1].split("</a>", 1)[0]
+    assert str(escape(translate("fr", "nav.waiting", count=1))) in entry

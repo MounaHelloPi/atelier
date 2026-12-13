@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% macro order_link(order) %}<a href="/ordres/{{ order.id }}">{{ t("todo.order", article=order.article.name, order=order.id) }}</a>{% endmacro %}
+{% block content %}
+<h1>{{ t("shipment.title") }}</h1>
+{% include "_error.html" %}
+{% if pending %}
+<h2>{{ t("shipment.pending_title") }}</h2>
+<p class="alert">{{ t("shipment.pending_alert") }}</p>
+<ul class="day-list">
+{% for s in pending %}
+  <li><strong>{{ order_link(s.order) }}</strong>
+    <ul>{% for line in s.lines %}<li>{{ t("shipment.line", sku=line.variant.sku, quantity=line.quantity) }}</li>{% endfor %}</ul>
+    <form method="post" action="/ordres/{{ s.order_id }}/envois/{{ s.id }}/renvoyer?liste=1"><button type="submit">{{ t("shipment.replay") }}</button></form></li>
+{% endfor %}
+</ul>
+{% endif %}
+<h2>{{ t("shipment.ready_title") }}</h2>
+{% if ready %}
+<ul class="day-list">
+{% for order, lines in ready %}
+  <li><strong>{{ order_link(order) }}</strong>
+    <ul>{% for variant, quantity in lines %}<li>{{ t("shipment.line", sku=variant.sku, quantity=quantity) }}</li>{% endfor %}</ul>
+    <p>{{ t("shipment.check_first") }} <a href="/ordres/{{ order.id }}">{{ t("shipment.note_defects") }}</a></p>
+    <form method="post" action="/ordres/{{ order.id }}/envois?liste=1"><button type="submit">{{ t("shipment.validate") }}</button></form></li>
+{% endfor %}
+</ul>
+{% else %}<p>{{ t("shipment.nothing_ready") }}</p>{% endif %}
+<h2>{{ t("shipment.sent_title") }}</h2>
+{% if sent %}
+<table>
+  <thead><tr><th>{{ t("shipment.date") }}</th><th>{{ t("shipment.order") }}</th><th>{{ t("shipment.lines") }}</th></tr></thead>
+  <tbody>
+  {% for s in sent %}
+  <tr><td>{{ local_time(s.entered_at) }}</td><td>{{ order_link(s.order) }}</td><td>{% for line in s.lines %}<div>{{ t("shipment.line", sku=line.variant.sku, quantity=line.quantity) }}</div>{% endfor %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p>{{ t("shipment.none_sent") }}</p>{% endif %}
+{% endblock %}
