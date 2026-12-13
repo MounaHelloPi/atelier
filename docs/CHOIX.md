@@ -374,5 +374,14 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Effort `medium` écrit dans le code (`AGENT_EFFORT`), compté dans l'empreinte des consignes ; avant : valeur par défaut du modèle (`high`) | `high` | choix de la propriétaire (coût) ; eval complète 59/60 (`docs/eval/2026-12-13-effort-medium.md`), le cas `imprevu-complet` relancé 3 fois : 3/3 | `src/atelier/planning/agent.py` |
 | Consigne d'envoi du chat : la carte propose « commande seule » ou « tout », la propriétaire choisit (**décidé par Claude**) | — | suit la PR 83 | `src/atelier/chat/agent.py` |
 
+## 30. Recette, points 5 et 7 à 10 (13 décembre 2026)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Plan de démo : trois raisons (bloquée avec sa cause, personne ne sait, attend l'étape d'avant) (**décidé par Claude**) | une seule phrase | la propriétaire sait quoi faire | `src/atelier/demo.py` |
+| Temps saisis et affichés en minutes (deux décimales au plus, virgule), stockés en secondes ; l'agent reçoit toujours des secondes (**décidé par Claude**) | changer la base et l'outil de l'agent | aucune migration ni eval | `src/atelier/web_forms.py` |
+| « Plan du jour » et « Soucis » : mêmes noms dans le menu, le titre et les liens ; le lien de panne « Imprévus » mène à Soucis (**décidé par Claude**) | — | Imprévus n'est plus dans le menu | `src/atelier/locales/fr.json` |
+| Dates en jj/mm/aaaa ; « À rendre aujourd'hui » selon le jour de l'atelier (**décidé par Claude**) | couleur seule | lisible sans couleur | `src/atelier/web_orders.py` |
+| Tablette de pointage sans lien vers l'accueil ; le grand écran le garde (**décidé par Claude**) | retirer partout | le grand écran est réglé par la propriétaire | `src/atelier/templates/_kiosk_header.html` |
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

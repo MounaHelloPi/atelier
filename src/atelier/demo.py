@@ -172,9 +172,18 @@ def propose(snapshot: Snapshot) -> PlanProposal:
         elif able:
             worker = min(able, key=lambda code: (load[code], code))
         if worker is None:
+            # La vraie raison (recette, point 5) : bloquée, étape d'avant, ou personne.
+            if card.blocked and card.id not in runner:
+                cause = translate("fr", f"blockage.cause.{card.blocked}")
+                reason = translate("fr", "demo.unassigned_blocked", cause=cause)
+            elif card.kind == "batch" and lot in waiting and not able:
+                reason = translate("fr", "demo.unassigned_nobody")
+            elif card.kind == "batch" and lot in waiting:
+                reason = translate("fr", "demo.unassigned_waiting")
+            else:
+                reason = translate("fr", "demo.unassigned_nobody")
             if card.kind == "batch":
                 waiting.add(lot)
-            reason = translate("fr", "demo.unassigned")
             unassigned.append(UnassignedCard(card_id=card.id, reason=reason))
             continue
         assigned.append(PlannedCard(card_id=card.id, worker_code=worker, position=queue[worker]))

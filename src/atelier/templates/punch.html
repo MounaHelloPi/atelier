@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block layout %}{{ "kiosk" }}{% endblock %}
-{% block header %}{% include "_kiosk_header.html" %}{% endblock %}
+{% block header %}{% with tablet = true %}{% include "_kiosk_header.html" %}{% endwith %}{% endblock %}
 {% block content %}
 <h1>{{ t("punch.title") }}</h1>
 <div id="message"{% if message or error %} hx-get="/pointage" hx-select="#message" hx-swap="outerHTML" hx-trigger="load delay:15s"{% endif %}>

@@ -27,5 +27,21 @@ def rows(form: dict[str, list[str]], *names: str) -> list[tuple[str, ...]]:
     return list(zip(*columns, strict=True))
 
 
+def seconds_from_minutes(raw: str) -> int:
+    """Temps saisi en minutes (« 15 », « 1,5 ») -> secondes stockées. ValueError si illisible."""
+    minutes = float(raw.strip().replace(",", "."))
+    if minutes != minutes or minutes in (float("inf"), float("-inf")):
+        raise ValueError(raw)
+    return round(minutes * 60)
+
+
+def minutes_text(seconds: float | None) -> str:
+    """Secondes stockées -> minutes affichées, virgule décimale, au plus deux décimales."""
+    if seconds is None:
+        return ""
+    text = f"{seconds / 60:.2f}".rstrip("0").rstrip(".")
+    return text.replace(".", ",")
+
+
 def field(form: dict[str, list[str]], name: str) -> str:
     return (form.get(name) or [""])[0].strip()

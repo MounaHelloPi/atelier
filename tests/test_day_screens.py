@@ -100,9 +100,9 @@ def add_article(client: TestClient) -> str:
         client,
         "/journee/articles",
         ("name", "Hoodie"),
-        *[("operation_id", ""), ("new_operation", "Assemblage"), ("seconds", "600")],
-        *[("operation_id", ""), ("new_operation", "Finition"), ("seconds", "300")],
-        *[("operation_id", ""), ("new_operation", ""), ("seconds", "")],
+        *[("operation_id", ""), ("new_operation", "Assemblage"), ("minutes", "10")],
+        *[("operation_id", ""), ("new_operation", "Finition"), ("minutes", "5")],
+        *[("operation_id", ""), ("new_operation", ""), ("minutes", "")],
     )
     assert re.fullmatch(r"/journee/articles/\d+", url)
     return url
@@ -247,11 +247,11 @@ def test_a_free_code_is_suggested(client: TestClient) -> None:
 
 # Commandes -----------------------------------------------------------------------------
 def test_article_needs_a_name_and_one_operation(client: TestClient) -> None:
-    empty = [("operation_id", ""), ("new_operation", ""), ("seconds", "")]
+    empty = [("operation_id", ""), ("new_operation", ""), ("minutes", "")]
     no_step = post(client, "/journee/articles", ("name", "Hoodie"), *empty)
     assert no_step.status_code == 422 and says(no_step.text, "day.error.no_step")
     assert 'value="Hoodie"' in no_step.text
-    half = [("operation_id", ""), ("new_operation", "Couture"), ("seconds", "")]
+    half = [("operation_id", ""), ("new_operation", "Couture"), ("minutes", "")]
     no_time = post(client, "/journee/articles", ("name", "Hoodie"), *half)
     assert no_time.status_code == 422 and says(no_time.text, "day.error.step")
     assert 'value="Couture"' in no_time.text
@@ -265,7 +265,7 @@ def test_article_without_a_sheet_asks_for_its_steps_first(client: TestClient) ->
         s.commit()
     page = client.get("/journee/articles/1").text
     assert 'action="/journee/articles/1/fiche"' in page and "/1/commande" not in page
-    step = [("operation_id", ""), ("new_operation", "Assemblage"), ("seconds", "60")]
+    step = [("operation_id", ""), ("new_operation", "Assemblage"), ("minutes", "1")]
     assert go(client, "/journee/articles/1/fiche", *step) == "/journee/articles/1"
     assert 'action="/journee/articles/1/commande"' in client.get("/journee/articles/1").text
 

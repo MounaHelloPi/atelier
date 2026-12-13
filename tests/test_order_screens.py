@@ -48,8 +48,8 @@ def _setup_article_with_sheet(client: TestClient) -> None:
         == "/articles/1/fiche"
     )
     body = (
-        "instructions=Coutures+doubles&operation_id=1&seconds=300&operation_id=2&seconds=120"
-        "&operation_id=&seconds="
+        "instructions=Coutures+doubles&operation_id=1&minutes=5&operation_id=2&minutes=2"
+        "&operation_id=&minutes="
     )
     assert client.post("/articles/1/fiche", content=body, headers=FORM).status_code == 303
 
@@ -68,7 +68,7 @@ def test_screens_are_reachable_and_translated(client: TestClient) -> None:
 def test_full_entry_then_launch_freezes_copy(client: TestClient) -> None:
     _setup_article_with_sheet(client)
     page = client.get("/articles/1/fiche").text
-    assert "Coutures doubles" in page and 'value="300"' in page
+    assert "Coutures doubles" in page and 'value="5"' in page
 
     body = (
         "article_id=1&due_date=2027-01-10&urgent=on&sku=H-S&quantity=10&sku=H-M&quantity=5"
@@ -80,7 +80,7 @@ def test_full_entry_then_launch_freezes_copy(client: TestClient) -> None:
 
     assert client.post("/ordres/1/lancer", headers=FORM).status_code == 303
     client.post(
-        "/articles/1/fiche", content="instructions=Autre&operation_id=2&seconds=9", headers=FORM
+        "/articles/1/fiche", content="instructions=Autre&operation_id=2&minutes=0,15", headers=FORM
     )
     with _session(client) as s:
         order = s.get(ProductionOrder, 1)
@@ -92,7 +92,7 @@ def test_full_entry_then_launch_freezes_copy(client: TestClient) -> None:
     assert escape(translate("fr", "order.copy_frozen")) in page
 
     refused = client.post(
-        "/ordres/1/etapes", content="instructions=x&operation_id=1&seconds=1", headers=FORM
+        "/ordres/1/etapes", content="instructions=x&operation_id=1&minutes=1", headers=FORM
     )
     assert refused.status_code == 422
     assert escape(translate("fr", "form.error.frozen")) in refused.text
@@ -153,12 +153,12 @@ def test_invalid_order_forms_are_refused(client: TestClient, body: str) -> None:
 def test_sheet_refuses_zero_estimate_and_duplicate(client: TestClient) -> None:
     _setup_article_with_sheet(client)
     zero = client.post(
-        "/articles/1/fiche", content="instructions=&operation_id=1&seconds=0", headers=FORM
+        "/articles/1/fiche", content="instructions=&operation_id=1&minutes=0", headers=FORM
     )
     assert zero.status_code == 422
     dup = client.post(
         "/articles/1/fiche",
-        content="instructions=&operation_id=1&seconds=5&operation_id=1&seconds=5",
+        content="instructions=&operation_id=1&minutes=5&operation_id=1&minutes=5",
         headers=FORM,
     )
     assert dup.status_code == 422
@@ -189,13 +189,13 @@ def test_order_steps_form_errors(client: TestClient) -> None:
         "/ordres", content="article_id=1&due_date=2027-01-10&sku=H-S&quantity=1", headers=FORM
     )
     not_int = client.post(
-        "/ordres/1/etapes", content="instructions=&operation_id=1&seconds=abc", headers=FORM
+        "/ordres/1/etapes", content="instructions=&operation_id=1&minutes=abc", headers=FORM
     )
     assert not_int.status_code == 422
     assert escape(translate("fr", "form.error.number")) in not_int.text
     unbalanced = client.post(
         "/ordres/1/etapes",
-        content="instructions=&operation_id=1&operation_id=2&seconds=5",
+        content="instructions=&operation_id=1&operation_id=2&minutes=5",
         headers=FORM,
     )
     assert unbalanced.status_code == 422
@@ -253,3 +253,34 @@ def test_demo_skus_setting_feeds_the_default_shop(monkeypatch: pytest.MonkeyPatc
             headers=FORM,
         )
         assert ok.status_code == 303
+
+
+def test_times_are_typed_and_shown_in_minutes(client: TestClient) -> None:
+    """Recette, point 7 : minutes partout, virgule acceptée ; stockées en secondes."""
+    _setup_article_with_sheet(client)
+    body = "instructions=&operation_id=1&minutes=1,5&operation_id=2&minutes=15"
+    assert client.post("/articles/1/fiche", content=body, headers=FORM).status_code == 303
+    page = client.get("/articles/1/fiche").text
+    assert 'value="1,5"' in page and 'value="15"' in page
+    order = "article_id=1&due_date=2027-01-10&sku=H-S&quantity=10"
+    client.post("/ordres", content=order, headers=FORM)
+    client.post("/ordres/1/lancer", headers=FORM)
+    page = client.get("/ordres/1").text
+    assert escape(translate("fr", "steps.minutes_value", minutes="1,5")) in page
+    with _session(client) as s:
+        order_row = s.get(ProductionOrder, 1)
+        assert [st.estimated_seconds_per_piece for st in order_row.steps] == [90, 900]
+
+
+def test_dates_are_written_one_way_and_today_stands_out(client: TestClient) -> None:
+    """Recette, point 9 : jj/mm/aaaa partout ; l'échéance du jour est signalée."""
+    _setup_article_with_sheet(client)
+    for due in ("2027-01-04", "2027-01-20"):
+        body = f"article_id=1&due_date={due}&sku=H-S&quantity=10"
+        assert client.post("/ordres", content=body, headers=FORM).status_code == 303
+    today = escape(translate("fr", "orders.due_today"))
+    listing = client.get("/ordres").text
+    assert "04/01/2027" in listing and "20/01/2027" in listing and "2027-01-20" not in listing
+    assert listing.count(today) == 1
+    assert today in client.get("/ordres/1").text
+    assert today not in client.get("/ordres/2").text
