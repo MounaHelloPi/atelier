@@ -23,7 +23,8 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 8 sexies. **Pièces abîmées ou retouches saisies par erreur (tâches 4.1 et 4.2) :** aucune correction à l'écran (nombre de pièces, carte de retouche, résultat). Question à la propriétaire : ajouter « Annuler la dernière saisie » tant que la retouche n'a pas commencé (recommandé) ?
 8 septies. ~~Retouche (tâche 4.2) : eval réelle~~ : acceptée le 12 décembre 2026, 44 essais sur 44 (`docs/eval/2026-12-12-retouche.md`).
 8 quinquies. **Échéance passée :** refusée dans le chat (ADR 0025 : le code vérifie la date), encore acceptée par le formulaire. Question à la propriétaire : refuser aussi dans le formulaire (recommandé) ?
-9. Secours de la démo prévu par l'ADR 0017 : mode simulé et données générées faits (tâche 4.4, ADR 0030). Essayé dans Docker le 12 décembre 2026. Reste, avant le 15 janvier : la vidéo.
+8 octies. **Plan manuel, rang laissé vide :** il est compté dans l'ordre des lignes, sans tenir compte des rangs repris du plan validé ; il peut tomber sur le rang d'une carte déjà là et le plan est refusé (« Deux cartes au même rang dans la file de … »). Vu le 13 décembre 2026 en préparant `docs/demo.md`, qui contourne en tapant les rangs. À corriger dans une tâche de code : placer un rang vide après la dernière carte de l'ouvrière (recommandé).
+9. Secours de la démo prévu par l'ADR 0017 : mode simulé et données générées faits (tâche 4.4, ADR 0030). Essayé dans Docker le 12 décembre 2026. Déroulé de la démo, plans B et script de la vidéo : `docs/demo.md`. Reste, avant le 15 janvier : répéter avec l'agent et tourner la vidéo.
 
 9 bis. **Démarche « Préparer ma journée » (tâche 3.10) :** la faire essayer par une personne qui ne connaît pas l'outil, sans l'aider, sur une base vide puis en mode démo. Noter où elle hésite.
 

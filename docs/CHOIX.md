@@ -307,5 +307,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Clé lue seulement par le SDK dans l'environnement → variable du processus, sinon celle du compte Windows ; vide = sans agent, exprès | `.env` obligatoire | demande de la porteuse du projet : la clé existait mais n'arrivait pas | `src/atelier/config.py` |
 | Script de démarrage Docker qui transmet la clé (**décidé par Claude**) | commande à recopier | Docker ne voit pas le compte Windows | `tools/docker/demarrer.ps1` |
 
+## 22. Déroulé de la démo (13 décembre 2026)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| La brodeuse (`C06`) pointe son arrivée avant le plan (**décidé par Claude**) | suivre l'ordre de la liste de la demande | l'arrivée change le plan : la démo montre pourquoi on replanifie | `docs/demo.md` |
+| Ouvrières désignées par leur code dans le document (**décidé par Claude**) | prénoms affichés à l'écran | aucun nom de personne dans le dépôt, même fictif | `docs/demo.md` |
+| Cartes du chat vérifiées avec le faux client des tests (**décidé par Claude**) | vrai modèle | aucun appel au modèle pour écrire de la documentation ; les phrases de l'agent ne sont pas recopiées | `docs/demo.md` |
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

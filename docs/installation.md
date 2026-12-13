@@ -73,6 +73,8 @@ L'atelier s'ouvre le vendredi 15 janvier 2027 à 9 h, avec une semaine de travai
 
 Cette base est à part : la base habituelle n'est pas touchée.
 
+Pour présenter la démo du 15 janvier 2027, la répéter ou en tourner la vidéo de secours : déroulé pas à pas dans `docs/demo.md`.
+
 - **Revenir à la base habituelle :** `docker compose up -d`.
 - **Recommencer la semaine de démo au début :** revenir d'abord à la base habituelle, puis `docker volume rm atelier-demo`, puis relancer la commande ci-dessus. Ne pas utiliser `docker compose down -v` : il efface **la base habituelle**.
 
