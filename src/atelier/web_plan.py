@@ -52,6 +52,10 @@ class ManualEntry:
     position: str
 
 
+# Causes de panne communes au chat et à l'écran Plan (`chat.outage.*`).
+OUTAGES = frozenset({"offline", "no_key", "key_refused", "no_credit", "busy", "other"})
+
+
 def default_agent_client() -> AgentClient:
     """Client réel. Clé : variable du processus, sinon celle du compte Windows (ADR 0033)."""
     import anthropic
@@ -78,7 +82,9 @@ def register(
     templates.env.globals["violation_key"] = lambda v: (
         f"plan.violation.{v['code'] if isinstance(v, dict) else v.code}"
     )
-    templates.env.globals["plan_error_key"] = lambda e: f"plan.error.{e}"
+    templates.env.globals["plan_error_key"] = lambda e: (
+        f"chat.outage.{e}" if e in OUTAGES else f"plan.error.{e}"
+    )
     min_batches = settings.median_min_batches
 
     def render(request: Request, name: str, ctx: dict[str, Any], status: int = 200) -> Response:
@@ -192,7 +198,7 @@ def register(
                 event = session.get(Event, refus)
                 if event is not None and event.kind == "plan.decision":
                     refusal = [Violation.model_validate(v) for v in event.payload["violations"]]
-            known = {
+            known = OUTAGES | {
                 "unavailable",
                 "refusal",
                 "max_steps",
@@ -208,8 +214,8 @@ def register(
     def post_propose(request: Request) -> Response:
         try:
             client = agent_client()
-        except Exception:  # client impossible à créer : repli manuel proposé à l'écran
-            return back(request, "?erreur=unavailable")
+        except Exception:  # client impossible à créer (pas de clé) : repli manuel à l'écran
+            return back(request, "?erreur=no_key")
         # Transaction courte avant l'appel au modèle, puis une autre pour tracer :
         # la base n'est pas verrouillée pendant que l'agent réfléchit (pointages libres).
         with factory() as session:
@@ -227,7 +233,9 @@ def register(
                 session.rollback()
                 return back(request, "?erreur=concurrent")
         if decision.error:
-            return back(request, f"?erreur={decision.error}")
+            # Panne : la cause, avec les mots du chat (recette du 13 décembre 2026).
+            cause = result.outage if decision.error == "unavailable" else None
+            return back(request, f"?erreur={cause or decision.error}")
         if decision.plan is None:
             return back(request, f"?refus={decision.event_id}")
         return back(request)

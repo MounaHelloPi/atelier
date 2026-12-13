@@ -130,7 +130,11 @@ def test_current_and_next_batch_come_from_punches_and_validated_plan(session: Se
     ids = _workshop(session)
     row = _row(build_board(session, NOW), "Prénomun")
     assert row.current == BoardCard(
-        card_id=ids["a2"], operation="Assemblage", sku="HOOD-BLEU-M", quantity=10
+        card_id=ids["a2"],
+        operation="Assemblage",
+        article="Hoodie",
+        sku="HOOD-BLEU-M",
+        quantity=10,
     )
     assert row.next is not None and row.next.card_id == ids["a3"]  # lot 1 terminé, sauté
     idle = _row(build_board(session, NOW), "Prénomdeux")
@@ -215,6 +219,7 @@ def test_board_carries_only_name_and_batches() -> None:
     assert [f.name for f in dataclasses.fields(BoardCard)] == [
         "card_id",
         "operation",
+        "article",
         "sku",
         "quantity",
     ]
@@ -254,7 +259,27 @@ def test_board_screen_shows_name_current_and_next(client: TestClient) -> None:
     assert page.count(f'<span class="card-work">{work}</span>') == 2
     # Le SKU a sa propre ligne, qui ne se coupe pas au trait d'union (feuille de style).
     assert page.count('<span class="sku">HOOD-BLEU-M</span>') == 2
+    # Le nom de l'article parle plus que la référence (recette du 13 décembre 2026).
+    assert page.count('<span class="article">Hoodie</span>') == 2
+    assert page.count('<table class="board">') == 1
     assert 'http-equiv="refresh"' in page
+
+
+def test_board_screen_splits_in_two_columns_beyond_six(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Un écran mural ne se fait pas défiler : au-delà de six ouvrières présentes, deux
+    colonnes (recette du 13 décembre 2026 : trois ouvrières visibles sur six)."""
+    import atelier.web_board
+
+    card = BoardCard(card_id=1, operation="Assemblage", article="Hoodie", sku="H-M", quantity=10)
+    rows = [BoardRow(first_name=f"Prénom{i}", current=card, next=None) for i in range(7)]
+    monkeypatch.setattr(atelier.web_board, "build_board", lambda session, at: rows)
+    page = client.get("/grand-ecran").text
+    assert page.count('<table class="board">') == 2
+    assert 'class="board-columns"' in page
+    assert all(f"Prénom{i}" in page for i in range(7))
+    assert page.index("Prénom3") < page.index("Prénom4")  # colonne de gauche remplie d'abord
 
 
 def test_board_screen_shows_no_reason_delay_or_score(client: TestClient) -> None:

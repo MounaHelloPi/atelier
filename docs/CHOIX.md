@@ -335,6 +335,8 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Après un refus, la page garde la saisie → avant : elle revenait au plan précédent (**décidé par Claude**) | — | recette : 32 lignes à refaire | `src/atelier/web_plan.py` |
 | La liste d'une carte ne propose que les ouvrières présentes qui savent la faire (et celle déjà choisie) (**décidé par Claude**) | toutes les présentes | l'erreur « pas la compétence » ne peut plus arriver ; une carte sans personne le dit | `src/atelier/templates/plan_manual.html` |
 | « Carte oubliée » dit qui sait la faire, sur cet écran seulement (**décidé par Claude**) | changer la vérification | la vérification et l'agent ne changent pas | `src/atelier/templates/_violations.html` |
+| Panne de l'agent sur l'écran Plan : la cause du chat (`chat.outage.*`) dans l'adresse, au lieu de « L'agent ne répond pas » ; la trace garde `unavailable` (**décidé par Claude**) | une clé `plan.error.*` par cause | un seul jeu de messages pour le chat et le plan | `src/atelier/web_plan.py`, `src/atelier/planning/agent.py` |
+| Grand écran : article, référence et carte sur une ligne ; deux colonnes au-delà de six présentes (**décidé par Claude**) | défilement automatique | un écran mural ne se lit pas en défilant ; 12 ouvrières au plus | `src/atelier/templates/board.html` |
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

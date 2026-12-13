@@ -27,6 +27,7 @@ from atelier.punching import can_resume, current_card, is_present
 class BoardCard:
     card_id: int
     operation: str | None  # nom de l'opération ; None pour une carte de coupe
+    article: str  # nom de l'article : il parle plus que la référence
     sku: str
     quantity: int
 
@@ -42,6 +43,7 @@ def _view(card: Card) -> BoardCard:
     return BoardCard(
         card_id=card.id,
         operation=card.operation.name if card.operation else None,
+        article=card.order.article.name,
         sku=card.variant.sku if card.variant else "",
         quantity=card.quantity,
     )
