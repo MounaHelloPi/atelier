@@ -22,6 +22,12 @@ Données fictives. Étape en cours : **3.6, chat C, s'il reste du temps** (étap
 - **Boutique suspendue jusqu'à la démo** (pas arrêtée) : garder ce qui est fusionné, ne pas y ajouter de travail. La démo doit pouvoir tourner sans elle (serveur factice ou réglage).
 - **SQLite jusqu'à la démo** : pas de migration PostgreSQL avant.
 - **Chat d'abord (12 décembre 2026, ADR 0025)** : la propriétaire gère l'atelier par le chat avec l'agent ; l'agent délègue au code ce qui est déterministe. Les formulaires servent en cas de panne de l'agent.
+- **Décisions du 13 décembre 2026** :
+  - Pointage sur le poste seul jusqu'à l'authentification (ports liés à `127.0.0.1`).
+  - Quantité coupée supérieure à la commande : à l'envoi, la propriétaire choisit d'envoyer la commande seule ou tout ; le surplus reste à l'atelier et l'ordre se termine. L'enquête sur le surplus est hors périmètre.
+  - Pièces abîmées ou retouches saisies par erreur : « Annuler la dernière saisie » tant que la retouche n'a pas commencé, l'annulation tracée au journal.
+  - Échéance déjà passée : refusée aussi dans le formulaire, comme dans le chat.
+  - Causes de blocage sur l'écran de la propriétaire seulement, pas au grand écran.
 
 ## Règles de travail
 1. Une seule étape à la fois. Une idée hors étape va dans `docs/planification.md` (section « Idées »), pas dans le code.
