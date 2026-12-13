@@ -23,7 +23,7 @@ from atelier.orders import StepInput, create_order, launch_order, save_tech_shee
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
-from tests.fake_anthropic import FakeClient, Response, connection_error, submit
+from tests.fake_anthropic import FakeClient, Response, connection_error, credit_error, submit
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 T0 = datetime(2027, 1, 4, 8, 0)
@@ -159,9 +159,9 @@ def test_owner_changes_an_assignment(client: TestClient, script: Script) -> None
 def test_model_down_offers_the_manual_plan(client: TestClient, script: Script) -> None:
     script.next = [connection_error()]
     response = _post(client, "/plan/proposer")
-    assert response.headers["location"] == "/plan?erreur=unavailable"  # type: ignore[attr-defined]
-    page = client.get("/plan?erreur=unavailable").text
-    assert escape(translate("fr", "plan.error.unavailable")) in page
+    assert response.headers["location"] == "/plan?erreur=offline"  # type: ignore[attr-defined]
+    page = client.get("/plan?erreur=offline").text
+    assert escape(translate("fr", "chat.outage.offline")) in page
     assert 'href="/plan/manuel"' in page
 
     cards = _cards(client)
@@ -180,6 +180,23 @@ def test_model_down_offers_the_manual_plan(client: TestClient, script: Script) -
     assert refused.status_code == 422
 
 
+def test_plan_screen_says_the_credit_is_exhausted(client: TestClient, script: Script) -> None:
+    """Recette du 13 décembre 2026 : « L'agent ne répond pas » faisait croire à une panne
+    d'internet. L'écran dit la cause, avec les mots du chat, et garde le plan à la main."""
+    script.next = [credit_error()]
+    response = _post(client, "/plan/proposer")
+    assert response.headers["location"] == "/plan?erreur=no_credit"  # type: ignore[attr-defined]
+    page = client.get("/plan?erreur=no_credit").text
+    assert escape(translate("fr", "chat.outage.no_credit")) in page
+    assert escape(translate("fr", "plan.error.unavailable")) not in page
+    assert 'href="/plan/manuel"' in page
+
+
+def test_unknown_error_is_not_shown(client: TestClient) -> None:
+    page = client.get("/plan?erreur=n_importe_quoi").text
+    assert 'role="alert"' not in page
+
+
 def test_client_creation_failure_is_handled() -> None:
     def broken() -> FakeClient:
         raise RuntimeError("no credentials")
@@ -188,7 +205,7 @@ def test_client_creation_failure_is_handled() -> None:
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
         response = c.post("/plan/proposer", content="", headers=FORM)
-        assert response.headers["location"] == "/plan?erreur=unavailable"
+        assert response.headers["location"] == "/plan?erreur=no_key"
 
 
 def test_real_client_without_key_offers_the_manual_plan(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -213,7 +230,7 @@ def test_real_client_without_key_offers_the_manual_plan(monkeypatch: pytest.Monk
     with TestClient(app, follow_redirects=False) as c:
         response = c.post("/plan/proposer", content="", headers=FORM)
         assert response.status_code == 303
-        assert response.headers["location"] == "/plan?erreur=unavailable"
+        assert response.headers["location"] == "/plan?erreur=no_key"
 
 
 def test_skills_screen(client: TestClient) -> None:

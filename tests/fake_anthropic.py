@@ -69,3 +69,12 @@ class FakeClient:
 
 def connection_error() -> anthropic.APIConnectionError:
     return anthropic.APIConnectionError(request=httpx.Request("POST", "https://example.invalid"))
+
+
+def credit_error() -> anthropic.BadRequestError:
+    """Crédit épuisé : l'API répond 400 avec « credit balance is too low »."""
+    request = httpx.Request("POST", "https://example.invalid")
+    message = "Your credit balance is too low to access the Anthropic API."
+    body = {"type": "error", "error": {"type": "invalid_request_error", "message": message}}
+    response = httpx.Response(400, request=request, json=body)
+    return anthropic.BadRequestError(message, response=response, body=body)

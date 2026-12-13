@@ -241,17 +241,26 @@ form.punch-form { display: grid; gap: 1rem; max-width: 44rem; margin: 1rem auto;
 .punch-leave a { display: inline-block; padding: 0.75rem; }
 .kiosk [role="alert"], .kiosk [role="status"] { font-size: 1.75rem; text-align: center; }
 
-/* Grand écran : mêmes couleurs, très gros caractères ; le travail d'abord, le numéro ensuite. */
+/* Grand écran : mêmes couleurs, très gros caractères ; le travail d'abord, puis l'article,
+   la référence et le numéro sur une seule ligne. Six ouvrières tiennent sans défiler
+   en 1280 × 800 ; au-delà, deux colonnes plus serrées. */
 .kiosk thead th { font-size: 1em; }
-.kiosk.board-screen main { max-width: 90rem; }
-.board { font-size: 1.75rem; }
-.board th, .board td { border-bottom: 2px solid var(--hairline); padding: 1rem 1.25rem; }
-.board td:first-child { font-weight: 800; font-size: 2.5rem; white-space: nowrap; color: var(--accent); }
+.kiosk.board-screen main { max-width: 90rem; padding-top: 0.5rem; }
+.kiosk.board-screen h1 { margin: 0.25rem 0 0.5rem; }
+.board { font-size: 1.6rem; }
+.board th, .board td { border-bottom: 2px solid var(--hairline); padding: 0.4rem 1rem; }
+.board th { padding-block: 0.2rem; font-size: 0.7em; color: var(--soft-ink); }
+.board td:first-child { font-weight: 800; font-size: 2rem; white-space: nowrap; color: var(--accent); }
 .board-empty { font-size: 2rem; text-align: center; margin-top: 3rem; }
-.board .card-no, .board .card-work, .board .sku { display: block; }
-.board .card-work { font-size: 1.3em; font-weight: 700; line-height: 1.2; }
+.board .card-work, .board .card-what { display: block; }
+.board .card-work { font-size: 1.15em; font-weight: 700; line-height: 1.2; }
+.board .card-what { color: var(--soft-ink); font-size: 0.8em; line-height: 1.3; }
+.board .article { color: var(--ink); font-weight: 600; }
 .board .sku { white-space: nowrap; }
-.board .card-no { color: var(--soft-ink); font-size: 0.8em; }
+.board .card-what > span + span::before { content: " · "; }
+.board-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.5rem; }
+.board-columns .board { font-size: 1.15rem; }
+.board-columns .board td:first-child { font-size: 1.5rem; }
 
 /* Tablette (portrait et paysage) et écrans plus étroits. */
 @media (max-width: 1024px) {

@@ -10,7 +10,7 @@ from typing import Any
 import anthropic
 
 from atelier.chat.tools import ChatToolbox
-from atelier.planning.agent import TOOLS, AgentClient, _block_dict
+from atelier.planning.agent import TOOLS, AgentClient, _block_dict, outage_cause
 
 # La propriétaire attend devant l'écran : pas les dix minutes par défaut du SDK.
 TIMEOUT_SECONDS = 60.0
@@ -270,41 +270,6 @@ CHAT_TOOLS: list[dict[str, Any]] = [
         "propose_waiting_plan", "Présente dans une carte le plan qui attend déjà sa validation."
     ),
 ]
-
-
-def _credit_too_low(error: Exception) -> bool:
-    """Crédit épuisé : l'API répond 400 « credit balance is too low », sans type d'erreur à
-    part. Seul le message le distingue d'une demande mal formée."""
-    if not isinstance(error, anthropic.BadRequestError) or not isinstance(error.body, dict):
-        return False
-    detail = error.body.get("error")
-    message = detail.get("message") if isinstance(detail, dict) else None
-    return isinstance(message, str) and "credit balance" in message.lower()
-
-
-def outage_cause(error: Exception) -> str:
-    """Cause affichée par le mode secours ; du plus précis au plus général. Les plafonds de
-    dépense peuvent arriver en 429 : les tester avant la saturation."""
-    if isinstance(error, TypeError | anthropic.CredentialsError):
-        return "no_key"
-    if isinstance(
-        error,
-        anthropic.PaymentRequiredError
-        | anthropic.EnforcedSpendLimitReachedError
-        | anthropic.ContractSpendLimitReachedError,
-    ):
-        return "no_credit"
-    if _credit_too_low(error):
-        return "no_credit"
-    if isinstance(error, anthropic.AuthenticationError | anthropic.PermissionDeniedError):
-        return "key_refused"
-    if isinstance(error, anthropic.RateLimitError):
-        return "busy"
-    if isinstance(error, anthropic.APIStatusError) and error.status_code >= 500:
-        return "busy"
-    if isinstance(error, anthropic.APIConnectionError):
-        return "offline"
-    return "other"
 
 
 @dataclass

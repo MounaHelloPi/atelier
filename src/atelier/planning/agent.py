@@ -110,6 +110,41 @@ class AgentClient(Protocol):
     def messages(self) -> MessagesAPI: ...
 
 
+def _credit_too_low(error: Exception) -> bool:
+    """Crédit épuisé : l'API répond 400 « credit balance is too low », sans type d'erreur à
+    part. Seul le message le distingue d'une demande mal formée."""
+    if not isinstance(error, anthropic.BadRequestError) or not isinstance(error.body, dict):
+        return False
+    detail = error.body.get("error")
+    message = detail.get("message") if isinstance(detail, dict) else None
+    return isinstance(message, str) and "credit balance" in message.lower()
+
+
+def outage_cause(error: Exception) -> str:
+    """Cause affichée par le mode secours ; du plus précis au plus général. Les plafonds de
+    dépense peuvent arriver en 429 : les tester avant la saturation."""
+    if isinstance(error, TypeError | anthropic.CredentialsError):
+        return "no_key"
+    if isinstance(
+        error,
+        anthropic.PaymentRequiredError
+        | anthropic.EnforcedSpendLimitReachedError
+        | anthropic.ContractSpendLimitReachedError,
+    ):
+        return "no_credit"
+    if _credit_too_low(error):
+        return "no_credit"
+    if isinstance(error, anthropic.AuthenticationError | anthropic.PermissionDeniedError):
+        return "key_refused"
+    if isinstance(error, anthropic.RateLimitError):
+        return "busy"
+    if isinstance(error, anthropic.APIStatusError) and error.status_code >= 500:
+        return "busy"
+    if isinstance(error, anthropic.APIConnectionError):
+        return "offline"
+    return "other"
+
+
 @dataclass
 class LoopResult[T: BaseModel]:
     """Résultat d'une boucle d'outils : sortie validée (ou None), erreur, étapes, tokens."""
@@ -120,6 +155,7 @@ class LoopResult[T: BaseModel]:
     input_tokens: int = 0
     output_tokens: int = 0
     transcript: list[dict[str, Any]] = field(default_factory=list)
+    outage: str | None = None  # cause de « unavailable », la même que dans le chat
 
 
 @dataclass
@@ -130,6 +166,7 @@ class AgentResult:
     input_tokens: int = 0
     output_tokens: int = 0
     transcript: list[dict[str, Any]] = field(default_factory=list)
+    outage: str | None = None  # cause de « unavailable », la même que dans le chat
 
 
 def _block_dict(block: Any) -> dict[str, Any]:
@@ -174,8 +211,9 @@ def run_tool_loop[T: BaseModel](
             )
         # `AnthropicError` couvre `APIError` et les refus d'identifiant (`CredentialsError`) ;
         # le SDK lève `TypeError` quand aucune méthode d'authentification n'est trouvée.
-        except (anthropic.AnthropicError, TypeError):
+        except (anthropic.AnthropicError, TypeError) as error:
             result.error = "unavailable"
+            result.outage = outage_cause(error)
             return result
         result.input_tokens += response.usage.input_tokens
         result.output_tokens += response.usage.output_tokens
@@ -255,4 +293,5 @@ def run_agent(
         input_tokens=loop.input_tokens,
         output_tokens=loop.output_tokens,
         transcript=loop.transcript,
+        outage=loop.outage,
     )

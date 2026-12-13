@@ -181,9 +181,9 @@ def test_without_the_agent_the_plan_is_made_by_hand(client: TestClient, script: 
     ready_for_plan(client)
     script.next = [connection_error()]
     url = go(client, "/plan/proposer?journee=1")
-    assert url == "/journee/plan?erreur=unavailable"
+    assert url == "/journee/plan?erreur=offline"
     page = client.get(url)
-    assert says(page.text, "plan.error.unavailable")
+    assert says(page.text, "chat.outage.offline")
     assert 'href="/plan/manuel?journee=1"' in page.text
     manual = client.get("/plan/manuel?journee=1").text
     assert 'action="/plan/manuel?journee=1"' in manual
