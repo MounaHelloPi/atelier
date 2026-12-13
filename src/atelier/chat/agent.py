@@ -10,7 +10,13 @@ from typing import Any
 import anthropic
 
 from atelier.chat.tools import ChatToolbox
-from atelier.planning.agent import TOOLS, AgentClient, _block_dict, outage_cause
+from atelier.planning.agent import (
+    AGENT_EFFORT,
+    TOOLS,
+    AgentClient,
+    _block_dict,
+    outage_cause,
+)
 
 # La propriétaire attend devant l'écran : pas les dix minutes par défaut du SDK.
 TIMEOUT_SECONDS = 60.0
@@ -32,8 +38,9 @@ Ce que tu peux faire :
   estimé par pièce ;
 - préparer la saisie de la quantité coupée d'une coupe finie (propose_cut) : les lots en
   découlent ;
-- préparer l'envoi en stock des pièces prêtes d'un ordre (propose_shipment) : toutes partent à
-  la boutique à la confirmation.
+- préparer l'envoi en stock des pièces prêtes d'un ordre (propose_shipment) : elles partent à
+  la boutique à la confirmation ; si la coupe dépasse la commande, la carte propose d'envoyer la
+  commande seule ou tout, et c'est la propriétaire qui choisit.
 Pour le reste (changer une affectation, déclarer ou lever un blocage, pièces abîmées, retouches,
 ouvrières, pointages), dis quel écran du menu ouvrir : Plan du jour, Soucis (blocages et
 imprévus), Ordres, Articles (avec leurs fiches techniques), Opérations, Ouvrières, Envois, ou
@@ -303,6 +310,7 @@ def run_chat(
                 tools=CHAT_TOOLS,
                 tool_choice={"type": "auto"},
                 messages=turn.transcript,
+                output_config={"effort": AGENT_EFFORT},
                 timeout=TIMEOUT_SECONDS,
             )
         except (anthropic.AnthropicError, TypeError) as error:

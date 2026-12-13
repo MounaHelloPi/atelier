@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from markupsafe import escape
 
-from atelier.chat.agent import CHAT_TOOLS, outage_cause
+from atelier.chat.agent import CHAT_SYSTEM, CHAT_TOOLS, outage_cause
 from atelier.chat.service import HISTORY, confirm_card, screen_of
 from atelier.chat.tools import CardRefusedError
 from atelier.db import create_all, make_engine, make_session_factory
@@ -172,6 +172,12 @@ def test_open_screen_is_known_by_the_agent(client: TestClient, script: Script) -
     assert send(client, "Lance cet ordre", "/ordres/7").headers["location"] == "/ordres/7#chat"
     content = script.last.messages.calls[0]["messages"][-1]["content"]
     assert "ordre n° 7" in content and "2027-01-04" in content
+    assert script.last.messages.calls[0]["output_config"] == {"effort": "medium"}
+
+
+def test_instructions_say_the_owner_chooses_when_a_cut_exceeds_the_order() -> None:
+    assert "toutes partent" not in CHAT_SYSTEM
+    assert "commande seule" in CHAT_SYSTEM
 
 
 def test_screen_never_redirects_elsewhere() -> None:
