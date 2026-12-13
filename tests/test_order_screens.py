@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +13,7 @@ from atelier.models import OrderStatus, ProductionOrder
 from atelier.shop import FakeShop
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
+NOW = datetime(2027, 1, 4, 8, 0)  # UTC sans fuseau : lundi 4 janvier 2027, 9 h à l'atelier
 
 
 @pytest.fixture
@@ -21,7 +23,7 @@ def shop() -> FakeShop:
 
 @pytest.fixture
 def client(shop: FakeShop) -> Iterator[TestClient]:
-    app = create_app(database_url="sqlite://", shop=shop)
+    app = create_app(database_url="sqlite://", shop=shop, clock=lambda: NOW)
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
         c.app_state = app.state  # type: ignore[attr-defined]
@@ -105,6 +107,23 @@ def test_unknown_sku_is_shown_and_nothing_created(client: TestClient) -> None:
     assert 'value="NOPE"' in response.text
     with _session(client) as s:
         assert s.query(ProductionOrder).count() == 0
+
+
+def test_past_due_date_is_refused_like_in_the_chat(client: TestClient) -> None:
+    _setup_article_with_sheet(client)
+    body = "article_id=1&due_date=2027-01-03&sku=H-S&quantity=10"
+    response = client.post("/ordres", content=body, headers=FORM)
+    assert response.status_code == 422
+    assert escape(translate("fr", "form.error.past_due")) in response.text
+    assert 'value="2027-01-03"' in response.text  # la saisie reste
+    with _session(client) as s:
+        assert s.query(ProductionOrder).count() == 0
+
+
+def test_due_date_today_is_accepted(client: TestClient) -> None:
+    _setup_article_with_sheet(client)
+    body = "article_id=1&due_date=2027-01-04&sku=H-S&quantity=10"
+    assert client.post("/ordres", content=body, headers=FORM).status_code == 303
 
 
 def test_shop_down_is_explained(client: TestClient, shop: FakeShop) -> None:

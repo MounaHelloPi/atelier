@@ -353,5 +353,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Avec un surplus, deux boutons : « Envoyer la commande seule » ou « Tout envoyer » ; sans choix, refus (**décidé par Claude**) | un réglage par ordre | la propriétaire choisit au moment où elle voit les pièces | `src/atelier/templates/_ship_choice.html` |
 | Dans le chat, le choix vient du bouton de la carte, jamais de l'agent ; brouillon et outil inchangés (**décidé par Claude**) | un champ dans `propose_shipment` | pas de changement de l'agent, donc pas d'eval | `src/atelier/chat/tools.py` |
 
+## 27. Échéance passée dans le formulaire (13 décembre 2026, décision de la propriétaire)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Le formulaire « Nouvel ordre » refuse une échéance avant le jour de l'atelier, comme le chat ; le jour même est accepté (**décidé par Claude** pour le jour même) | refuser aussi aujourd'hui | même règle que le chat | `src/atelier/web_orders.py` |
+| Après un refus, le formulaire garde l'article, la date et « urgent » ; avant : seules les lignes restaient (**décidé par Claude**) | — | la date refusée est celle qu'il faut corriger | `src/atelier/templates/orders.html` |
+| L'écran des ordres reçoit l'horloge de l'application (**décidé par Claude**) | `date.today()` | mode démo (`ATELIER_DEMO_NOW`) et tests à date fixe | `src/atelier/main.py` |
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

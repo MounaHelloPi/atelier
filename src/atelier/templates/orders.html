@@ -14,9 +14,9 @@
 <summary>{{ t("orders.new_form") }}</summary>
 <h2>{{ t("orders.new") }}</h2>
 <form method="post" action="/ordres">
-  <label>{{ t("orders.article") }} <select name="article_id" required>{% for a in articles %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></label>
-  <label>{{ t("orders.due_date") }} <input name="due_date" type="date" required></label>
-  <label><input name="urgent" type="checkbox"> {{ t("orders.urgent") }}</label>
+  <label>{{ t("orders.article") }} <select name="article_id" required>{% for a in articles %}<option value="{{ a.id }}"{% if (values['article_id'] or [''])[0] == a.id|string %} selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></label>
+  <label>{{ t("orders.due_date") }} <input name="due_date" type="date" required value="{{ (values['due_date'] or [''])[0] }}"></label>
+  <label><input name="urgent" type="checkbox"{% if values['urgent'] %} checked{% endif %}> {{ t("orders.urgent") }}</label>
   <table>
     <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
     <tbody>

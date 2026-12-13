@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.blockages import BlockageError, close_blockage, open_blockage
+from atelier.clock import workshop_day
 from atelier.config import Settings
 from atelier.day import (
     URLS,
@@ -310,7 +311,7 @@ def register(
                     "sku": [sku for sku, _ in lines],
                     "quantity": [quantity for _, quantity in lines],
                 }
-                order = order_from_form(session, shop, article, kept)
+                order = order_from_form(session, shop, article, kept, workshop_day(clock()))
                 try:
                     launch_order(session, order, actor=OWNER)
                 except ValueError as exc:

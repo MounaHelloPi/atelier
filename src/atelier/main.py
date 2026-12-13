@@ -169,7 +169,9 @@ def create_app(
     register_home_screen(app, templates, clock, min_batches=settings.median_min_batches)
     register_todo_screen(app, templates, clock)
     register_day_screens(app, templates, settings, clock, client_factory, shop)
-    register_order_screens(app, templates, shop, min_batches=settings.median_min_batches)
+    register_order_screens(
+        app, templates, shop, min_batches=settings.median_min_batches, clock=clock
+    )
     register_punching_screens(app, templates, clock)
     register_cutting_screens(app, templates, default_batch_size=settings.default_batch_size)
     register_plan_screens(app, templates, settings, clock, client_factory)

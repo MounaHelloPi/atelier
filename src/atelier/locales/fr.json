@@ -162,6 +162,7 @@
   "form.error.article": "Article introuvable.",
   "form.error.steps": "Opérations inconnues ou en double dans la fiche.",
   "form.error.due_date": "Échéance invalide.",
+  "form.error.past_due": "L'échéance est déjà passée : choisir une date à partir d'aujourd'hui.",
   "form.error.unknown_sku": "Références inconnues de la boutique : {skus}. L'ordre n'est pas créé.",
   "form.error.shop_unavailable": "La boutique ne répond pas : les références ne peuvent pas être vérifiées. Réessayer plus tard.",
   "form.error.sku_article": "Un SKU appartient déjà à un autre article.",
