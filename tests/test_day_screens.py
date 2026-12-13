@@ -283,6 +283,20 @@ def test_order_errors_say_what_to_do_and_keep_the_form(client: TestClient) -> No
         assert s.query(ProductionOrder).count() == 0
 
 
+def test_past_due_date_is_refused_in_the_guide_too(client: TestClient) -> None:
+    url = add_article(client)
+    response = post(
+        client,
+        f"{url}/commande",
+        *[("sku", "H-S"), ("quantity", "10")],
+        ("due_date", "2027-01-03"),
+    )
+    assert response.status_code == 422
+    assert says(response.text, "form.error.past_due")
+    with client.factory() as s:  # type: ignore[attr-defined]
+        assert s.query(ProductionOrder).count() == 0
+
+
 def test_known_variant_left_empty_is_ignored(client: TestClient) -> None:
     url = add_article(client)
     assert order(client, url).status_code == 303
