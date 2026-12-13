@@ -312,18 +312,31 @@ def register(
             try:
                 planned: list[PlannedCard] = []
                 unassigned: list[UnassignedCard] = []
-                next_position: dict[str, int] = {}
+                blank: list[tuple[int, str]] = []
                 for card, worker_code, position in rows(form, "card_id", "worker_code", "position"):
                     code = worker_code.strip()
                     if not code:
                         unassigned.append(
                             UnassignedCard(card_id=int(card), reason="plan manuel : sans ouvrière")
                         )
-                        continue
-                    # Rang vide : à la suite, dans l'ordre du formulaire.
-                    rank = int(position) if position.strip() else next_position.get(code, 0)
-                    next_position[code] = max(next_position.get(code, 0), rank + 1)
-                    planned.append(PlannedCard(card_id=int(card), worker_code=code, position=rank))
+                    elif position.strip():
+                        rank = int(position)
+                        planned.append(
+                            PlannedCard(card_id=int(card), worker_code=code, position=rank)
+                        )
+                    else:
+                        blank.append((int(card), code))
+                # Rang vide : après la dernière carte de l'ouvrière, rangs tapés compris, puis dans
+                # l'ordre du formulaire. Sinon il pouvait prendre le rang d'une carte déjà là.
+                next_position: dict[str, int] = {}
+                for a in planned:
+                    next_position[a.worker_code] = max(
+                        next_position.get(a.worker_code, 0), a.position + 1
+                    )
+                for card_id, code in blank:
+                    rank = next_position.get(code, 0)
+                    next_position[code] = rank + 1
+                    planned.append(PlannedCard(card_id=card_id, worker_code=code, position=rank))
                 manual_plan(
                     session,
                     PlanProposal(assignments=planned, unassigned=unassigned),

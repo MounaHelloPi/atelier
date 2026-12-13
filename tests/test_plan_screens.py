@@ -272,6 +272,21 @@ def test_manual_plan_auto_ranks_and_justified_blank(client: TestClient) -> None:
     assert escape(translate("fr", "plan.error.unreadable")) in unreadable.text
 
 
+def test_manual_plan_blank_rank_goes_after_the_typed_ones(client: TestClient) -> None:
+    """Rang vide placé avant une ligne au rang tapé : il passe après la dernière carte de
+    l'ouvrière, au lieu de prendre le même rang (docs/A-FAIRE.md, 8 octies)."""
+    cards = _cards(client)
+    body = (
+        f"card_id={cards['FIN']}&worker_code=A1&position="
+        f"&card_id={cards['ASM']}&worker_code=A1&position=0"
+    )
+    assert _post(client, "/plan/manuel", body).status_code == 303  # type: ignore[attr-defined]
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        plan = s.query(Plan).filter_by(status=PlanStatus.PROPOSED).one()
+        ranks = {a.card_id: a.position for a in plan.assignments}
+    assert ranks == {cards["ASM"]: 0, cards["FIN"]: 1}
+
+
 # Colonnes (tâche 3.9) ------------------------------------------------------------------------
 def _propose(client: TestClient, script: Script, *assignments: tuple[int, str, int]) -> str:
     script.next = [submit(list(assignments))]
