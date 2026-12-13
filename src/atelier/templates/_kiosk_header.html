@@ -1,1 +1,2 @@
-<header class="site-header"><a class="back" href="/">{{ t("nav.back_home") }}</a><span class="brand">{{ t("app.name") }}</span></header>
+{# Tablette de pointage (recette, point 10) : pas de lien vers les écrans de la propriétaire. #}
+<header class="site-header">{% if not tablet %}<a class="back" href="/">{{ t("nav.back_home") }}</a>{% endif %}<span class="brand">{{ t("app.name") }}</span></header>

@@ -1,12 +1,12 @@
 <p class="soft">{{ t("day.orders.steps_help") }}</p>
 <table>
-  <thead><tr><th>{{ t("steps.operation") }}</th><th>{{ t("day.orders.new_operation") }}</th><th>{{ t("steps.seconds") }}</th></tr></thead>
+  <thead><tr><th>{{ t("steps.operation") }}</th><th>{{ t("day.orders.new_operation") }}</th><th>{{ t("steps.minutes") }}</th></tr></thead>
   <tbody>
-  {% for op_id, new_name, seconds in step_rows %}
+  {% for op_id, new_name, minutes in step_rows %}
   <tr>
     <td><select name="operation_id" aria-label="{{ t("steps.operation") }}"><option value=""></option>{% for op in operations %}<option value="{{ op.id }}"{% if op.id|string == op_id %} selected{% endif %}>{{ op.name }}</option>{% endfor %}</select></td>
     <td><input name="new_operation" maxlength="200" aria-label="{{ t("day.orders.new_operation") }}" value="{{ new_name }}"></td>
-    <td><input name="seconds" type="number" min="1" aria-label="{{ t("steps.seconds") }}" value="{{ seconds }}"></td>
+    <td><input name="minutes" inputmode="decimal" aria-label="{{ t("steps.minutes") }}" value="{{ minutes }}"></td>
   </tr>
   {% endfor %}
   </tbody>

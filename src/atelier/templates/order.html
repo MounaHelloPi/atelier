@@ -2,7 +2,7 @@
 {% block content %}
 <h1>{{ t("order.title", number=order.id, article=order.article.name) }}</h1>
 {% include "_error.html" %}
-<p class="meta"><span>{{ t("orders.due_date") }} {{ order.due_date.isoformat() }}</span>{% if order.urgent %} <strong>{{ t("orders.urgent") }}</strong>{% endif %} <span>{{ t(order_status_key(order.status)) }}</span></p>
+<p class="meta"><span>{{ t("orders.due_date") }} {{ order.due_date.strftime("%d/%m/%Y") }}</span>{% if due_today(order.due_date) %} <strong class="tag">{{ t("orders.due_today") }}</strong>{% endif %}{% if order.urgent %} <strong>{{ t("orders.urgent") }}</strong>{% endif %} <span>{{ t(order_status_key(order.status)) }}</span></p>
 <table>
   <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
   <tbody>{% for line in order.lines %}<tr><td>{{ line.variant.sku }}</td><td>{{ line.quantity }}</td></tr>{% endfor %}</tbody>
@@ -28,9 +28,9 @@
   {% for s in order.steps %}{% set tm = times[s.id] %}
   <tr>
     <td>{{ s.operation.code }} {{ s.operation.name }}</td>
-    <td>{{ t("steps.seconds_value", seconds=tm.estimated_seconds_per_piece) }}</td>
-    <td>{% if tm.measured_seconds_per_piece is not none %}{{ t("steps.seconds_value", seconds=tm.measured_seconds_per_piece) }}{% else %}{{ t("times.not_enough", count=tm.batches_measured, needed=min_batches) }}{% endif %}</td>
-    <td>{{ t("steps.seconds_value", seconds=tm.used_seconds_per_piece) }}</td>
+    <td>{{ t("steps.minutes_value", minutes=tm.estimated_seconds_per_piece|minutes) }}</td>
+    <td>{% if tm.measured_seconds_per_piece is not none %}{{ t("steps.minutes_value", minutes=tm.measured_seconds_per_piece|minutes) }}{% else %}{{ t("times.not_enough", count=tm.batches_measured, needed=min_batches) }}{% endif %}</td>
+    <td>{{ t("steps.minutes_value", minutes=tm.used_seconds_per_piece|minutes) }}</td>
   </tr>
   {% endfor %}
   </tbody>

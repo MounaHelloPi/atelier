@@ -130,7 +130,7 @@ def test_sheet_replaces_the_steps_and_keeps_the_instructions(
 ) -> None:
     propose(client, script, "propose_sheet", SHEET)
     assert shown(client, "chat.card.sheet", article="Hoodie")
-    assert shown(client, "chat.card.sheet_step", operation="Finition", seconds=120)
+    assert shown(client, "chat.card.sheet_step", operation="Finition", minutes="2")
     assert shown(client, "chat.card.sheet_replaces")
     act(client, "/chat/cartes/1/confirmer")
     with db(client) as s:

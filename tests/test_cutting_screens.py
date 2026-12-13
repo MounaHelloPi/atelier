@@ -45,7 +45,7 @@ def _launched_order_with_cutting_card(client: TestClient, clock: Clock) -> int:
     assert _post(client, "/operations", "code=ASM&name=Assemblage") == 303
     assert _post(client, "/operations", "code=FIN&name=Finition") == 303
     assert _post(client, "/articles", "name=Hoodie") == 303
-    sheet = "instructions=&operation_id=1&seconds=60&operation_id=2&seconds=30"
+    sheet = "instructions=&operation_id=1&minutes=1&operation_id=2&minutes=0,5"
     assert _post(client, "/articles/1/fiche", sheet) == 303
     order = "article_id=1&due_date=2027-01-10&sku=H-S&quantity=25"
     assert _post(client, "/ordres", order) == 303

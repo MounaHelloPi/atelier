@@ -72,7 +72,7 @@ from atelier.shop import (
     ShopGateway,
     ShopUnavailableError,
 )
-from atelier.web_forms import FormError, rows
+from atelier.web_forms import FormError, minutes_text, rows, seconds_from_minutes
 from atelier.web_forms import field as _one
 from atelier.web_forms import read_form as _form
 
@@ -90,11 +90,15 @@ def _int(value: str) -> int:
 
 def _steps(form: dict[str, list[str]]) -> list[StepInput]:
     steps = []
-    for op, secs in rows(form, "operation_id", "seconds"):
-        if not op.strip() and not secs.strip():
+    for op, minutes in rows(form, "operation_id", "minutes"):
+        if not op.strip() and not minutes.strip():
             continue
         try:
-            steps.append(StepInput(operation_id=_int(op), estimated_seconds_per_piece=_int(secs)))
+            seconds = seconds_from_minutes(minutes)
+        except ValueError as exc:
+            raise FormError("form.error.number") from exc
+        try:
+            steps.append(StepInput(operation_id=_int(op), estimated_seconds_per_piece=seconds))
         except ValidationError as exc:
             raise FormError("form.error.estimate") from exc
     return steps
@@ -188,6 +192,9 @@ def register(
     templates.env.globals["order_status_key"] = lambda s: f"order_status.{s.value}"
     templates.env.globals["shipment_status_key"] = lambda s: f"shipment.status.{s.value}"
     templates.env.globals["awaits_result"] = awaits_result
+    templates.env.filters["minutes"] = minutes_text
+    # Recette, point 9 : l'ordre à rendre aujourd'hui se voit.
+    templates.env.globals["due_today"] = lambda day: day == workshop_day(clock())
     templates.env.globals["local_time"] = lambda at: to_local(at).strftime("%d/%m/%Y %H:%M")
 
     @contextmanager

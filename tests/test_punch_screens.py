@@ -138,8 +138,8 @@ def test_order_page_shows_estimate_and_real_time(client: TestClient, clock: Cloc
     clock.now += timedelta(minutes=20)  # 10 pièces -> 120 s par pièce
     client.post("/pointage", content=f"code=A12&action=card_end&card={card_id}", headers=FORM)
     page = client.get("/ordres/1").text
-    assert translate("fr", "steps.seconds_value", seconds=60) in page
-    assert translate("fr", "steps.seconds_value", seconds=120) in page
+    assert translate("fr", "steps.minutes_value", minutes="1") in page
+    assert translate("fr", "steps.minutes_value", minutes="2") in page
 
 
 def test_departure_with_a_card_in_progress_is_accepted(client: TestClient, clock: Clock) -> None:

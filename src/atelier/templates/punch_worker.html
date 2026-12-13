@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block layout %}{{ "kiosk" }}{% endblock %}
-{% block header %}{% include "_kiosk_header.html" %}{% endblock %}
+{% block header %}{% with tablet = true %}{% include "_kiosk_header.html" %}{% endwith %}{% endblock %}
 {% block head %}<meta http-equiv="refresh" content="{{ back_seconds }};url=/pointage">{% endblock %}
 {% block content %}
 <h1>{{ t("punch.hello", name=view.first_name) }}</h1>

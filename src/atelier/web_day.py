@@ -50,7 +50,7 @@ from atelier.punching import create_worker, is_present
 from atelier.shop import ShopGateway
 from atelier.stoppages import build_stoppages
 from atelier.web_blockages import parse_cause, parse_target
-from atelier.web_forms import FormError, field, read_form, rows
+from atelier.web_forms import FormError, field, read_form, rows, seconds_from_minutes
 from atelier.web_incidents import KNOWN_ERRORS, read_with_agent
 from atelier.web_orders import OWNER, order_from_form
 
@@ -62,8 +62,8 @@ Form = dict[str, list[str]]
 def _steps(session: Session, form: Form) -> list[StepInput]:
     """Une opération de la liste ou une nouvelle, avec son temps ; lignes vides ignorées."""
     steps = []
-    for op_id, new_name, seconds in rows(form, "operation_id", "new_operation", "seconds"):
-        if not (op_id.strip() or new_name.strip() or seconds.strip()):
+    for op_id, new_name, minutes in rows(form, "operation_id", "new_operation", "minutes"):
+        if not (op_id.strip() or new_name.strip() or minutes.strip()):
             continue
         # Une seule des deux cases : sinon on ne sait pas laquelle la propriétaire voulait.
         if bool(op_id.strip()) == bool(new_name.strip()):
@@ -75,7 +75,10 @@ def _steps(session: Session, form: Form) -> list[StepInput]:
                 else ensure_operation(session, new_name.strip(), actor=OWNER).id
             )
             steps.append(
-                StepInput(operation_id=operation_id, estimated_seconds_per_piece=int(seconds))
+                StepInput(
+                    operation_id=operation_id,
+                    estimated_seconds_per_piece=seconds_from_minutes(minutes),
+                )
             )
         except (ValueError, ValidationError) as exc:
             raise FormError("day.error.step") from exc
@@ -188,7 +191,7 @@ def register(
 
     # 2. Commandes ---------------------------------------------------------------------
     def typed_steps(form: Form | None) -> list[tuple[str, ...]]:
-        names = ("operation_id", "new_operation", "seconds")
+        names = ("operation_id", "new_operation", "minutes")
         typed = list(zip(*((form or {}).get(n, []) for n in names), strict=False))
         return typed + [("", "", "")] * (STEP_ROWS - len(typed))
 

@@ -43,7 +43,7 @@
       {% for o in home.orders %}
         <li>
           <a id="order-{{ o.id }}" href="/ordres/{{ o.id }}">{{ o.article }}</a>{% if o.urgent %} <strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}
-          <span class="soft">{{ t("home.due", date=o.due_date.strftime("%d/%m/%Y")) }}</span>
+          <span class="soft">{{ t("home.due", date=o.due_date.strftime("%d/%m/%Y")) }}</span>{% if due_today(o.due_date) %} <strong class="tag">{{ t("orders.due_today") }}</strong>{% endif %}
           <progress max="100" value="{{ o.percent }}" aria-label="{{ t("home.ready", ready=o.ready, total=o.total) }}"></progress>
           <span>{{ t("home.ready", ready=o.ready, total=o.total) }}</span>
         </li>
