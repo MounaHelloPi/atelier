@@ -7,17 +7,18 @@
 {% if error %}<p role="alert" class="error">{{ t(plan_error_key(error)) }}</p>{% endif %}
 <form method="post" action="/plan/manuel{{ query }}">
   <table>
-    <thead><tr><th>{{ t("cut.card") }}</th><th>{{ t("steps.operation") }}</th><th>{{ t("orders.quantity") }}</th><th>{{ t("plan.worker") }}</th><th>{{ t("plan.position") }}</th></tr></thead>
+    <thead><tr><th>{{ t("cut.card") }}</th><th>{{ t("steps.operation") }}</th><th>{{ t("plan.manual_what") }}</th><th>{{ t("orders.quantity") }}</th><th>{{ t("plan.worker") }}</th><th>{{ t("plan.position") }}</th></tr></thead>
     <tbody>
     {% for c in cards %}{% set pre = prefill.get(c.id) %}
     <tr>
       <td><input type="hidden" name="card_id" value="{{ c.id }}">{{ c.id }}</td>
-      <td>{% if c.operation %}{{ c.operation }}{% if c.kind == "rework" %} {{ t("punch.rework") }}{% endif %}{% else %}{{ t("plan.cutting") }}{% endif %}</td>
+      <td>{% if c.operation %}{{ operation_names.get(c.operation, c.operation) }}{% if c.kind == "rework" %} {{ t("punch.rework") }}{% endif %}{% else %}{{ t("plan.cutting") }}{% endif %}</td>
+      <td>{{ articles[c.id] }}<br><span class="soft">{% if c.batch_number %}{{ t("plan.manual_card", order=c.order_id, batch=c.batch_number, sku=c.variant) }}{% else %}{{ t("plan.manual_card_nobatch", order=c.order_id, sku=c.variant) }}{% endif %}</span></td>
       <td>{{ c.quantity }}</td>
       {% if c.blocked and c.status != "in_progress" %}
       <td colspan="2"><input type="hidden" name="worker_code" value=""><input type="hidden" name="position" value="">{{ t("blockage.held", cause=t(cause_key(c.blocked))) }}</td>
       {% else %}
-      <td><select name="worker_code"><option value=""></option>{% for w in workers %}<option value="{{ w.code }}" {% if pre and pre.worker_code == w.code %}selected{% endif %}>{{ t("day.worker", name=names[w.code], code=w.code) }}</option>{% endfor %}</select></td>
+      <td><select name="worker_code"><option value=""></option>{% for w in workers %}{% if w.code in who_can[c.id] or (pre and pre.worker_code == w.code) %}<option value="{{ w.code }}"{% if pre and pre.worker_code == w.code %} selected{% endif %}>{{ t("day.worker", name=names[w.code], code=w.code) }}</option>{% endif %}{% endfor %}</select>{% if not who_can[c.id] %}<br><span class="soft">{{ t("plan.manual_nobody") }}</span>{% endif %}</td>
       <td><input name="position" type="number" min="0" value="{{ pre.position if pre else '' }}"></td>
       {% endif %}
     </tr>

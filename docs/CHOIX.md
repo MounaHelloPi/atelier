@@ -329,5 +329,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Outil de lecture `list_cuts` (coupes des ordres en cours) (**décidé par Claude**) | coupes dans `list_cards` | `list_cards` ne montre que le travail à planifier | `src/atelier/chat/tools.py` |
 | Envoi : la carte envoie toutes les pièces prêtes, comme le bouton de l'ordre ; l'envoi est enregistré, puis envoyé après l'enregistrement, et reste en attente si la boutique ne répond pas (**décidé par Claude**) | quantités choisies dans le chat | même règle que l'écran ; un rejeu réutilise l'identifiant | `src/atelier/web_chat.py`, `src/atelier/shipments.py` |
 
+## 24. Plan à la main après la recette (13 décembre 2026)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Après un refus, la page garde la saisie → avant : elle revenait au plan précédent (**décidé par Claude**) | — | recette : 32 lignes à refaire | `src/atelier/web_plan.py` |
+| La liste d'une carte ne propose que les ouvrières présentes qui savent la faire (et celle déjà choisie) (**décidé par Claude**) | toutes les présentes | l'erreur « pas la compétence » ne peut plus arriver ; une carte sans personne le dit | `src/atelier/templates/plan_manual.html` |
+| « Carte oubliée » dit qui sait la faire, sur cet écran seulement (**décidé par Claude**) | changer la vérification | la vérification et l'agent ne changent pas | `src/atelier/templates/_violations.html` |
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

@@ -1,6 +1,6 @@
 {% if refusal %}
 <div role="alert" class="error">
   <p>{% if change_refused %}{{ t("plan.change_refused") }}{% else %}{{ t("plan.refused") }}{% endif %}</p>
-  <ul>{% for v in refusal %}<li>{{ t(violation_key(v), card=v.card_id, worker=v.worker_code) }}</li>{% endfor %}</ul>
+  <ul>{% for v in refusal %}<li>{% if who_can is defined and violation_key(v) == "plan.violation.forgotten" and who_can.get(v.card_id) %}{{ t("plan.violation.forgotten_manual", card=v.card_id, who=who_can[v.card_id] | join(", ")) }}{% else %}{{ t(violation_key(v), card=v.card_id, worker=v.worker_code) }}{% endif %}</li>{% endfor %}</ul>
 </div>
 {% endif %}

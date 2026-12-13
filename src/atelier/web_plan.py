@@ -5,6 +5,7 @@ ses raisons. Le plan validé reste affiché et suivi tant que le nouveau n'est p
 """
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
@@ -17,7 +18,7 @@ from sqlalchemy.orm import Session
 from atelier.blockages import open_blockages
 from atelier.config import Settings
 from atelier.day import URLS
-from atelier.models import Card, Event, Operation, Plan, Skill, Worker
+from atelier.models import Card, Event, Operation, Plan, ProductionOrder, Skill, Worker
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import AUTO_ACTOR
 from atelier.planning.columns import PlanColumns, build_columns, parse_place
@@ -41,6 +42,14 @@ from atelier.planning.service import (
 )
 from atelier.web_forms import field, read_form, rows
 from atelier.web_orders import OWNER
+
+
+@dataclass(frozen=True)
+class ManualEntry:
+    """Une ligne du plan à la main : code de l'ouvrière et rang, tels que saisis."""
+
+    worker_code: str
+    position: str
 
 
 def default_agent_client() -> AgentClient:
@@ -285,13 +294,34 @@ def register(
         session: Session,
         refusal: list[Violation] | None = None,
         error: str | None = None,
+        typed: dict[int, ManualEntry] | None = None,
     ) -> Response:
+        """`typed` : la saisie refusée, montrée telle quelle pour être corrigée."""
         snapshot = build_snapshot(session, clock(), min_batches=min_batches)
         base = pending_plan(session) or current_plan(session)
-        prefill = {a.card_id: a for a in plan_as_proposal(base).assignments} if base else {}
+        prefill: dict[int, ManualEntry] = {
+            a.card_id: ManualEntry(a.worker_code, str(a.position))
+            for a in (plan_as_proposal(base).assignments if base else [])
+        }
+        if typed is not None:
+            prefill = typed
+        present = [w for w in snapshot.workers if w.present]
+        who_can = {
+            card.id: [
+                w.code
+                for w in present
+                if (w.can_cut if card.kind == "cutting" else card.operation in w.operations)
+            ]
+            for card in snapshot.cards
+        }
+        orders = {o.id: o for o in session.query(ProductionOrder)}
+        operations = {op.code: op.name for op in session.query(Operation)}
         ctx = {
             "cards": snapshot.cards,
-            "workers": [w for w in snapshot.workers if w.present],
+            "workers": present,
+            "who_can": who_can,
+            "articles": {c.id: orders[c.order_id].article.name for c in snapshot.cards},
+            "operation_names": operations,
             "prefill": prefill,
             "names": {w.code: w.first_name for w in session.query(Worker)},
             **guide_ctx(request),
@@ -308,12 +338,15 @@ def register(
     @app.post("/plan/manuel")
     async def post_manual(request: Request) -> Response:
         form = await read_form(request)
+        typed: dict[int, ManualEntry] = {}
         with factory() as session:
             try:
                 planned: list[PlannedCard] = []
                 unassigned: list[UnassignedCard] = []
                 blank: list[tuple[int, str]] = []
                 for card, worker_code, position in rows(form, "card_id", "worker_code", "position"):
+                    if card.strip().isdigit():
+                        typed[int(card)] = ManualEntry(worker_code.strip(), position.strip())
                     code = worker_code.strip()
                     if not code:
                         unassigned.append(
@@ -347,11 +380,11 @@ def register(
                 session.commit()
             except PlanRefusedError as err:
                 session.rollback()
-                return manual_page(request, session, err.violations)
+                return manual_page(request, session, err.violations, typed=typed)
             except IntegrityError:
                 session.rollback()
                 return manual_page(request, session, error="concurrent")
             except ValueError:
                 session.rollback()
-                return manual_page(request, session, error="unreadable")
+                return manual_page(request, session, error="unreadable", typed=typed)
         return back(request)

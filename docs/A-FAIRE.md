@@ -24,6 +24,7 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 8 septies. ~~Retouche (tâche 4.2) : eval réelle~~ : acceptée le 12 décembre 2026, 44 essais sur 44 (`docs/eval/2026-12-12-retouche.md`).
 8 quinquies. **Échéance passée :** refusée dans le chat (ADR 0025 : le code vérifie la date), encore acceptée par le formulaire. Question à la propriétaire : refuser aussi dans le formulaire (recommandé) ?
 8 octies. ~~Plan manuel, rang laissé vide~~ : corrigé le 13 décembre 2026 (PR 70) ; une carte sans rang passe après la dernière carte de son ouvrière.
+8 nonies. **Eval réelle de la 3.6 à finir :** crédit Anthropic épuisé le 13 décembre 2026 ; 58 essais sur 58 réussis (`docs/eval/2026-12-13-chat-c.md`), il manque `chat-coupe-sans-quantite` (1 essai) et `chat-envoi-rien-de-pret`. PR 72 à 75 fusionnées avant, à la demande de la porteuse du projet. Après recharge : `python -m tools.eval --cas chat-coupe-sans-quantite --cas chat-envoi-rien-de-pret` (environ 0,10 $).
 9. Secours de la démo prévu par l'ADR 0017 : mode simulé et données générées faits (tâche 4.4, ADR 0030). Essayé dans Docker le 12 décembre 2026. Déroulé de la démo, plans B et script de la vidéo : `docs/demo.md`. Reste, avant le 15 janvier : répéter avec l'agent et tourner la vidéo.
 
 9 bis. **Démarche « Préparer ma journée » (tâche 3.10) :** la faire essayer par une personne qui ne connaît pas l'outil, sans l'aider, sur une base vide puis en mode démo. Noter où elle hésite.
