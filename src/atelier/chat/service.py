@@ -77,11 +77,11 @@ _SCREEN_KEYS = {
     "envois": "shipment.title",
     "journee": "day.title",
     "ordres": "nav.orders",
-    "plan": "nav.plan",
+    "plan": "nav.day_plan",
     "imprevus": "nav.incidents",
-    "blocages": "nav.blockages",
+    "blocages": "nav.issues",
     "ouvrieres": "nav.workers",
-    "articles": "nav.articles",
+    "articles": "nav.sheets",
     "operations": "nav.operations",
 }
 
