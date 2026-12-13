@@ -479,6 +479,7 @@ class ChatCardKind(StrEnum):
     OPERATION = "operation"
     ARTICLE = "article"
     SHEET = "sheet"
+    CUT = "cut"
 
 
 class ChatCardStatus(StrEnum):

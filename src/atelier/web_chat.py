@@ -130,6 +130,7 @@ def register(
             at=at,
             min_batches=min_batches,
             locale=settings.locale,
+            batch_size=settings.default_batch_size,
         )
         try:
             client = agent_client()

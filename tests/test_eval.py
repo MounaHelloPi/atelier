@@ -31,8 +31,8 @@ def run(case_id: str, *script: Response | Exception, max_steps: int = 1) -> Repo
 
 
 def test_cases_have_unique_ids() -> None:
-    assert len(CASES) == 25
-    assert len(BY_ID) == 25
+    assert len(CASES) == 27
+    assert len(BY_ID) == 27
     assert {c.kind for c in CASES} == {"plan", "incident", "chat"}
 
 
@@ -152,7 +152,7 @@ def test_dry_run_never_creates_a_client(capsys: pytest.CaptureFixture[str]) -> N
         raise AssertionError("aucun client attendu")
 
     assert main(["--a-blanc"], client_factory=forbidden) == 0
-    assert "25 cas valides" in capsys.readouterr().out
+    assert "27 cas valides" in capsys.readouterr().out
 
 
 def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:
@@ -228,6 +228,7 @@ def _chat_script(case: Case, **changes: Any) -> list[Response | Exception]:
         ChatCardKind.OPERATION: "propose_operation",
         ChatCardKind.ARTICLE: "propose_article",
         ChatCardKind.SHEET: "propose_sheet",
+        ChatCardKind.CUT: "propose_cut",
     }
     return [Response(content=[tool_use(name[card["kind"]], card["payload"])]), say]
 

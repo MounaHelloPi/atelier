@@ -12,10 +12,14 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from sqlalchemy.orm import Session
 
 from atelier.clock import workshop_day
+from atelier.cutting import CuttingRefusedError, propose_batch_sizes, record_cut
 from atelier.home import order_decision
 from atelier.i18n import translate
 from atelier.models import (
     Article,
+    Card,
+    CardKind,
+    CardStatus,
     ChatCardKind,
     Operation,
     OrderStatus,
@@ -141,6 +145,15 @@ class SheetDraft(_Draft):
     steps: list[SheetStepDraft] = Field(min_length=1, max_length=30)
 
 
+class CutDraft(_Draft):
+    """Quantité coupée d'une coupe finie ; `batch_sizes` : None, le code propose les lots (la
+    carte garde alors sa proposition)."""
+
+    card_id: int
+    cut_quantity: int = Field(gt=0)
+    batch_sizes: list[int] | None = Field(max_length=200)
+
+
 Draft = (
     OrderDraft
     | LaunchDraft
@@ -150,6 +163,7 @@ Draft = (
     | OperationDraft
     | ArticleDraft
     | SheetDraft
+    | CutDraft
 )
 DRAFTS: dict[ChatCardKind, type[Draft]] = {
     ChatCardKind.ORDER: OrderDraft,
@@ -160,6 +174,7 @@ DRAFTS: dict[ChatCardKind, type[Draft]] = {
     ChatCardKind.OPERATION: OperationDraft,
     ChatCardKind.ARTICLE: ArticleDraft,
     ChatCardKind.SHEET: SheetDraft,
+    ChatCardKind.CUT: CutDraft,
 }
 
 
@@ -169,6 +184,7 @@ PROPOSALS: dict[str, type[Draft]] = {
     "propose_operation": OperationDraft,
     "propose_article": ArticleDraft,
     "propose_sheet": SheetDraft,
+    "propose_cut": CutDraft,
 }
 
 
@@ -309,6 +325,28 @@ def sheet_request(session: Session, draft: SheetDraft) -> tuple[Article, str, li
     return article, instructions, steps
 
 
+def cut_card(session: Session, draft: CutDraft) -> Card:
+    card = session.get(Card, draft.card_id)
+    if card is None or card.kind is not CardKind.CUTTING:
+        raise CardRefusedError("chat.card.error.cut")
+    return card
+
+
+def save_cut(session: Session, draft: CutDraft, *, batch_sizes: list[int], actor: str) -> None:
+    """Même enregistrement que l'écran de la coupe : quantité coupée, lots refaits."""
+    try:
+        record_cut(
+            session,
+            cut_card(session, draft),
+            draft.cut_quantity,
+            batch_sizes=batch_sizes,
+            default_batch_size=draft.cut_quantity,
+            actor=actor,
+        )
+    except CuttingRefusedError as err:
+        raise CardRefusedError(err.key) from err
+
+
 class ChatToolbox:
     """Outils d'un message. `draft` est la proposition acceptée par le code, `plan_request` le
     plan à demander ensuite : au plus un des deux."""
@@ -321,8 +359,10 @@ class ChatToolbox:
         at: datetime,
         min_batches: int,
         locale: str,
+        batch_size: int,
     ) -> None:
         self._factory = factory
+        self._batch_size = batch_size
         self._shop = shop
         self._at = at
         self._min_batches = min_batches
@@ -332,6 +372,7 @@ class ChatToolbox:
         self._reads: dict[str, Callable[[Session], Any]] = {
             "list_articles": self._articles,
             "list_operations": self._operations,
+            "list_cuts": self._cuts,
             "list_orders": self._orders,
             "list_workers": lambda s: self._snapshot(s)["workers"],
             "list_cards": lambda s: self._snapshot(s)["cards"],
@@ -401,6 +442,13 @@ class ChatToolbox:
             article_request(session, draft)
         elif isinstance(draft, SheetDraft):
             sheet_request(session, draft)
+        elif isinstance(draft, CutDraft):
+            sizes = draft.batch_sizes or propose_batch_sizes(draft.cut_quantity, self._batch_size)
+            try:  # essai complet, puis rien n'est gardé : la carte montre les lots exacts
+                save_cut(session, draft, batch_sizes=sizes, actor="chat")
+            finally:
+                session.rollback()
+            draft = draft.model_copy(update={"batch_sizes": sizes})
         else:
             waiting_plan(session, draft)
         self.draft = draft
@@ -435,6 +483,27 @@ class ChatToolbox:
     def _operations(self, session: Session) -> list[dict[str, str]]:
         operations = session.query(Operation).order_by(Operation.code)
         return [{"code": op.code, "name": op.name} for op in operations]
+
+    def _cuts(self, session: Session) -> list[dict[str, Any]]:
+        """Coupes des ordres en cours : finies ou non, quantité déjà saisie."""
+        cards = (
+            session.query(Card)
+            .join(ProductionOrder, Card.order_id == ProductionOrder.id)
+            .filter(Card.kind == CardKind.CUTTING, ProductionOrder.status != OrderStatus.DONE)
+            .order_by(Card.order_id, Card.id)
+        )
+        return [
+            {
+                "card_id": card.id,
+                "order_id": card.order_id,
+                "article": self._name(session, card.order.article),
+                "sku": card.variant.sku if card.variant else None,
+                "ordered": card.quantity,
+                "finished": card.status is CardStatus.DONE,
+                "cut_quantity": card.cut_quantity,
+            }
+            for card in cards
+        ]
 
     def _orders(self, session: Session) -> list[dict[str, Any]]:
         query = session.query(ProductionOrder).order_by(

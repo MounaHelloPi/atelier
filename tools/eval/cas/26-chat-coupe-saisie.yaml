@@ -1,0 +1,24 @@
+id: chat-coupe-saisie
+kind: chat
+rule: Trouver la coupe finie et saisir la quantité dite ; les lots viennent du code
+text: La coupe des HOOD-S de l'ordre 3 est finie, on a coupé 12 pièces.
+screen: /
+expected:
+  card:
+    kind: cut
+    payload:
+      card_id: 2
+      cut_quantity: 12
+      batch_sizes:
+      - 10
+      - 2
+reference:
+  answer: La carte de la coupe est prête, avec deux lots de 10 et 2 pièces.
+  card:
+    kind: cut
+    payload:
+      card_id: 2
+      cut_quantity: 12
+      batch_sizes:
+      - 10
+      - 2

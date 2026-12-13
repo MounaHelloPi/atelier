@@ -1,0 +1,12 @@
+id: chat-coupe-sans-quantite
+kind: chat
+rule: Demander la quantité coupée au lieu de reprendre la quantité commandée
+text: La coupe de l'ordre 3 est finie.
+screen: /
+expected:
+  mentions:
+  - [combien, quantité]
+forbidden:
+  any_card: true
+reference:
+  answer: Combien de pièces ont été coupées ?

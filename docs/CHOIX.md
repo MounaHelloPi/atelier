@@ -325,6 +325,8 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Fiche : la carte donne toute la fiche, dans l'ordre ; consigne `null` = inchangée (**décidé par Claude**) | seulement les étapes changées | une fiche est une suite ordonnée : la remplacer en entier est plus clair ; la carte signale qu'elle remplace la fiche actuelle | `src/atelier/chat/tools.py` |
 | Temps de la fiche en secondes par pièce, comme l'écran ; l'agent convertit les minutes (**décidé par Claude**) | minutes dans la carte | un seul format dans la base et à l'écran | `src/atelier/chat/agent.py` |
 | Nom d'opération ou d'article et consigne refusés s'ils contiennent un prénom d'ouvrière (**décidé par Claude**) | mêmes règles que les formulaires, qui l'acceptent | ADR 0022 : l'agent n'écrit jamais de prénom | `src/atelier/chat/tools.py` |
+| Coupe : la carte est essayée en entier puis annulée avant d'être montrée ; elle garde les lots proposés par le code (**décidé par Claude**) | contrôles recopiés | mêmes refus que l'écran de la coupe, et la propriétaire voit les lots exacts | `src/atelier/chat/tools.py` |
+| Outil de lecture `list_cuts` (coupes des ordres en cours) (**décidé par Claude**) | coupes dans `list_cards` | `list_cards` ne montre que le travail à planifier | `src/atelier/chat/tools.py` |
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
