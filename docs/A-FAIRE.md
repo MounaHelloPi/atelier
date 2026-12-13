@@ -16,7 +16,7 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 
 ## Moyenne (avant la démo)
 6. ~~HTMX absent des gabarits~~ : ajouté avec l'ADR 0027 (tâche 3.7), servi depuis le dépôt.
-7. Ajouter à `.env.example` (fichier fermé à Claude en lecture) : `ATELIER_TIMEZONE=Africa/Tunis`, `ATELIER_SHOP_URL=` (vide = boutique en mémoire ; `http://localhost:8081` pour le serveur factice) et `ATELIER_SHOP_API_KEY=` (`dev-key` pour le serveur factice, jamais la vraie clé), `ATELIER_EXIT_REPLAN_MINUTES=30` (tâche 2.2).
+7. ~~Compléter `.env.example`~~ : fait le 13 décembre 2026, toutes les variables lues par le code, avec leur valeur par défaut ; un test vérifie qu'il n'en manque aucune. `.env` reste fermé à Claude.
 8. Coupe : quantité coupée supérieure à la commande acceptée sans contrôle, règle à confirmer par la propriétaire.
 8 bis. ~~Blocages (ADR 0026) : eval réelle~~ : cas « operation-bloquee » réussi 3 fois sur 3 le 12 décembre 2026 (`docs/eval/2026-12-12-retouche.md`).
 8 ter. ~~Chat, imprévus et plan (tâche 3.5) : eval réelle~~ : acceptée le 12 décembre 2026, 41 essais sur 41 (`docs/eval/2026-12-12-chat-plan-2.md`).
