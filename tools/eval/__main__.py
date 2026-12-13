@@ -26,6 +26,7 @@ def main(
     parser.add_argument("--a-blanc", action="store_true", help="valider les cas, sans appel")
     parser.add_argument("--cas", action="append", help="identifiant d'un cas (répétable)")
     parser.add_argument("--comparer", type=Path, help="rapport .json précédent")
+    parser.add_argument("--regles", type=Path, help="règles à l'essai, pour cette eval seulement")
     parser.add_argument("--sortie", type=Path, default=Path("docs/eval"))
     parser.add_argument("--nom", default=datetime.now().strftime("%Y-%m-%d-%H%M"))
     args = parser.parse_args(argv)
@@ -40,11 +41,20 @@ def main(
         print(f"{len(cases)} cas valides, {sum(c.repetitions for c in cases)} essais prévus.")
         return 0
 
+    rules = None
+    if args.regles:
+        rules = args.regles.read_text(encoding="utf-8").strip() if args.regles.is_file() else ""
+        if not rules:
+            parser.error(f"fichier de règles absent ou vide : {args.regles}")
     # Lu avant les appels : un chemin faux ne doit pas faire payer une eval pour rien.
     previous = json.loads(args.comparer.read_text(encoding="utf-8")) if args.comparer else None
     settings = load_settings()
     report = run_eval(
-        client_factory(), cases, model=settings.agent_model, max_steps=settings.agent_max_steps
+        client_factory(),
+        cases,
+        model=settings.agent_model,
+        max_steps=settings.agent_max_steps,
+        rules=rules,
     )
     text = render(report, previous=previous)
     args.sortie.mkdir(parents=True, exist_ok=True)

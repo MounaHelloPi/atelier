@@ -51,6 +51,7 @@ class Report(BaseModel):
     model: str
     prompts_hash: str
     cases_hash: str
+    rules: str | None = None  # règles à l'essai, sinon celles de l'application
     cases: list[CaseResult]
 
     @computed_field  # type: ignore[prop-decorator]
@@ -72,14 +73,21 @@ class Report(BaseModel):
         return sum(r.output_tokens for c in self.cases for r in c.runs)
 
 
-def prompts_hash() -> str:
+def prompts_hash(rules: str = DEFAULT_RULES) -> str:
     """Empreinte des consignes, règles et outils : dit quelle version a été notée."""
-    parts = [SYSTEM_TEMPLATE, DEFAULT_RULES, INCIDENT_SYSTEM, TOOLS, INCIDENT_TOOLS]
+    parts = [SYSTEM_TEMPLATE, rules, INCIDENT_SYSTEM, TOOLS, INCIDENT_TOOLS]
     parts += [CHAT_SYSTEM, CHAT_TOOLS]
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:12]
 
 
-def run_case(client: AgentClient, case: Case, *, model: str, max_steps: int) -> Run:
+def run_case(
+    client: AgentClient,
+    case: Case,
+    *,
+    model: str,
+    max_steps: int,
+    rules: str = DEFAULT_RULES,
+) -> Run:
     output: Output | None
     if case.kind == "chat":
         turn, output = ask_chat(
@@ -92,7 +100,7 @@ def run_case(client: AgentClient, case: Case, *, model: str, max_steps: int) -> 
     elif case.kind == "plan":
         assert case.situation is not None
         plan = run_agent(
-            client, model=model, rules=DEFAULT_RULES, snapshot=case.situation, max_steps=max_steps
+            client, model=model, rules=rules, snapshot=case.situation, max_steps=max_steps
         )
         output, error = plan.proposal, plan.error
         tokens = plan.input_tokens, plan.output_tokens
@@ -110,16 +118,28 @@ def run_case(client: AgentClient, case: Case, *, model: str, max_steps: int) -> 
     return run
 
 
-def run_eval(client: AgentClient, cases: list[Case], *, model: str, max_steps: int) -> Report:
+def run_eval(
+    client: AgentClient,
+    cases: list[Case],
+    *,
+    model: str,
+    max_steps: int,
+    rules: str | None = None,
+) -> Report:
+    used = DEFAULT_RULES if rules is None else rules
     results: list[CaseResult] = []
     report = Report(
-        model=model, prompts_hash=prompts_hash(), cases_hash=cases_hash(cases), cases=results
+        model=model,
+        prompts_hash=prompts_hash(used),
+        cases_hash=cases_hash(cases),
+        rules=rules,
+        cases=results,
     )
     for case in cases:
         result = CaseResult(id=case.id, rule=case.rule, runs=[])
         report.cases.append(result)
         for _ in range(case.repetitions):
-            run = run_case(client, case, model=model, max_steps=max_steps)
+            run = run_case(client, case, model=model, max_steps=max_steps, rules=used)
             result.runs.append(run)
             if run.error == UNAVAILABLE:
                 return report  # une panne n'est pas une note : inutile de continuer

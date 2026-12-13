@@ -34,7 +34,11 @@ def compare_lines(report: Report, previous: dict[str, Any]) -> list[str]:
         lines += ["**Attention : les cas ont changé entre les deux, scores non comparables.**", ""]
     before = {c["id"]: _score(c) for c in previous["cases"]}
     lines += ["| Cas | Avant | Après |", "|---|---|---|"]
-    lines += [f"| {c.id} | {before.get(c.id, '-')} | {c.score} |" for c in report.cases]
+    for c in report.cases:
+        old = before.get(c.id, "-")
+        # En gras : ce que la modification a changé.
+        mark = "**" if old not in ("-", c.score) else ""
+        lines.append(f"| {mark}{c.id}{mark} | {old} | {mark}{c.score}{mark} |")
     return [*lines, ""]
 
 
@@ -55,6 +59,9 @@ def render(report: Report, *, previous: dict[str, Any] | None = None) -> str:
         *(f"| {c.id} | {c.rule} | {c.score} |" for c in report.cases),
         "",
     ]
+    if report.rules is not None:
+        note = "Essai seulement : les règles de l'application ne changent pas."
+        lines += ["## Règles à l'essai", "", note, "", "```", report.rules, "```", ""]
     problems = [
         f"- **{c.id}**, essai {i} : {kind}{text}"
         for c in report.cases

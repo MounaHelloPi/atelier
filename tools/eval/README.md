@@ -7,7 +7,10 @@ python -m tools.eval --a-blanc                          # vérifie les cas, aucu
 python -m tools.eval --nom avant                        # eval complète
 python -m tools.eval --nom apres --comparer docs/eval/avant.json
 python -m tools.eval --cas absente                      # un seul cas
+python -m tools.eval --regles tools/eval/regles/echeance-avant-urgence.txt --nom essai --comparer docs/eval/2026-12-12-retouche.json
 ```
+
+`--regles` note des règles à l'essai sans modifier celles de l'application. C'est l'avant/après à montrer : « avant », les règles actuelles ; « après », l'échéance passe devant l'urgence. Le cas `urgent-d-abord` échoue alors (rapport `docs/eval/2026-12-13-avant-apres.md`) : la modification n'est pas fusionnée. En gras dans la comparaison : ce qui a changé.
 
 Le script lit la clé dans la variable d'environnement `ANTHROPIC_API_KEY` ; il ne lit pas le fichier `.env`. Les rapports vont dans `docs/eval/` (`.md` à lire, `.json` pour comparer).
 
