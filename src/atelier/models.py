@@ -361,7 +361,9 @@ class ShipmentLine(Base):
 
 
 class Defect(Base):
-    """Pièces abîmées d'un ordre, notées avant l'envoi (ADR 0028) ; jamais d'ouvrière."""
+    """Pièces abîmées d'un ordre, notées avant l'envoi (ADR 0028) ; jamais d'ouvrière.
+    Une saisie = les lignes de même `entry` (numéro dans l'ordre) ; annulée, elle reste, avec
+    `cancelled_at`."""
 
     __tablename__ = "defect"
     __table_args__ = (
@@ -375,6 +377,8 @@ class Defect(Base):
     variant_id: Mapped[int] = mapped_column(ForeignKey("variant.id"))
     rework: Mapped[int] = mapped_column(Integer)
     scrap: Mapped[int] = mapped_column(Integer)
+    entry: Mapped[int | None] = mapped_column(Integer)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 class ReworkResult(Base):

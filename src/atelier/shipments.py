@@ -211,7 +211,9 @@ def defect_totals(session: Session, order: ProductionOrder) -> dict[int, DefectT
     rework: Counter[int] = Counter()
     scrap: Counter[int] = Counter()
     planned: Counter[int] = Counter()
-    for d in session.scalars(select(Defect).where(Defect.order_id == order.id)):
+    for d in session.scalars(
+        select(Defect).where(Defect.order_id == order.id, Defect.cancelled_at.is_(None))
+    ):
         rework[d.variant_id] += d.rework
         scrap[d.variant_id] += d.scrap
     waiting = Counter(rework)

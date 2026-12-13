@@ -74,6 +74,12 @@
 {% endfor %}
 </ul>
 {% with scrapped = defects|map(attribute="1.scrap")|sum %}{% if scrapped %}<p>{{ t("quality.scrap_note", count=scrapped) }}</p>{% endif %}{% endwith %}
+{% if last_defects %}
+<p>{{ t("quality.last_entry") }}</p>
+<ul>{% for sku, rework, scrap in last_defects %}<li>{{ t("quality.entry_line", sku=sku, rework=rework, scrap=scrap) }}</li>{% endfor %}</ul>
+<form method="post" action="/ordres/{{ order.id }}/pieces-abimees/annuler"><button type="submit" class="quiet">{{ t("quality.cancel") }}</button></form>
+<p class="soft">{{ t("quality.cancel_note") }}</p>
+{% endif %}
 {% endif %}
 {% if can_ship and waiting_rework %}
 <h3>{{ t("rework.title") }}</h3>

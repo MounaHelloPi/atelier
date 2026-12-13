@@ -43,7 +43,13 @@ from atelier.orders import (
     update_order_steps,
 )
 from atelier.punching import operation_time
-from atelier.quality import DefectCount, DefectRefusedError, record_defects
+from atelier.quality import (
+    DefectCount,
+    DefectRefusedError,
+    cancel_last_defects,
+    last_defects,
+    record_defects,
+)
 from atelier.rework import (
     ReworkRefusedError,
     awaits_result,
@@ -385,6 +391,10 @@ def register(
             },
             "pending": pending_shipment(session, order),
             "choice": ship_choice(session, order),
+            "last_defects": [
+                (_get(session, Variant, d.variant_id).sku, d.rework, d.scrap)
+                for d in last_defects(session, order) or []
+            ],
             "kept": [
                 (_get(session, Variant, v).sku, q) for v, q in kept_pieces(session, order).items()
             ],
@@ -503,6 +513,18 @@ def register(
             except (FormError, DefectRefusedError) as err:
                 session.rollback()
                 return order_page(request, session, order, FormError(err.key), form)
+            session.commit()
+        return see_other(f"/ordres/{order_id}")
+
+    @app.post("/ordres/{order_id}/pieces-abimees/annuler")
+    def post_cancel_defects(request: Request, order_id: int) -> Response:
+        with db() as session:
+            order = _get(session, ProductionOrder, order_id)
+            try:
+                cancel_last_defects(session, order, actor=OWNER)
+            except DefectRefusedError as err:
+                session.rollback()
+                return order_page(request, session, order, FormError(err.key))
             session.commit()
         return see_other(f"/ordres/{order_id}")
 

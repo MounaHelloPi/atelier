@@ -20,7 +20,7 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 8. ~~Coupe : quantité coupée supérieure à la commande~~ : fait le 13 décembre 2026, à l'envoi la propriétaire choisit la commande seule ou tout (`docs/CHOIX.md` §26). Reste, avec la prochaine eval : la consigne du chat dit encore que « toutes partent à la boutique » (`src/atelier/chat/agent.py`) ; la carte, elle, montre le choix.
 8 bis. ~~Blocages (ADR 0026) : eval réelle~~ : cas « operation-bloquee » réussi 3 fois sur 3 le 12 décembre 2026 (`docs/eval/2026-12-12-retouche.md`).
 8 ter. ~~Chat, imprévus et plan (tâche 3.5) : eval réelle~~ : acceptée le 12 décembre 2026, 41 essais sur 41 (`docs/eval/2026-12-12-chat-plan-2.md`).
-8 sexies. **Pièces abîmées ou retouches saisies par erreur (tâches 4.1 et 4.2).** Décidé le 13 décembre 2026 : « Annuler la dernière saisie » tant que la retouche n'a pas commencé. À faire.
+8 sexies. ~~Pièces abîmées saisies par erreur~~ : « Annuler la dernière saisie » sur l'écran de l'ordre depuis le 13 décembre 2026, tant que leur retouche n'est pas créée (`docs/CHOIX.md` §28). Reste sans correction à l'écran : une carte de retouche ou un résultat de retouche mal saisis.
 8 septies. ~~Retouche (tâche 4.2) : eval réelle~~ : acceptée le 12 décembre 2026, 44 essais sur 44 (`docs/eval/2026-12-12-retouche.md`).
 8 quinquies. ~~Échéance passée~~ : refusée aussi dans le formulaire depuis le 13 décembre 2026 (`docs/CHOIX.md` §27).
 8 octies. ~~Plan manuel, rang laissé vide~~ : corrigé le 13 décembre 2026 (PR 70) ; une carte sans rang passe après la dernière carte de son ouvrière.
