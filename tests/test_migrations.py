@@ -98,3 +98,31 @@ def test_migration_0011_keeps_cards_already_used(tmp_path: Path) -> None:
         assert conn.execute(text("SELECT card_id FROM punch")).scalar_one() == 7
         assert conn.execute(text("PRAGMA foreign_key_check")).all() == []
     engine.dispose()
+
+
+def test_migration_0013_numbers_defects_already_noted(tmp_path: Path) -> None:
+    """Pièces abîmées notées avant la 0013 : une ligne, une saisie, aucune annulée."""
+    url = _upgrade(tmp_path)
+    cfg = Config(str(ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(ROOT / "migrations"))
+    cfg.set_main_option("sqlalchemy.url", url)
+    cfg.attributes["ignore_env"] = True
+    command.downgrade(cfg, "0012")
+    engine = make_engine(url)
+    with engine.begin() as conn:
+        for sql in (
+            "INSERT INTO article (id, name) VALUES (1, 'Robe')",
+            "INSERT INTO variant (id, article_id, sku) VALUES (1, 1, 'ROBE-M')",
+            "INSERT INTO production_order (id, article_id, due_date, urgent, status, instructions)"
+            " VALUES (1, 1, '2027-01-10', 0, 'in_production', '')",
+            "INSERT INTO defect (id, created_at, order_id, variant_id, rework, scrap)"
+            " VALUES (4, '2027-01-04 08:00:00', 1, 1, 2, 0)",
+        ):
+            conn.execute(text(sql))
+    engine.dispose()
+    command.upgrade(cfg, "head")
+    engine = make_engine(url)
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT id, entry, cancelled_at FROM defect")).all()
+        assert rows == [(4, 4, None)]
+    engine.dispose()

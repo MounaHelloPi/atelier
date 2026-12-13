@@ -6,11 +6,12 @@ classe ni seuil (ADR 0024). Rien ne relie une pièce abîmée à une ouvrière.
 
 from dataclasses import dataclass
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from atelier.events import record_event
-from atelier.models import PRODUCING, Defect, ProductionOrder
-from atelier.shipments import complete_order_if_all_sent, ready_to_ship
+from atelier.models import PRODUCING, Defect, ProductionOrder, utcnow
+from atelier.shipments import DefectTotal, complete_order_if_all_sent, defect_totals, ready_to_ship
 
 
 class DefectRefusedError(ValueError):
@@ -51,8 +52,10 @@ def record_defects(
             raise DefectRefusedError("quality.error.changed")
         if count.rework + count.scrap > count.ready:
             raise DefectRefusedError("quality.error.too_many")
+    last = session.scalar(select(func.max(Defect.entry)).where(Defect.order_id == order.id))
+    entry = (last or 0) + 1
     session.add_all(
-        Defect(order_id=order.id, variant_id=v, rework=c.rework, scrap=c.scrap)
+        Defect(order_id=order.id, variant_id=v, rework=c.rework, scrap=c.scrap, entry=entry)
         for v, c in noted.items()
     )
     session.flush()
@@ -68,3 +71,46 @@ def record_defects(
     )
     # Dernières pièces jetées : plus aucun envoi ne viendra terminer l'ordre.
     complete_order_if_all_sent(session, order, actor=actor)
+
+
+def last_defects(session: Session, order: ProductionOrder) -> list[Defect] | None:
+    """Dernière saisie encore annulable (décision du 13 décembre 2026), sinon None : l'ordre est
+    en production et aucune de ses pièces à retoucher n'est déjà sur une carte de retouche."""
+    if order.status not in PRODUCING:
+        return None
+    rows = list(
+        session.scalars(
+            select(Defect)
+            .where(Defect.order_id == order.id, Defect.cancelled_at.is_(None))
+            .order_by(Defect.entry.desc(), Defect.id)
+        )
+    )
+    if not rows:
+        return None
+    entry = [d for d in rows if d.entry == rows[0].entry]
+    totals = defect_totals(session, order)
+    for d in entry:
+        if d.rework > totals.get(d.variant_id, DefectTotal()).waiting:
+            return None
+    return entry
+
+
+def cancel_last_defects(session: Session, order: ProductionOrder, *, actor: str) -> None:
+    """Annule la dernière saisie : ses pièces redeviennent prêtes. Rien n'est effacé."""
+    entry = last_defects(session, order)
+    if entry is None:
+        raise DefectRefusedError("quality.error.cannot_cancel")
+    now = utcnow()
+    for d in entry:
+        d.cancelled_at = now
+    session.flush()
+    record_event(
+        session,
+        kind="order.defects_cancelled",
+        entity="order",
+        entity_id=order.id,
+        actor=actor,
+        payload={
+            "lines": {str(d.variant_id): {"rework": d.rework, "scrap": d.scrap} for d in entry}
+        },
+    )

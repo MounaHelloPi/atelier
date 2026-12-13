@@ -360,5 +360,13 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Après un refus, le formulaire garde l'article, la date et « urgent » ; avant : seules les lignes restaient (**décidé par Claude**) | — | la date refusée est celle qu'il faut corriger | `src/atelier/templates/orders.html` |
 | L'écran des ordres reçoit l'horloge de l'application (**décidé par Claude**) | `date.today()` | mode démo (`ATELIER_DEMO_NOW`) et tests à date fixe | `src/atelier/main.py` |
 
+## 28. Annuler la dernière saisie de pièces abîmées (13 décembre 2026, décision de la propriétaire)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Une saisie annulée reste en base avec sa date d'annulation, et l'annulation va au journal ; avant : aucune correction possible (**décidé par Claude**) | effacer les lignes | rien ne s'efface, chaque décision reste rejouable | `src/atelier/quality.py` |
+| Saisies numérotées par ordre (`defect.entry`, migration 0013 ; une ligne ancienne = une saisie) (**décidé par Claude**) | regrouper par heure | deux saisies dans la même seconde se mélangeraient | `src/atelier/models.py` |
+| « La retouche a commencé » = ses pièces sont déjà sur une carte de retouche ; l'ordre doit être en production (**décidé par Claude**) | attendre le premier pointage | une carte déjà créée peut être dans un plan validé | `src/atelier/quality.py` |
+| Seule la dernière saisie s'annule ; une carte de retouche ou un résultat mal saisis restent sans correction à l'écran (**décidé par Claude**) | tout rendre annulable | c'est ce que la décision couvre ; le reste touche aux plans | `docs/A-FAIRE.md` |
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
