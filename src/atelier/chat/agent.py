@@ -150,6 +150,16 @@ CHAT_TOOLS: list[dict[str, Any]] = [
 ]
 
 
+def _credit_too_low(error: Exception) -> bool:
+    """Crédit épuisé : l'API répond 400 « credit balance is too low », sans type d'erreur à
+    part. Seul le message le distingue d'une demande mal formée."""
+    if not isinstance(error, anthropic.BadRequestError) or not isinstance(error.body, dict):
+        return False
+    detail = error.body.get("error")
+    message = detail.get("message") if isinstance(detail, dict) else None
+    return isinstance(message, str) and "credit balance" in message.lower()
+
+
 def outage_cause(error: Exception) -> str:
     """Cause affichée par le mode secours ; du plus précis au plus général. Les plafonds de
     dépense peuvent arriver en 429 : les tester avant la saturation."""
@@ -161,6 +171,8 @@ def outage_cause(error: Exception) -> str:
         | anthropic.EnforcedSpendLimitReachedError
         | anthropic.ContractSpendLimitReachedError,
     ):
+        return "no_credit"
+    if _credit_too_low(error):
         return "no_credit"
     if isinstance(error, anthropic.AuthenticationError | anthropic.PermissionDeniedError):
         return "key_refused"
