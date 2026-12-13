@@ -435,9 +435,9 @@ def test_confirming_elsewhere_keeps_the_open_form(client: TestClient, script: Sc
 
 
 # Mode secours ------------------------------
-def _status(status: int, kind: str) -> anthropic.APIStatusError:
+def _status(status: int, kind: str, message: str = "x") -> anthropic.APIStatusError:
     request = httpx.Request("POST", "https://example.invalid")
-    body = {"type": "error", "error": {"type": kind, "message": "x"}}
+    body = {"type": "error", "error": {"type": kind, "message": message}}
     response = httpx.Response(status, request=request, json=body)
     cls = {
         401: anthropic.AuthenticationError,
@@ -460,6 +460,16 @@ CAUSES: list[tuple[Callable[[], Exception], str]] = [
     (lambda: _status(500, "api_error"), "busy"),
     (lambda: _status(529, "overloaded_error"), "busy"),
     (lambda: _status(400, "invalid_request_error"), "other"),
+    # Crédit épuisé : l'API répond 400, pas 402 (vu le 13 décembre 2026).
+    (
+        lambda: _status(
+            400,
+            "invalid_request_error",
+            "Your credit balance is too low to access the Anthropic API. Please go to Plans "
+            "& Billing to upgrade or purchase credits.",
+        ),
+        "no_credit",
+    ),
 ]
 
 
