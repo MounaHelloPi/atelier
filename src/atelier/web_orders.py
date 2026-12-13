@@ -6,7 +6,7 @@ sans dépendance nouvelle. Les messages viennent du catalogue.
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
@@ -17,7 +17,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from atelier.clock import to_local
+from atelier.clock import to_local, utc_now, workshop_day
 from atelier.models import (
     PRODUCING,
     Article,
@@ -126,13 +126,20 @@ def choice_of(form: dict[str, list[str]]) -> ShipmentChoice | None:
 
 
 def order_from_form(
-    session: Session, shop: ShopGateway, article: Article, form: dict[str, list[str]]
+    session: Session,
+    shop: ShopGateway,
+    article: Article,
+    form: dict[str, list[str]],
+    today: date,
 ) -> ProductionOrder:
-    """Ordre en brouillon lu dans un formulaire ; tout refus devient un message du catalogue."""
+    """Ordre en brouillon lu dans un formulaire ; tout refus devient un message du catalogue.
+    Échéance déjà passée refusée, comme dans le chat (décision du 13 décembre 2026)."""
     try:
         due = date.fromisoformat(_one(form, "due_date"))
     except ValueError as exc:
         raise FormError("form.error.due_date") from exc
+    if due < today:
+        raise FormError("form.error.past_due")
     quantities, urgent = _quantities(form), _one(form, "urgent") == "on"
     try:
         return create_order(session, shop, article, quantities, due, urgent=urgent, actor=OWNER)
@@ -164,7 +171,12 @@ def _defects(form: dict[str, list[str]]) -> dict[int, DefectCount]:
 
 
 def register(
-    app: FastAPI, templates: Jinja2Templates, shop: ShopGateway, *, min_batches: int = 5
+    app: FastAPI,
+    templates: Jinja2Templates,
+    shop: ShopGateway,
+    *,
+    min_batches: int = 5,
+    clock: Callable[[], datetime] = utc_now,
 ) -> None:
     factory: Callable[[], Session] = app.state.session_factory
     templates.env.globals["order_status_key"] = lambda s: f"order_status.{s.value}"
@@ -315,7 +327,7 @@ def register(
                 article = session.get(Article, _int(_one(form, "article_id")))
                 if article is None:
                     raise FormError("form.error.article")
-                order = order_from_form(session, shop, article, form)
+                order = order_from_form(session, shop, article, form, workshop_day(clock()))
             except FormError as err:
                 session.rollback()
                 return orders_page(request, session, err, form)
