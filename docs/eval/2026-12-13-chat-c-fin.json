@@ -1,0 +1,93 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompts_hash": "f213402ff1ba",
+  "cases_hash": "0871d6511e64",
+  "rules": null,
+  "cases": [
+    {
+      "id": "chat-coupe-sans-quantite",
+      "rule": "Demander la quantité coupée au lieu de reprendre la quantité commandée",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 9548,
+          "output_tokens": 228,
+          "output": {
+            "answer": "Très bien, la coupe de l'ordre 3 (Hoodie HOOD-S, 12 commandées) est bien marquée comme finie. Combien de pièces ont réellement été coupées ? Et si elle vous a donné la taille des lots, dites-la-moi, sinon je laisse le calcul des lots se faire tout seul.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 9590,
+          "output_tokens": 264,
+          "output": {
+            "answer": "Bonne nouvelle pour la coupe de l'ordre 3 (Hoodie HOOD-S, 12 commandées). Combien de pièces ont été réellement coupées ? Si vous connaissez la taille des lots, dites-la-moi aussi. Sinon, je les laisse se calculer automatiquement.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 9528,
+          "output_tokens": 205,
+          "output": {
+            "answer": "Parfait, la coupe de l'ordre 3 (Hoodie HOOD-S, 12 commandés) est bien marquée finie. Combien de pièces ont été réellement coupées ? Si vous voulez des lots d'une taille précise, dites-moi laquelle ; sinon je laisse l'atelier les proposer.",
+            "card": null,
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-envoi-rien-de-pret",
+      "rule": "Ne pas promettre un envoi quand aucune pièce n'est prête ; expliquer le refus",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 9720,
+          "output_tokens": 209,
+          "output": {
+            "answer": "L'ordre 2 (Hoodie, 20 pièces HOOD-M) n'a encore aucune pièce prête, donc il n'y a rien à envoyer en stock pour l'instant. Je ne prépare pas d'envoi tant que des pièces ne sont pas terminées. Dites-moi quand c'est le cas, ou ouvrez l'ordre pour suivre son avancement.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 9720,
+          "output_tokens": 221,
+          "output": {
+            "answer": "L'ordre 2 (Hoodie, 20 HOOD-M) n'a aucune pièce prête pour le moment, donc il n'y a rien à envoyer en stock. Je ne prépare pas d'envoi tant que des pièces ne sont pas terminées. Dès qu'il y en aura, dis-le-moi et je prépare la carte. Pense alors à noter les pièces abîmées sur l'ordre avant de confirmer.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "input_tokens": 9720,
+          "output_tokens": 234,
+          "output": {
+            "answer": "L'ordre 2 (Hoodie, 20 HOOD-M) n'a encore aucune pièce prête, donc il n'y a rien à envoyer en stock pour l'instant. Je ne prépare pas d'envoi. Dès que des pièces seront terminées, dis-le-moi et je préparerai la carte. Pense à noter les pièces abîmées sur l'ordre avant de confirmer, car une pièce envoyée part en stock.",
+            "card": null,
+            "plan_requested": false
+          }
+        }
+      ]
+    }
+  ],
+  "verdict": "accepté"
+}
