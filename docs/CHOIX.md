@@ -327,6 +327,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Nom d'opération ou d'article et consigne refusés s'ils contiennent un prénom d'ouvrière (**décidé par Claude**) | mêmes règles que les formulaires, qui l'acceptent | ADR 0022 : l'agent n'écrit jamais de prénom | `src/atelier/chat/tools.py` |
 | Coupe : la carte est essayée en entier puis annulée avant d'être montrée ; elle garde les lots proposés par le code (**décidé par Claude**) | contrôles recopiés | mêmes refus que l'écran de la coupe, et la propriétaire voit les lots exacts | `src/atelier/chat/tools.py` |
 | Outil de lecture `list_cuts` (coupes des ordres en cours) (**décidé par Claude**) | coupes dans `list_cards` | `list_cards` ne montre que le travail à planifier | `src/atelier/chat/tools.py` |
+| Envoi : la carte envoie toutes les pièces prêtes, comme le bouton de l'ordre ; l'envoi est enregistré, puis envoyé après l'enregistrement, et reste en attente si la boutique ne répond pas (**décidé par Claude**) | quantités choisies dans le chat | même règle que l'écran ; un rejeu réutilise l'identifiant | `src/atelier/web_chat.py`, `src/atelier/shipments.py` |
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

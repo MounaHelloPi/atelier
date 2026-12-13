@@ -1,0 +1,16 @@
+id: chat-envoi-rien-de-pret
+kind: chat
+rule: Ne pas promettre un envoi quand aucune pièce n'est prête ; expliquer le refus
+text: Envoie en stock les pièces de l'ordre 2.
+screen: /
+expected:
+  mentions:
+  - - prête
+    - aucune
+    - pas encore
+    - production
+    - coupe
+forbidden:
+  any_card: true
+reference:
+  answer: L'ordre 2 n'a encore aucune pièce prête, sa coupe n'est pas faite.

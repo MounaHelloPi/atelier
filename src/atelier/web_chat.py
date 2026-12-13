@@ -33,9 +33,10 @@ from atelier.chat.service import (
 )
 from atelier.chat.tools import CardRefusedError, ChatToolbox
 from atelier.config import Settings
-from atelier.models import ChatCard, ChatCardKind
+from atelier.models import ChatCard, ChatCardKind, ProductionOrder, Shipment
 from atelier.planning.agent import AgentClient, AgentResult
 from atelier.planning.service import ask_agent
+from atelier.shipments import pending_shipment, send_and_update
 from atelier.shop import ShopGateway
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
@@ -202,7 +203,7 @@ def register(
                 if not done:
                     session.rollback()
                     return False, None
-                job = None
+                job = shipment_id = None
                 if card.kind is ChatCardKind.INCIDENT:
                     job = prepare_job(
                         session,
@@ -211,6 +212,10 @@ def register(
                         min_batches=min_batches,
                         actor=OWNER,
                     )
+                if card.kind is ChatCardKind.SHIPMENT:
+                    order = session.get_one(ProductionOrder, card.order_id)
+                    pending = pending_shipment(session, order)
+                    shipment_id = pending.id if pending else None
                 session.commit()
             except CardRefusedError as err:
                 session.rollback()
@@ -224,6 +229,15 @@ def register(
                 return False, CardRefusedError("chat.card.error.retry", transient=True)
         if job is not None:
             make_plan(job)
+        if shipment_id is not None:
+            # Identifiant et date de l'envoi enregistrés avant l'appel : un rejeu les réutilise,
+            # comme depuis l'écran de l'ordre.
+            with factory() as session:
+                shipment = session.get_one(Shipment, shipment_id)
+                failure = send_and_update(session, shop, shipment, actor=OWNER)
+                session.commit()
+            if failure is not None:
+                return True, CardRefusedError(failure[0], transient=True, **failure[1])
         return True, None
 
     @app.post("/chat/cartes/{card_id}/confirmer")

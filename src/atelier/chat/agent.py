@@ -31,9 +31,11 @@ Ce que tu peux faire :
   et la fiche technique d'un article (propose_sheet) : ses opérations dans l'ordre, avec le temps
   estimé par pièce ;
 - préparer la saisie de la quantité coupée d'une coupe finie (propose_cut) : les lots en
-  découlent.
-Pour le reste (changer une affectation, déclarer ou lever un blocage, envois, ouvrières,
-pointages), dis quel écran du menu ouvrir : Plan du jour, Soucis (blocages et
+  découlent ;
+- préparer l'envoi en stock des pièces prêtes d'un ordre (propose_shipment) : toutes partent à
+  la boutique à la confirmation.
+Pour le reste (changer une affectation, déclarer ou lever un blocage, pièces abîmées, retouches,
+ouvrières, pointages), dis quel écran du menu ouvrir : Plan du jour, Soucis (blocages et
 imprévus), Ordres, Articles (avec leurs fiches techniques), Opérations, Ouvrières, Envois, ou
 l'ordre concerné.
 
@@ -60,6 +62,8 @@ Règles :
   ne les invente pas. Laisse la consigne à null si elle n'en parle pas.
 - Coupe : la quantité coupée vient d'elle, jamais de la commande. Laisse batch_sizes à null, sauf
   si elle donne la taille des lots : le code les propose.
+- Envoi : seulement à sa demande. Rappelle que les pièces abîmées se notent sur l'ordre avant
+  de confirmer : une pièce envoyée part en stock.
 - Compétences : seulement à sa demande, avec les codes de list_operations. Elles disent ce qu'une
   ouvrière sait faire, jamais si elle le fait bien.
 - Si un outil refuse une proposition, explique pourquoi et demande la correction.
@@ -222,6 +226,18 @@ CHAT_TOOLS: list[dict[str, Any]] = [
                 "batch_sizes": {"type": ["array", "null"], "items": {"type": "integer"}},
             },
             "required": ["card_id", "cut_quantity", "batch_sizes"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "propose_shipment",
+        "description": "Prépare la carte d'envoi en stock de toutes les pièces prêtes d'un ordre "
+        "(pieces_ready de list_orders). Rien ne part avant la confirmation.",
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {"order_id": {"type": "integer"}},
+            "required": ["order_id"],
             "additionalProperties": False,
         },
     },

@@ -26,6 +26,7 @@ from atelier.chat.tools import (
     OrderDraft,
     PlanDraft,
     SheetDraft,
+    ShipmentDraft,
     SkillsDraft,
     article_request,
     incident_text,
@@ -37,6 +38,7 @@ from atelier.chat.tools import (
     save_cut,
     sheet_request,
     skills_request,
+    validate_shipment_of,
     waiting_plan,
 )
 from atelier.clock import to_local, workshop_day
@@ -75,6 +77,7 @@ from atelier.planning.service import (
     set_skills,
     validate_plan,
 )
+from atelier.shipments import ready_to_ship
 from atelier.shop import ShopGateway
 
 MAX_TEXT = 2000
@@ -199,6 +202,7 @@ def _card_note(card: ChatCard) -> str:
         ChatCardKind.ARTICLE: "création d'un article",
         ChatCardKind.SHEET: "fiche technique d'un article",
         ChatCardKind.CUT: "quantité coupée",
+        ChatCardKind.SHIPMENT: "envoi en stock",
     }[card.kind]
     note = f"Carte n° {card.id}, {kind} {json.dumps(card.payload, ensure_ascii=False)} : {state}."
     if card.order_id is not None:
@@ -397,6 +401,8 @@ def confirm_card(
     elif isinstance(draft, CutDraft):
         sizes = draft.batch_sizes or [draft.cut_quantity]
         save_cut(session, draft, batch_sizes=sizes, actor=actor)
+    elif isinstance(draft, ShipmentDraft):
+        order_id = validate_shipment_of(session, draft, actor=actor).id
     else:
         plan = waiting_plan(session, draft)
         try:
@@ -524,6 +530,22 @@ def _card_view(session: Session, card: ChatCard) -> CardView:
             text=draft.description,
             incident_id=card.incident_id,
             error=card.error,
+        )
+    if isinstance(draft, ShipmentDraft):
+        order = session.get(ProductionOrder, draft.order_id)
+        ready: list[tuple[str, int]] = []
+        if order is not None and card.status is ChatCardStatus.PENDING:
+            skus = {line.variant_id: line.variant.sku for line in order.lines}
+            ready = [(skus[v], q) for v, q in ready_to_ship(session, order).items()]
+        return CardView(
+            card.id,
+            kind,
+            status,
+            error=card.error,
+            article=order.article.name if order else "",
+            order_id=draft.order_id if card.status is not ChatCardStatus.PENDING else None,
+            ordered=draft.order_id,
+            lines=ready,
         )
     if isinstance(draft, CutDraft):
         cut = session.get(Card, draft.card_id)

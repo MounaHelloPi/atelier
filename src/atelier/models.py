@@ -480,6 +480,7 @@ class ChatCardKind(StrEnum):
     ARTICLE = "article"
     SHEET = "sheet"
     CUT = "cut"
+    SHIPMENT = "shipment"
 
 
 class ChatCardStatus(StrEnum):
