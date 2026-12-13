@@ -287,6 +287,49 @@ def test_manual_plan_blank_rank_goes_after_the_typed_ones(client: TestClient) ->
     assert ranks == {cards["ASM"]: 0, cards["FIN"]: 1}
 
 
+def _row(page: str, card_id: int) -> str:
+    start = page.index(f'name="card_id" value="{card_id}"')
+    return page[start : page.index("</tr>", start)]
+
+
+def test_refused_manual_plan_keeps_what_was_typed(client: TestClient) -> None:
+    """Recette du 13 décembre 2026 : un refus effaçait toute la saisie."""
+    cards = _cards(client)
+    body = (
+        f"card_id={cards['ASM']}&worker_code=A1&position=3"
+        f"&card_id={cards['FIN']}&worker_code=&position="
+    )
+    refused = _post(client, "/plan/manuel", body)
+    assert refused.status_code == 422  # type: ignore[attr-defined]
+    row = _row(refused.text, cards["ASM"])  # type: ignore[attr-defined]
+    assert '<option value="A1" selected>' in row and 'value="3"' in row
+
+
+def test_forgotten_card_says_who_can_do_it(client: TestClient) -> None:
+    cards = _cards(client)
+    body = (
+        f"card_id={cards['ASM']}&worker_code=A1&position="
+        f"&card_id={cards['FIN']}&worker_code=&position="
+    )
+    page = _post(client, "/plan/manuel", body).text  # type: ignore[attr-defined]
+    message = translate("fr", "plan.violation.forgotten_manual", card=cards["FIN"], who="A1, B2")
+    assert escape(message) in page
+
+
+def test_manual_lines_say_what_the_card_is(client: TestClient) -> None:
+    cards = _cards(client)
+    row = _row(client.get("/plan/manuel").text, cards["FIN"])
+    assert "Finition" in row and "Hoodie" in row
+    assert escape(translate("fr", "plan.manual_card", order=1, batch=1, sku="H-S")) in row
+
+
+def test_manual_plan_offers_only_who_can_do_the_card(client: TestClient) -> None:
+    cards = _cards(client)
+    page = client.get("/plan/manuel").text
+    assert 'value="B2"' not in _row(page, cards["ASM"])  # B2 ne sait pas assembler
+    assert 'value="A1"' in _row(page, cards["ASM"]) and 'value="B2"' in _row(page, cards["FIN"])
+
+
 # Colonnes (tâche 3.9) ------------------------------------------------------------------------
 def _propose(client: TestClient, script: Script, *assignments: tuple[int, str, int]) -> str:
     script.next = [submit(list(assignments))]
