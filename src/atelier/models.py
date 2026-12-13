@@ -475,6 +475,7 @@ class ChatCardKind(StrEnum):
     LAUNCH = "launch"
     INCIDENT = "incident"
     PLAN = "plan"
+    SKILLS = "skills"  # tâche 3.6
 
 
 class ChatCardStatus(StrEnum):

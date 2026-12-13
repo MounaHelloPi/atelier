@@ -230,7 +230,7 @@ def register(
         screen = screen_of(field(await read_form(request), "screen"))
         done, error = await run_in_threadpool(confirm, card_id)
         # La page montre ce qui a changé ; ailleurs, un formulaire en cours de saisie est gardé.
-        refresh = done and (screen in PLAN_SCREENS or screen.startswith("/ordres"))
+        refresh = done and (screen in PLAN_SCREENS or screen.startswith(("/ordres", "/ouvrieres")))
         return reply(request, screen, error=error, refresh=refresh)
 
     @app.post("/chat/cartes/{card_id}/refuser")
