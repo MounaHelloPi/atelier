@@ -408,7 +408,8 @@ class Incident(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     at: Mapped[datetime] = mapped_column(DateTime)
-    # Jour de l'atelier de l'imprévu ; « à compléter » l'exclut de l'évaluation (étape 4).
+    # Jour de l'atelier de l'imprévu ; « à compléter » est gardé comme donnée, sans effet
+    # pour la démo (ADR 0024 : aucune évaluation individuelle).
     day: Mapped[date] = mapped_column(Date)
     day_incomplete: Mapped[bool] = mapped_column(Boolean, default=False)
     text: Mapped[str] = mapped_column(Text)
