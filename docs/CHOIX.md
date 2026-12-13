@@ -314,5 +314,14 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Ouvrières désignées par leur code dans le document (**décidé par Claude**) | prénoms affichés à l'écran | aucun nom de personne dans le dépôt, même fictif | `docs/demo.md` |
 | Cartes du chat vérifiées avec le faux client des tests (**décidé par Claude**) | vrai modèle | aucun appel au modèle pour écrire de la documentation ; les phrases de l'agent ne sont pas recopiées | `docs/demo.md` |
 
+## 23. Compétences par le chat (13 décembre 2026, tâche 3.6)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| La carte donne seulement ce qui change : opérations en plus, en moins, coupe (`null` : inchangée) (**décidé par Claude**) | liste complète des compétences, comme l'écran | un oubli de l'agent ne retire rien ; la carte montre exactement le changement | `src/atelier/chat/tools.py` |
+| Carte refusée si elle ne change rien, à la proposition comme à la confirmation (**décidé par Claude**) | enregistrer quand même | les compétences ont pu changer à l'écran entre les deux | `src/atelier/chat/tools.py` |
+| Outil de lecture `list_operations` (code et nom) (**décidé par Claude**) | codes lus dans les fiches | une opération hors fiche doit pouvoir s'apprendre | `src/atelier/chat/agent.py` |
+| Pas de migration : `chat_card.kind` est un texte libre, la carte garde le code de l'ouvrière (**décidé par Claude**) | colonne `worker_id` | rien à relier après la confirmation, l'événement `worker.skills_set` trace déjà | `src/atelier/models.py` |
+| Le plan suivi ne change pas tout seul après la carte (**décidé par Claude**) | demander un plan à la confirmation | même règle que l'écran des compétences ; la démarche guidée signale déjà qu'il faut replanifier | `src/atelier/templates/_chat.html` |
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

@@ -3,7 +3,8 @@
 - Article 1, Hoodie : fiche faite, références HOOD-S et HOOD-M ; ordre n° 1 en brouillon.
 - Article 2, Pantalon : sans fiche, référence PANT-M connue de la boutique seulement.
 - Ordre n° 2 (Hoodie) lancé : une coupe à faire.
-- Ouvrières C01 et C02 présentes, toutes deux formées à la coupe.
+- Ouvrières C01 et C02 présentes, toutes deux formées à l'assemblage et à la coupe.
+- Opération FINIT « Finition » : hors fiche, personne ne la sait encore (tâche 3.6).
 """
 
 from collections.abc import Iterator
@@ -50,7 +51,7 @@ def toolbox(text: str, screen: str) -> Iterator[tuple[ChatToolbox, list[dict[str
     with factory() as s:
         sewing = Operation(code="ASSEMB", name="Assemblage")
         hoodie = Article(name="Hoodie")
-        s.add_all([sewing, hoodie])
+        s.add_all([sewing, hoodie, Operation(code="FINIT", name="Finition")])
         s.flush()
         s.add(Article(name="Pantalon"))
         step = StepInput(operation_id=sewing.id, estimated_seconds_per_piece=300)

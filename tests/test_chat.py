@@ -215,6 +215,7 @@ def test_no_tool_writes_or_touches_hours() -> None:
     names = {t["name"] for t in CHAT_TOOLS}
     assert names == {
         "list_articles",
+        "list_operations",
         "list_orders",
         "list_workers",
         "list_cards",
@@ -223,6 +224,7 @@ def test_no_tool_writes_or_touches_hours() -> None:
         "propose_launch",
         "propose_incident",
         "propose_waiting_plan",
+        "propose_skills",
         "request_plan",
     }
 

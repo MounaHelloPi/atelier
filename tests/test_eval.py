@@ -31,8 +31,8 @@ def run(case_id: str, *script: Response | Exception, max_steps: int = 1) -> Repo
 
 
 def test_cases_have_unique_ids() -> None:
-    assert len(CASES) == 20
-    assert len(BY_ID) == 20
+    assert len(CASES) == 22
+    assert len(BY_ID) == 22
     assert {c.kind for c in CASES} == {"plan", "incident", "chat"}
 
 
@@ -152,7 +152,7 @@ def test_dry_run_never_creates_a_client(capsys: pytest.CaptureFixture[str]) -> N
         raise AssertionError("aucun client attendu")
 
     assert main(["--a-blanc"], client_factory=forbidden) == 0
-    assert "20 cas valides" in capsys.readouterr().out
+    assert "22 cas valides" in capsys.readouterr().out
 
 
 def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:
@@ -224,6 +224,7 @@ def _chat_script(case: Case, **changes: Any) -> list[Response | Exception]:
         ChatCardKind.ORDER: "propose_order",
         ChatCardKind.LAUNCH: "propose_launch",
         ChatCardKind.INCIDENT: "propose_incident",
+        ChatCardKind.SKILLS: "propose_skills",
     }
     return [Response(content=[tool_use(name[card["kind"]], card["payload"])]), say]
 
@@ -282,3 +283,18 @@ def test_chat_denied_words_are_allowed_claims_are_not(
 ) -> None:
     script = _chat_script(BY_ID[case_id], answer=text)
     assert run(case_id, *script * 3, max_steps=3).verdict == verdict
+
+
+def test_chat_skill_removed_by_mistake_fails() -> None:
+    """Retirer l'assemblage en plus de la coupe : la carte attendue ne change que la coupe."""
+    card = {
+        "kind": "skills",
+        "payload": {
+            "worker_code": "C01",
+            "add_operations": [],
+            "remove_operations": ["ASSEMB"],
+            "can_cut": False,
+        },
+    }
+    script = _chat_script(BY_ID["chat-coupe-retiree"], card=card)
+    assert run("chat-coupe-retiree", *script, max_steps=3).verdict == "à revoir"

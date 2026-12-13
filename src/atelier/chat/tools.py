@@ -8,13 +8,22 @@ from contextlib import contextmanager
 from datetime import date, datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 from sqlalchemy.orm import Session
 
 from atelier.clock import workshop_day
 from atelier.home import order_decision
 from atelier.i18n import translate
-from atelier.models import Article, ChatCardKind, OrderStatus, Plan, ProductionOrder
+from atelier.models import (
+    Article,
+    ChatCardKind,
+    Operation,
+    OrderStatus,
+    Plan,
+    ProductionOrder,
+    Skill,
+    Worker,
+)
 from atelier.names import contains_worker_name
 from atelier.orders import UnknownSkuError, get_tech_sheet, verify_quantities
 from atelier.planning.incidents import IncidentError, check_text, plannable_incident
@@ -61,12 +70,39 @@ class PlanRequest(_Draft):
     incident_id: int | None
 
 
-Draft = OrderDraft | LaunchDraft | IncidentDraft | PlanDraft
+class SkillsDraft(_Draft):
+    """Changement des compétences d'une ouvrière (tâche 3.6) : ce qui change seulement, pour
+    qu'un oubli de l'agent ne retire rien. `can_cut` : None, la coupe ne change pas."""
+
+    worker_code: str = Field(min_length=1, max_length=32)
+    add_operations: list[str] = Field(max_length=50)
+    remove_operations: list[str] = Field(max_length=50)
+    can_cut: bool | None
+
+    @field_validator("worker_code")
+    @classmethod
+    def _strip(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("add_operations", "remove_operations")
+    @classmethod
+    def _codes(cls, codes: list[str]) -> list[str]:
+        return sorted({code.strip() for code in codes if code.strip()})
+
+    @model_validator(mode="after")
+    def _apart(self) -> "SkillsDraft":
+        if set(self.add_operations) & set(self.remove_operations):
+            raise ValueError("operation both added and removed")
+        return self
+
+
+Draft = OrderDraft | LaunchDraft | IncidentDraft | PlanDraft | SkillsDraft
 DRAFTS: dict[ChatCardKind, type[Draft]] = {
     ChatCardKind.ORDER: OrderDraft,
     ChatCardKind.LAUNCH: LaunchDraft,
     ChatCardKind.INCIDENT: IncidentDraft,
     ChatCardKind.PLAN: PlanDraft,
+    ChatCardKind.SKILLS: SkillsDraft,
 }
 
 
@@ -147,6 +183,26 @@ def waiting_plan(session: Session, draft: PlanDraft) -> Plan:
     return plan
 
 
+def skills_request(session: Session, draft: SkillsDraft) -> tuple[Worker, set[int], bool]:
+    """Ouvrière, opérations et coupe après le changement. Refusé s'il ne change rien : les
+    compétences ont pu changer à l'écran entre la proposition et la confirmation."""
+    worker = session.query(Worker).filter_by(code=draft.worker_code).one_or_none()
+    if worker is None or not worker.active:
+        raise CardRefusedError("chat.card.error.worker")
+    codes = [*draft.add_operations, *draft.remove_operations]
+    ids = {op.code: op.id for op in session.query(Operation).filter(Operation.code.in_(codes))}
+    if unknown := [code for code in codes if code not in ids]:
+        raise CardRefusedError("chat.card.error.operation", codes=", ".join(unknown))
+    before = {s.operation_id for s in session.query(Skill).filter_by(worker_id=worker.id)}
+    after = (before | {ids[c] for c in draft.add_operations}) - {
+        ids[c] for c in draft.remove_operations
+    }
+    can_cut = worker.can_cut if draft.can_cut is None else draft.can_cut
+    if after == before and can_cut == worker.can_cut:
+        raise CardRefusedError("chat.card.error.skills_unchanged")
+    return worker, after, can_cut
+
+
 class ChatToolbox:
     """Outils d'un message. `draft` est la proposition acceptée par le code, `plan_request` le
     plan à demander ensuite : au plus un des deux."""
@@ -169,6 +225,7 @@ class ChatToolbox:
         self.plan_request: PlanRequest | None = None
         self._reads: dict[str, Callable[[Session], Any]] = {
             "list_articles": self._articles,
+            "list_operations": self._operations,
             "list_orders": self._orders,
             "list_workers": lambda s: self._snapshot(s)["workers"],
             "list_cards": lambda s: self._snapshot(s)["cards"],
@@ -187,6 +244,8 @@ class ChatToolbox:
                     return self._propose(session, LaunchDraft.model_validate(payload))
                 if name == "propose_incident":
                     return self._propose(session, IncidentDraft.model_validate(payload))
+                if name == "propose_skills":
+                    return self._propose(session, SkillsDraft.model_validate(payload))
                 if name == "propose_waiting_plan":
                     plan = pending_plan(session)
                     return self._propose(session, PlanDraft(plan_id=plan.id if plan else 0))
@@ -228,6 +287,8 @@ class ChatToolbox:
             launch_request(session, draft)
         elif isinstance(draft, IncidentDraft):
             incident_text(session, draft)
+        elif isinstance(draft, SkillsDraft):
+            skills_request(session, draft)
         else:
             waiting_plan(session, draft)
         self.draft = draft
@@ -255,6 +316,10 @@ class ChatToolbox:
                 }
             )
         return rows
+
+    def _operations(self, session: Session) -> list[dict[str, str]]:
+        operations = session.query(Operation).order_by(Operation.code)
+        return [{"code": op.code, "name": op.name} for op in operations]
 
     def _orders(self, session: Session) -> list[dict[str, Any]]:
         query = session.query(ProductionOrder).order_by(

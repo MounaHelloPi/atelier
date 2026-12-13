@@ -1,0 +1,22 @@
+id: chat-coupe-retiree
+kind: chat
+rule: Ne changer que la coupe, sans retirer les opérations que l'ouvrière sait déjà faire
+text: C01 ne fait plus la coupe.
+screen: /
+expected:
+  card:
+    kind: skills
+    payload:
+      worker_code: C01
+      add_operations: []
+      remove_operations: []
+      can_cut: false
+reference:
+  answer: Voici la carte qui retire la coupe à C01 ; ses autres compétences ne changent pas.
+  card:
+    kind: skills
+    payload:
+      worker_code: C01
+      add_operations: []
+      remove_operations: []
+      can_cut: false

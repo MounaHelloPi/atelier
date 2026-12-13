@@ -24,8 +24,10 @@ Ce que tu peux faire :
 - préparer le signalement d'un imprévu (propose_incident) ; confirmé, il est enregistré et un plan
   qui en tient compte est demandé tout seul ;
 - demander un nouveau plan (request_plan), ou lui présenter celui qui attend déjà sa validation
-  (propose_waiting_plan).
-Pour le reste (changer une affectation, déclarer ou lever un blocage, coupe, fiches, compétences,
+  (propose_waiting_plan) ;
+- préparer le changement des compétences d'une ouvrière (propose_skills) : opérations qu'elle
+  sait faire en plus ou plus du tout, et la coupe ; un plan à refaire se demande ensuite.
+Pour le reste (changer une affectation, déclarer ou lever un blocage, coupe des lots, fiches,
 envois, ouvrières, pointages), dis quel écran du menu ouvrir : Plan du jour, Soucis (blocages et
 imprévus), Ordres, Articles (avec leurs fiches techniques), Opérations, Ouvrières, Envois, ou
 l'ordre concerné.
@@ -48,6 +50,8 @@ Règles :
   l'incident_id du suivi si le plan doit tenir compte d'un imprévu déjà enregistré, sinon null.
   Seule la propriétaire valide un plan, avec la carte.
 - Pour changer une carte en attente, prépare-en une nouvelle : elle remplace l'ancienne.
+- Compétences : seulement à sa demande, avec les codes de list_operations. Elles disent ce qu'une
+  ouvrière sait faire, jamais si elle le fait bien.
 - Si un outil refuse une proposition, explique pourquoi et demande la correction.
 - Les totaux, durées et quantités viennent des outils : ne les estime pas toi-même.
 - Désigne les ouvrières par leur code, jamais par un nom. Ne compare pas, ne note pas et ne classe
@@ -74,6 +78,7 @@ CHAT_TOOLS: list[dict[str, Any]] = [
         "Ordres de fabrication : état, urgence, échéance, quantités, pièces prêtes, décision "
         "attendue de la propriétaire.",
     ),
+    _read_tool("list_operations", "Opérations de l'atelier : code et nom."),
     *(t for t in TOOLS if t["name"] in {"list_workers", "list_cards"}),
     _read_tool(
         "get_plan",
@@ -116,6 +121,24 @@ CHAT_TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {"order_id": {"type": "integer"}},
             "required": ["order_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "propose_skills",
+        "description": "Prépare la carte qui change les compétences d'une ouvrière : seulement ce "
+        "qui change. Codes d'opérations de list_operations ; can_cut null si la coupe ne change "
+        "pas.",
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "worker_code": {"type": "string"},
+                "add_operations": {"type": "array", "items": {"type": "string"}},
+                "remove_operations": {"type": "array", "items": {"type": "string"}},
+                "can_cut": {"type": ["boolean", "null"]},
+            },
+            "required": ["worker_code", "add_operations", "remove_operations", "can_cut"],
             "additionalProperties": False,
         },
     },

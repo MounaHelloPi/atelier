@@ -22,11 +22,13 @@ from atelier.chat.tools import (
     LaunchDraft,
     OrderDraft,
     PlanDraft,
+    SkillsDraft,
     incident_text,
     kind_of,
     launch_request,
     order_errors,
     order_request,
+    skills_request,
     waiting_plan,
 )
 from atelier.clock import to_local, workshop_day
@@ -39,9 +41,11 @@ from atelier.models import (
     ChatCardKind,
     ChatCardStatus,
     ChatMessage,
+    Operation,
     Plan,
     PlanStatus,
     ProductionOrder,
+    Worker,
 )
 from atelier.names import contains_worker_name
 from atelier.orders import create_order, launch_order
@@ -52,6 +56,7 @@ from atelier.planning.service import (
     invalidate_plan,
     plan_changes,
     reject_plan,
+    set_skills,
     validate_plan,
 )
 from atelier.shop import ShopGateway
@@ -173,6 +178,7 @@ def _card_note(card: ChatCard) -> str:
         ChatCardKind.LAUNCH: "lancement d'un ordre",
         ChatCardKind.INCIDENT: "signalement d'un imprévu",
         ChatCardKind.PLAN: "validation d'un plan",
+        ChatCardKind.SKILLS: "changement des compétences d'une ouvrière",
     }[card.kind]
     note = f"Carte n° {card.id}, {kind} {json.dumps(card.payload, ensure_ascii=False)} : {state}."
     if card.order_id is not None:
@@ -356,6 +362,9 @@ def confirm_card(
     elif isinstance(draft, IncidentDraft):
         text = incident_text(session, draft)
         incident_id = report_described_incident(session, text, at=at, actor=actor).id
+    elif isinstance(draft, SkillsDraft):
+        worker, operation_ids, can_cut = skills_request(session, draft)
+        set_skills(session, worker, operation_ids, can_cut=can_cut, actor=actor)
     else:
         plan = waiting_plan(session, draft)
         try:
@@ -432,6 +441,11 @@ class CardView:
     text: str = ""
     plan: PlanView | None = None  # seulement tant que le plan attend
     error: dict[str, Any] | None = None
+    worker: str = ""  # compétences : « code prénom », pour la propriétaire seulement
+    worker_id: int | None = None
+    added: str = ""  # noms des opérations
+    removed: str = ""
+    can_cut: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -470,6 +484,23 @@ def _card_view(session: Session, card: ChatCard) -> CardView:
             text=draft.description,
             incident_id=card.incident_id,
             error=card.error,
+        )
+    if isinstance(draft, SkillsDraft):
+        worker = session.query(Worker).filter_by(code=draft.worker_code).one_or_none()
+        codes = [*draft.add_operations, *draft.remove_operations]
+        names = {
+            op.code: op.name for op in session.query(Operation).filter(Operation.code.in_(codes))
+        }
+        return CardView(
+            card.id,
+            kind,
+            status,
+            error=card.error,
+            worker=f"{worker.code} {worker.first_name}" if worker else draft.worker_code,
+            worker_id=worker.id if worker else None,
+            added=", ".join(names.get(c, c) for c in draft.add_operations),
+            removed=", ".join(names.get(c, c) for c in draft.remove_operations),
+            can_cut=draft.can_cut,
         )
     if isinstance(draft, PlanDraft):
         shown = None
