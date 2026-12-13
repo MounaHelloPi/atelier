@@ -302,4 +302,4 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Les 20 derniers envois reçus (**décidé par Claude**) | tout l'historique | page courte ; le reste est dans chaque ordre | `src/atelier/web_orders.py` |
 
 ## Écarts à traiter (résumé)
-HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
+déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

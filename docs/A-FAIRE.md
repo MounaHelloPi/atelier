@@ -15,7 +15,7 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 5. **Protection du journal sur PostgreSQL** avant de l'utiliser : les déclencheurs qui refusent modification et suppression n'existent que pour SQLite (`src/atelier/events.py`). Vérifier aussi les index uniques partiels du plan.
 
 ## Moyenne (avant la démo)
-6. HTMX absent des gabarits alors que l'ADR 0014 le prévoit : le retirer de l'ADR (formulaires classiques, recommandé) ou l'ajouter.
+6. ~~HTMX absent des gabarits~~ : ajouté avec l'ADR 0027 (tâche 3.7), servi depuis le dépôt.
 7. Ajouter à `.env.example` (fichier fermé à Claude en lecture) : `ATELIER_TIMEZONE=Africa/Tunis`, `ATELIER_SHOP_URL=` (vide = boutique en mémoire ; `http://localhost:8081` pour le serveur factice) et `ATELIER_SHOP_API_KEY=` (`dev-key` pour le serveur factice, jamais la vraie clé), `ATELIER_EXIT_REPLAN_MINUTES=30` (tâche 2.2).
 8. Coupe : quantité coupée supérieure à la commande acceptée sans contrôle, règle à confirmer par la propriétaire.
 8 bis. ~~Blocages (ADR 0026) : eval réelle~~ : cas « operation-bloquee » réussi 3 fois sur 3 le 12 décembre 2026 (`docs/eval/2026-12-12-retouche.md`).
@@ -34,4 +34,4 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 
 ## Décisions du 11 décembre 2026 (ADR 0024)
 13. **Blocages au grand écran ?** Décidé par Claude pour l'instant : seulement sur l'écran de la propriétaire, car le grand écran ne montre ni motif ni retard. Question à la propriétaire avant la tâche 4.3 : confirmer, ou afficher aussi les causes au grand écran (recommandé : non).
-14. **Libellé et commentaires à changer** : `src/atelier/locales/fr.json` ligne 207 (« Journée à compléter (exclue de l'évaluation) »), `src/atelier/planning/incidents.py` ligne 117 et `src/atelier/models.py` ligne 364 parlent d'une évaluation retirée. À changer dans une tâche de code, pas dans la PR de documentation.
+14. ~~Libellé et commentaires sur une évaluation retirée~~ : corrigés le 13 décembre 2026.
