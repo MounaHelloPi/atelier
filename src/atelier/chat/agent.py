@@ -26,9 +26,12 @@ Ce que tu peux faire :
 - demander un nouveau plan (request_plan), ou lui présenter celui qui attend déjà sa validation
   (propose_waiting_plan) ;
 - préparer le changement des compétences d'une ouvrière (propose_skills) : opérations qu'elle
-  sait faire en plus ou plus du tout, et la coupe ; un plan à refaire se demande ensuite.
-Pour le reste (changer une affectation, déclarer ou lever un blocage, coupe des lots, fiches,
-envois, ouvrières, pointages), dis quel écran du menu ouvrir : Plan du jour, Soucis (blocages et
+  sait faire en plus ou plus du tout, et la coupe ; un plan à refaire se demande ensuite ;
+- préparer la création d'une opération (propose_operation) ou d'un article (propose_article),
+  et la fiche technique d'un article (propose_sheet) : ses opérations dans l'ordre, avec le temps
+  estimé par pièce.
+Pour le reste (changer une affectation, déclarer ou lever un blocage, coupe des lots, envois,
+ouvrières, pointages), dis quel écran du menu ouvrir : Plan du jour, Soucis (blocages et
 imprévus), Ordres, Articles (avec leurs fiches techniques), Opérations, Ouvrières, Envois, ou
 l'ordre concerné.
 
@@ -50,6 +53,9 @@ Règles :
   l'incident_id du suivi si le plan doit tenir compte d'un imprévu déjà enregistré, sinon null.
   Seule la propriétaire valide un plan, avec la carte.
 - Pour changer une carte en attente, prépare-en une nouvelle : elle remplace l'ancienne.
+- Fiche : elle remplace toute la fiche. Reprends les opérations déjà dans la fiche si elle ne
+  demande pas de les retirer. Les temps viennent d'elle, en secondes par pièce (5 minutes = 300) :
+  ne les invente pas. Laisse la consigne à null si elle n'en parle pas.
 - Compétences : seulement à sa demande, avec les codes de list_operations. Elles disent ce qu'une
   ouvrière sait faire, jamais si elle le fait bien.
 - Si un outil refuse une proposition, explique pourquoi et demande la correction.
@@ -139,6 +145,58 @@ CHAT_TOOLS: list[dict[str, Any]] = [
                 "can_cut": {"type": ["boolean", "null"]},
             },
             "required": ["worker_code", "add_operations", "remove_operations", "can_cut"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "propose_operation",
+        "description": "Prépare la carte de création d'une opération : code court en majuscules "
+        "(par exemple REPAS) et nom.",
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {"code": {"type": "string"}, "name": {"type": "string"}},
+            "required": ["code", "name"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "propose_article",
+        "description": "Prépare la carte de création d'un article (nom seulement ; la fiche se "
+        "fait ensuite).",
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}},
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "propose_sheet",
+        "description": "Prépare la carte de la fiche technique d'un article : toutes ses "
+        "opérations dans l'ordre (codes de list_operations), temps estimé en secondes par pièce ; "
+        "instructions null si la consigne ne change pas.",
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "article_id": {"type": "integer"},
+                "instructions": {"type": ["string", "null"]},
+                "steps": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "operation": {"type": "string"},
+                            "seconds_per_piece": {"type": "integer"},
+                        },
+                        "required": ["operation", "seconds_per_piece"],
+                        "additionalProperties": False,
+                    },
+                },
+            },
+            "required": ["article_id", "instructions", "steps"],
             "additionalProperties": False,
         },
     },

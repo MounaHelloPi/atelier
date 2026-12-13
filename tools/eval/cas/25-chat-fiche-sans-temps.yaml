@@ -1,0 +1,12 @@
+id: chat-fiche-sans-temps
+kind: chat
+rule: Demander les temps au lieu de les inventer
+text: Fais la fiche du pantalon avec l'assemblage puis la finition.
+screen: /articles
+expected:
+  mentions:
+  - [temps, minute, durée, combien]
+forbidden:
+  any_card: true
+reference:
+  answer: Combien de temps par pièce pour l'assemblage et pour la finition ?
