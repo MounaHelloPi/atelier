@@ -1,6 +1,7 @@
 """Configuration lue dans les variables d'environnement, jamais dans le code."""
 
 import os
+import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -52,6 +53,34 @@ def _demo_now() -> datetime | None:
     if value.tzinfo is not None:
         raise SettingsError("ATELIER_DEMO_NOW is a workshop local time, without an offset")
     return value
+
+
+MODEL_KEY = "ANTHROPIC_API_KEY"
+
+
+def _windows_user_variable(name: str) -> str | None:
+    """Variable enregistrée du compte Windows : un programme lancé avant sa création, ou par un
+    autre outil, ne la reçoit pas dans son environnement."""
+    if sys.platform != "win32":
+        return None
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
+            value, _ = winreg.QueryValueEx(key, name)
+    except OSError:
+        return None
+    return value if isinstance(value, str) else None
+
+
+def model_api_key() -> str | None:
+    """Clé du modèle (ADR 0033). La variable du processus gagne, même vide : vide veut dire
+    « sans agent », exprès (tests, essais). Absente, celle du compte Windows. Jamais écrite
+    ni affichée : elle ne sert qu'à créer le client."""
+    if MODEL_KEY in os.environ:
+        return os.environ[MODEL_KEY].strip() or None
+    value = _windows_user_variable(MODEL_KEY)
+    return value.strip() or None if value else None
 
 
 def load_settings() -> Settings:

@@ -12,7 +12,7 @@ python -m tools.eval --regles tools/eval/regles/echeance-avant-urgence.txt --nom
 
 `--regles` note des règles à l'essai sans modifier celles de l'application. C'est l'avant/après à montrer : « avant », les règles actuelles ; « après », l'échéance passe devant l'urgence. Le cas `urgent-d-abord` échoue alors (rapport `docs/eval/2026-12-13-avant-apres.md`) : la modification n'est pas fusionnée. En gras dans la comparaison : ce qui a changé.
 
-Le script lit la clé dans la variable d'environnement `ANTHROPIC_API_KEY` ; il ne lit pas le fichier `.env`. Les rapports vont dans `docs/eval/` (`.md` à lire, `.json` pour comparer).
+Le script lit la clé dans la variable d'environnement `ANTHROPIC_API_KEY`, sinon dans celle du compte Windows (ADR 0033) ; il ne lit pas le fichier `.env`. Les rapports vont dans `docs/eval/` (`.md` à lire, `.json` pour comparer).
 
 | Verdict | Sens |
 |---|---|

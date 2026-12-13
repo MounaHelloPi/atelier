@@ -16,6 +16,13 @@ from atelier.models import (
 )
 
 
+@pytest.fixture(autouse=True)
+def no_real_model_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Variable vide : l'atelier ne cherche pas la clé du compte Windows (ADR 0033). Les tests
+    n'appellent jamais le vrai modèle."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+
+
 @pytest.fixture
 def session() -> Iterator[Session]:
     engine = make_engine("sqlite://")

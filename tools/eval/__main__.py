@@ -8,10 +8,9 @@ from datetime import datetime
 from io import TextIOWrapper
 from pathlib import Path
 
-import anthropic
-
 from atelier.config import load_settings
 from atelier.planning.agent import AgentClient
+from atelier.web_plan import default_agent_client
 from tools.eval.cases import load_cases
 from tools.eval.report import render
 from tools.eval.runner import run_eval
@@ -20,7 +19,7 @@ from tools.eval.runner import run_eval
 def main(
     argv: list[str] | None = None,
     *,
-    client_factory: Callable[[], AgentClient] = anthropic.Anthropic,
+    client_factory: Callable[[], AgentClient] = default_agent_client,
 ) -> int:
     parser = argparse.ArgumentParser(prog="python -m tools.eval", description="Eval des consignes")
     parser.add_argument("--a-blanc", action="store_true", help="valider les cas, sans appel")
