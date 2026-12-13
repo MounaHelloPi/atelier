@@ -277,5 +277,13 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Entrée du menu retirée, page gardée | supprimer la page | décision de la porteuse du projet : le chat enregistre les imprévus ; la page sert aux questions de l'agent et aux pannes (ADR 0025) | `templates/_nav.html` |
 | Lien vers la liste depuis Blocages (**décidé par Claude**) | aucun lien en temps normal | les imprévus passés restent consultables | `templates/blockages.html` |
 
+## 19. Menu latéral (12 décembre 2026)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Menu en haut → menu à gauche, rubriques « Commandes et articles », « Équipe », « Écrans de l'atelier » | garder une seule ligne de liens | demande et maquette validées par la porteuse du projet | `templates/_nav.html` |
+| Blocages et imprévus sous une seule entrée « Soucis » | deux entrées | maquette validée ; la liste des imprévus s'ouvre depuis Blocages | `templates/_nav.html` |
+| Sous 900 px, menu derrière un bouton, avec l'attribut HTML `popover` (**décidé par Claude**) | JavaScript | le navigateur gère l'ouverture, Échap et le clic à côté | `templates/base.html` |
+| Chat à droite à partir de 1280 px au lieu de 1101, sinon sous la page (**décidé par Claude**) | trois colonnes dès 1101 px | la page serait trop étroite entre le menu et le chat | `static/atelier.css` |
+
 ## Écarts à traiter (résumé)
 HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

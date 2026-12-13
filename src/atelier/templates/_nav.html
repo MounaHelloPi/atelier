@@ -1,12 +1,28 @@
-<nav aria-label="{{ t("nav.label") }}">
+{% from "_icon.html" import icon %}
+{% set path = request.url.path %}
+{# `also` : autres adresses de la même rubrique. La page ouverte est « page », une sous-page « true ». #}
+{% macro item(url, label, name, also=()) %}
+    <li><a href="{{ url }}"{% if path == url %} aria-current="page"{% else %}{% for start in (url,) + also if (path ~ "/").startswith(start ~ "/") %}{% if loop.first %} aria-current="true"{% endif %}{% endfor %}{% endif %}>{{ icon(name) }}{{ t(label) }}</a></li>
+{%- endmacro %}
+<nav id="menu" popover aria-label="{{ t("nav.label") }}">
   <ul>
-    <li><a href="/ordres">{{ t("nav.orders") }}</a></li>
-    <li><a href="/plan">{{ t("nav.plan") }}</a></li>
-    <li><a href="/blocages">{{ t("nav.blockages") }}</a></li>
-    <li><a href="/ouvrieres">{{ t("nav.workers") }}</a></li>
-    <li><a href="/articles">{{ t("nav.articles") }}</a></li>
-    <li><a href="/operations">{{ t("nav.operations") }}</a></li>
-    <li><a href="/pointage">{{ t("nav.punch") }}</a></li>
-    <li><a href="/grand-ecran">{{ t("nav.board") }}</a></li>
+    {{- item("/", "nav.home", "home", ("/journee",)) }}
+    {{- item("/plan", "nav.day_plan", "plan") }}
+    {{- item("/blocages", "nav.issues", "issues", ("/imprevus",)) }}
+  </ul>
+  <h2 id="menu-orders">{{ t("nav.group.orders") }}</h2>
+  <ul aria-labelledby="menu-orders">
+    {{- item("/ordres", "nav.orders", "orders") }}
+    {{- item("/articles", "nav.sheets", "articles") }}
+    {{- item("/operations", "nav.operations", "operations") }}
+  </ul>
+  <h2 id="menu-team">{{ t("nav.group.team") }}</h2>
+  <ul aria-labelledby="menu-team">
+    {{- item("/ouvrieres", "nav.workers", "workers") }}
+  </ul>
+  <h2 id="menu-screens">{{ t("nav.group.screens") }}</h2>
+  <ul aria-labelledby="menu-screens">
+    {{- item("/grand-ecran", "nav.board", "board") }}
+    {{- item("/pointage", "nav.punch", "punch") }}
   </ul>
 </nav>
