@@ -301,6 +301,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Mêmes routes d'envoi, avec `?liste=1` pour revenir à la page (**décidé par Claude**) | routes copiées | une seule vérification, rejeu sans doublon inchangé | `src/atelier/web_orders.py` |
 | Les 20 derniers envois reçus (**décidé par Claude**) | tout l'historique | page courte ; le reste est dans chaque ordre | `src/atelier/web_orders.py` |
 
+## 19 bis. Clé de l'agent (13 décembre 2026, ADR 0033)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| Clé lue seulement par le SDK dans l'environnement → variable du processus, sinon celle du compte Windows ; vide = sans agent, exprès | `.env` obligatoire | demande de la porteuse du projet : la clé existait mais n'arrivait pas | `src/atelier/config.py` |
+| Script de démarrage Docker qui transmet la clé (**décidé par Claude**) | commande à recopier | Docker ne voit pas le compte Windows | `tools/docker/demarrer.ps1` |
+
 ## 22. Déroulé de la démo (13 décembre 2026)
 | Décision (avant → après) | Alternative écartée | Raison | Fichier |
 |---|---|---|---|
@@ -309,4 +315,4 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Cartes du chat vérifiées avec le faux client des tests (**décidé par Claude**) | vrai modèle | aucun appel au modèle pour écrire de la documentation ; les phrases de l'agent ne sont pas recopiées | `docs/demo.md` |
 
 ## Écarts à traiter (résumé)
-HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
+déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

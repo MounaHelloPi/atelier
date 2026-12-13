@@ -587,3 +587,20 @@ def test_every_state_has_its_text() -> None:
     keys += [f"chat.from.{a.value}" for a in ChatAuthor]
     for key in keys:
         assert load_catalog("fr")[key]
+
+
+def test_screens_named_as_in_the_menu() -> None:
+    """L'agent désigne les écrans par les noms du menu latéral (tâche 4.5)."""
+    from pathlib import Path
+
+    from atelier.chat.agent import CHAT_SYSTEM
+    from atelier.chat.service import _describe_screen
+
+    root = Path(__file__).resolve().parent.parent
+    menu = (root / "src" / "atelier" / "templates" / "_nav.html").read_text(encoding="utf-8")
+    for key in ("nav.day_plan", "nav.issues", "nav.sheets", "nav.shipments"):
+        assert f'"{key}"' in menu
+        assert translate("fr", key) in CHAT_SYSTEM
+    assert "Articles et fiches techniques" not in CHAT_SYSTEM
+    assert _describe_screen("/blocages", "fr") == translate("fr", "nav.issues")
+    assert _describe_screen("/plan", "fr") == translate("fr", "nav.day_plan")

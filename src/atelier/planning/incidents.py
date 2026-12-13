@@ -116,7 +116,7 @@ def report_incident(
 
 
 def mark_day_incomplete(session: Session, incident: Incident, *, actor: str) -> None:
-    """Journée « à compléter » : exclue de l'évaluation (étape 4)."""
+    """Journée « à compléter » : gardée comme donnée, sans effet pour la démo (ADR 0024)."""
     if incident.day_incomplete:
         return
     incident.day_incomplete = True

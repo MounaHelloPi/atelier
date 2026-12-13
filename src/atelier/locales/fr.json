@@ -499,7 +499,7 @@
   "incident.title": "Imprévus",
   "incident.reminder": "N'écrivez aucun nom de personne : désignez les ouvrières par leur code.",
   "incident.text": "Imprévu",
-  "incident.day_incomplete": "Journée à compléter (exclue de l'évaluation)",
+  "incident.day_incomplete": "Journée à compléter",
   "incident.day_incomplete_yes": "Journée à compléter",
   "incident.new_form": "Signaler un imprévu avec le formulaire",
   "incident.error.unknown": "Imprévu introuvable.",

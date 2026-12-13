@@ -16,7 +16,7 @@ Les deux ne s'ouvrent **que sur ce poste** : ni tablette ni autre ordinateur ne 
 
    Sous Windows, le Bloc-notes ajoute souvent `.txt` sans le montrer : à l'enregistrement, choisir « Type : Tous les fichiers » et vérifier que le nom est exactement `.env`, sinon la clé est ignorée sans message.
 
-   Autre possibilité : si la variable `ANTHROPIC_API_KEY` existe déjà dans Windows, il n'y a pas de fichier à créer. Ouvrir un **nouveau** terminal après l'avoir définie : un terminal déjà ouvert ne la voit pas.
+   Autre possibilité, la plus simple : enregistrer la clé dans les variables d'environnement du compte Windows, sous le nom `ANTHROPIC_API_KEY`. Il n'y a alors aucun fichier à créer : l'atelier la retrouve seul, et pour Docker, démarrer avec `tools/docker/demarrer.ps1` (étape 2).
 
    Ce fichier reste sur le poste : il n'est jamais envoyé dans le dépôt ni dans l'image. Sans lui, tout fonctionne sauf le bouton « Demander un plan à l'agent » : utiliser alors « Faire le plan à la main ».
 
@@ -25,6 +25,10 @@ Les deux ne s'ouvrent **que sur ce poste** : ni tablette ni autre ordinateur ne 
 Ouvrir un terminal (PowerShell sous Windows) dans le dossier du projet, puis :
 
     docker compose up -d --build
+
+Si la clé est enregistrée dans Windows, démarrer plutôt avec ce script, qui la transmet à Docker (ajouter `-Demo` pour la semaine de démo) :
+
+    powershell -ExecutionPolicy Bypass -File tools/docker/demarrer.ps1
 
 La première fois, compter quelques minutes. Ensuite, ouvrir http://localhost:8000 dans le navigateur.
 
@@ -88,7 +92,7 @@ Sans Docker, en PowerShell, sur une base neuve :
 | `docker` n'est pas reconnu, ou « Cannot connect to the Docker daemon » | Lancer Docker Desktop et attendre « Engine running ». |
 | « port is already allocated » ou « ports are not available » | Un autre programme utilise le port 8000 ou 8081 (par exemple un autre serveur de l'atelier lancé à la main) : le fermer, ou redémarrer le poste. |
 | La clé est dans `.env` mais « L'agent ne répond pas. » | Vérifier que le fichier ne s'appelle pas `.env.txt` (voir l'étape 3 de l'installation). |
-| « L'agent n'est pas configuré : aucune clé API. » | Docker n'a pas reçu la clé. Si elle est dans Windows, dans PowerShell : `$env:ANTHROPIC_API_KEY = [Environment]::GetEnvironmentVariable('ANTHROPIC_API_KEY','User')`, puis relancer la même commande `docker compose … up -d`. Ensuite, « Réessayer l'agent » dans le chat. |
+| « L'agent n'est pas configuré : aucune clé API. » | Docker n'a pas reçu la clé : démarrer avec `tools/docker/demarrer.ps1` (étape 2), puis « Réessayer l'agent » dans le chat. Hors Docker, l'atelier lit seul la clé du compte Windows ; s'il affiche quand même ce message, il a été lancé avec la variable vide, exprès (essai sans agent). |
 | `env_file` ou `required` refusé au démarrage | Docker Compose trop ancien : mettre à jour Docker Desktop. |
 | Le stock de la boutique factice affiche 0 alors que l'ordre est « terminé » | Normal après un redémarrage : la boutique factice a tout oublié, l'envoi a bien eu lieu. Refaire un ordre pour revoir l'entrée en stock. |
 | La page ne s'ouvre pas juste après le démarrage | Attendre quelques secondes ; `docker compose ps` doit montrer l'atelier `healthy`. |

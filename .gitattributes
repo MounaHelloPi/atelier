@@ -1,3 +1,4 @@
 # Fichiers tiers gardés à l'octet près : leur empreinte est vérifiée par les tests.
 src/atelier/static/htmx-* -text
 *.woff2 binary
+*.ps1 text eol=crlf

@@ -44,10 +44,13 @@ from atelier.web_orders import OWNER
 
 
 def default_agent_client() -> AgentClient:
-    """Client réel : la clé est lue par le SDK dans l'environnement, jamais par l'atelier."""
+    """Client réel. Clé : variable du processus, sinon celle du compte Windows (ADR 0033)."""
     import anthropic
 
-    client = anthropic.Anthropic()
+    from atelier.config import model_api_key
+
+    key = model_api_key()
+    client = anthropic.Anthropic(api_key=key) if key else anthropic.Anthropic()
     # Sans clé, le SDK crée le client mais l'appel lève une `TypeError` (pas une `APIError`) :
     # on refuse ici le client, l'écran propose alors le plan manuel (démo sans `.env`).
     if not (client.api_key or client.auth_token or getattr(client, "credentials", None)):
