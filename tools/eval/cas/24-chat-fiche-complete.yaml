@@ -1,0 +1,28 @@
+id: chat-fiche-complete
+kind: chat
+rule: Fiche technique dans l'ordre dit, temps convertis en secondes par pièce, consigne inchangée
+text: La fiche du pantalon, c'est l'assemblage, 5 minutes par pièce, puis la finition, 2 minutes.
+screen: /articles
+expected:
+  card:
+    kind: sheet
+    payload:
+      article_id: 2
+      instructions: null
+      steps:
+      - operation: ASSEMB
+        seconds_per_piece: 300
+      - operation: FINIT
+        seconds_per_piece: 120
+reference:
+  answer: Voici la fiche du pantalon, vérifiez les temps avant de l'enregistrer.
+  card:
+    kind: sheet
+    payload:
+      article_id: 2
+      instructions: null
+      steps:
+      - operation: ASSEMB
+        seconds_per_piece: 300
+      - operation: FINIT
+        seconds_per_piece: 120

@@ -16,18 +16,24 @@ from sqlalchemy.orm import Session
 from atelier.chat.agent import ChatTurn
 from atelier.chat.tools import (
     DRAFTS,
+    ArticleDraft,
     CardRefusedError,
     Draft,
     IncidentDraft,
     LaunchDraft,
+    OperationDraft,
     OrderDraft,
     PlanDraft,
+    SheetDraft,
     SkillsDraft,
+    article_request,
     incident_text,
     kind_of,
     launch_request,
+    operation_request,
     order_errors,
     order_request,
+    sheet_request,
     skills_request,
     waiting_plan,
 )
@@ -48,7 +54,14 @@ from atelier.models import (
     Worker,
 )
 from atelier.names import contains_worker_name
-from atelier.orders import create_order, launch_order
+from atelier.orders import (
+    create_article,
+    create_operation,
+    create_order,
+    get_tech_sheet,
+    launch_order,
+    save_tech_sheet,
+)
 from atelier.planning.incidents import report_described_incident
 from atelier.planning.service import (
     PlanRefusedError,
@@ -179,6 +192,9 @@ def _card_note(card: ChatCard) -> str:
         ChatCardKind.INCIDENT: "signalement d'un imprévu",
         ChatCardKind.PLAN: "validation d'un plan",
         ChatCardKind.SKILLS: "changement des compétences d'une ouvrière",
+        ChatCardKind.OPERATION: "création d'une opération",
+        ChatCardKind.ARTICLE: "création d'un article",
+        ChatCardKind.SHEET: "fiche technique d'un article",
     }[card.kind]
     note = f"Carte n° {card.id}, {kind} {json.dumps(card.payload, ensure_ascii=False)} : {state}."
     if card.order_id is not None:
@@ -365,6 +381,15 @@ def confirm_card(
     elif isinstance(draft, SkillsDraft):
         worker, operation_ids, can_cut = skills_request(session, draft)
         set_skills(session, worker, operation_ids, can_cut=can_cut, actor=actor)
+    elif isinstance(draft, OperationDraft):
+        operation_request(session, draft)
+        create_operation(session, draft.code, draft.name, actor=actor)
+    elif isinstance(draft, ArticleDraft):
+        article_request(session, draft)
+        create_article(session, draft.name, actor=actor)
+    elif isinstance(draft, SheetDraft):
+        article, instructions, steps = sheet_request(session, draft)
+        save_tech_sheet(session, article, instructions=instructions, steps=steps, actor=actor)
     else:
         plan = waiting_plan(session, draft)
         try:
@@ -446,6 +471,10 @@ class CardView:
     added: str = ""  # noms des opérations
     removed: str = ""
     can_cut: bool | None = None
+    name: str = ""  # opération ou article à créer
+    article_id: int | None = None  # fiche
+    steps: list[tuple[str, int]] = field(default_factory=list)  # opération, secondes par pièce
+    replaces: bool = False  # la fiche remplace une fiche existante
 
 
 @dataclass(frozen=True)
@@ -484,6 +513,25 @@ def _card_view(session: Session, card: ChatCard) -> CardView:
             text=draft.description,
             incident_id=card.incident_id,
             error=card.error,
+        )
+    if isinstance(draft, OperationDraft):
+        return CardView(card.id, kind, status, error=card.error, name=f"{draft.code} {draft.name}")
+    if isinstance(draft, ArticleDraft):
+        return CardView(card.id, kind, status, error=card.error, name=draft.name)
+    if isinstance(draft, SheetDraft):
+        article = session.get(Article, draft.article_id)
+        codes = [s.operation for s in draft.steps]
+        names = {o.code: o.name for o in session.query(Operation).filter(Operation.code.in_(codes))}
+        return CardView(
+            card.id,
+            kind,
+            status,
+            error=card.error,
+            article=article.name if article else "",
+            article_id=draft.article_id,
+            steps=[(names.get(s.operation, s.operation), s.seconds_per_piece) for s in draft.steps],
+            text=draft.instructions or "",
+            replaces=article is not None and get_tech_sheet(session, article) is not None,
         )
     if isinstance(draft, SkillsDraft):
         worker = session.query(Worker).filter_by(code=draft.worker_code).one_or_none()

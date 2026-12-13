@@ -322,6 +322,9 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Outil de lecture `list_operations` (code et nom) (**décidé par Claude**) | codes lus dans les fiches | une opération hors fiche doit pouvoir s'apprendre | `src/atelier/chat/agent.py` |
 | Pas de migration : `chat_card.kind` est un texte libre, la carte garde le code de l'ouvrière (**décidé par Claude**) | colonne `worker_id` | rien à relier après la confirmation, l'événement `worker.skills_set` trace déjà | `src/atelier/models.py` |
 | Le plan suivi ne change pas tout seul après la carte (**décidé par Claude**) | demander un plan à la confirmation | même règle que l'écran des compétences ; la démarche guidée signale déjà qu'il faut replanifier | `src/atelier/templates/_chat.html` |
+| Fiche : la carte donne toute la fiche, dans l'ordre ; consigne `null` = inchangée (**décidé par Claude**) | seulement les étapes changées | une fiche est une suite ordonnée : la remplacer en entier est plus clair ; la carte signale qu'elle remplace la fiche actuelle | `src/atelier/chat/tools.py` |
+| Temps de la fiche en secondes par pièce, comme l'écran ; l'agent convertit les minutes (**décidé par Claude**) | minutes dans la carte | un seul format dans la base et à l'écran | `src/atelier/chat/agent.py` |
+| Nom d'opération ou d'article et consigne refusés s'ils contiennent un prénom d'ouvrière (**décidé par Claude**) | mêmes règles que les formulaires, qui l'acceptent | ADR 0022 : l'agent n'écrit jamais de prénom | `src/atelier/chat/tools.py` |
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

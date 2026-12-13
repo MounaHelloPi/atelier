@@ -225,6 +225,9 @@ def test_no_tool_writes_or_touches_hours() -> None:
         "propose_incident",
         "propose_waiting_plan",
         "propose_skills",
+        "propose_operation",
+        "propose_article",
+        "propose_sheet",
         "request_plan",
     }
 

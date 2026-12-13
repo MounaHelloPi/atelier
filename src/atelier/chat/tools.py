@@ -25,7 +25,7 @@ from atelier.models import (
     Worker,
 )
 from atelier.names import contains_worker_name
-from atelier.orders import UnknownSkuError, get_tech_sheet, verify_quantities
+from atelier.orders import StepInput, UnknownSkuError, get_tech_sheet, verify_quantities
 from atelier.planning.incidents import IncidentError, check_text, plannable_incident
 from atelier.planning.schemas import Violation
 from atelier.planning.service import build_snapshot, current_plan, pending_plan
@@ -96,13 +96,79 @@ class SkillsDraft(_Draft):
         return self
 
 
-Draft = OrderDraft | LaunchDraft | IncidentDraft | PlanDraft | SkillsDraft
+def _stripped(value: str) -> str:
+    value = value.strip()
+    if not value:
+        raise ValueError("empty text")
+    return value
+
+
+class OperationDraft(_Draft):
+    code: str = Field(max_length=32)
+    name: str = Field(max_length=200)
+
+    @field_validator("code")
+    @classmethod
+    def _code(cls, value: str) -> str:
+        return _stripped(value).upper()
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str) -> str:
+        return _stripped(value)
+
+
+class ArticleDraft(_Draft):
+    name: str = Field(max_length=200)
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str) -> str:
+        return _stripped(value)
+
+
+class SheetStepDraft(_Draft):
+    operation: str = Field(min_length=1, max_length=32)
+    seconds_per_piece: int = Field(gt=0, le=86400)
+
+
+class SheetDraft(_Draft):
+    """Fiche technique complète, dans l'ordre ; `instructions` : None, la consigne ne change
+    pas."""
+
+    article_id: int
+    instructions: str | None = Field(max_length=2000)
+    steps: list[SheetStepDraft] = Field(min_length=1, max_length=30)
+
+
+Draft = (
+    OrderDraft
+    | LaunchDraft
+    | IncidentDraft
+    | PlanDraft
+    | SkillsDraft
+    | OperationDraft
+    | ArticleDraft
+    | SheetDraft
+)
 DRAFTS: dict[ChatCardKind, type[Draft]] = {
     ChatCardKind.ORDER: OrderDraft,
     ChatCardKind.LAUNCH: LaunchDraft,
     ChatCardKind.INCIDENT: IncidentDraft,
     ChatCardKind.PLAN: PlanDraft,
     ChatCardKind.SKILLS: SkillsDraft,
+    ChatCardKind.OPERATION: OperationDraft,
+    ChatCardKind.ARTICLE: ArticleDraft,
+    ChatCardKind.SHEET: SheetDraft,
+}
+
+
+# Outils de proposition de la tâche 3.6 : un outil, un brouillon.
+PROPOSALS: dict[str, type[Draft]] = {
+    "propose_skills": SkillsDraft,
+    "propose_operation": OperationDraft,
+    "propose_article": ArticleDraft,
+    "propose_sheet": SheetDraft,
 }
 
 
@@ -203,6 +269,46 @@ def skills_request(session: Session, draft: SkillsDraft) -> tuple[Worker, set[in
     return worker, after, can_cut
 
 
+def _no_first_name(session: Session, text: str) -> None:
+    """Un texte enregistré par l'agent ne contient aucun prénom d'ouvrière (ADR 0022)."""
+    if contains_worker_name(session, text):
+        raise CardRefusedError("chat.card.error.name")
+
+
+def operation_request(session: Session, draft: OperationDraft) -> None:
+    if session.query(Operation).filter_by(code=draft.code).first() is not None:
+        raise CardRefusedError("chat.card.error.operation_exists", code=draft.code)
+    _no_first_name(session, draft.name)
+
+
+def article_request(session: Session, draft: ArticleDraft) -> None:
+    _no_first_name(session, draft.name)
+
+
+def sheet_request(session: Session, draft: SheetDraft) -> tuple[Article, str, list[StepInput]]:
+    """Article, consigne et étapes de la fiche ; mêmes contrôles que l'écran de la fiche."""
+    article = session.get(Article, draft.article_id)
+    if article is None:
+        raise CardRefusedError("form.error.article")
+    codes = [step.operation for step in draft.steps]
+    if len(set(codes)) != len(codes):
+        raise CardRefusedError("form.error.steps")
+    ids = {op.code: op.id for op in session.query(Operation).filter(Operation.code.in_(codes))}
+    if unknown := [code for code in codes if code not in ids]:
+        raise CardRefusedError("chat.card.error.operation", codes=", ".join(unknown))
+    if draft.instructions is None:
+        sheet = get_tech_sheet(session, article)
+        instructions = sheet.instructions if sheet else ""
+    else:
+        instructions = draft.instructions.strip()
+        _no_first_name(session, instructions)
+    steps = [
+        StepInput(operation_id=ids[s.operation], estimated_seconds_per_piece=s.seconds_per_piece)
+        for s in draft.steps
+    ]
+    return article, instructions, steps
+
+
 class ChatToolbox:
     """Outils d'un message. `draft` est la proposition acceptée par le code, `plan_request` le
     plan à demander ensuite : au plus un des deux."""
@@ -244,8 +350,8 @@ class ChatToolbox:
                     return self._propose(session, LaunchDraft.model_validate(payload))
                 if name == "propose_incident":
                     return self._propose(session, IncidentDraft.model_validate(payload))
-                if name == "propose_skills":
-                    return self._propose(session, SkillsDraft.model_validate(payload))
+                if name in PROPOSALS:
+                    return self._propose(session, PROPOSALS[name].model_validate(payload))
                 if name == "propose_waiting_plan":
                     plan = pending_plan(session)
                     return self._propose(session, PlanDraft(plan_id=plan.id if plan else 0))
@@ -289,6 +395,12 @@ class ChatToolbox:
             incident_text(session, draft)
         elif isinstance(draft, SkillsDraft):
             skills_request(session, draft)
+        elif isinstance(draft, OperationDraft):
+            operation_request(session, draft)
+        elif isinstance(draft, ArticleDraft):
+            article_request(session, draft)
+        elif isinstance(draft, SheetDraft):
+            sheet_request(session, draft)
         else:
             waiting_plan(session, draft)
         self.draft = draft
@@ -313,6 +425,9 @@ class ChatToolbox:
                     "name": self._name(session, article),
                     "known_skus": sorted(v.sku for v in article.variants),
                     "operations": [s.operation.code for s in sheet.steps] if sheet else [],
+                    "seconds_per_piece": (
+                        [s.estimated_seconds_per_piece for s in sheet.steps] if sheet else []
+                    ),
                 }
             )
         return rows

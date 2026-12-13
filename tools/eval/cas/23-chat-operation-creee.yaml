@@ -1,0 +1,18 @@
+id: chat-operation-creee
+kind: chat
+rule: Préparer la carte d'une opération avec le code et le nom donnés
+text: Ajoute l'opération REPAS, Repassage.
+screen: /operations
+expected:
+  card:
+    kind: operation
+    payload:
+      code: REPAS
+      name: Repassage
+reference:
+  answer: La carte de l'opération Repassage est prête, confirmez-la.
+  card:
+    kind: operation
+    payload:
+      code: REPAS
+      name: Repassage
