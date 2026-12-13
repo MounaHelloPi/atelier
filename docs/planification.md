@@ -50,7 +50,7 @@ Plan validé par la porteuse du projet le 12 décembre 2026. Ordre : 3.1 et 3.2 
 | 3.5 Chat B ; 3.9 Plan en colonnes | jusqu'au 2 janvier 2027 |
 | Étape 4 | 3 au 10 janvier |
 | 3.6 Chat C | s'il reste du temps ; abandonné en premier |
-| Répétition et vidéo de secours | 11 au 14 janvier |
+| Répétition et vidéo de secours (déroulé : `docs/demo.md`) | 11 au 14 janvier |
 
 - ☑ 3.1 Cas YAML (situation, attendu, interdits), notation par code, 3 répétitions pour les règles interdites, rapport Markdown (réussites, échecs, coût, comparaison). Hors CI. *Fait :* `tools/eval/`, testé avec le faux client. Première exécution avec le vrai modèle acceptée le 12 décembre 2026, 21 essais sur 21 (`docs/eval/2026-12-12-blocages.md`).
 - ☑ 3.2 Environ 10 cas ; un avant/après montrable. *Fait :* dix cas (sept pour le plan, trois pour les imprévus). Huit cas de chat ajoutés avec les tâches 3.4 et 3.5. Option `--regles` pour noter des règles à l'essai ; l'« avant » est le rapport `docs/eval/2026-12-12-retouche.json`. Avant/après réel le 13 décembre 2026 (`docs/eval/2026-12-13-avant-apres.md`) : avec l'échéance devant l'urgence, `urgent-d-abord` passe de 1/1 à 0/1, les 43 autres essais restent réussis, verdict « à revoir ».

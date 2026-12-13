@@ -301,5 +301,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Mêmes routes d'envoi, avec `?liste=1` pour revenir à la page (**décidé par Claude**) | routes copiées | une seule vérification, rejeu sans doublon inchangé | `src/atelier/web_orders.py` |
 | Les 20 derniers envois reçus (**décidé par Claude**) | tout l'historique | page courte ; le reste est dans chaque ordre | `src/atelier/web_orders.py` |
 
+## 22. Déroulé de la démo (13 décembre 2026)
+| Décision (avant → après) | Alternative écartée | Raison | Fichier |
+|---|---|---|---|
+| La brodeuse (`C06`) pointe son arrivée avant le plan (**décidé par Claude**) | suivre l'ordre de la liste de la demande | l'arrivée change le plan : la démo montre pourquoi on replanifie | `docs/demo.md` |
+| Ouvrières désignées par leur code dans le document (**décidé par Claude**) | prénoms affichés à l'écran | aucun nom de personne dans le dépôt, même fictif | `docs/demo.md` |
+| Cartes du chat vérifiées avec le faux client des tests (**décidé par Claude**) | vrai modèle | aucun appel au modèle pour écrire de la documentation ; les phrases de l'agent ne sont pas recopiées | `docs/demo.md` |
+
 ## Écarts à traiter (résumé)
 HTMX absent (ADR 0014) · déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
