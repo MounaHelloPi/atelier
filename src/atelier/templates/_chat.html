@@ -13,10 +13,13 @@
       {% if m.text %}<p class="bubble from-{{ m.author }}"><span class="visually-hidden">{{ t(chat_key("from", m.author)) }}</span>{{ m.text }}</p>{% endif %}
       {% for card in m.cards %}
       <div class="chat-card {{ card.status }}">
-        <h3>{{ t(chat_key("card", card.kind), article=card.article, order=card.order_id, worker=card.worker, name=card.name, sku=card.sku) }}</h3>
+        <h3>{{ t(chat_key("card", card.kind), article=card.article, order=card.order_id or card.ordered, worker=card.worker, name=card.name, sku=card.sku) }}</h3>
         {% if card.kind == "incident" %}
         <p>{{ card.text }}</p>
         {% if card.status == "pending" %}<p class="soft">{{ t("chat.card.incident_note") }}</p>{% endif %}
+        {% elif card.kind == "shipment" %}
+        {% if card.lines %}<ul>{% for sku, quantity in card.lines %}<li>{{ t("chat.card.line", sku=sku, quantity=quantity) }}</li>{% endfor %}</ul>{% endif %}
+        {% if card.status == "pending" %}<p class="soft">{{ t("chat.card.shipment_note") }}</p>{% endif %}
         {% elif card.kind == "cut" %}
         <ul><li>{{ t("chat.card.cut_quantity", quantity=card.quantity, ordered=card.ordered) }}</li><li>{{ t("chat.card.cut_batches", sizes=card.sizes) }}</li></ul>
         {% if card.status == "pending" %}<p class="soft">{{ t("chat.card.cut_note") }}</p>{% endif %}

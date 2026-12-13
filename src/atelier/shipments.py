@@ -41,6 +41,7 @@ from atelier.models import (
 from atelier.shop import (
     ShopGateway,
     ShopRateLimitedError,
+    ShopSkuNotFoundError,
     ShopUnavailableError,
     StockEntry,
     StockEntryConflictError,
@@ -327,3 +328,24 @@ def _freeze_shipments(session: Session, _ctx: UOWTransaction, _instances: object
     for obj in session.new:
         if isinstance(obj, ShipmentLine) and obj.shipment not in session.new:
             raise FrozenShipmentError("shipment lines are fixed at creation")
+
+
+def send_and_update(
+    session: Session, shop: ShopGateway, shipment: Shipment, *, actor: str
+) -> tuple[str, dict[str, object]] | None:
+    """Envoie (ou rejoue) puis met l'ordre à jour. En cas d'échec, l'envoi reste en attente :
+    renvoie la clé du message et ses paramètres. L'appelant enregistre dans les deux cas."""
+    try:
+        send_shipment(session, shop, shipment, actor=actor)
+    except ShopRateLimitedError as exc:
+        if exc.retry_after is not None:
+            return "shipment.error.rate_limited", {"seconds": exc.retry_after}
+        return "shipment.error.unavailable", {}
+    except ShopUnavailableError:
+        return "shipment.error.unavailable", {}
+    except ShopSkuNotFoundError as exc:
+        return "shipment.error.unknown_sku", {"sku": str(exc.args[0])}
+    except StockEntryConflictError:
+        return "shipment.error.conflict", {}
+    update_order_after_shipment(session, shipment.order, actor=actor)
+    return None

@@ -55,16 +55,12 @@ from atelier.shipments import (
     defect_totals,
     pending_shipment,
     ready_to_ship,
-    send_shipment,
-    update_order_after_shipment,
+    send_and_update,
     validate_shipment,
 )
 from atelier.shop import (
     ShopGateway,
-    ShopRateLimitedError,
-    ShopSkuNotFoundError,
     ShopUnavailableError,
-    StockEntryConflictError,
 )
 from atelier.web_forms import FormError, rows
 from atelier.web_forms import field as _one
@@ -447,28 +443,13 @@ def register(
         from_list: bool,
     ) -> Response:
         """Envoie (ou rejoue) ; en cas d'échec l'envoi reste en attente, progrès gardé."""
-        error: FormError | None = None
-        try:
-            send_shipment(session, shop, shipment, actor=OWNER)
-        except ShopRateLimitedError as exc:
-            error = (
-                FormError("shipment.error.rate_limited", seconds=exc.retry_after)
-                if exc.retry_after is not None
-                else FormError("shipment.error.unavailable")
-            )
-        except ShopUnavailableError:
-            error = FormError("shipment.error.unavailable")
-        except ShopSkuNotFoundError as exc:
-            error = FormError("shipment.error.unknown_sku", sku=str(exc.args[0]))
-        except StockEntryConflictError:
-            error = FormError("shipment.error.conflict")
-        if error is not None:
-            session.commit()  # lignes déjà passées et trace de l'échec
+        failure = send_and_update(session, shop, shipment, actor=OWNER)
+        session.commit()  # lignes déjà passées, trace de l'échec ou ordre mis à jour
+        if failure is not None:
+            error = FormError(failure[0], **failure[1])
             if from_list:
                 return shipments_page(request, session, error)
             return order_page(request, session, order, error)
-        update_order_after_shipment(session, order, actor=OWNER)
-        session.commit()
         return see_other("/envois" if from_list else f"/ordres/{order.id}")
 
     @app.post("/ordres/{order_id}/pieces-abimees")

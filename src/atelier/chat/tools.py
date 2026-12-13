@@ -33,7 +33,7 @@ from atelier.orders import StepInput, UnknownSkuError, get_tech_sheet, verify_qu
 from atelier.planning.incidents import IncidentError, check_text, plannable_incident
 from atelier.planning.schemas import Violation
 from atelier.planning.service import build_snapshot, current_plan, pending_plan
-from atelier.shipments import good_pieces
+from atelier.shipments import ShipmentRefusedError, good_pieces, validate_shipment
 from atelier.shop import ShopGateway, ShopUnavailableError
 
 DONE_ORDERS = 10  # ordres terminés montrés à l'agent, les plus récents
@@ -154,6 +154,12 @@ class CutDraft(_Draft):
     batch_sizes: list[int] | None = Field(max_length=200)
 
 
+class ShipmentDraft(_Draft):
+    """Envoi en stock de toutes les pièces prêtes d'un ordre, comme le bouton de l'ordre."""
+
+    order_id: int
+
+
 Draft = (
     OrderDraft
     | LaunchDraft
@@ -164,6 +170,7 @@ Draft = (
     | ArticleDraft
     | SheetDraft
     | CutDraft
+    | ShipmentDraft
 )
 DRAFTS: dict[ChatCardKind, type[Draft]] = {
     ChatCardKind.ORDER: OrderDraft,
@@ -175,6 +182,7 @@ DRAFTS: dict[ChatCardKind, type[Draft]] = {
     ChatCardKind.ARTICLE: ArticleDraft,
     ChatCardKind.SHEET: SheetDraft,
     ChatCardKind.CUT: CutDraft,
+    ChatCardKind.SHIPMENT: ShipmentDraft,
 }
 
 
@@ -185,6 +193,7 @@ PROPOSALS: dict[str, type[Draft]] = {
     "propose_article": ArticleDraft,
     "propose_sheet": SheetDraft,
     "propose_cut": CutDraft,
+    "propose_shipment": ShipmentDraft,
 }
 
 
@@ -347,6 +356,18 @@ def save_cut(session: Session, draft: CutDraft, *, batch_sizes: list[int], actor
         raise CardRefusedError(err.key) from err
 
 
+def validate_shipment_of(session: Session, draft: ShipmentDraft, *, actor: str) -> ProductionOrder:
+    """Valide l'envoi, sans rien envoyer à la boutique : l'appelant enregistre, puis envoie."""
+    order = session.get(ProductionOrder, draft.order_id)
+    if order is None:
+        raise CardRefusedError("chat.card.error.order")
+    try:
+        validate_shipment(session, order, actor=actor)
+    except ShipmentRefusedError as err:
+        raise CardRefusedError(err.key) from err
+    return order
+
+
 class ChatToolbox:
     """Outils d'un message. `draft` est la proposition acceptée par le code, `plan_request` le
     plan à demander ensuite : au plus un des deux."""
@@ -449,6 +470,11 @@ class ChatToolbox:
             finally:
                 session.rollback()
             draft = draft.model_copy(update={"batch_sizes": sizes})
+        elif isinstance(draft, ShipmentDraft):
+            try:  # essai sans appel à la boutique, puis rien n'est gardé
+                validate_shipment_of(session, draft, actor="chat")
+            finally:
+                session.rollback()
         else:
             waiting_plan(session, draft)
         self.draft = draft
