@@ -5,9 +5,9 @@ Le mot de passe n'est jamais journalisé, affiché ni renvoyé dans un message d
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from typing import Annotated
+from urllib.parse import parse_qs
 
-from fastapi import FastAPI, Form, Request
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
@@ -24,6 +24,9 @@ from atelier.guards import COOKIE_NAME
 
 # Délai fixe avant la réponse à chaque échec de connexion (ADR 0034 point 6), sans compteur.
 FAILURE_DELAY_SECONDS = 2.0
+MAX_PASSWORD_CHARS = 1024
+MAX_NEXT_CHARS = 2048
+MAX_FORM_BYTES = 16 * 1024
 # Attente asynchrone : un échec n'occupe aucun fil du pool pendant le délai.
 # Remplacée par les tests (horloge simulée ou délai réduit).
 sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
@@ -72,12 +75,26 @@ def register(app: FastAPI, templates: Jinja2Templates) -> None:
             db.commit()
             return token
 
+    async def read_login_form(request: Request) -> tuple[str, str]:
+        """Corps urlencoded lu sans python-multipart (ADR 0034) ; trop long ou illisible : vide."""
+        body = await request.body()
+        if len(body) > MAX_FORM_BYTES:
+            return "", "/"
+        try:
+            form = parse_qs(body.decode("utf-8"), keep_blank_values=True)
+        except UnicodeDecodeError:
+            return "", "/"
+        password = form.get("password", [""])[0]
+        suite = form.get("suite", ["/"])[0]
+        if len(password) > MAX_PASSWORD_CHARS:
+            password = ""
+        if len(suite) > MAX_NEXT_CHARS:
+            suite = "/"
+        return password, suite
+
     @app.post("/connexion")
-    async def login(
-        request: Request,
-        password: Annotated[str, Form(max_length=1024)] = "",
-        suite: Annotated[str, Form(max_length=2048)] = "/",
-    ) -> Response:
+    async def login(request: Request) -> Response:
+        password, suite = await read_login_form(request)
         target = safe_next(suite)
         token = await run_in_threadpool(check_and_open, password)
         del password
