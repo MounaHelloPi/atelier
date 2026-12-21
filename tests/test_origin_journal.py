@@ -1,6 +1,7 @@
 """Tâche 6.3 (ADR 0034 points 5 et 6) : contrôle d'origine des POST et journal des connexions."""
 
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -12,6 +13,7 @@ from atelier import web_auth
 from atelier.auth import HASH_ENV, set_owner_password
 from atelier.db import create_all
 from atelier.events import AppendOnlyError
+from atelier.guards import RefusalLimiter
 from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import Base, Event, Operation
@@ -75,7 +77,6 @@ BAD_HEADERS = [
     {},
     {"Origin": "http://evil.example"},
     {"Origin": "null"},
-    {"Origin": "https://testserver"},
     {"Origin": "http://testserver:8000"},
     {"Referer": "http://evil.example/operations"},
     {"Origin": "http://evil.example", "Referer": f"{SELF}/operations"},
@@ -103,6 +104,97 @@ def test_foreign_or_missing_origin_is_refused_with_nothing_written(
     assert refused.kind == "post_origin_refused"
     assert refused.payload["path"] == path
     assert refused.payload["reason"] == ("missing" if not headers else "mismatch")
+
+
+def test_other_port_is_refused(client: TestClient) -> None:
+    login_owner(client)
+    assert _post(client, *OPERATION, {"Origin": "http://testserver:8001"}).status_code == 403
+
+
+def test_https_origin_on_the_same_host_and_port_is_accepted(client: TestClient) -> None:
+    """Le schéma n'est pas comparé (pas de dépendance à `X-Forwarded-Proto`) : seul
+    `hote:port` compte, en `http` ou `https`."""
+    login_owner(client)
+    assert _post(client, *OPERATION, {"Origin": "https://testserver"}).status_code == 303
+    assert _post(client, *OPERATION, {"Origin": "ftp://testserver"}).status_code == 403
+
+
+def test_valid_origin_wins_over_a_foreign_referer(client: TestClient) -> None:
+    """ADR 0034 point 5 : `Referer` n'est lu que si `Origin` est absent."""
+    login_owner(client)
+    headers = {"Origin": SELF, "Referer": "http://evil.example/page"}
+    assert _post(client, *OPERATION, headers).status_code == 303
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        [(b"origin", SELF.encode()), (b"origin", SELF.encode())],
+        [(b"origin", SELF.encode()), (b"origin", b"http://evil.example")],
+        [(b"referer", f"{SELF}/a".encode()), (b"referer", f"{SELF}/b".encode())],
+    ],
+)
+def test_duplicated_origin_or_referer_is_refused(
+    app: FastAPI, client: TestClient, raw: list[tuple[bytes, bytes]]
+) -> None:
+    login_owner(client)
+    client.headers.pop("origin", None)
+    headers = [(b"content-type", b"application/x-www-form-urlencoded"), *raw]
+    response = client.post(OPERATION[0], content=OPERATION[1], headers=headers)  # type: ignore[arg-type]
+    assert response.status_code == 403
+    assert _events(app)[-1].payload["reason"] == "duplicate"
+
+
+def test_x_forwarded_host_is_ignored(client: TestClient) -> None:
+    login_owner(client)
+    forged = {"Origin": "http://evil.example", "X-Forwarded-Host": "evil.example"}
+    assert _post(client, *OPERATION, forged).status_code == 403
+    honest = {"Origin": SELF, "X-Forwarded-Host": "evil.example"}
+    assert _post(client, *OPERATION, honest).status_code == 303
+
+
+def test_host_case_is_ignored(client: TestClient) -> None:
+    """Un nom d'hôte ne dépend pas de la casse : `Origin` et `Host` comparés en minuscules."""
+    login_owner(client)
+    assert _post(client, *OPERATION, {"Origin": "http://TestServer"}).status_code == 303
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = datetime(2026, 12, 21, 9, 0, 5, tzinfo=UTC)
+
+    def __call__(self) -> datetime:
+        return self.now
+
+
+def test_refusals_write_one_line_per_minute_with_a_counter(
+    app: FastAPI, client: TestClient
+) -> None:
+    clock = FakeClock()
+    app.state.refusal_limiter = RefusalLimiter(clock)
+    define_owner_password(app)
+    for _ in range(11):
+        _post(client, *OPERATION, {"Origin": "http://evil.example"})
+    refused = [e for e in _events(app) if e.kind == "post_origin_refused"]
+    assert len(refused) == 1
+    assert "suppressed" not in refused[0].payload
+    _post(client, *OPERATION, {})  # autre motif : sa propre ligne
+    clock.now += timedelta(minutes=1)
+    _post(client, *OPERATION, {"Origin": "http://evil.example"})
+    refused = [e for e in _events(app) if e.kind == "post_origin_refused"]
+    assert [e.payload.get("reason") for e in refused] == ["mismatch", "missing", "mismatch"]
+    assert refused[-1].payload["suppressed"] == 10
+    assert "evil" not in repr([e.payload for e in refused])
+
+
+def test_access_denied_is_limited_by_path_family(app: FastAPI, client: TestClient) -> None:
+    app.state.refusal_limiter = RefusalLimiter(FakeClock())
+    define_owner_password(app)
+    for _ in range(5):
+        client.get("/ordres")
+    client.post("/operations", content="code=X", headers=FORM)
+    denied = [e for e in _events(app) if e.kind == "access_denied"]
+    assert [e.payload["path"] for e in denied] == ["/ordres", "/operations"]
 
 
 def test_localhost_and_127_are_two_different_origins(app: FastAPI) -> None:

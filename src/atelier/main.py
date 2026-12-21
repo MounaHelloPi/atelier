@@ -29,6 +29,7 @@ from atelier.guards import (
     NoPasswordError,
     OriginRefusedError,
     OwnerRequiredError,
+    RefusalLimiter,
     require_owner,
 )
 from atelier.i18n import translate
@@ -153,6 +154,7 @@ def create_app(
     )
     app.state.engine = engine
     app.state.session_factory = session_factory
+    app.state.refusal_limiter = RefusalLimiter(utc_now)
     # Feuille de style servie depuis le dépôt (tâche 1.10) : aucun CDN.
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     templates = Jinja2Templates(directory=TEMPLATES_DIR)

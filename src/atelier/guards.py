@@ -5,6 +5,9 @@ Une dépendance globale exige la propriétaire ; seuls les couples (méthode, ch
 route au lieu de l'ouvrir. Sans mot de passe défini, tout est refusé (503) sauf `/health`.
 """
 
+from collections.abc import Callable
+from datetime import datetime
+from threading import Lock
 from typing import Final
 from urllib.parse import urlsplit
 
@@ -56,39 +59,95 @@ class OriginRefusedError(Exception):
 ANONYMOUS: Final[str] = "anonymous"
 
 
-def _origin_of(url: str) -> str | None:
-    """`schema://hote[:port]` d'une adresse, sans normalisation ; None si illisible."""
+def _host_of(url: str) -> str | None:
+    """`hote[:port]` d'une adresse `http` ou `https`, en minuscules ; None sinon."""
     try:
         parts = urlsplit(url)
     except ValueError:
         return None
-    if not parts.scheme or not parts.netloc:
+    if parts.scheme not in ("http", "https") or not parts.netloc:
         return None
-    return f"{parts.scheme}://{parts.netloc}"
+    return parts.netloc.lower()
+
+
+def _single(request: Request, name: str) -> str | None:
+    """Valeur unique de l'en-tête ; `DUPLICATE` s'il apparaît plusieurs fois."""
+    values = request.headers.getlist(name)
+    if len(values) > 1:
+        return DUPLICATE
+    return values[0] if values else None
+
+
+DUPLICATE: Final[str] = "\x00duplicate"
+
+
+def origin_refusal(request: Request) -> str | None:
+    """Motif du refus d'un POST (`missing`, `duplicate`, `mismatch`), None s'il est accepté.
+
+    `Origin`, sinon `Referer`, comparé à l'en-tête `Host` reçu : `hote:port` seulement, en
+    minuscules (un nom d'hôte ne dépend pas de la casse), schéma `http` ou `https`. Le schéma
+    n'est pas comparé, pour ne dépendre ni de `X-Forwarded-Proto` ni du réglage proxy-headers
+    d'uvicorn ; deux schémas ne peuvent pas servir le même `hote:port`. `X-Forwarded-Host`
+    est ignoré. `localhost:8000` et `127.0.0.1:8000` restent deux origines différentes. Un
+    `Origin` présent mais étranger (ou `null`) est refusé, sans repli sur `Referer`.
+    """
+    host = _single(request, "host")
+    origin = _single(request, "origin")
+    referer = _single(request, "referer")
+    if DUPLICATE in (host, origin, referer):
+        return "duplicate"
+    if not host or (origin is None and referer is None):
+        return "missing"
+    claimed = origin if origin is not None else referer
+    return None if _host_of(claimed or "") == host.lower() else "mismatch"
 
 
 def same_origin(request: Request) -> bool:
-    """`Origin`, sinon `Referer`, comparé à l'en-tête `Host` : schéma, nom et port tels quels.
+    return origin_refusal(request) is None
 
-    `localhost:8000` et `127.0.0.1:8000` sont deux origines différentes. Un `Origin` présent
-    mais étranger (ou `null`) est refusé, sans repli sur `Referer`.
-    """
-    host = request.headers.get("host")
-    if not host:
-        return False
-    expected = f"{request.url.scheme}://{host}"
-    origin = request.headers.get("origin")
-    if origin is not None:
-        return origin == expected
-    referer = request.headers.get("referer")
-    if referer is None:
-        return False
-    return _origin_of(referer) == expected
+
+# Refus anonymes : une ligne par minute et par (type, motif, méthode, famille de chemin).
+WINDOW_SECONDS: Final[int] = 60
+
+
+class RefusalLimiter:
+    """Limite les lignes de refus : une par fenêtre et par clé ; la ligne suivante porte
+    `suppressed`, le nombre de refus non écrits depuis. En mémoire : remis à zéro au
+    redémarrage (aucune ligne perdue n'est inventée)."""
+
+    def __init__(self, clock: Callable[[], datetime]) -> None:
+        self._clock = clock
+        self._lock = Lock()
+        self._state: dict[tuple[str, ...], tuple[int, int]] = {}
+
+    def admit(self, key: tuple[str, ...]) -> int | None:
+        """Nombre de refus supprimés à reporter si la ligne doit être écrite, sinon None."""
+        window = int(self._clock().timestamp()) // WINDOW_SECONDS
+        with self._lock:
+            last, suppressed = self._state.get(key, (-1, 0))
+            if last == window:
+                self._state[key] = (last, suppressed + 1)
+                return None
+            self._state[key] = (window, 0)
+            return suppressed
 
 
 def _log_refusal(request: Request, kind: str, extra: dict[str, str] | None = None) -> None:
     """Méthode et chemin seulement : ni paramètres, ni corps, ni en-têtes, ni cookie."""
-    payload = {"method": request.method, "path": request.url.path, **(extra or {})}
+    payload: dict[str, str | int] = {
+        "method": request.method,
+        "path": request.url.path,
+        **(extra or {}),
+    }
+    limiter: RefusalLimiter = request.app.state.refusal_limiter
+    # Famille de chemin : modèle de la route (`/ordres/{id}`), `*` pour un chemin inconnu.
+    family = getattr(request.scope.get("route"), "path", "*")
+    key = (kind, str(payload.get("reason", "")), request.method, family)
+    suppressed = limiter.admit(key)
+    if suppressed is None:
+        return
+    if suppressed:
+        payload["suppressed"] = suppressed
     with request.app.state.session_factory() as db:
         record_event(db, kind=kind, entity="owner", entity_id=0, actor=ANONYMOUS, payload=payload)
         db.commit()
@@ -106,12 +165,8 @@ def is_public(request: Request) -> bool:
 def require_owner(request: Request) -> None:
     """Dépendance globale « propriétaire exigée »."""
     key = _route_key(request)
-    if request.method == "POST" and not same_origin(request):
-        reason = (
-            "missing"
-            if not (request.headers.get("origin") or request.headers.get("referer"))
-            else "mismatch"
-        )
+    reason = origin_refusal(request) if request.method == "POST" else None
+    if reason is not None:
         _log_refusal(request, "post_origin_refused", {"reason": reason})
         raise OriginRefusedError
     if key in ALWAYS_OPEN:
