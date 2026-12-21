@@ -1,18 +1,15 @@
 """Tâche 6.1 (ADR 0034 point 2) : garde par défaut « tout refusé sauf liste blanche »."""
 
-import re
 from collections.abc import Iterator
 
 import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
-from markupsafe import escape
 from starlette.routing import Mount
 
 from atelier import guards
 from atelier.db import create_all
-from atelier.i18n import translate
 from atelier.main import create_app
 
 
@@ -33,34 +30,65 @@ def _is_guarded(route: APIRoute) -> bool:
     return any(d.call is guards.require_owner for d in route.dependant.dependencies)
 
 
-def test_every_route_is_guarded_or_whitelisted(app: FastAPI) -> None:
+def _declared(app: FastAPI) -> set[tuple[str, str]]:
+    return {(m, r.path) for r in app.routes if isinstance(r, APIRoute) for m in r.methods}
+
+
+def _unguarded_non_public(app: FastAPI) -> list[tuple[str, str]]:
     missing = []
     for route in app.routes:
-        path = getattr(route, "path", "")
-        if path in guards.PUBLIC_PATHS:
+        if isinstance(route, Mount) and route.path in guards.PUBLIC_MOUNTS:
             continue
-        if not (isinstance(route, APIRoute) and _is_guarded(route)):
-            missing.append(path)
-    assert missing == []
+        if not isinstance(route, APIRoute):
+            missing.append(("", getattr(route, "path", "")))
+            continue
+        for method in sorted(route.methods):
+            if (method, route.path) in guards.PUBLIC_ROUTES:
+                continue
+            if not _is_guarded(route):
+                missing.append((method, route.path))
+    return missing
+
+
+def test_every_route_is_guarded_or_whitelisted(app: FastAPI) -> None:
+    assert _unguarded_non_public(app) == []
 
 
 def test_whitelist_names_only_existing_routes(app: FastAPI) -> None:
-    paths = {getattr(r, "path", "") for r in app.routes}
+    declared = _declared(app)
     # `/connexion` arrive avec la tâche 6.2b : seule absence tolérée d'ici là.
-    absent = set(guards.PUBLIC_PATHS) - paths - guards.PLANNED_PUBLIC_PATHS
+    absent = guards.PUBLIC_ROUTES - declared - guards.PLANNED_PUBLIC_ROUTES
     assert absent == set()
-    assert guards.PLANNED_PUBLIC_PATHS <= set(guards.PUBLIC_PATHS)
-    assert guards.PLANNED_PUBLIC_PATHS.isdisjoint(paths)
+    assert guards.PLANNED_PUBLIC_ROUTES <= guards.PUBLIC_ROUTES
+    assert guards.PLANNED_PUBLIC_ROUTES.isdisjoint(declared)
+    mounts = {r.path for r in app.routes if isinstance(r, Mount)}
+    assert guards.PUBLIC_MOUNTS <= mounts
 
 
 def test_whitelist_is_the_adr_list() -> None:
-    assert set(guards.PUBLIC_PATHS) == {
-        "/pointage",
-        "/grand-ecran",
-        "/connexion",
-        "/health",
-        "/static",
+    assert guards.PUBLIC_ROUTES == {
+        ("GET", "/pointage"),
+        ("POST", "/pointage"),
+        ("GET", "/grand-ecran"),
+        ("GET", "/connexion"),
+        ("POST", "/connexion"),
+        ("GET", "/health"),
     }
+    assert guards.PUBLIC_MOUNTS == {"/static"}
+
+
+def test_post_added_on_a_public_get_path_is_not_public(app: FastAPI) -> None:
+    """Une route voisine sur un chemin public n'hérite pas de la liste blanche."""
+
+    def board_write() -> None:  # pragma: no cover - jamais appelée
+        return None
+
+    app.router.add_api_route("/grand-ecran", board_write, methods=["POST"])
+    route = app.routes[-1]
+    assert isinstance(route, APIRoute)
+    route.dependant.dependencies.clear()  # simule une route sans la garde globale
+    assert ("POST", "/grand-ecran") not in guards.PUBLIC_ROUTES
+    assert ("POST", "/grand-ecran") in _unguarded_non_public(app)
 
 
 def test_static_is_a_mount(app: FastAPI) -> None:
@@ -80,13 +108,3 @@ def test_automatic_documentation_is_off(client: TestClient, path: str) -> None:
 def test_kiosk_pages_have_no_link_to_home(client: TestClient) -> None:
     for path in ("/pointage", "/grand-ecran"):
         assert 'href="/"' not in client.get(path).text
-
-
-def test_board_links_to_login_and_punch_has_no_link(client: TestClient) -> None:
-    board = client.get("/grand-ecran").text
-    assert 'href="/connexion"' in board
-    assert escape(translate("fr", "nav.owner_login")) in board
-    punch = client.get("/pointage").text
-    header = punch.split("<header", 1)[1].split("</header>", 1)[0]
-    assert re.findall(r'href="([^"]*)"', header) == []
-    assert 'href="/connexion"' not in punch

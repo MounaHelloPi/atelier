@@ -148,6 +148,7 @@ def test_punch_tablet_has_no_link_to_the_owner_screens(client: TestClient) -> No
     header = page.split("<header", 1)[1].split("</header>", 1)[0]
     assert re.findall(r'href="([^"]*)"', header) == []
     assert escape(translate("fr", "nav.owner_login")) not in page
+    assert 'href="/connexion"' not in page
 
 
 def test_error_messages_are_visible(client: TestClient) -> None:

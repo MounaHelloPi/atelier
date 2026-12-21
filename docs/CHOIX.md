@@ -396,7 +396,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 ## 32. Garde par défaut inactive jusqu'à la 6.2b (21 décembre 2026, **décidé par Claude**, tâche 6.1)
 - Garde : dépendance globale `require_owner` passée à `FastAPI(dependencies=...)`, liste blanche dans `src/atelier/guards.py` ; interrupteur interne `GUARD_ACTIVE = False` (constante, pas de variable d'environnement) jusqu'à la tâche 6.2b. Écarté : une variable d'environnement (un réglage de plus à retirer ensuite).
 - Le test vérifie la déclaration (chaque route hors liste blanche porte `require_owner`), pas le refus : le refus arrive avec la session (6.2b).
-- `/connexion` est dans la liste blanche mais pas encore déclarée : tolérée par `PLANNED_PUBLIC_PATHS`, que la 6.2b vide ; le test échoue si une autre route de la liste manque.
+- `GET POST /connexion` sont dans la liste blanche (couples méthode, chemin) mais pas encore déclarés : tolérés par `PLANNED_PUBLIC_ROUTES`, que la 6.2b vide ; le test échoue si une autre route de la liste manque.
 - Libellé `nav.back_home` remplacé par `nav.owner_login` (« Connexion de la propriétaire »). Le lien mène à une 404 jusqu'à la 6.2b.
 
 ## Écarts à traiter (résumé)
