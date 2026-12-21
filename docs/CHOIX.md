@@ -382,6 +382,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | « Plan du jour » et « Soucis » : mêmes noms dans le menu, le titre et les liens ; le lien de panne « Imprévus » mène à Soucis (**décidé par Claude**) | — | Imprévus n'est plus dans le menu | `src/atelier/locales/fr.json` |
 | Dates en jj/mm/aaaa ; « À rendre aujourd'hui » selon le jour de l'atelier (**décidé par Claude**) | couleur seule | lisible sans couleur | `src/atelier/web_orders.py` |
 | Tablette de pointage sans lien vers l'accueil ; le grand écran le garde (**décidé par Claude**) | retirer partout | le grand écran est réglé par la propriétaire | `src/atelier/templates/_kiosk_header.html` |
+| Site vitrine GitHub Pages en HTML et CSS écrits à la main, déployé par un workflow, sans dépendance ni compilation (**décidé par Claude**) | générateur de site statique | rien à installer ni à maintenir, aucun appel extérieur | `site/`, `.github/workflows/pages.yml` |
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

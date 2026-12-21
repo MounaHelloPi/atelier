@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Présentation · Atelier de confection</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="entete">
+    <p class="marque">Atelier de confection</p>
+    <nav aria-label="Pages du site">
+      <a href="index.html" aria-current="page">Présentation</a>
+      <a href="demo.html">Démo</a>
+      <a href="decisions.html">Décisions</a>
+    </nav>
+  </header>
+  <main>
+    <section class="intro">
+      <h1>Un agent qui prépare le plan de l'atelier, la propriétaire qui décide</h1>
+      <p>Un outil pour piloter un atelier de confection de 12 personnes au maximum, de l'ordre de fabrication à l'entrée en stock. Un seul agent construit le plan, le code le vérifie, la propriétaire le valide.</p>
+    </section>
+
+    <section>
+      <h2>Le parcours</h2>
+      <ol class="parcours">
+        <li><strong>Ordre :</strong> la propriétaire demande une fabrication, par le chat ou par formulaire.</li>
+        <li><strong>Plan validé :</strong> l'agent propose un plan à partir des règles écrites en français ; le code le vérifie ; la propriétaire le valide ou le refuse.</li>
+        <li><strong>Lot :</strong> chaque carte de travail donne une opération et un nombre de pièces.</li>
+        <li><strong>Pointage :</strong> chaque ouvrière pointe elle-même avec son code ; l'écran lui propose son prochain lot.</li>
+        <li><strong>Retouche :</strong> une pièce abîmée est à retoucher ou à jeter ; la retouche devient une carte comme les autres.</li>
+        <li><strong>Envoi en stock :</strong> les pièces prêtes partent vers la boutique une fois l'envoi validé.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Les principes</h2>
+      <ul class="principes">
+        <li><strong>L'agent propose :</strong> rien n'est enregistré tant que la propriétaire n'a pas confirmé. Un plan refusé par le code n'est jamais affiché.</li>
+        <li><strong>Jamais de nom envoyé au modèle :</strong> l'agent ne reçoit que des codes d'ouvrières.</li>
+        <li><strong>Pas d'évaluation individuelle :</strong> ni rendement, ni retard, ni classement par ouvrière. On regarde ce qui bloque (machine, matière, consigne, absence), pas qui.</li>
+        <li><strong>Le code calcule :</strong> totaux, durées et médianes sont calculés par le code, pas par le modèle.</li>
+        <li><strong>Tout est tracé :</strong> chaque proposition et chaque décision sont tracées et rejouables. Les règles se changent dans le dépôt, et chaque changement passe un script d'évaluation avant fusion.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>État</h2>
+      <ul class="etat">
+        <li>Étapes 1 à 4 terminées ; préparation de la démo en cours.</li>
+        <li>Démo le 15 janvier 2027.</li>
+        <li>Données fictives uniquement.</li>
+      </ul>
+      <p><a class="bouton" href="demo.html">Voir le déroulé de la démo</a></p>
+    </section>
+  </main>
+  <footer class="pied">
+    <p>Prototype avec données fictives. Code et documents : <a href="https://github.com/MounaHelloPi/atelier">dépôt GitHub</a>.</p>
+  </footer>
+</body>
+</html>
