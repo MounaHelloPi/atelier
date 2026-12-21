@@ -8,6 +8,7 @@ from markupsafe import escape
 from atelier.db import create_all
 from atelier.i18n import MissingTranslationError, load_catalog, translate
 from atelier.main import create_app
+from tests.owner import login_owner
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "src" / "atelier" / "templates"
 
@@ -16,7 +17,7 @@ TEMPLATES = Path(__file__).resolve().parent.parent / "src" / "atelier" / "templa
 def client() -> TestClient:
     app = create_app(database_url="sqlite://")
     create_all(app.state.engine)
-    return TestClient(app)
+    return login_owner(TestClient(app))
 
 
 def test_health(client: TestClient) -> None:
@@ -36,12 +37,13 @@ def test_unknown_route_returns_rfc7807_problem(client: TestClient) -> None:
 
 def test_validation_error_has_no_raw_untranslated_text() -> None:
     app = create_app(database_url="sqlite://")
+    create_all(app.state.engine)
 
     @app.get("/probe/{n}")
     def probe(n: int) -> int:
         return n
 
-    response = TestClient(app).get("/probe/abc")
+    response = login_owner(TestClient(app)).get("/probe/abc")
     assert response.status_code == 422
     body = response.json()
     assert body["title"] == translate("fr", "error.validation")

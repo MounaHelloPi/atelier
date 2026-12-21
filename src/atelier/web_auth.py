@@ -1,0 +1,99 @@
+"""Connexion et déconnexion de la propriétaire (tâche 6.2b, ADR 0034 points 4, 6 et 8).
+
+Le mot de passe n'est jamais journalisé, affiché ni renvoyé dans un message d'erreur.
+"""
+
+import time
+from collections.abc import Callable
+from typing import Annotated
+
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
+
+from atelier.auth import (
+    SESSION_HOURS,
+    close_session,
+    open_session,
+    owner_password_hash,
+    verify_password,
+)
+from atelier.guards import COOKIE_NAME
+
+# Délai fixe avant la réponse à chaque échec de connexion (ADR 0034 point 6), sans compteur.
+FAILURE_DELAY_SECONDS = 2.0
+# Remplacée par les tests (horloge simulée) : jamais d'attente réelle en test.
+sleep: Callable[[float], None] = time.sleep
+REQUIRED_REASON = "requise"
+
+
+def safe_next(value: str | None) -> str:
+    """Adresse locale seulement : un chemin absolu, jamais `//hote` ni `/\\hote`."""
+    if not value or not value.startswith("/") or value.startswith(("//", "/\\")):
+        return "/"
+    if any(c in value for c in "\r\n\t\\"):
+        return "/"
+    return value
+
+
+def register(app: FastAPI, templates: Jinja2Templates) -> None:
+    factory: Callable[[], Session] = app.state.session_factory
+
+    def page(request: Request, *, suite: str, error: bool, notice: bool, status: int) -> Response:
+        return templates.TemplateResponse(
+            request,
+            "login.html",
+            {"suite": suite, "error": error, "notice": notice},
+            status_code=status,
+        )
+
+    @app.get("/connexion", response_class=HTMLResponse)
+    def login_form(
+        request: Request, suite: str | None = None, motif: str | None = None
+    ) -> Response:
+        return page(
+            request,
+            suite=safe_next(suite),
+            error=False,
+            notice=motif == REQUIRED_REASON,
+            status=200,
+        )
+
+    @app.post("/connexion")
+    def login(
+        request: Request,
+        password: Annotated[str, Form(max_length=1024)] = "",
+        suite: Annotated[str, Form(max_length=2048)] = "/",
+    ) -> Response:
+        target = safe_next(suite)
+        with factory() as db:
+            stored = owner_password_hash(db)
+            if stored is None or not password or not verify_password(password, stored):
+                del password
+                sleep(FAILURE_DELAY_SECONDS)
+                return page(request, suite=target, error=True, notice=False, status=401)
+            del password
+            token = open_session(db)
+            db.commit()
+        response = RedirectResponse(target, status_code=303)
+        response.set_cookie(
+            COOKIE_NAME,
+            token,
+            max_age=SESSION_HOURS * 3600,
+            path="/",
+            httponly=True,
+            samesite="strict",
+        )
+        return response
+
+    @app.post("/deconnexion")
+    def logout(request: Request) -> Response:
+        token = request.cookies.get(COOKIE_NAME)
+        if token:
+            with factory() as db:
+                close_session(db, token)
+                db.commit()
+        response = RedirectResponse("/connexion", status_code=303)
+        response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="strict")
+        return response

@@ -20,6 +20,7 @@ from atelier.punching import create_worker, punch
 from atelier.shipments import send_shipment, validate_shipment
 from atelier.shop import FakeShop
 from atelier.todo import Sent, Work, build_todo
+from tests.owner import login_owner
 
 T0 = datetime(2027, 1, 4, 8, 0)
 NOW = T0 + timedelta(hours=2)
@@ -102,6 +103,7 @@ def client() -> Iterator[TestClient]:
         _running_order(s)
         s.commit()
     with TestClient(app) as c:
+        login_owner(c)
         yield c
 
 

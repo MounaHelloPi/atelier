@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block layout %}{{ "kiosk" }}{% endblock %}
+{% block header %}<header class="site-header"><span class="brand">{{ t("app.name") }}</span></header>{% endblock %}
+{% block content %}
+<h1>{{ t("login.title") }}</h1>
+{% if notice %}<p role="status">{{ t("login.required") }}</p>{% endif %}
+{% if error %}<p role="alert" class="error">{{ t("login.failed") }}</p>{% endif %}
+<form class="punch-form" method="post" action="/connexion">
+  <input type="hidden" name="suite" value="{{ suite }}">
+  <label>{{ t("login.password") }} <input type="password" name="password" required maxlength="1024" autocomplete="current-password" autofocus></label>
+  <div class="punch-actions">
+  <button type="submit">{{ t("login.submit") }}</button>
+  </div>
+</form>
+{% endblock %}

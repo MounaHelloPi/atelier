@@ -32,6 +32,7 @@ from atelier.planning.service import manual_plan, set_skills
 from atelier.punching import create_worker, punch
 from atelier.shipments import validate_shipment
 from atelier.shop import FakeShop
+from tests.owner import login_owner
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "src" / "atelier" / "templates"
@@ -132,6 +133,7 @@ def client() -> Iterator[TestClient]:
         punch(s, "A1", PunchKind.ARRIVAL, at=T0)
         s.commit()
     with TestClient(app) as c:
+        login_owner(c)
         yield c
 
 

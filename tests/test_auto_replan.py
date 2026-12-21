@@ -19,6 +19,7 @@ from atelier.planning.auto import replan_after_exits
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, punch
 from tests.fake_anthropic import FakeClient, connection_error, submit
+from tests.owner import login_owner
 
 T0 = datetime(2027, 1, 4, 8, 0)
 EXIT_AT = T0 + timedelta(hours=1)
@@ -173,6 +174,7 @@ def test_background_task_of_the_application_proposes_the_plan(tmp_path: Path) ->
     with app.state.session_factory() as s:
         _seed(s)
     with TestClient(app) as http:
+        login_owner(http)
         deadline = time.monotonic() + 5
         while not _plans(app.state.session_factory) and time.monotonic() < deadline:
             time.sleep(0.05)

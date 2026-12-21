@@ -42,6 +42,7 @@ from atelier.planning.service import (
 from atelier.planning.verifier import verify
 from atelier.punch_view import build_punch_view
 from atelier.punching import create_worker, punch
+from tests.owner import login_owner
 
 T0 = datetime(2027, 1, 4, 8, 0)
 NOW = T0 + timedelta(hours=2)
@@ -240,6 +241,7 @@ def client() -> Iterator[TestClient]:
         app.state.ids = _workshop(s)
         s.commit()
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 

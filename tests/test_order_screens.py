@@ -11,6 +11,7 @@ from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import OrderStatus, ProductionOrder
 from atelier.shop import FakeShop
+from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 NOW = datetime(2027, 1, 4, 8, 0)  # UTC sans fuseau : lundi 4 janvier 2027, 9 h à l'atelier
@@ -26,6 +27,7 @@ def client(shop: FakeShop) -> Iterator[TestClient]:
     app = create_app(database_url="sqlite://", shop=shop, clock=lambda: NOW)
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 
@@ -246,6 +248,7 @@ def test_demo_skus_setting_feeds_the_default_shop(monkeypatch: pytest.MonkeyPatc
     app = create_app(database_url="sqlite://")
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.post("/articles", content="name=Demo", headers=FORM)
         ok = c.post(
             "/ordres",

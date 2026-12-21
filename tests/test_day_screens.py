@@ -33,6 +33,7 @@ from atelier.planning.incidents import SUBMIT_INCIDENT
 from atelier.punching import punch
 from atelier.shop import FakeShop
 from tests.fake_anthropic import FakeClient, Response, connection_error, submit, tool_use
+from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 NOW = datetime(2027, 1, 4, 8, 0)
@@ -66,6 +67,7 @@ def client(script: Script) -> Iterator[TestClient]:
     )
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.factory = app.state.session_factory  # type: ignore[attr-defined]
         yield c
 

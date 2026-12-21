@@ -35,6 +35,7 @@ from atelier.orders import StepInput, create_order, save_tech_sheet
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
 from tests.fake_anthropic import FakeClient, Response, connection_error, tool_use
+from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 HTMX = {**FORM, "HX-Request": "true"}
@@ -110,6 +111,7 @@ def client(script: Script, shop: FakeShop) -> Iterator[TestClient]:
         _seed(s)
         s.commit()
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 

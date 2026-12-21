@@ -13,6 +13,7 @@ from atelier.main import create_app
 from atelier.models import Event, Incident, IncidentStatus, Plan, PunchKind
 from atelier.punching import create_worker, punch
 from tests.fake_anthropic import FakeClient, Response, connection_error, submit, tool_use
+from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 T0 = datetime(2027, 1, 4, 8, 0)
@@ -48,6 +49,7 @@ def client(script: Script) -> Iterator[TestClient]:
         punch(s, "A1", PunchKind.ARRIVAL, at=T0)
         s.commit()
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 

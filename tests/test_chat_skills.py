@@ -16,6 +16,7 @@ from atelier.main import create_app
 from atelier.models import ChatCard, ChatCardStatus, Event, Operation, Skill, Worker
 from atelier.planning.service import set_skills
 from atelier.shop import FakeShop
+from tests.owner import login_owner
 from tests.test_chat import T0, Script, _seed, act, count, db, say, send, use
 
 FIN = {"worker_code": "A1", "add_operations": ["FIN"], "remove_operations": [], "can_cut": None}
@@ -43,6 +44,7 @@ def client(script: Script) -> Iterator[TestClient]:
         set_skills(s, worker, {_op(s, "ASM")}, can_cut=False, actor="owner")
         s.commit()
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 

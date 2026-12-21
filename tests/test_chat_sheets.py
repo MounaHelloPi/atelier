@@ -15,6 +15,7 @@ from atelier.main import create_app
 from atelier.models import Article, ChatCard, ChatCardStatus, Event, Operation, TechSheet
 from atelier.orders import create_operation
 from atelier.shop import FakeShop
+from tests.owner import login_owner
 from tests.test_chat import T0, Script, _seed, act, count, db, say, send, use
 
 SHEET = {
@@ -47,6 +48,7 @@ def client(script: Script) -> Iterator[TestClient]:
         s.add(Operation(code="FIN", name="Finition"))
         s.commit()
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 

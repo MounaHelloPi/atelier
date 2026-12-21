@@ -21,6 +21,7 @@ from atelier.models import (
     Punch,
     Variant,
 )
+from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 
@@ -44,6 +45,7 @@ def client(clock: Clock, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient
     app = create_app(database_url="sqlite://", clock=clock)
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 

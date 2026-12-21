@@ -12,6 +12,7 @@ from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import OrderStatus, ProductionOrder, Punch, Shipment, ShipmentStatus
 from atelier.shop import FakeShop
+from tests.owner import login_owner
 from tests.test_delivery import L, M, Workshop
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
@@ -27,7 +28,7 @@ class Screen:
             ws.finish_variant(M)
             s.commit()
             self.order_id = ws.order.id
-        self.client = TestClient(self.app, follow_redirects=False)
+        self.client = login_owner(TestClient(self.app, follow_redirects=False))
 
     def finish_variant(self, sku: str) -> None:
         with self.app.state.session_factory() as s:

@@ -27,6 +27,7 @@ from atelier.models import (
     Variant,
 )
 from atelier.punching import create_worker
+from tests.owner import define_owner_password
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 T0 = datetime(2027, 1, 4, 8, 0)
@@ -81,6 +82,7 @@ def client(clock: Clock) -> Iterator[TestClient]:
         s.commit()
         app.state.ids = [c.id for c in cards]
     with TestClient(app, follow_redirects=False) as c:
+        define_owner_password(app)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 

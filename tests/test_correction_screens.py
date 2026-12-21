@@ -12,6 +12,7 @@ from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import Punch, PunchCorrection, PunchKind, Worker
 from atelier.punching import create_worker, punch
+from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 T0 = datetime(2027, 1, 4, 8, 0)  # UTC ; 9 h à l'atelier (Africa/Tunis)
@@ -29,6 +30,7 @@ def client() -> Iterator[TestClient]:
         s.commit()
         app.state.worker_id = s.query(Worker).one().id
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 

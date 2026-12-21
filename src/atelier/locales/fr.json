@@ -620,5 +620,12 @@
   "auth.error.db_not_migrated": "Base non migrée : lancez « alembic upgrade head », puis recommencez. Rien n'a été changé.",
   "auth.error.db_generic": "Le mot de passe n'a pas pu être enregistré en base. Rien n'a été changé.",
   "auth.password_set": "Mot de passe enregistré. Les sessions ouvertes sont closes.",
-  "auth.env_overrides": "Attention : ATELIER_OWNER_PASSWORD_HASH est défini et reste prioritaire sur la base."
+  "auth.env_overrides": "Attention : ATELIER_OWNER_PASSWORD_HASH est défini et reste prioritaire sur la base.",
+  "login.title": "Connexion de la propriétaire",
+  "login.password": "Mot de passe",
+  "login.submit": "Se connecter",
+  "login.required": "Connectez-vous pour continuer.",
+  "login.failed": "Connexion refusée. Vérifiez le mot de passe et recommencez.",
+  "nav.logout": "Se déconnecter",
+  "auth.error.no_password": "Aucun mot de passe de la propriétaire n'est défini. Sur le poste de l'atelier, lancez « python -m atelier.auth definir-mot-de-passe », puis rechargez la page."
 }
