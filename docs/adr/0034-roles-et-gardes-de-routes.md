@@ -22,11 +22,11 @@ La bibliothèque standard fournit `hashlib.scrypt`, `hmac` et `secrets` : **aucu
 ### 2. Garde par défaut : tout refusé sauf liste blanche
 - Une dépendance globale exige la propriétaire. Liste blanche nommée dans un seul module : `/pointage`, `/grand-ecran`, `/connexion`, `/health`, `/static`. Un oubli ferme une route au lieu de l'ouvrir.
 - Documentation automatique coupée (`docs_url=None`, `redoc_url=None`, `openapi_url=None`).
-- Refus : page sans session → 303 vers `/connexion?suite=…` (adresse locale seulement) ; appel htmx → 401 avec `HX-Redirect` ; POST sans session → 401, rien enregistré.
+- Refus sans session, GET comme POST : 303 vers `/connexion?suite=…` (adresse locale seulement), avec un message du catalogue (« Connectez-vous pour continuer. ») ; rien n'est enregistré. Exception : une requête htmx (en-tête `HX-Request`) reçoit 401 avec l'en-tête `HX-Redirect: /connexion`, car htmx ne suit pas une redirection 303 comme une page.
 - **Test :** il parcourt `app.routes` et échoue si une route n'est ni gardée ni dans la liste blanche, ou si la liste blanche nomme une route absente. Un second test appelle chaque route non publique sans session et vérifie le refus, sans effet en base.
 
 ### 3. Mot de passe de la propriétaire
-- `hashlib.scrypt` : sel aléatoire de 16 octets, `n=2**15, r=8, p=1`, `maxmem=64 * 1024 * 1024` explicite (le défaut d'OpenSSL refuse ces paramètres), clé de 64 octets ; paramètres stockés avec le haché (`scrypt$n$r$p$sel$cle`) ; comparaison `hmac.compare_digest`. Longueur minimale : 10 caractères.
+- `hashlib.scrypt` : sel aléatoire de 16 octets, `n=2**15, r=8, p=1`, `maxmem=64 * 1024 * 1024` explicite (le défaut d'OpenSSL refuse ces paramètres), clé de 64 octets ; paramètres stockés avec le haché au format `scrypt:n:r:p:sel:cle`, sel et clé en base64 url-safe sans remplissage (alphabet sans `:` ni `$`). **Aucun `$`** : Docker Compose interprète `$` dans `.env` et dans `environment`, ce qui tronquerait un haché lu depuis `.env`. Test : un haché écrit dans un `.env` et lu par `docker compose config` reste identique (test sauté si Docker est absent, plus un test sans Docker qui vérifie que le haché ne contient ni `$` ni espace) ; comparaison `hmac.compare_digest`. Longueur minimale : 10 caractères.
 - Défini par la commande locale `python -m atelier.auth definir-mot-de-passe` (saisie masquée, deux fois, écrit en base ; la relancer remplace l'ancien et clôt les sessions), ou par la variable `ATELIER_OWNER_PASSWORD_HASH` (haché seulement, produit par `python -m atelier.auth hacher`), prioritaire si elle est définie.
 - **Sans mot de passe défini** (et hors `ATELIER_AUTH=desactivee` valable, point 7) : toute route répond 503 sauf `/health`, avec la commande à lancer.
 - Jamais en clair dans le dépôt, les journaux, les erreurs ni `.env.example` (nom de variable seul, vide).
@@ -37,7 +37,7 @@ La bibliothèque standard fournit `hashlib.scrypt`, `hmac` et `secrets` : **aucu
 - Rejetés : `SessionMiddleware` de Starlette (dépendance `itsdangerous`, pas de déconnexion réelle) ; cookie signé à la main (même limite).
 
 ### 5. Origine des POST (sans jeton CSRF)
-- Tout POST, public ou propriétaire, exige `Origin` du même hôte, sinon `Referer` du même hôte ; **sans `Origin` ni `Referer` concordants : 403**, rien enregistré. Avec `SameSite=Strict`, cela suffit pour un poste local. Le client de tests pose un `Origin` du même hôte par une fixture, jamais par un réglage de l'application.
+- Tout POST, public ou propriétaire, exige `Origin` du même hôte, sinon `Referer` du même hôte. « Même hôte » : schéma, nom et port de `Origin` (ou de `Referer`) comparés à l'en-tête `Host` de la requête, sans normalisation : `localhost` et `127.0.0.1` sont deux origines différentes (ouvrir l'atelier par l'une et poster vers l'autre est refusé). Consigne dans `docs/installation.md` : toujours ouvrir http://localhost:8000 ; **sans `Origin` ni `Referer` concordants : 403**, rien enregistré. Avec `SameSite=Strict`, cela suffit pour un poste local. Le client de tests pose un `Origin` du même hôte par une fixture, jamais par un réglage de l'application.
 - Le jeton CSRF est reporté (étape 6 bis). Les formulaires continuent de marcher sans JavaScript (ADR 0027).
 
 ### 6. Échecs de connexion et journal
@@ -51,7 +51,8 @@ La bibliothèque standard fournit `hashlib.scrypt`, `hmac` et `secrets` : **aucu
 - **Garantie réseau :** l'application ne peut pas vérifier l'interface (dans Docker, uvicorn écoute sur `0.0.0.0` du conteneur). La garantie vient des fichiers compose, ports liés à `127.0.0.1` (décision du 13 décembre 2026). **Test :** il lit `compose.yaml` et `compose.demo.yaml` et échoue si un port publié n'est pas préfixé `127.0.0.1:`. Un lancement à la main avec `--host 0.0.0.0` n'est pas détecté (documenté dans `docs/installation.md`).
 
 ### 8. Écran de connexion
-- `/connexion` : un seul champ, textes dans `locales/fr.json`, style de l'ADR 0032, ni chat ni menu. Le pointage et le grand écran n'ont pas de lien vers la connexion (`docs/CHOIX.md` §16).
+- `/connexion` : un seul champ, textes dans `locales/fr.json`, style de l'ADR 0032, ni chat ni menu.
+- **Liens des écrans de poste vers `/` :** aujourd'hui le grand écran affiche « Retour à l'accueil » (`_kiosk_header.html`, `docs/CHOIX.md` §16), qui mènerait une ouvrière vers une page refusée. Décision proposée : le pointage garde **aucun lien de retour** (déjà le cas) ; le bouton du grand écran pointe vers `/connexion` (libellé du catalogue, par exemple « Connexion de la propriétaire »). Aucun lien vers `/` ne reste sur ces deux écrans. **Test :** les pages `/pointage` et `/grand-ecran` ne contiennent aucun `href="/"` ; le grand écran contient un lien vers `/connexion`, le pointage aucun.
 
 ### 9. Reporté après la démo (étape 6 bis)
 Jeton CSRF, délai progressif des échecs (connexion et pointage), commande `python -m atelier.auth debloquer`, durée de session réglable (`ATELIER_SESSION_HOURS`) et cookie `Secure` réglable (`ATELIER_COOKIE_SECURE`), plusieurs comptes. Tous obligatoires avant un hébergement : rien ne sort de `127.0.0.1` d'ici là.
@@ -67,5 +68,6 @@ Jeton CSRF, délai progressif des échecs (connexion et pointage), commande `pyt
 - Une migration (sessions, mot de passe en base).
 - Première installation : une commande de plus (`definir-mot-de-passe`).
 - Les tests des écrans de la propriétaire passent par une session de test (fixture).
-- `docs/demo.md` gagne une étape « connexion » ; la démo est répétée avec la connexion.
+- `docs/demo.md` gagne une étape « connexion » et dit où poser `ATELIER_AUTH=desactivee` pour le plan B ; la démo est répétée avec la connexion.
+- À la fusion de l'étape 6 (pas avant) : une ligne dans « Décisions de la propriétaire » de `CLAUDE.md` remplace la décision du 5 décembre 2026.
 - Avant hébergement : étape 6 bis et HTTPS obligatoires (ADR 0017).
