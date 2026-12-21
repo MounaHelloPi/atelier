@@ -8,25 +8,24 @@
 Lit la base de l'atelier (`DATABASE_URL`, comme le serveur) sans rien y écrire."""
 
 import argparse
+import json
 import re
 import sys
 from collections.abc import Callable
 from datetime import date, timedelta
 from pathlib import Path
 
-from sqlalchemy.orm import Session
-
 from atelier.config import load_settings
 from atelier.db import make_engine, make_session_factory
-from atelier.models import PlanningRules, Worker, utcnow
+from atelier.models import Worker, utcnow
 from atelier.planning.agent import AgentClient
 from atelier.planning.learning import weekly_report
 from atelier.planning.service import DEFAULT_RULES
 from atelier.web_plan import default_agent_client
-from tools.apprentissage import proposal
+from tools.apprentissage import adoption, proposal
 from tools.apprentissage.report import render
 
-COMMANDS = ("rapport", "proposer")
+COMMANDS = ("rapport", "proposer", "adopter")
 
 
 def _week(text: str) -> date:
@@ -44,10 +43,16 @@ def _label(start: date) -> str:
     return f"{year}-W{week:02d}"
 
 
-def active_rules_text(session: Session) -> str:
-    """Règles actives, lues sans rien écrire ; celles du code si la base n'en a pas encore."""
-    rules = session.query(PlanningRules).filter_by(active=True).one_or_none()
-    return rules.text if rules else DEFAULT_RULES
+def _adopt(directory: Path, report: Path, *, model: str) -> int:
+    result = adoption.adopt(directory, report, model=model)
+    if result.refusals:
+        print(f"Adoption refusée : {', '.join(result.refusals)}. Rien n'a été modifié.")
+        return 1
+    print("Fichiers prêts pour la PR (en service seulement à la fusion) :")
+    for path in result.written:
+        print(f"- {path.as_posix()}")
+    print("Mettre à jour le nombre de cas attendu dans tests/test_eval.py.")
+    return 0
 
 
 def main(
@@ -76,19 +81,29 @@ def main(
     propose_cmd.add_argument("--a-blanc", action="store_true", help="aucun appel au modèle")
     propose_cmd.add_argument("--min-ecarts", type=int, default=proposal.MIN_CHANGES)
     propose_cmd.add_argument("--sortie", type=Path, default=Path("docs/apprentissage"))
+    propose_cmd.add_argument(
+        "--reponse",
+        type=Path,
+        help="réponse enregistrée (JSON) au lieu d'un appel : rejeu d'une trace, essai simulé",
+    )
+    adopt_cmd = sub.add_parser("adopter", help="préparer la PR d'une règle passée à l'eval")
+    adopt_cmd.add_argument("dossier", type=Path, help="dossier de la proposition")
+    adopt_cmd.add_argument("--eval", type=Path, required=True, help="rapport .json de l'eval")
     args = parser.parse_args(args_list)
 
     settings = load_settings()
+    if args.command == "adopter":
+        return _adopt(args.dossier, args.eval, model=settings.agent_model)
     engine = make_engine(settings.database_url)
     try:
         with make_session_factory(engine)() as session:
             report = weekly_report(session, args.semaine)
             text = render(report)
-            rules = active_rules_text(session)
             workers = session.query(Worker.code, Worker.first_name).all()
     finally:
         engine.dispose()
 
+    rules = DEFAULT_RULES  # le fichier du dépôt, source des règles (ADR 0036)
     if args.command == "rapport":
         if args.sortie:
             args.sortie.parent.mkdir(parents=True, exist_ok=True)
@@ -108,23 +123,30 @@ def main(
         print(proposal.first_message(rules, text, examples))
         print(f"\n{len(examples)} exemples ; aucun appel au modèle (--a-blanc).")
         return 0
-    try:
-        client = client_factory()
-    except Exception:
-        print("Pas de clé pour l'agent : aucun appel. Essayer --a-blanc.")
-        return 1
-    outcome = proposal.propose(
-        client,
-        model=settings.agent_model,
-        rules=rules,
-        report=report,
-        report_text=text,
-        worker_codes={code for code, _ in workers},
-        first_names={name for _, name in workers},
-    )
+    known = {"worker_codes": {code for code, _ in workers}, "first_names": {n for _, n in workers}}
+    if args.reponse:
+        data = json.loads(args.reponse.read_text(encoding="utf-8"))
+        answer = data.get("proposal", data)  # une trace.json, ou la réponse seule
+        if answer is None:
+            print("La réponse enregistrée est vide : rien à rejouer.")
+            return 1
+        model = f"réponse enregistrée ({args.reponse.name})"
+        outcome = proposal.replay(
+            proposal.RuleProposal.model_validate(answer), rules=rules, **known
+        )
+    else:
+        try:
+            client = client_factory()
+        except Exception:
+            print("Pas de clé pour l'agent : aucun appel. Essayer --a-blanc.")
+            return 1
+        model = settings.agent_model
+        outcome = proposal.propose(
+            client, model=model, rules=rules, report=report, report_text=text, **known
+        )
     directory = args.sortie / _label(args.semaine)
     paths = proposal.write(
-        directory, outcome=outcome, model=settings.agent_model, rules_before=rules, report_text=text
+        directory, outcome=outcome, model=model, rules_before=rules, report_text=text
     )
     if outcome.error:
         print(f"L'agent n'a pas répondu ({outcome.error}). Trace : {paths[1]}")
