@@ -84,12 +84,59 @@ class ChangeLine:
     reason: str | None
 
 
+@dataclass(frozen=True)
+class Example:
+    """Un changement de la propriétaire, pour l'agent qui propose une règle (ADR 0036) :
+    situation, plan proposé et plan changé, codes d'ouvrières remplacés par C01, C02…
+    renumérotés à chaque exemple. Aucun lien d'un exemple à l'autre, donc aucun profil."""
+
+    kind: ChangeKind
+    card_id: int
+    reason: str | None
+    situation: Snapshot
+    proposed: PlanProposal
+    changed: PlanProposal
+
+
+def _swap_codes(text: str, codes: dict[str, str]) -> str:
+    if not codes:
+        return text
+    pattern = r"(?<![^\W_])(" + "|".join(map(re.escape, codes)) + r")(?![^\W_])"
+    return re.sub(pattern, lambda m: codes[m[1]], text)
+
+
+def pseudonymize(
+    snapshot: Snapshot, *proposals: PlanProposal
+) -> tuple[Snapshot, list[PlanProposal]]:
+    """Codes remplacés par C01, C02… dans l'ordre de la photo, textes libres compris."""
+    codes = {w.code: f"C{i:02d}" for i, w in enumerate(snapshot.workers, start=1)}
+    for proposal in proposals:  # code inconnu de la photo : jamais vu, mais jamais recopié
+        for a in proposal.assignments:
+            codes.setdefault(a.worker_code, f"C{len(codes) + 1:02d}")
+
+    def swap(value: Any) -> Any:
+        if isinstance(value, str):
+            return _swap_codes(value, codes)
+        if isinstance(value, list):
+            return [swap(v) for v in value]
+        if isinstance(value, dict):
+            return {k: swap(v) for k, v in value.items()}
+        return value
+
+    situation = Snapshot.model_validate(swap(snapshot.model_dump(mode="json")))
+    return situation, [
+        PlanProposal.model_validate(swap(p.model_dump(mode="json"))) for p in proposals
+    ]
+
+
 @dataclass
 class WeekReport:
     start: date
     outcomes: Counter[Outcome] = field(default_factory=Counter)
     violations: Counter[str] = field(default_factory=Counter)
     changes: list[ChangeLine] = field(default_factory=list)
+    # Pour l'agent seulement (ADR 0036), jamais dans le rapport Markdown.
+    examples: list[Example] = field(default_factory=list, repr=False)
 
     @property
     def end(self) -> date:
@@ -111,9 +158,11 @@ def _events(session: Session, kind: str, plan_id: int) -> list[Event]:
     )
 
 
-def _changes(snapshot: Snapshot, proposal: PlanProposal, events: list[Event]) -> list[ChangeLine]:
+def _changes(
+    snapshot: Snapshot, proposal: PlanProposal, events: list[Event]
+) -> list[tuple[ChangeLine, Example]]:
     cards = {c.id: c for c in snapshot.cards}
-    lines: list[ChangeLine] = []
+    found: list[tuple[ChangeLine, Example]] = []
     before = proposal
     for event in events:
         payload: dict[str, Any] = event.payload
@@ -122,9 +171,16 @@ def _changes(snapshot: Snapshot, proposal: PlanProposal, events: list[Event]) ->
         kind = classify_change(before, after, card_id)
         card = cards.get(card_id)
         if kind is not None and card is not None:
-            lines.append(ChangeLine(kind, card.kind, card.operation, payload.get("reason")))
+            reason = payload.get("reason")
+            situation, (old, new) = pseudonymize(snapshot, before, after)
+            found.append(
+                (
+                    ChangeLine(kind, card.kind, card.operation, reason),
+                    Example(kind, card_id, reason, situation, old, new),
+                )
+            )
         before = after
-    return lines
+    return found
 
 
 def weekly_report(session: Session, week_start: date) -> WeekReport:
@@ -158,7 +214,8 @@ def weekly_report(session: Session, week_start: date) -> WeekReport:
             PlanProposal.model_validate(payload["proposal"]),
             _events(session, "plan.assignment_changed", plan.id),
         )
-        report.changes.extend(changes)
+        report.changes.extend(line for line, _ in changes)
+        report.examples.extend(example for _, example in changes)
         if _events(session, "plan.validated", plan.id):
             outcome = Outcome.VALIDATED_CHANGED if changes else Outcome.VALIDATED_AS_IS
         elif _events(session, "plan.rejected", plan.id):
