@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Démo · Atelier de confection</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="entete">
+    <p class="marque">Atelier de confection</p>
+    <nav aria-label="Pages du site">
+      <a href="index.html">Présentation</a>
+      <a href="demo.html" aria-current="page">Démo</a>
+      <a href="decisions.html">Décisions</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Déroulé de la démo du 15 janvier 2027</h1>
+    <p>Environ 13 minutes, plus les questions, sur une semaine de données fictives jouée par le mode démo. Les ouvrières sont désignées par leur code (<code>C01</code> à <code>C06</code>). Résumé de <a href="https://github.com/MounaHelloPi/atelier/blob/master/docs/demo.md"><code>docs/demo.md</code></a>.</p>
+
+    <ol class="etapes">
+      <li>
+        <h2>L'accueil <span class="duree">1 min</span></h2>
+        <p>L'accueil montre ce qui attend une décision de la propriétaire, l'équipe du jour et les commandes en cours.</p>
+        <blockquote>« Nous sommes vendredi matin, après une semaine de travail. L'accueil dit ce qui attend une décision de la propriétaire, qui est là, et où en sont les commandes. »</blockquote>
+      </li>
+      <li>
+        <h2>Préparer ma journée, et une arrivée au pointage <span class="duree">2 min</span></h2>
+        <p>Quatre étapes : Mon équipe, Mes commandes, Un souci ?, Mon plan. Deux blocages sont signalés (matière, absence). Au pointage, <code>C06</code> tape son code et arrive : le blocage « Absence » disparaît et le plan est à refaire.</p>
+        <blockquote>« Une question par écran. Ce matin, la matière du hoodie n'est pas arrivée, et personne de présent ne sait broder. »</blockquote>
+        <blockquote>« La brodeuse arrive. Chaque ouvrière pointe elle-même avec son code ; la propriétaire ne coche pas les présentes. »</blockquote>
+        <blockquote>« L'atelier a changé : le plan du matin ne tient plus. »</blockquote>
+      </li>
+      <li>
+        <h2>Une phrase au chat, une carte, une confirmation <span class="duree">2 min</span></h2>
+        <p>On écrit une commande au chat ; l'agent prépare une carte « Nouvel ordre » avec <strong>Créer l'ordre</strong> et <strong>Ne pas le faire</strong>. S'il manque une information, il la demande.</p>
+        <blockquote>« L'agent prépare, il ne fait rien seul. Rien n'est enregistré tant que la propriétaire n'a pas confirmé, et le code revérifie la carte à ce moment-là. »</blockquote>
+        <blockquote>« Sous le champ, un rappel : aucun nom de personne, seulement des codes. L'agent ne reçoit jamais les prénoms. »</blockquote>
+      </li>
+      <li>
+        <h2>Le plan : proposé, vérifié par le code, validé <span class="duree">2 min</span></h2>
+        <p>On demande un nouveau plan. L'agent propose une liste par ouvrière ; la carte bloquée par la matière reste « Sans ouvrière ». La propriétaire valide. En option, un plan fait à la main avec une erreur de compétence est refusé par le code.</p>
+        <blockquote>« L'agent propose à partir des règles écrites en français. Le code vérifie ensuite : absentes, compétences, ordre des opérations, cartes oubliées ou en double, lot en cours non déplacé. Un plan refusé par le code n'est jamais affiché. »</blockquote>
+        <blockquote>« C'est la propriétaire qui décide. Chaque proposition et chaque décision sont tracées et rejouables. »</blockquote>
+      </li>
+      <li>
+        <h2>Le pointage et le grand écran <span class="duree">1 min 30</span></h2>
+        <p>Au pointage, l'écran propose le bon lot et <strong>Je commence</strong>. Le grand écran montre le lot en cours et le lot suivant de chacune.</p>
+        <blockquote>« Aucun numéro à taper : l'écran propose le bon lot. Le code n'apparaît ni dans l'adresse ni à l'écran suivant. »</blockquote>
+        <blockquote>« Le grand écran de l'atelier montre seulement qui fait quoi maintenant et ensuite. Ni chiffre, ni retard, ni comparaison. »</blockquote>
+      </li>
+      <li>
+        <h2>Un blocage et sa cause <span class="duree">1 min 30</span></h2>
+        <p>Dans Soucis, on déclare un blocage du surjet, cause Machine, puis on le lève.</p>
+        <blockquote>« On regarde ce qui bloque et pourquoi : une machine, une matière, une consigne, une absence. Jamais qui. Les cartes bloquées sortent des nouveaux plans ; un lot déjà commencé reste à son ouvrière. »</blockquote>
+      </li>
+      <li>
+        <h2>Les pièces abîmées et la retouche <span class="duree">2 min</span></h2>
+        <p>Sur un ordre prêt à partir, on note une pièce à retoucher et une à jeter, puis on crée une carte de retouche.</p>
+        <blockquote>« Un seul type de défaut : à retoucher ou à jeter. Une pièce notée ne part jamais en stock. Et rien ne dit qui l'a cousue. »</blockquote>
+        <blockquote>« La retouche devient une carte comme les autres : le prochain plan la donne à une ouvrière qui connaît la finition. »</blockquote>
+      </li>
+      <li>
+        <h2>L'envoi en stock <span class="duree">1 min</span></h2>
+        <p>Dans Envois, on valide l'envoi des pièces prêtes ; elles apparaissent dans « Reçus par la boutique ».</p>
+        <blockquote>« Les huit bonnes pièces entrent en stock à la boutique. En démo, la boutique est simulée dans l'atelier : rien ne part vers la vraie. »</blockquote>
+      </li>
+      <li>
+        <h2>Le tableau « À faire » <span class="duree">30 s</span></h2>
+        <p>Trois colonnes : À vous de décider, En cours, Fait aujourd'hui.</p>
+        <blockquote>« Ce tableau se range tout seul, à partir des ordres et des pointages. Personne ne déplace de carte. »</blockquote>
+      </li>
+      <li>
+        <h2>L'avant/après de l'eval <span class="duree">1 min 30</span></h2>
+        <p>Le rapport du 13 décembre 2026 montre un essai de règle (l'échéance avant l'urgence) qui fait échouer un cas : le changement n'a pas été fusionné.</p>
+        <blockquote>« Les règles de l'agent se changent dans le dépôt, jamais à l'écran. Avant de fusionner un changement, un script rejoue vingt situations fictives avec le vrai modèle et compare avec la version d'avant. Ici, on a essayé de mettre l'échéance avant l'urgence : l'eval a vu qu'une commande urgente n'était plus servie d'abord. Le changement n'a pas été fusionné. »</blockquote>
+        <p class="note">Ce que ça prouve : une modification des règles ne passe pas sans être notée, et une régression nette se voit avant d'arriver dans l'atelier. Ce que ça ne prouve pas : que l'agent ne se trompe jamais.</p>
+      </li>
+    </ol>
+  </main>
+  <footer class="pied">
+    <p>Prototype avec données fictives. Code et documents : <a href="https://github.com/MounaHelloPi/atelier">dépôt GitHub</a>.</p>
+  </footer>
+</body>
+</html>
