@@ -35,6 +35,7 @@ from atelier.models import (
     Worker,
 )
 from atelier.planning.agent import AgentClient, AgentResult, run_agent
+from atelier.planning.learning import clean_reason
 from atelier.planning.schemas import (
     CardView,
     PlannedCard,
@@ -418,11 +419,14 @@ def change_assignment(
     at: datetime,
     min_batches: int,
     actor: str,
+    reason: str | None = None,
 ) -> None:
     """La propriétaire change une affectation du plan proposé ; le code revérifie tout.
-    `position` : place dans la file de l'ouvrière ; les cartes suivantes sont décalées."""
+    `position` : place dans la file de l'ouvrière ; les cartes suivantes sont décalées.
+    `reason` : motif facultatif, sans prénom, tracé pour le rapport des écarts (ADR 0035)."""
     if plan.status is not PlanStatus.PROPOSED:
         raise ValueError("plan is not pending")
+    reason = clean_reason(session, reason)
     current = plan_as_proposal(plan)
     others = [a for a in current.assignments if a.card_id != card_id]
     queue = [a for a in others if a.worker_code == worker_code]
@@ -454,7 +458,11 @@ def change_assignment(
         entity="plan",
         entity_id=plan.id,
         actor=actor,
-        payload={"card_id": card_id, **_trace(snapshot, proposal, violations)},
+        payload={
+            "card_id": card_id,
+            "reason": reason,
+            **_trace(snapshot, proposal, violations),
+        },
     )
 
 
