@@ -441,5 +441,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Téléphone (moins de 600 px) : tableaux plus serrés (texte 14 px, marges réduites, césure des mots longs) pour que la dernière colonne ne soit plus coupée ; étiquettes (« À rendre aujourd'hui ») d'un seul bloc. Écarté : transformer chaque ligne en carte (il faudrait toucher tous les gabarits de tableau).
 - Écarté : changer de couleurs ou de police (choix validé le 12 décembre) ; suggestions cliquables dans le chat (chaque clic appellerait le modèle).
 
+## 38. Rapport des écarts entre plan proposé et plan validé (21 décembre 2026, **décidé par Claude**, ADR 0035, demande de la porteuse du projet)
+- Calcul dans `src/atelier/planning/learning.py`, à partir du journal seul (`plan.decision`, `plan.assignment_changed`, `plan.validated`, `plan.rejected`, `plan.invalidated`) : aucune table ni migration. Rendu Markdown et commande dans `tools/apprentissage/` (hors de l'image Docker, comme l'eval).
+- Semaine du lundi au dimanche, heures du journal (UTC, ADR 0020) : une décision prise juste après minuit heure de Tunis peut tomber la veille. Écart jugé sans effet sur un rapport hebdomadaire.
+- Un changement compte pour la carte que la propriétaire a déplacée (type comparé à l'état juste avant), pas pour les cartes décalées dans la file. Un changement sur un plan ensuite refusé reste compté : c'est quand même une correction.
+- Motif : champ libre, 200 caractères, espaces superflus retirés. Refusé s'il contient un prénom (ADR 0022) **ou un code d'ouvrière** (mot entier, casse ignorée) : sans cela, les motifs pourraient décrire une personne. Écartée : une liste fermée de motifs, qui serait une règle métier à fixer par la propriétaire (ADR 0035).
+- Plans à la main et plans du mode démo : hors du rapport (aucune décision de l'agent à comparer).
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
