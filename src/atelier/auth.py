@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from atelier.config import load_settings
 from atelier.db import make_engine, make_session_factory
+from atelier.events import record_event
 from atelier.i18n import translate
 from atelier.models import OwnerCredential, OwnerSession, utcnow
 
@@ -133,7 +134,9 @@ def owner_password_hash(session: Session) -> str | None:
 
 
 def set_owner_password(session: Session, password_hash: str) -> None:
-    """Remplace le haché en base et clôt toutes les sessions ouvertes."""
+    """Remplace le haché en base et clôt toutes les sessions ouvertes.
+
+    Tracé `owner_password_set`, sans le haché (ADR 0034 point 6)."""
     now = utcnow()
     existing = session.scalars(select(OwnerCredential)).all()
     for row in existing[1:]:
@@ -146,6 +149,8 @@ def set_owner_password(session: Session, password_hash: str) -> None:
     session.execute(
         update(OwnerSession).where(OwnerSession.closed_at.is_(None)).values(closed_at=now)
     )
+    session.flush()
+    record_event(session, kind="owner_password_set", entity="owner", entity_id=0, actor="owner")
     session.flush()
 
 

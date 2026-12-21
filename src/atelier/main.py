@@ -25,7 +25,13 @@ from starlette.exceptions import HTTPException
 from atelier.clock import from_local, set_workshop_timezone, simulate, utc_now
 from atelier.config import load_settings
 from atelier.db import make_engine, make_session_factory
-from atelier.guards import NoPasswordError, OwnerRequiredError, require_owner
+from atelier.guards import (
+    NoPasswordError,
+    OriginRefusedError,
+    OwnerRequiredError,
+    RefusalLimiter,
+    require_owner,
+)
 from atelier.i18n import translate
 from atelier.models import ChatMessage, Punch
 from atelier.planning.agent import AgentClient
@@ -148,6 +154,7 @@ def create_app(
     )
     app.state.engine = engine
     app.state.session_factory = session_factory
+    app.state.refusal_limiter = RefusalLimiter(utc_now)
     # Feuille de style servie depuis le dépôt (tâche 1.10) : aucun CDN.
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     templates = Jinja2Templates(directory=TEMPLATES_DIR)
@@ -171,6 +178,10 @@ def create_app(
     @app.exception_handler(NoPasswordError)
     async def _no_password(_req: Request, exc: NoPasswordError) -> Response:
         return PlainTextResponse(translate(locale, exc.key), status_code=503)
+
+    @app.exception_handler(OriginRefusedError)
+    async def _origin_refused(_req: Request, _exc: OriginRefusedError) -> Response:
+        return PlainTextResponse(translate(locale, "auth.error.origin"), status_code=403)
 
     @app.exception_handler(OwnerRequiredError)
     async def _owner_required(req: Request, exc: OwnerRequiredError) -> Response:

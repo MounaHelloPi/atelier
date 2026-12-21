@@ -123,7 +123,11 @@ def test_every_owner_route_refused_without_session_and_nothing_written(
         query = parse_qs(location.query)
         assert query["suite"] == [path]
         assert query["motif"] == ["requise"]
-    assert _counts(app) == before
+    after = _counts(app)
+    routes = _owner_routes(app)
+    # Seul le journal change : un `access_denied` par refus (tâche 6.3), rien d'autre.
+    assert after.pop("event") == before.pop("event") + len(routes)
+    assert after == before
 
 
 def test_refusal_keeps_the_query_and_shows_the_catalogue_message(
@@ -156,7 +160,9 @@ def test_chat_and_cards_require_the_owner(app: FastAPI, client: TestClient, path
     response = client.post(path, content="message=bonjour", headers=FORM)
     assert response.status_code == 303
     assert response.headers["location"].startswith("/connexion?")
-    assert _counts(app) == before
+    after = _counts(app)
+    assert after.pop("event") == before.pop("event") + 1  # access_denied (6.3)
+    assert after == before
 
 
 def test_public_routes_open_without_session(app: FastAPI, client: TestClient) -> None:
