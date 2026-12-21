@@ -12,7 +12,7 @@ Système qui pilote un atelier de confection de 12 personnes au maximum, de l'or
 Les décisions de la section « Décisions de la propriétaire » priment sur `SPEC.md`, les ADR et la planification tant qu'elles n'y sont pas reportées. Signaler tout écart trouvé.
 
 ## État
-Données fictives. Étape en cours : **préparation de la démo** (étapes 1 à 4 et 6 terminées, 6 bis après la démo ; démo à répéter en entier avec la connexion, 3.6 acceptée le 13 décembre 2026 ; 3.10 à faire essayer par une personne qui ne connaît pas l'outil ; essai 1.9 validé le 12 décembre 2026). Démo le 15 janvier 2027. Mettre à jour cette ligne à chaque changement d'étape.
+Données fictives. Étape en cours : **préparation de la démo** (étapes 1 à 4 terminées ; étape 6 en cours : code fait, reste la répétition connectée dans Docker et le plan B rejoué (6.4) ; 6 bis après la démo ; 3.6 acceptée le 13 décembre 2026 ; 3.10 à faire essayer par une personne qui ne connaît pas l'outil ; essai 1.9 validé le 12 décembre 2026). Démo le 15 janvier 2027. Mettre à jour cette ligne à chaque changement d'étape.
 
 ## Décisions de la propriétaire (11 décembre 2026)
 - **Pas d'évaluation individuelle** : ni évaluation à 30 jours, ni rendement, retard ou classement par ouvrière. L'étape 4 montre les blocages et leur cause (machine, matière, consigne, absence…). « Machine » reste une simple cause, sans table des machines.
@@ -22,9 +22,9 @@ Données fictives. Étape en cours : **préparation de la démo** (étapes 1 à 
 - **Boutique suspendue jusqu'à la démo** (pas arrêtée) : garder ce qui est fusionné, ne pas y ajouter de travail. La démo doit pouvoir tourner sans elle (serveur factice ou réglage).
 - **SQLite jusqu'à la démo** : pas de migration PostgreSQL avant.
 - **Chat d'abord (12 décembre 2026, ADR 0025)** : la propriétaire gère l'atelier par le chat avec l'agent ; l'agent délègue au code ce qui est déterministe. Les formulaires servent en cas de panne de l'agent.
-- **Authentification avant la démo (21 décembre 2026, ADR 0034, remplace la décision du 5 décembre 2026 « pas d'authentification avant la démo locale »)** : version allégée faite (étape 6) : connexion de la propriétaire par mot de passe, pointage et grand écran publics, contrôle d'origine des POST. `ATELIER_AUTH=desactivee` seulement en mode démo, comme plan B. Le reste (jeton CSRF, délai progressif, plusieurs comptes…) à l'étape 6 bis, obligatoire avant tout hébergement.
+- **Authentification avant la démo (21 décembre 2026, ADR 0034, remplace la décision du 5 décembre 2026 « pas d'authentification avant la démo locale »)** : version allégée codée (étape 6, à vérifier en répétition Docker) : connexion de la propriétaire par mot de passe, pointage et grand écran publics, contrôle d'origine des POST. `ATELIER_AUTH=desactivee` seulement en mode démo, comme plan B. Le reste (jeton CSRF, délai progressif, plusieurs comptes…) à l'étape 6 bis, obligatoire avant tout hébergement.
 - **Décisions du 13 décembre 2026** :
-  - Pointage sur le poste seul jusqu'à l'authentification (ports liés à `127.0.0.1`) ; les ports restent liés à `127.0.0.1` jusqu'à l'étape 6 bis.
+  - Pointage sur le poste seul jusqu'à l'authentification (ports liés à `127.0.0.1`).
   - Quantité coupée supérieure à la commande : à l'envoi, la propriétaire choisit d'envoyer la commande seule ou tout ; le surplus reste à l'atelier et l'ordre se termine. L'enquête sur le surplus est hors périmètre.
   - Pièces abîmées ou retouches saisies par erreur : « Annuler la dernière saisie » tant que la retouche n'a pas commencé, l'annulation tracée au journal.
   - Échéance déjà passée : refusée aussi dans le formulaire, comme dans le chat.

@@ -118,3 +118,25 @@ def test_disabled_on_empty_database_still_starts(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setenv("ATELIER_DEMO_NOW", DEMO_NOW)
     monkeypatch.setenv("ATELIER_AUTH", "desactivee")
     create_app(f"sqlite:///{tmp_path / 'vide.db'}", replan_check_seconds=None)
+
+
+def test_capitalized_disabled_value_refuses_to_start(
+    env: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ATELIER_DEMO_NOW", DEMO_NOW)
+    monkeypatch.setenv("ATELIER_AUTH", "Desactivee")
+    with pytest.raises(SettingsError) as error:
+        _app(env)
+    assert str(error.value) == translate("fr", "auth.error.auth_unknown", value="Desactivee")
+
+
+def test_empty_value_keeps_login_active(env: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ATELIER_DEMO_NOW", DEMO_NOW)
+    monkeypatch.setenv("ATELIER_AUTH", "")
+    assert load_settings().auth_disabled is False
+    app = _app(env)
+    with TestClient(app) as c:
+        define_owner_password(app)
+        home = c.get("/", follow_redirects=False)
+        assert home.status_code == 303
+        assert home.headers["location"].startswith("/connexion")

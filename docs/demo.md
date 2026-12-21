@@ -9,7 +9,7 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 ## Avant la démo (15 minutes)
 
 1. **Lancer Docker Desktop** et attendre « Engine running ».
-2. **Partir d'une semaine neuve.** Une répétition modifie la base ; la remettre au début avant chaque passage. Dans PowerShell, dans le dossier du projet :
+2. **Partir d'une semaine neuve.** Une répétition modifie la base ; la remettre au début avant chaque passage. **D'abord**, vérifier que `.env` ne contient pas `ATELIER_AUTH=desactivee` (reste d'une répétition du plan B) ; sinon, retirer la ligne. Ensuite, dans PowerShell, dans le dossier du projet :
 
    ```powershell
    docker compose up -d
@@ -24,7 +24,7 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
    ```
 
    La première commande quitte le mode démo pour libérer sa base ; la deuxième efface la semaine de démo (la base habituelle n'est pas touchée) ; la troisième la rejoue. Ne jamais utiliser `docker compose down -v` : il efface la base habituelle. Détails : `docs/installation.md` §4 bis.
-   **Mot de passe de démo :** mettre son haché dans `.env` une fois pour toutes (`ATELIER_OWNER_PASSWORD_HASH`, `docs/installation.md` §4 ter) : il survit à `docker volume rm atelier-demo`. Vérifier que `.env` ne contient pas `ATELIER_AUTH=desactivee` (reste d'une répétition du plan B). Garder le mot de passe hors de l'écran (papier ou gestionnaire de mots de passe).
+   **Mot de passe de démo :** mettre son haché dans `.env` une fois pour toutes (`ATELIER_OWNER_PASSWORD_HASH`, `docs/installation.md` §4 ter). Attention : `docker volume rm atelier-demo` efface aussi le mot de passe défini par la commande `definir-mot-de-passe` (il est dans la base de démo) ; seul le haché posé dans `.env` survit. Pour la démo, toujours le haché dans `.env`. Garder le mot de passe hors de l'écran (papier ou gestionnaire de mots de passe).
 3. **Ouvrir http://localhost:8000**, jamais http://127.0.0.1:8000 (les envois seraient refusés). La page « Connexion de la propriétaire » s'affiche : **se connecter** (étape 0 du parcours) pour vérifier le mot de passe, puis laisser la session ouverte ou se déconnecter pour la montrer au public. En haut de chaque écran, le bandeau « Mode démo : données fictives, date simulée ». L'accueil dit « vendredi 15 janvier ». Sans bandeau, la mauvaise commande a été lancée : reprendre le point 2.
 4. **Vérifier la clé de l'agent**, sans montrer ni lire la clé : dans le chat de l'accueil, écrire « Bonjour » et **Envoyer**.
    - L'agent répond : tout va bien.
