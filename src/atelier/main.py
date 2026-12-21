@@ -25,7 +25,12 @@ from starlette.exceptions import HTTPException
 from atelier.clock import from_local, set_workshop_timezone, simulate, utc_now
 from atelier.config import load_settings
 from atelier.db import make_engine, make_session_factory
-from atelier.guards import NoPasswordError, OwnerRequiredError, require_owner
+from atelier.guards import (
+    NoPasswordError,
+    OriginRefusedError,
+    OwnerRequiredError,
+    require_owner,
+)
 from atelier.i18n import translate
 from atelier.models import ChatMessage, Punch
 from atelier.planning.agent import AgentClient
@@ -171,6 +176,10 @@ def create_app(
     @app.exception_handler(NoPasswordError)
     async def _no_password(_req: Request, exc: NoPasswordError) -> Response:
         return PlainTextResponse(translate(locale, exc.key), status_code=503)
+
+    @app.exception_handler(OriginRefusedError)
+    async def _origin_refused(_req: Request, _exc: OriginRefusedError) -> Response:
+        return PlainTextResponse(translate(locale, "auth.error.origin"), status_code=403)
 
     @app.exception_handler(OwnerRequiredError)
     async def _owner_required(req: Request, exc: OwnerRequiredError) -> Response:

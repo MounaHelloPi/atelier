@@ -16,11 +16,13 @@ from starlette.concurrency import run_in_threadpool
 from atelier.auth import (
     SESSION_HOURS,
     close_session,
+    find_session,
     open_session,
     owner_password_hash,
     verify_password,
 )
-from atelier.guards import COOKIE_NAME
+from atelier.events import record_event
+from atelier.guards import ANONYMOUS, COOKIE_NAME
 
 # Délai fixe avant la réponse à chaque échec de connexion (ADR 0034 point 6), sans compteur.
 FAILURE_DELAY_SECONDS = 2.0
@@ -70,8 +72,21 @@ def register(app: FastAPI, templates: Jinja2Templates) -> None:
         with factory() as db:
             stored = owner_password_hash(db)
             if stored is None or not password or not verify_password(password, stored):
+                # Ni le mot de passe tenté ni sa longueur (ADR 0034 point 6).
+                record_event(
+                    db, kind="owner_login_failed", entity="owner", entity_id=0, actor=ANONYMOUS
+                )
+                db.commit()
                 return None
             token = open_session(db)
+            opened = find_session(db, token)
+            record_event(
+                db,
+                kind="owner_login",
+                entity="owner_session",
+                entity_id=opened.id if opened else 0,
+                actor="owner",
+            )
             db.commit()
             return token
 
@@ -117,7 +132,16 @@ def register(app: FastAPI, templates: Jinja2Templates) -> None:
         token = request.cookies.get(COOKIE_NAME)
         if token:
             with factory() as db:
+                current = find_session(db, token)
                 close_session(db, token)
+                if current is not None:
+                    record_event(
+                        db,
+                        kind="owner_logout",
+                        entity="owner_session",
+                        entity_id=current.id,
+                        actor="owner",
+                    )
                 db.commit()
         response = RedirectResponse("/connexion", status_code=303)
         response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="strict")

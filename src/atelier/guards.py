@@ -6,10 +6,12 @@ route au lieu de l'ouvrir. Sans mot de passe défini, tout est refusé (503) sau
 """
 
 from typing import Final
+from urllib.parse import urlsplit
 
 from fastapi import Request
 
 from atelier.auth import PasswordError, find_session, owner_password_hash
+from atelier.events import record_event
 
 # Seule liste des routes ouvertes sans connexion (postes de l'atelier et santé), par couple
 # (méthode, chemin) : un `POST` ajouté sur un chemin public `GET` reste fermé.
@@ -46,6 +48,52 @@ class OwnerRequiredError(Exception):
         self.next_url = next_url
 
 
+class OriginRefusedError(Exception):
+    """POST sans `Origin` ni `Referer` du même hôte (ADR 0034 point 5) : 403."""
+
+
+# Acteur des événements d'une requête sans session (le journal n'a jamais de jeton).
+ANONYMOUS: Final[str] = "anonymous"
+
+
+def _origin_of(url: str) -> str | None:
+    """`schema://hote[:port]` d'une adresse, sans normalisation ; None si illisible."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
+    if not parts.scheme or not parts.netloc:
+        return None
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def same_origin(request: Request) -> bool:
+    """`Origin`, sinon `Referer`, comparé à l'en-tête `Host` : schéma, nom et port tels quels.
+
+    `localhost:8000` et `127.0.0.1:8000` sont deux origines différentes. Un `Origin` présent
+    mais étranger (ou `null`) est refusé, sans repli sur `Referer`.
+    """
+    host = request.headers.get("host")
+    if not host:
+        return False
+    expected = f"{request.url.scheme}://{host}"
+    origin = request.headers.get("origin")
+    if origin is not None:
+        return origin == expected
+    referer = request.headers.get("referer")
+    if referer is None:
+        return False
+    return _origin_of(referer) == expected
+
+
+def _log_refusal(request: Request, kind: str, extra: dict[str, str] | None = None) -> None:
+    """Méthode et chemin seulement : ni paramètres, ni corps, ni en-têtes, ni cookie."""
+    payload = {"method": request.method, "path": request.url.path, **(extra or {})}
+    with request.app.state.session_factory() as db:
+        record_event(db, kind=kind, entity="owner", entity_id=0, actor=ANONYMOUS, payload=payload)
+        db.commit()
+
+
 def _route_key(request: Request) -> tuple[str, str]:
     route = request.scope.get("route")
     return request.method, getattr(route, "path", request.url.path)
@@ -58,6 +106,14 @@ def is_public(request: Request) -> bool:
 def require_owner(request: Request) -> None:
     """Dépendance globale « propriétaire exigée »."""
     key = _route_key(request)
+    if request.method == "POST" and not same_origin(request):
+        reason = (
+            "missing"
+            if not (request.headers.get("origin") or request.headers.get("referer"))
+            else "mismatch"
+        )
+        _log_refusal(request, "post_origin_refused", {"reason": reason})
+        raise OriginRefusedError
     if key in ALWAYS_OPEN:
         return
     with request.app.state.session_factory() as db:
@@ -72,6 +128,7 @@ def require_owner(request: Request) -> None:
         token = request.cookies.get(COOKIE_NAME)
         if token and find_session(db, token) is not None:
             return
+    _log_refusal(request, "access_denied")
     target = request.url.path
     if request.method == "GET" and request.url.query:
         target = f"{target}?{request.url.query}"

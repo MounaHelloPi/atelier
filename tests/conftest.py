@@ -1,7 +1,9 @@
 from collections.abc import Iterator
 from datetime import date
+from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from atelier.db import create_all, make_engine, make_session_factory
@@ -21,6 +23,21 @@ def no_real_model_key(monkeypatch: pytest.MonkeyPatch) -> None:
     """Variable vide : l'atelier ne cherche pas la clé du compte Windows (ADR 0033). Les tests
     n'appellent jamais le vrai modèle."""
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+
+
+@pytest.fixture(autouse=True)
+def same_origin_test_client(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Chaque client de tests envoie un `Origin` de son propre hôte (ADR 0034 point 5), comme
+    un navigateur sur une page de l'atelier. Le contrôle d'origine reste actif dans
+    l'application : un test le contourne seulement en retirant ou changeant l'en-tête."""
+    original = TestClient.__init__
+
+    def init(self: TestClient, *args: Any, **kwargs: Any) -> None:
+        original(self, *args, **kwargs)
+        if "origin" not in self.headers:
+            self.headers["Origin"] = f"{self.base_url.scheme}://{self.base_url.netloc.decode()}"
+
+    monkeypatch.setattr(TestClient, "__init__", init)
 
 
 @pytest.fixture

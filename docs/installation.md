@@ -32,7 +32,7 @@ Si la clé est enregistrée dans Windows, démarrer plutôt avec ce script, qui 
 
 La première fois, compter quelques minutes. Ensuite, ouvrir http://localhost:8000 dans le navigateur.
 
-**Toujours ouvrir http://localhost:8000**, jamais http://127.0.0.1:8000 : pour le navigateur ce sont deux adresses différentes, et une fois la connexion en place (ADR 0034, étape 6) un formulaire ouvert par l'une et envoyé vers l'autre sera refusé.
+**Toujours ouvrir http://localhost:8000**, jamais http://127.0.0.1:8000 : pour le navigateur ce sont deux adresses différentes, et un formulaire ouvert par l'une et envoyé vers l'autre est refusé (403, « Envoi refusé ») : l'atelier compare l'origine de chaque envoi (`Origin`, sinon `Referer`) à l'adresse demandée, schéma, nom et port tels quels (ADR 0034 point 5, tâche 6.3).
 
 La base de l'atelier est gardée entre deux démarrages (volume Docker `atelier-donnees`). La boutique factice, elle, **oublie tout à chaque démarrage** (redémarrage du poste, `docker compose up -d --build`, plantage) : c'est voulu, mais l'atelier, lui, se souvient de ses envois.
 

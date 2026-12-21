@@ -627,5 +627,6 @@
   "login.required": "Connectez-vous pour continuer.",
   "login.failed": "Connexion refusée. Vérifiez le mot de passe et recommencez.",
   "nav.logout": "Se déconnecter",
+  "auth.error.origin": "Envoi refusé : la page ne vient pas de cette adresse de l'atelier. Ouvrez http://localhost:8000, puis recommencez.",
   "auth.error.no_password": "Aucun mot de passe de la propriétaire n'est défini. Sur le poste de l'atelier, lancez « python -m atelier.auth definir-mot-de-passe », puis rechargez la page."
 }
