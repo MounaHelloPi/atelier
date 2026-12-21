@@ -53,21 +53,24 @@
 (function () {
   var VERIF = ["Absentes : aucune carte confiée à une absente", "Compétences : chaque carte va à une ouvrière qui sait la faire", "Ordre des opérations respecté", "Aucune carte oubliée ni en double", "Lot en cours non déplacé"];
   var R = [
-    { mots: ["c06", "brod"], rep: "Voici le nouveau plan. Rien ne change dans l'atelier avant votre validation.", titre: "Nouveau plan",
+    { mots: ["c06", "brod"], rep: "Voici le nouveau plan. Rien ne change dans l'atelier avant votre validation.", titre: "Nouveau plan", verif: true, boutons: [["Valider ce plan", "primaire"], ["Refuser ce plan", ""]],
       plan: [["C06", [["Carte 47 : broderie", 1], ["Carte 69 : broderie", 1]]], ["C02", [["Carte 48 : finition", 0], ["Carte 70 : finition", 1]]], ["C05", [["Carte 73 : finition", 1]]]],
       sans: "Carte 101 : coupe du hoodie, bloquée par la matière (non arrivée)." },
-    { mots: ["matière", "matiere", "tissu"], rep: "J'ai compris l'imprévu suivant. Voulez-vous que je prépare un plan sans ces cartes ?", titre: "Imprévu",
+    { mots: ["matière", "matiere", "tissu"], rep: "J'ai compris l'imprévu suivant. Je prépare un plan seulement si vous le demandez.", titre: "Imprévu", boutons: [],
       texte: "Matière du hoodie absente : les cartes qui en dépendent sont bloquées, cause « matière »." },
-    { mots: ["pant", "pantalon"], rep: "Je vous propose cet ordre. Il reste en brouillon tant que vous ne l'avez pas validé.", titre: "Nouvel ordre",
+    { mots: ["pant", "pantalon"], rep: "Je vous propose cet ordre. Il reste en brouillon tant que vous ne l'avez pas validé.", titre: "Nouvel ordre", boutons: [["Créer l'ordre", "primaire"], ["Ne pas le faire", ""]],
       texte: "Pantalon droit, SKU PANT-CRE-NOIR-40, quantité 30, échéance 12/02/2027." }
   ];
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
   function trouver(t) {
-    var s = t.toLowerCase();
+    var s = t.toLowerCase(), best = null, pos = -1;
     for (var i = 0; i < R.length; i++) {
-      for (var j = 0; j < R[i].mots.length; j++) if (s.indexOf(R[i].mots[j]) !== -1) return R[i];
+      for (var j = 0; j < R[i].mots.length; j++) {
+        var k = s.indexOf(R[i].mots[j]);
+        if (k !== -1 && (pos === -1 || k < pos)) { pos = k; best = R[i]; }
+      }
     }
-    return null;
+    return best;
   }
   function reponse(t) {
     var r = trouver(t), li = el("li", "msg msg-agent");
@@ -87,12 +90,15 @@
       c.appendChild(el("p", null, r.sans));
     }
     li.appendChild(c);
+    if (r.verif) {
     var v = el("div", "carte"); v.appendChild(el("h3", null, "Vérification par le code"));
     var ul = el("ul", "verif"); VERIF.forEach(function (x) { ul.appendChild(el("li", null, x)); }); v.appendChild(ul);
     li.appendChild(v);
+    }
+    if (!r.boutons.length) return li;
     var a = el("div", "actions"), etat = el("p", "note");
     etat.setAttribute("role", "status");
-    [["Valider", "primaire"], ["Refuser", ""]].forEach(function (b) {
+    r.boutons.forEach(function (b) {
       var btn = el("button", b[1], b[0]); btn.type = "button";
       btn.addEventListener("click", function () { etat.textContent = b[0] + " : simulation, rien n'est enregistré. Dans l'outil, c'est la propriétaire qui décide."; });
       a.appendChild(btn);
