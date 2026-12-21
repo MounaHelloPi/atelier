@@ -421,3 +421,14 @@ td select { min-width: 8rem; }
 /* Tableaux : la ligne survolée se repère, les nombres s'alignent. */
 tbody tr:hover > * { background: var(--paper); }
 td { font-variant-numeric: tabular-nums; }
+/* Téléphone : tableaux plus serrés, pour qu'ils tiennent dans la largeur de l'écran
+   (la dernière colonne était coupée, par exemple « État » dans la liste des ordres). */
+.tag { display: inline-block; line-height: 1.4; }
+@media (max-width: 600px) {
+  table { font-size: 0.875rem; }
+  th, td { padding: 0.5rem 0.4rem; }
+  th:first-child, td:first-child { padding-left: 0.6rem; }
+  th:last-child, td:last-child { padding-right: 0.6rem; }
+  thead th { font-size: 0.8125rem; }
+  td { overflow-wrap: break-word; hyphens: auto; }
+}

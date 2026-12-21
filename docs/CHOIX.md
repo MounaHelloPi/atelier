@@ -438,6 +438,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Bandeaux mode démo et connexion désactivée : une seule bande fine, même taille sur le pointage et le grand écran (le bandeau de connexion y prenait la taille d'un message d'erreur de poste). Le bandeau de connexion garde `role="alert"` et passe en rouge.
 - Grand écran : « Atelier » à gauche, « Connexion de la propriétaire » à droite et plus petit (le bouton était l'élément le plus visible de l'écran des ouvrières).
 - Tableaux : ligne survolée repérée, chiffres alignés. Règles CSS en double retirées.
+- Téléphone (moins de 600 px) : tableaux plus serrés (texte 14 px, marges réduites, césure des mots longs) pour que la dernière colonne ne soit plus coupée ; étiquettes (« À rendre aujourd'hui ») d'un seul bloc. Écarté : transformer chaque ligne en carte (il faudrait toucher tous les gabarits de tableau).
 - Écarté : changer de couleurs ou de police (choix validé le 12 décembre) ; suggestions cliquables dans le chat (chaque clic appellerait le modèle).
 
 ## Écarts à traiter (résumé)
