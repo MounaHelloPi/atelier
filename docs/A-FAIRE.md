@@ -3,11 +3,12 @@
 Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts connus. Par priorité.
 
 ## Haute (repère du 20 décembre)
-1. Fusionner les PR dans l'ordre indiqué par le dernier compte rendu.
+1. ~~Fusionner les PR~~ : toutes les branches sont fusionnées dans `master` (vérifié le 21 décembre 2026).
 2. ~~Essai du parcours simple~~ : fait le 12 décembre 2026, essai et validation délégués à Claude, aucun écart (`docs/planification.md`, 1.9).
 3. ~~Pointage sur tablette pendant la démo ?~~ Décidé le 13 décembre 2026 : poste seul jusqu'à l'authentification (option A, déjà en place).
 
 3 bis. **Clé API avec du crédit** dans `.env` (guide `docs/installation.md` §1.3) : nécessaire pour l'eval réelle (tâche 3.1) et pour le chat. Un abonnement Claude ne fournit pas de crédit API.
+3 quater. **Avant le 15 janvier :** vérifier le solde du crédit API ; relancer Docker sur le code actuel (dernier essai le 12 décembre) ; vérifier que la consigne d'envoi du chat n'affirme plus « toutes partent » (point 8, PR 87) ; voir les cartes de la 3.6 avec le vrai agent dans le navigateur (jamais fait : crédit épuisé pendant la recette du 13 décembre).
 3 ter. **Avis sur l'interface :** montrer le pointage (tâche 3.8) à une ou deux personnes qui ne connaissent pas l'outil, vers le 20 décembre, 10 minutes : comprennent-elles quoi faire sans explication ?
 
 ## Obligatoire avant tout hébergement
