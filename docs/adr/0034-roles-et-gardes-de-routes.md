@@ -1,6 +1,6 @@
 # ADR 0034 : Rôles et gardes de routes (version allégée avant la démo)
 
-- **Statut :** Proposé
+- **Statut :** Accepté (21 décembre 2026, tâche 6.4)
 - **Date :** 2026-12-21
 - **Complète :** ADR 0015 (pointage par code), ADR 0017 (démo locale), ADR 0025 (chat), ADR 0027 (htmx), ADR 0030 (mode démo)
 - **Lève l'écart :** `docs/CHOIX.md` §5 (authentification absente), `docs/A-FAIRE.md` point 4

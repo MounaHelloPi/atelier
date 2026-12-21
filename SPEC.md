@@ -12,6 +12,7 @@ Version du 2026-12-12 (périmètre de la démo, ADR 0024 ; chat avec l'agent, AD
 ## 2. Rôles
 - **Propriétaire** (propriétaire-responsable) : décrit à l'agent les ordres et les dossiers techniques, confirme, valide les plans, contrôle, corrige, règle les paramètres.
 - **Ouvrières** : tapent leur code pour pointer et pour débuter ou finir un lot.
+- **Connexion (ADR 0034)** : la propriétaire se connecte par mot de passe (un seul compte) ; tous ses écrans et le chat sont refusés sans session. Le pointage et le grand écran restent ouverts, sans connexion. En mode démo seulement, `ATELIER_AUTH=desactivee` coupe la connexion (plan B, bandeau sur chaque écran).
 - Aucun nom en dur. L'agent ne reçoit que des codes d'ouvrières.
 
 ## 3. Agent
