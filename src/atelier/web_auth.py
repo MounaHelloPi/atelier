@@ -3,14 +3,15 @@
 Le mot de passe n'est jamais journalisé, affiché ni renvoyé dans un message d'erreur.
 """
 
-import time
-from collections.abc import Callable
+import asyncio
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from atelier.auth import (
     SESSION_HOURS,
@@ -23,8 +24,9 @@ from atelier.guards import COOKIE_NAME
 
 # Délai fixe avant la réponse à chaque échec de connexion (ADR 0034 point 6), sans compteur.
 FAILURE_DELAY_SECONDS = 2.0
-# Remplacée par les tests (horloge simulée) : jamais d'attente réelle en test.
-sleep: Callable[[float], None] = time.sleep
+# Attente asynchrone : un échec n'occupe aucun fil du pool pendant le délai.
+# Remplacée par les tests (horloge simulée ou délai réduit).
+sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
 REQUIRED_REASON = "requise"
 
 
@@ -60,22 +62,28 @@ def register(app: FastAPI, templates: Jinja2Templates) -> None:
             status=200,
         )
 
+    def check_and_open(password: str) -> str | None:
+        """Bloquant (scrypt, base) : appelé hors de la boucle d'événements."""
+        with factory() as db:
+            stored = owner_password_hash(db)
+            if stored is None or not password or not verify_password(password, stored):
+                return None
+            token = open_session(db)
+            db.commit()
+            return token
+
     @app.post("/connexion")
-    def login(
+    async def login(
         request: Request,
         password: Annotated[str, Form(max_length=1024)] = "",
         suite: Annotated[str, Form(max_length=2048)] = "/",
     ) -> Response:
         target = safe_next(suite)
-        with factory() as db:
-            stored = owner_password_hash(db)
-            if stored is None or not password or not verify_password(password, stored):
-                del password
-                sleep(FAILURE_DELAY_SECONDS)
-                return page(request, suite=target, error=True, notice=False, status=401)
-            del password
-            token = open_session(db)
-            db.commit()
+        token = await run_in_threadpool(check_and_open, password)
+        del password
+        if token is None:
+            await sleep(FAILURE_DELAY_SECONDS)
+            return page(request, suite=target, error=True, notice=False, status=401)
         response = RedirectResponse(target, status_code=303)
         response.set_cookie(
             COOKIE_NAME,

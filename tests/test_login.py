@@ -3,7 +3,8 @@
 import re
 from collections.abc import Iterator
 from datetime import timedelta
-from urllib.parse import parse_qs, urlsplit
+from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
 from fastapi import FastAPI
@@ -27,7 +28,11 @@ FORM = {"Content-Type": "application/x-www-form-urlencoded"}
 def no_wait(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     """Horloge simulée : le délai d'échec est enregistré, jamais attendu."""
     waits: list[float] = []
-    monkeypatch.setattr(web_auth, "sleep", waits.append)
+
+    async def record(seconds: float) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr(web_auth, "sleep", record)
     monkeypatch.delenv(HASH_ENV, raising=False)
     return waits
 
@@ -73,7 +78,9 @@ def _counts(app: FastAPI) -> dict[str, int]:
 
 
 def _login(client: TestClient, password: str = TEST_PASSWORD, suite: str = "/"):  # type: ignore[no-untyped-def]
-    return client.post("/connexion", content=f"password={password}&suite={suite}", headers=FORM)
+    return client.post(
+        "/connexion", content=urlencode({"password": password, "suite": suite}), headers=FORM
+    )
 
 
 def test_without_password_everything_but_health_is_503(app: FastAPI, client: TestClient) -> None:
@@ -135,7 +142,9 @@ def test_htmx_request_gets_401_with_hx_redirect(app: FastAPI, client: TestClient
     for method, path in (("GET", "/a-faire"), ("POST", "/chat")):
         response = client.request(method, path, headers={"HX-Request": "true"})
         assert response.status_code == 401
-        assert response.headers["HX-Redirect"] == "/connexion"
+        assert response.headers["HX-Redirect"] == "/connexion?motif=requise"
+    page = client.get("/connexion?motif=requise")
+    assert escape(translate("fr", "login.required")) in page.text
 
 
 @pytest.mark.parametrize(
@@ -200,10 +209,41 @@ def test_new_token_at_each_login(app: FastAPI, client: TestClient) -> None:
     assert client.cookies[guards.COOKIE_NAME] != first
 
 
-@pytest.mark.parametrize("suite", ["//exemple.test/x", "https://exemple.test/", "/\\exemple"])
+UNSAFE_NEXT = [
+    "https://evil.example",
+    "//evil",
+    "\\\\evil",
+    "/\\evil",
+    "javascript:alert(1)",
+    "//exemple.test/x",
+    "/a\r\nb",
+    "",
+]
+SAFE_NEXT = ["/", "/plan", "/plan?erreur=no_key", "/ordres/12"]
+
+
+@pytest.mark.parametrize("value", UNSAFE_NEXT)
+def test_safe_next_refuses_foreign_addresses(value: str) -> None:
+    assert web_auth.safe_next(value) == "/"
+
+
+@pytest.mark.parametrize("value", SAFE_NEXT)
+def test_safe_next_keeps_local_paths(value: str) -> None:
+    assert web_auth.safe_next(value) == value
+
+
+@pytest.mark.parametrize("suite", UNSAFE_NEXT)
 def test_next_url_is_local_only(app: FastAPI, client: TestClient, suite: str) -> None:
     define_owner_password(app)
     assert _login(client, suite=suite).headers["location"] == "/"
+    page = client.get("/connexion", params={"suite": suite})
+    assert 'value="/"' in page.text
+
+
+@pytest.mark.parametrize("suite", SAFE_NEXT)
+def test_next_url_local_path_is_followed(app: FastAPI, client: TestClient, suite: str) -> None:
+    define_owner_password(app)
+    assert _login(client, suite=suite).headers["location"] == suite
 
 
 def test_failed_login_waits_two_seconds_and_stays_neutral(
@@ -253,3 +293,36 @@ def test_logout_closes_the_session(app: FastAPI, client: TestClient) -> None:
 def test_owner_screens_offer_logout(client: TestClient) -> None:
     login_owner(client)
     assert 'action="/deconnexion"' in client.get("/").text
+
+
+def test_failed_logins_do_not_block_other_requests(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pendant plusieurs échecs en attente (délai réel réduit), /health répond vite."""
+    import asyncio
+    import threading
+    import time
+
+    monkeypatch.setattr(web_auth, "sleep", asyncio.sleep)
+    monkeypatch.setattr(web_auth, "FAILURE_DELAY_SECONDS", 1.0)
+    # Base fichier : une connexion SQLite par fil (la base en mémoire est partagée).
+    app = create_app(f"sqlite:///{tmp_path / 'atelier.db'}", replan_check_seconds=None)
+    create_all(app.state.engine)
+    define_owner_password(app)
+    with TestClient(app, follow_redirects=False) as c:
+        results: list[int] = []
+
+        def fail() -> None:
+            results.append(_login(c, password="faux").status_code)
+
+        threads = [threading.Thread(target=fail) for _ in range(12)]
+        for t in threads:
+            t.start()
+        time.sleep(0.3)
+        start = time.monotonic()
+        assert c.get("/health").status_code == 200
+        elapsed = time.monotonic() - start
+        for t in threads:
+            t.join()
+    assert elapsed < 0.5
+    assert results == [401] * 12

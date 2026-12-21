@@ -176,7 +176,9 @@ def create_app(
     async def _owner_required(req: Request, exc: OwnerRequiredError) -> Response:
         if req.headers.get("HX-Request"):
             # htmx ne suit pas une redirection 303 comme une page (ADR 0034 point 2).
-            return Response(status_code=401, headers={"HX-Redirect": "/connexion"})
+            # Le chemin d'un appel htmx n'est pas celui de la page : pas de `suite`.
+            hx_target = "/connexion?" + urlencode({"motif": REQUIRED_REASON})
+            return Response(status_code=401, headers={"HX-Redirect": hx_target})
         query = urlencode({"suite": exc.next_url, "motif": REQUIRED_REASON})
         return RedirectResponse(f"/connexion?{query}", status_code=303)
 
