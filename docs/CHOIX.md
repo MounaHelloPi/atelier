@@ -393,5 +393,11 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Origine comparée à `Host`, sans normalisation : `localhost` et `127.0.0.1` différents ; consigne d'ouvrir http://localhost:8000.
 - 6.2 coupée en 6.2a (module, commandes, migration) et 6.2b (connexion, session, garde active) : PR plus petites.
 
+## 32. Garde par défaut inactive jusqu'à la 6.2b (21 décembre 2026, **décidé par Claude**, tâche 6.1)
+- Garde : dépendance globale `require_owner` passée à `FastAPI(dependencies=...)`, liste blanche dans `src/atelier/guards.py` ; interrupteur interne `GUARD_ACTIVE = False` (constante, pas de variable d'environnement) jusqu'à la tâche 6.2b. Écarté : une variable d'environnement (un réglage de plus à retirer ensuite).
+- Le test vérifie la déclaration (chaque route hors liste blanche porte `require_owner`), pas le refus : le refus arrive avec la session (6.2b).
+- `/connexion` est dans la liste blanche mais pas encore déclarée : tolérée par `PLANNED_PUBLIC_PATHS`, que la 6.2b vide ; le test échoue si une autre route de la liste manque.
+- Libellé `nav.back_home` remplacé par `nav.owner_login` (« Connexion de la propriétaire »). Le lien mène à une 404 jusqu'à la 6.2b.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
