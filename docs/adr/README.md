@@ -38,4 +38,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0031 | Une démarche guidée « Préparer ma journée », en plus du chat | Proposé |
 | 0032 | Style clair et violet (remplace les couleurs de l'ADR 0027) | Proposé |
 | 0033 | L'atelier retrouve la clé de l'agent dans le compte Windows | Proposé |
-| 0034 | Rôles et gardes de routes | Proposé |
+| 0034 | Rôles et gardes de routes (version allégée avant la démo) | Proposé |

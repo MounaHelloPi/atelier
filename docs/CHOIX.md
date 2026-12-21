@@ -56,7 +56,7 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 |---|---|---|---|
 | **Absente.** Tout écran est ouvert à qui utilise le poste ; les actions de la propriétaire sont tracées avec l'acteur fixe `"owner"` | connexion de la propriétaire | poste local de démo ; **écart** avec « la propriétaire valide » : rien n'empêche une ouvrière de valider un plan | `src/atelier/web_orders.py` (`OWNER`) |
 | Ouvrière identifiée par un code tapé (`[A-Z0-9]{2,16}`), séparé du prénom | badge, mot de passe | ADR 0015 ; le code n'est pas un secret | `src/atelier/punching.py` |
-| Plan de l'étape « rôles et gardes de routes » : étape 6, tâches 6.1 à 6.7, une PR chacune, garde posée d'abord en mode inventaire seul (**décidé par Claude**, 21 décembre 2026) | étape 5 à partir de 5.3, ou renuméroter 5.1 et 5.2 | « Hors démo » garde le numéro d'étape 5 et ses numéros cités dans l'ADR 0024 ; chaque PR reste petite et vérifiable | `docs/planification.md`, ADR 0034 (Proposé) |
+| Plan de l'étape « rôles et gardes de routes » : étape 6 allégée en 4 tâches (6.1 à 6.4) avant la démo, le reste en étape 6 bis après la démo ; découpage et garde posée d'abord en mode inventaire seul (**décidé par Claude**, 21 décembre 2026), périmètre décidé par la porteuse du projet | version complète en 7 tâches ; étape 5 à partir de 5.3 | gestion des rôles simple voulue avant la démo ; « Hors démo » garde le numéro 5 cité dans l'ADR 0024 ; chaque PR reste petite | `docs/planification.md`, ADR 0034 (Proposé) |
 
 ## 6. Interface
 | Choix | Alternative écartée | Raison | Fichier |

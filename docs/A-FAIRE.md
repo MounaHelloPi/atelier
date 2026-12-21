@@ -12,7 +12,7 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 3 ter. **Avis sur l'interface :** montrer le pointage (tâche 3.8) à une ou deux personnes qui ne connaissent pas l'outil, vers le 20 décembre, 10 minutes : comprennent-elles quoi faire sans explication ?
 
 ## Obligatoire avant tout hébergement
-4. **Authentification** de la propriétaire (décision du 5 décembre 2026 : pas avant la démo locale). Aujourd'hui, n'importe qui au poste agit comme la propriétaire (`docs/CHOIX.md` §5). Proposition du 21 décembre 2026 : ADR 0034 (rôles et gardes de routes) et plan de l'étape 6 dans `docs/planification.md`, à valider par la porteuse du projet. Questions ouvertes : avant ou après la démo, mode démo, origine du mot de passe.
+4. **Authentification** de la propriétaire. Décision du 21 décembre 2026 (remplace celle du 5 décembre) : version allégée **avant la démo** (étape 6, tâches 6.1 à 6.4, ADR 0034 Proposé, à valider), le reste avant tout hébergement (étape 6 bis : jeton CSRF, délai progressif, `debloquer`, expiration réglable, plusieurs comptes). Aujourd'hui, n'importe qui au poste agit comme la propriétaire (`docs/CHOIX.md` §5). Avant le 15 janvier : ajouter l'étape « connexion » à `docs/demo.md` et répéter la démo connectée.
 5. **Protection du journal sur PostgreSQL** avant de l'utiliser : les déclencheurs qui refusent modification et suppression n'existent que pour SQLite (`src/atelier/events.py`). Vérifier aussi les index uniques partiels du plan.
 
 ## Moyenne (avant la démo)
