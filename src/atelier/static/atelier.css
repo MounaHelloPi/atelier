@@ -210,18 +210,17 @@ progress::-moz-progress-bar { background: var(--done); }
 
 /* Écrans de poste (pointage, grand écran) : lisibles de loin, sans menu. --------------- */
 .kiosk { font-size: 1.5rem; }
-.kiosk .site-header { justify-content: center; }
+.kiosk .site-header { justify-content: space-between; }
 .kiosk .back {
   padding: 0.75rem 1rem;
   border: 2px solid currentColor;
   border-radius: var(--radius);
   color: inherit;
-  font-size: 1.25rem;
+  font-size: 1rem;
   font-weight: 600;
   text-decoration: none;
 }
 .kiosk .back:hover, .kiosk .back:focus { text-decoration: underline; }
-.kiosk .back, .kiosk .brand { margin-right: auto; }
 .kiosk main { max-width: 60rem; }
 .kiosk h1 { font-size: 2.25rem; text-align: center; }
 
@@ -322,7 +321,6 @@ form:not(:has(table)) > button { margin-bottom: 0.75rem; }
 .chat-plan dt { font-weight: 600; }
 .chat-plan dd { margin: 0 0 0.4rem; }
 .chat-plan ol { margin: 0; padding-left: 1.5rem; }
-.bubble { white-space: pre-line; }
 .chat .alert { margin: 0 0 0.75rem; font-weight: 400; background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
 .chat .alert p { margin: 0.25rem 0; }
 .chat .alert a { color: inherit; }
@@ -351,9 +349,12 @@ button:disabled { opacity: 0.6; cursor: wait; }
   .to-chat { display: none; }
 }
 
-/* Mode démo (ADR 0030) */
-.demo-banner { margin: 0; padding: 0.25rem 1rem; text-align: center; font-size: 0.9rem; color: var(--soft-ink); }
-.auth-off-banner { font-weight: 600; color: var(--ink); }
+/* Mode démo (ADR 0030) et connexion désactivée (ADR 0034) : une seule bande fine, sur toute
+   la largeur, au-dessus du menu et du chat ; même taille sur les écrans de poste. */
+.top-banners { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; padding: 0.25rem 1rem; background: var(--card); border-bottom: 1px solid var(--hairline); font-size: 0.875rem; }
+.top-banners .demo-banner { margin: 0; padding: 0; border: 0; background: none; color: var(--soft-ink); font-size: 0.875rem; font-weight: 400; text-align: center; }
+.top-banners .auth-off-banner { color: var(--danger); font-weight: 600; }
+.top-banners .auth-off-banner::before { content: "\25CF\00A0"; }
 
 /* Démarche guidée (ADR 0031) : une action principale par écran, en grand. */
 .guide { margin-bottom: 1rem; }
@@ -380,5 +381,43 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .day-main button { padding: 0.6rem 1.5rem; }
 td select { min-width: 8rem; }
 @media (max-width: 700px) { .day-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0; } .day-steps li:nth-child(2)::after { display: none; } }
-/* Bandeau de démo : sur toute la largeur, au-dessus du menu, aussi à côté du chat. */
-.demo-banner { grid-column: 1 / -1; }
+
+/* Refonte ergonomique (décembre 2026) : même style (ADR 0032), pages plus courtes,
+   actions en haut, l'essentiel visible sans défiler. -------------------------------- */
+/* En-tête de page : le titre, et à droite l'action principale de l'écran. */
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
+.page-head h1 { margin: 0.5rem 0; }
+.page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+.page-actions form, .decision-bar form { margin: 0; }
+.page-actions form > button, .decision-bar form > button { margin: 0; }
+/* Plan proposé : « Valider » et « Refuser » restent sous les yeux pendant la lecture. */
+.decision-bar { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0 0; padding: 0.75rem 1rem; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
+/* Blocages du plan : une bande courte en haut, la cause en étiquette. */
+.plan-blockages { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; padding: 0.75rem 1rem; border-left: 0.5rem solid var(--warn); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+.plan-blockages h2 { margin: 0; font-size: 1rem; }
+.plan-blockages ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none; }
+/* Cartes du plan plus serrées ; le travail sans ouvrière s'étale sur toute la largeur. */
+.plan-card { padding: 0.6rem 0.75rem; }
+.plan-card p { font-size: 0.9375rem; }
+.plan-card .plan-work { font-size: 1rem; }
+.plan-card .card-no::before { content: " · "; }
+.plan-column h3 { font-size: 1rem; }
+.plan-columns { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+.plan-column.waiting { grid-column: 1 / -1; }
+.plan-column.waiting > ul { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); align-items: start; }
+.badge-live { padding: 0.05rem 0.5rem; border-radius: var(--pill); background: var(--ok-bg); color: var(--ok); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+.plan-rules { margin: 2rem 0 0; }
+.plan-rules summary { min-height: 2.75rem; padding: 0.5rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }
+.plan-rules pre { margin: 0.25rem 0 0; }
+/* Accueil : la démarche du jour d'un coup d'œil, les quatre étapes à côté du bouton. */
+.day-strip { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr); gap: 1rem 2rem; align-items: center; }
+.day-strip-head h2 { margin: 0 0 0.25rem; }
+.day-strip-head p { margin: 0 0 0.5rem; }
+.day-strip-head p:last-child { margin: 0.75rem 0 0; }
+.day-strip .day-steps { margin: 0; padding: 0; background: none; box-shadow: none; }
+@media (max-width: 900px) { .day-strip { grid-template-columns: minmax(0, 1fr); } }
+/* Accueil sur ordinateur : le chat suit la lecture de la colonne de droite. */
+@media (min-width: 801px) { .home > .chat { position: sticky; top: 1rem; } }
+/* Tableaux : la ligne survolée se repère, les nombres s'alignent. */
+tbody tr:hover > * { background: var(--paper); }
+td { font-variant-numeric: tabular-nums; }

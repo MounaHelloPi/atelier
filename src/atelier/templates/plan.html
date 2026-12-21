@@ -1,8 +1,22 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ t("plan.title") }}</h1>
+<div class="page-head">
+  <h1>{{ t("plan.title") }}</h1>
+  <div class="page-actions">
+    <form method="post" action="/plan/proposer"><button type="submit">{{ t("plan.replan" if current else "plan.propose") }}</button></form>
+    <a href="/plan/manuel">{{ t("plan.manual_link") }}</a>
+  </div>
+</div>
 {% include "_violations.html" %}
 {% if error %}<p role="alert" class="error">{{ t(plan_error_key(error)) }} <a href="/plan/manuel">{{ t("plan.manual_link") }}</a></p>{% endif %}
+
+{% if blockages %}
+<section class="plan-blockages" aria-labelledby="plan-blockages-title">
+  <h2 id="plan-blockages-title">{{ t("blockage.open") }}</h2>
+  <ul>{% for b in blockages %}<li>{% include "_blockage_target.html" %} <strong class="tag">{{ t(cause_key(b.cause.value)) }}</strong></li>{% endfor %}</ul>
+  <a href="/blocages">{{ t("blockage.manage") }}</a>
+</section>
+{% endif %}
 
 {% if pending %}
 <section>
@@ -12,8 +26,10 @@
   {% for alert in pending.alerts %}<p class="alert">{{ alert }}</p>{% endfor %}
   {% if current %}<p>{{ t("plan.changes" if pending_columns.has_changes else "plan.no_change") }}</p>{% endif %}
   {% with board = pending_columns, plan_id = pending.id %}{% include "_plan_columns.html" %}{% endwith %}
-  <form method="post" action="/plan/{{ pending.id }}/valider"><button type="submit">{{ t("plan.validate") }}</button></form>
-  <form method="post" action="/plan/{{ pending.id }}/refuser"><button type="submit" class="quiet">{{ t("plan.reject") }}</button></form>
+  <div class="decision-bar">
+    <form method="post" action="/plan/{{ pending.id }}/valider"><button type="submit">{{ t("plan.validate") }}</button></form>
+    <form method="post" action="/plan/{{ pending.id }}/refuser"><button type="submit" class="quiet">{{ t("plan.reject") }}</button></form>
+  </div>
 </section>
 {% endif %}
 
@@ -22,21 +38,8 @@
   {% if current %}{% with board = current, plan_id = none %}{% include "_plan_columns.html" %}{% endwith %}{% else %}<p>{{ t("plan.none") }}</p>{% endif %}
 </section>
 
-{% if blockages %}
-<section>
-  <h2>{{ t("blockage.open") }}</h2>
-  <ul>{% for b in blockages %}<li>{% include "_blockage_target.html" %} <strong>{{ t(cause_key(b.cause.value)) }}</strong></li>{% endfor %}</ul>
-  <p><a href="/blocages">{{ t("blockage.manage") }}</a></p>
-</section>
-{% endif %}
-
-<section>
-  <form method="post" action="/plan/proposer"><button type="submit">{{ t("plan.replan" if current else "plan.propose") }}</button></form>
-  <p><a href="/plan/manuel">{{ t("plan.manual_link") }}</a></p>
-</section>
-
-<section>
-  <h2>{{ t("plan.rules", version=rules.version) }}</h2>
+<details class="plan-rules">
+  <summary>{{ t("plan.rules", version=rules.version) }}</summary>
   <pre>{{ rules.text }}</pre>
-</section>
+</details>
 {% endblock %}
