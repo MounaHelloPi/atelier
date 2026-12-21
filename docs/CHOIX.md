@@ -383,6 +383,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Dates en jj/mm/aaaa ; « À rendre aujourd'hui » selon le jour de l'atelier (**décidé par Claude**) | couleur seule | lisible sans couleur | `src/atelier/web_orders.py` |
 | Tablette de pointage sans lien vers l'accueil ; le grand écran le garde (**décidé par Claude**) | retirer partout | le grand écran est réglé par la propriétaire | `src/atelier/templates/_kiosk_header.html` |
 | Site vitrine GitHub Pages en HTML et CSS écrits à la main, déployé par un workflow, sans dépendance ni compilation (**décidé par Claude**) | générateur de site statique | rien à installer ni à maintenir, aucun appel extérieur | `site/`, `.github/workflows/pages.yml` |
+| Page `simulation.html` : chat simulé par un script inline à réponses écrites d'avance (mots-clés), sans modèle ni appel réseau, lisible sans JavaScript (**décidé par Claude**) | appeler le vrai modèle ; enregistrer une vidéo | site statique sans clé ni coût, invariants visibles (codes, l'agent propose, le code vérifie) | `site/simulation.html`, `site/style.css` |
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
