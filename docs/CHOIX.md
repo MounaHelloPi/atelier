@@ -448,5 +448,13 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Motif : champ libre, 200 caractères, espaces superflus retirés. Refusé s'il contient un prénom (ADR 0022) **ou un code d'ouvrière** (mot entier, casse ignorée) : sans cela, les motifs pourraient décrire une personne. Écartée : une liste fermée de motifs, qui serait une règle métier à fixer par la propriétaire (ADR 0035).
 - Plans à la main et plans du mode démo : hors du rapport (aucune décision de l'agent à comparer).
 
+## 39. Proposition de règle par l'agent (21 décembre 2026, **décidé par Claude**, ADR 0036, demande de la porteuse du projet)
+- Code dans `tools/apprentissage/proposal.py` (hors de l'image, comme l'eval) ; seuls les exemples anonymisés sont calculés dans `src/atelier/planning/learning.py`.
+- Seuil de 3 changements avant tout appel (`--min-ecarts`), 3 exemples par type, motif d'abord : réglages de départ, à revoir avec de vrais écarts.
+- Remplacement des codes en mots entiers (lettres et chiffres), dans la photo, les plans, les raisons et les alertes ; un code inconnu de la photo reçoit aussi un pseudonyme.
+- Le texte complet des règles est demandé (pas une seule ligne) : l'agent peut reformuler ou déplacer une règle ; la différence est montrée dans `proposition.md`.
+- Pas de contrôle par mots interdits (« rendement », « classement ») : la règle 4 actuelle dit déjà « la plus rapide » ; la consigne de l'agent, la relecture de la PR et l'eval s'en chargent.
+- `--cas-en-plus` ajouté à l'eval plutôt qu'un dossier de cas en attente : le test qui compte les 28 cas reste vrai tant qu'une proposition n'est pas adoptée.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

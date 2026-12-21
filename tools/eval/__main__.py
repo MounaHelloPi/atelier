@@ -11,7 +11,7 @@ from pathlib import Path
 from atelier.config import load_settings
 from atelier.planning.agent import AgentClient
 from atelier.web_plan import default_agent_client
-from tools.eval.cases import load_cases
+from tools.eval.cases import load_case, load_cases
 from tools.eval.report import render
 from tools.eval.runner import run_eval
 
@@ -26,11 +26,24 @@ def main(
     parser.add_argument("--cas", action="append", help="identifiant d'un cas (répétable)")
     parser.add_argument("--comparer", type=Path, help="rapport .json précédent")
     parser.add_argument("--regles", type=Path, help="règles à l'essai, pour cette eval seulement")
+    parser.add_argument(
+        "--cas-en-plus",
+        type=Path,
+        action="append",
+        default=[],
+        help="cas proposé hors de tools/eval/cas (répétable, ADR 0036)",
+    )
     parser.add_argument("--sortie", type=Path, default=Path("docs/eval"))
     parser.add_argument("--nom", default=datetime.now().strftime("%Y-%m-%d-%H%M"))
     args = parser.parse_args(argv)
 
     cases = load_cases()
+    for path in args.cas_en_plus:
+        if not path.is_file():
+            parser.error(f"cas absent : {path}")
+        cases.append(load_case(path))
+    if len({c.id for c in cases}) != len(cases):
+        parser.error("deux cas ont le même identifiant")
     if args.cas:
         unknown = set(args.cas) - {c.id for c in cases}
         if unknown:

@@ -91,11 +91,12 @@ class Case(_Strict):
         return model.model_validate(output)
 
 
+def load_case(path: Path) -> Case:
+    return Case.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
 def load_cases(directory: Path = CASES_DIR) -> list[Case]:
-    cases = [
-        Case.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
-        for path in sorted(directory.glob("*.yaml"))
-    ]
+    cases = [load_case(path) for path in sorted(directory.glob("*.yaml"))]
     if len({c.id for c in cases}) != len(cases):
         raise ValueError("duplicate case id")
     return cases
