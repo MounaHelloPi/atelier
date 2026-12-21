@@ -17,6 +17,12 @@ Limites, à garder en tête :
 - le modèle joué n'est pas appelé par l'API : pas de réglage d'effort `medium`, pas de vraie boucle d'outils (les lectures sont données d'avance, la réponse du chat est écrite en même temps que les cartes) ;
 - les tokens et le coût ci-dessous sont ceux du faux client, sans valeur.
 
+## 2 bis. Même simulation avec Claude Haiku (effort moyen), à la demande de la propriétaire
+
+Mêmes 28 fichiers de cas, mêmes règles (aucun accès aux réponses attendues), mais joués par quatre sous-agents Claude Haiku lancés avec l'effort moyen. Notation par le même code : **28 cas sur 28**, aucun interdit, comme avec Sonnet. Rapport complet : `docs/eval/2026-12-21-cache-simule-haiku.json`.
+
+Ce résultat ne suffit pas pour passer l'application à Haiku : un seul essai par cas, sans vraie boucle d'outils ni appel par l'API, et vingt cas ne détectent qu'une grosse régression (`tools/eval/README.md`). Un changement de modèle se décide avec l'eval réelle (ADR 0013).
+
 ## 3. Économie attendue (calcul, non mesuré)
 
 Tarif de Claude Sonnet 5.5 : entrée 2 $ par million de tokens, écriture dans le cache 2,50 $ (1,25 fois), lecture 0,10 $ (0,05 fois). La partie fixe du chat (consigne + outils, environ 10 700 caractères) est renvoyée à chaque étape d'un tour. Pour un tour de trois étapes, cette partie coûte :
