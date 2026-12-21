@@ -8,6 +8,7 @@ migration oubliée, guide qui renvoie vers un écran disparu).
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
 from atelier.main import create_app
@@ -30,11 +31,18 @@ def test_compose_runs_the_workshop_and_the_fake_shop() -> None:
     assert "127.0.0.1:8000:8000" in [str(p) for p in services["atelier"]["ports"]]
 
 
-def test_ports_are_bound_to_the_workstation_only() -> None:
-    """Sans authentification, aucun écran ni route `/_mock` n'est ouvert au réseau local."""
-    for name, service in _compose()["services"].items():
+@pytest.mark.parametrize("file", ["compose.yaml", "compose.demo.yaml"])
+def test_ports_are_bound_to_the_workstation_only(file: str) -> None:
+    """Aucun écran ni route `/_mock` n'est ouvert au réseau local (ADR 0034 point 7) : le
+    plan B `ATELIER_AUTH=desactivee` n'a de sens que sur le poste seul. Forme longue
+    (`host_ip`) comprise."""
+    compose = yaml.safe_load((ROOT / file).read_text(encoding="utf-8"))
+    for name, service in compose["services"].items():
         for port in service.get("ports", []):
-            assert str(port).startswith("127.0.0.1:"), (name, port)
+            if isinstance(port, dict):
+                assert port.get("host_ip") == "127.0.0.1", (file, name, port)
+            else:
+                assert str(port).startswith("127.0.0.1:"), (file, name, port)
 
 
 def test_database_lives_in_a_named_volume() -> None:

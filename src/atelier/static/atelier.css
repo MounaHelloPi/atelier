@@ -353,6 +353,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 /* Mode démo (ADR 0030) */
 .demo-banner { margin: 0; padding: 0.25rem 1rem; text-align: center; font-size: 0.9rem; color: var(--soft-ink); }
+.auth-off-banner { font-weight: 600; color: var(--ink); }
 
 /* Démarche guidée (ADR 0031) : une action principale par écran, en grand. */
 .guide { margin-bottom: 1rem; }

@@ -4,7 +4,7 @@ Pour la propriétaire de l'atelier : installer l'atelier sur son poste et essaye
 
 La démo lance deux programmes : **l'atelier** (http://localhost:8000) et **une boutique factice** (http://localhost:8081) qui joue le rôle de la vraie boutique. Rien n'est envoyé à la vraie boutique.
 
-Les deux ne s'ouvrent **que sur ce poste** : ni tablette ni autre ordinateur ne peut s'y connecter, car l'atelier n'a pas encore de mot de passe. Pour la démo, le pointage et le grand écran s'essaient donc dans d'autres onglets du même navigateur.
+Les deux ne s'ouvrent **que sur ce poste** : ni tablette ni autre ordinateur ne peut s'y connecter (ports liés à `127.0.0.1`), car la connexion de la propriétaire est une version allégée, pas prête pour un réseau (ADR 0034). Les écrans de la propriétaire demandent son mot de passe (§4 ter) ; le pointage et le grand écran restent ouverts sans connexion. Pour la démo, le pointage et le grand écran s'essaient donc dans d'autres onglets du même navigateur.
 
 ## 1. Une seule fois : installer
 
@@ -30,7 +30,7 @@ Si la clé est enregistrée dans Windows, démarrer plutôt avec ce script, qui 
 
     powershell -ExecutionPolicy Bypass -File tools/docker/demarrer.ps1
 
-La première fois, compter quelques minutes. Ensuite, ouvrir http://localhost:8000 dans le navigateur.
+La première fois, compter quelques minutes. Ensuite, définir le mot de passe de la propriétaire (§4 ter) si ce n'est pas fait, puis ouvrir http://localhost:8000 dans le navigateur et se connecter. Sans mot de passe défini, chaque page affiche la commande à lancer.
 
 **Toujours ouvrir http://localhost:8000**, jamais http://127.0.0.1:8000 : pour le navigateur ce sont deux adresses différentes, et un formulaire ouvert par l'une et envoyé vers l'autre est refusé (403, « Envoi refusé ») : l'atelier compare l'origine de chaque envoi (`Origin`, sinon `Referer`) à l'adresse demandée, nom et port (schéma http ou https, casse ignorée) (ADR 0034 point 5, tâche 6.3).
 
@@ -85,7 +85,38 @@ Sans Docker, en PowerShell, sur une base neuve :
     $env:DATABASE_URL = "sqlite:///demo.db"; $env:ATELIER_DEMO_NOW = "2027-01-15T09:00"
     alembic upgrade head
     python -m atelier.demo
+    python -m atelier.auth definir-mot-de-passe
     uvicorn --factory atelier.main:create_app
+
+## 4 ter. Mot de passe de la propriétaire
+
+Le mot de passe fait au moins 10 caractères. Il n'est jamais écrit en clair, ni dans le dépôt ni dans `.env` : seulement son haché. Deux façons de le poser ; la seconde gagne si les deux existent.
+
+**1. Dans la base, par une commande** (saisie masquée, deux fois ; la relancer remplace l'ancien et ferme les sessions ouvertes) :
+
+    python -m atelier.auth definir-mot-de-passe
+
+Dans Docker, la même commande dans le conteneur, l'atelier démarré :
+
+    docker compose exec atelier python -m atelier.auth definir-mot-de-passe
+
+En mode démo : `docker compose -f compose.yaml -f compose.demo.yaml exec atelier python -m atelier.auth definir-mot-de-passe`. Attention : `docker volume rm atelier-demo` efface aussi ce mot de passe, il faut le reposer après chaque remise à zéro de la semaine.
+
+**2. Dans `.env`, recommandé pour la démo** : le mot de passe survit aux remises à zéro de la semaine. Produire le haché (saisie masquée, deux fois ; s'affiche sur une ligne qui commence par `scrypt:`) :
+
+    python -m atelier.auth hacher
+
+puis l'ajouter dans `.env`, à côté de la clé de l'agent, **sans guillemets ni espace** :
+
+    ATELIER_OWNER_PASSWORD_HASH=scrypt:32768:8:1:...
+
+Le haché ne contient jamais `$` : Docker Compose le lit tel quel, sans échappement (vérifié par un test et par `docker compose config`). Après une modification de `.env`, relancer la commande de démarrage (`docker compose up -d`, ou celle du mode démo). Un haché mal copié donne, sur chaque page, « ATELIER_OWNER_PASSWORD_HASH n'est pas un haché valable » : le refaire.
+
+Changer le mot de passe : refaire l'une ou l'autre. Mot de passe oublié : refaire la commande, ou remplacer le haché de `.env` puis redémarrer.
+
+**Plan B de la démo, connexion désactivée.** Seulement en mode démo : ajouter `ATELIER_AUTH=desactivee` dans `.env` (ou dans `environment` de `compose.demo.yaml`, sous `ATELIER_DEMO_NOW`), puis relancer `docker compose -f compose.yaml -f compose.demo.yaml up -d`. Hors Docker : `$env:ATELIER_AUTH = "desactivee"` avant `uvicorn`. Chaque écran affiche alors « Connexion désactivée (mode démo) » et s'ouvre sans mot de passe ; le démarrage est noté au journal. Sans `ATELIER_DEMO_NOW`, ou avec une autre valeur que `active` ou `desactivee`, l'atelier **refuse de démarrer** et l'explique dans `docker compose logs atelier`. Retirer la ligne après la démo : `.env` sert aussi à la base habituelle, qui refuserait alors de démarrer.
+
+**Toujours lancer l'atelier tel que prévu** (`docker compose`, ou `uvicorn` sans `--host`) : un lancement à la main avec `--host 0.0.0.0` l'ouvrirait au réseau local, ce que l'atelier ne peut pas détecter.
 
 ## 5. En cas de problème
 
@@ -100,4 +131,7 @@ Sans Docker, en PowerShell, sur une base neuve :
 | La page ne s'ouvre pas juste après le démarrage | Attendre quelques secondes ; `docker compose ps` doit montrer l'atelier `healthy`. |
 | « L'agent ne répond pas. » | Clé absente ou invalide dans `.env`, ou pas d'internet : faire le plan à la main. Après avoir corrigé `.env` : `docker compose up -d`. |
 | « La boutique ne répond pas » | `docker compose ps` : la boutique doit être `running`. Sinon `docker compose up -d`. |
+| « Aucun mot de passe de la propriétaire n'est défini » | Définir le mot de passe (§4 ter), puis recharger la page. |
+| « Connexion refusée » à la connexion | Mot de passe faux (la réponse prend exprès 2 secondes). Mot de passe perdu : le redéfinir (§4 ter). |
+| L'atelier ne démarre pas, `docker compose logs atelier` parle de `ATELIER_AUTH` | Retirer `ATELIER_AUTH=desactivee` de `.env` hors mode démo, ou corriger la valeur (`active` ou `desactivee`, sans accent). |
 | Autre chose | `docker compose logs atelier` et envoyer les dernières lignes à la porteuse du projet. |

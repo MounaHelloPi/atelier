@@ -2,14 +2,14 @@
 
 Pour la personne qui présente, sans connaître le code. Ce document sert aussi de script pour la répétition et pour la vidéo de secours (`docs/A-FAIRE.md`, point 9). Données fictives uniquement : la semaine de démo est jouée par `python -m atelier.demo` (ADR 0030).
 
-Durée : environ 13 minutes, plus les questions. Chaque étape donne l'écran, ce qu'on fait, ce qu'on doit voir et la phrase à dire. Les numéros de cartes et d'ordres sont toujours les mêmes sur une semaine de démo neuve, tant qu'on suit l'ordre des étapes.
+Durée : environ 14 minutes, plus les questions. Chaque étape donne l'écran, ce qu'on fait, ce qu'on doit voir et la phrase à dire. Les numéros de cartes et d'ordres sont toujours les mêmes sur une semaine de démo neuve, tant qu'on suit l'ordre des étapes.
 
 Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans affichent aussi un prénom fictif, tiré au hasard avec une graine fixe.
 
 ## Avant la démo (15 minutes)
 
 1. **Lancer Docker Desktop** et attendre « Engine running ».
-2. **Partir d'une semaine neuve.** Une répétition modifie la base ; la remettre au début avant chaque passage. Dans PowerShell, dans le dossier du projet :
+2. **Partir d'une semaine neuve.** Une répétition modifie la base ; la remettre au début avant chaque passage. **D'abord**, vérifier que `.env` ne contient pas `ATELIER_AUTH=desactivee` (reste d'une répétition du plan B) ; sinon, retirer la ligne. Ensuite, dans PowerShell, dans le dossier du projet :
 
    ```powershell
    docker compose up -d
@@ -24,15 +24,25 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
    ```
 
    La première commande quitte le mode démo pour libérer sa base ; la deuxième efface la semaine de démo (la base habituelle n'est pas touchée) ; la troisième la rejoue. Ne jamais utiliser `docker compose down -v` : il efface la base habituelle. Détails : `docs/installation.md` §4 bis.
-3. **Ouvrir http://localhost:8000.** En haut de chaque écran, le bandeau « Mode démo : données fictives, date simulée ». L'accueil dit « vendredi 15 janvier ». Sans bandeau, la mauvaise commande a été lancée : reprendre le point 2.
+   **Mot de passe de démo :** mettre son haché dans `.env` une fois pour toutes (`ATELIER_OWNER_PASSWORD_HASH`, `docs/installation.md` §4 ter). Attention : `docker volume rm atelier-demo` efface aussi le mot de passe défini par la commande `definir-mot-de-passe` (il est dans la base de démo) ; seul le haché posé dans `.env` survit. Pour la démo, toujours le haché dans `.env`. Garder le mot de passe hors de l'écran (papier ou gestionnaire de mots de passe).
+3. **Ouvrir http://localhost:8000**, jamais http://127.0.0.1:8000 (les envois seraient refusés). La page « Connexion de la propriétaire » s'affiche : **se connecter** (étape 0 du parcours) pour vérifier le mot de passe, puis laisser la session ouverte ou se déconnecter pour la montrer au public. En haut de chaque écran, le bandeau « Mode démo : données fictives, date simulée ». L'accueil dit « vendredi 15 janvier ». Sans bandeau, la mauvaise commande a été lancée : reprendre le point 2.
 4. **Vérifier la clé de l'agent**, sans montrer ni lire la clé : dans le chat de l'accueil, écrire « Bonjour » et **Envoyer**.
    - L'agent répond : tout va bien.
    - « L'agent n'est pas configuré : aucune clé API. » ou « L'agent ne répond pas. » : voir `docs/installation.md` §5, puis cliquer **Réessayer l'agent** dans le chat. Si rien n'y fait, présenter **sans agent** (plan B de chaque étape) : tout le parcours marche sans lui.
    - Ce message de vérification reste dans la conversation. Pour une conversation vide, refaire le point 2 avant le public.
-5. **Préparer trois onglets** : l'accueil, **Pointage** (http://localhost:8000/pointage) et **Grand écran** (http://localhost:8000/grand-ecran). L'atelier ne s'ouvre que sur ce poste : pas de tablette pendant la démo.
+5. **Préparer trois onglets**, **après** s'être connectée (sinon les onglets de la propriétaire s'ouvrent sur la connexion) : l'accueil, **Pointage** (http://localhost:8000/pointage) et **Grand écran** (http://localhost:8000/grand-ecran). L'atelier ne s'ouvre que sur ce poste : pas de tablette pendant la démo.
 6. **Ouvrir le rapport de l'eval** dans un quatrième onglet : `docs/eval/2026-12-13-avant-apres.md` (sur GitHub, ou dans l'éditeur en aperçu).
 
 ## Le parcours
+
+### 0. Connexion de la propriétaire (1 minute)
+
+- **Écran :** http://localhost:8000 (toujours cette adresse). Sans session, l'atelier ouvre « Connexion de la propriétaire » : un seul champ « Mot de passe », ni menu ni chat. Si la session de la préparation est encore ouverte, cliquer **Se déconnecter** dans le menu pour montrer l'écran.
+- **Faire :** taper le mot de passe de démo, **Se connecter**.
+- **À voir :** l'accueil, avec le bandeau « Mode démo » et « vendredi 15 janvier ». Un mot de passe faux répond après 2 secondes « Connexion refusée. Vérifiez le mot de passe et recommencez. », sans blocage.
+- **À dire :** « Seule la propriétaire entre dans les écrans de décision. Les ouvrières n'ont pas de mot de passe : elles pointent avec leur code, et le pointage comme le grand écran ne mènent à aucun écran de la propriétaire. »
+- **Facultatif :** dans l'onglet **Grand écran**, le lien « Connexion de la propriétaire » mène à cet écran, pas à l'accueil.
+- **Plan B :** mot de passe perdu ou refusé, voir « Plans B » (ligne « 0 »).
 
 ### 1. L'accueil (1 minute)
 
@@ -127,6 +137,10 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 | Étape | Si ça ne marche pas | Faire |
 |---|---|---|
 | Toutes | Pas de bandeau « Mode démo », ou la date n'est pas le 15 janvier | Reprendre « Avant la démo », point 2. |
+| 0 | « Connexion refusée » avec le bon mot de passe, ou mot de passe perdu | Plan B, une minute : ajouter la ligne `ATELIER_AUTH=desactivee` dans `.env` (ou dans `environment` de `compose.demo.yaml`, sous `ATELIER_DEMO_NOW`), puis `docker compose -f compose.yaml -f compose.demo.yaml up -d`. Le bandeau « Connexion désactivée (mode démo) » apparaît sur chaque écran : dire « En démo, je coupe la connexion ; elle reste obligatoire en dehors du mode démo. » Retirer la ligne après la démo. Autre voie, si le temps le permet : `docker compose -f compose.yaml -f compose.demo.yaml exec atelier python -m atelier.auth definir-mot-de-passe` (sans effet si `ATELIER_OWNER_PASSWORD_HASH` est dans `.env`, qui reste prioritaire). |
+| 0 | « Aucun mot de passe de la propriétaire n'est défini » | Le haché manque dans `.env` ou la semaine a été régénérée après une commande `definir-mot-de-passe` : le poser (`docs/installation.md` §4 ter), ou le plan B ci-dessus. |
+| 0 | « Envoi refusé : la page ne vient pas de cette adresse » | L'atelier a été ouvert par http://127.0.0.1:8000 : fermer l'onglet, ouvrir http://localhost:8000. |
+| Toutes | Un onglet de la propriétaire affiche la connexion au milieu de la démo | Session close (déconnexion, ou plus de 12 heures) : se reconnecter, la page demandée revient ensuite. |
 | Toutes | Les données ne sont plus celles du début (répétition, fausse manœuvre) | Même chose : `docker compose up -d`, `docker volume rm atelier-demo`, puis la commande du mode démo. Compter une minute. |
 | 1, 2 | La page ne s'ouvre pas | Attendre quelques secondes ; `docker compose ps` doit montrer l'atelier `healthy`. Sinon `docs/installation.md` §5. |
 | 3 | Agent en panne : « L'agent n'est pas configuré : aucune clé API. » ou « L'agent ne répond pas. » | Le chat garde le message et propose les formulaires. Dire : « Si l'agent tombe, l'atelier continue. » Puis menu, **Ordres**, « Créer un ordre par formulaire » : article **Pantalon droit**, échéance 12/02/2027, SKU `PANT-CRE-NOIR-40`, quantité 30, **Créer l'ordre**. À voir : « Ordre n° 9 : Pantalon droit », « Brouillon », comme par le chat. Ne pas utiliser ici « Créer et lancer la commande » de « Préparer ma journée » : il lance l'ordre, ajoute une carte de coupe et change le plan B de l'étape 4. |
@@ -155,9 +169,11 @@ Décisions de la propriétaire (`CLAUDE.md`) : aucune évaluation individuelle, 
 
 ## Vidéo de secours
 
-Enregistrer l'écran pendant une répétition complète, en suivant ce déroulé de l'étape 1 à l'étape 10, sur une semaine neuve et avec l'agent. Pas de son nécessaire : les phrases « À dire » se disent en direct pendant la lecture. Garder la vidéo sur le poste et sur une clé USB. Vérifier avant de l'enregistrer qu'aucune fenêtre ne montre la clé de l'agent ni le fichier `.env`.
+Enregistrer l'écran pendant une répétition complète, en suivant ce déroulé de l'étape 0 à l'étape 10 (sans montrer le mot de passe tapé), sur une semaine neuve et avec l'agent. Pas de son nécessaire : les phrases « À dire » se disent en direct pendant la lecture. Garder la vidéo sur le poste et sur une clé USB. Vérifier avant de l'enregistrer qu'aucune fenêtre ne montre la clé de l'agent ni le fichier `.env`.
 
 ## Ce qui a été vérifié pour écrire ce document
+
+Le 21 décembre 2026 (tâche 6.4), hors Docker, sur une base de démo jetable avec un mot de passe défini par `definir-mot-de-passe` : accueil sans session redirigé vers la connexion, mot de passe faux refusé après 2 secondes, connexion puis accueil avec « vendredi 15 janvier », pointage et grand écran ouverts sans connexion, envoi d'une autre origine refusé ; plan B `ATELIER_AUTH=desactivee` (accueil ouvert, bandeau visible) ; refus de démarrer sans `ATELIER_DEMO_NOW`. `docker compose config` lit le haché de `.env` intact. **Pas vérifié :** le démarrage Docker avec la connexion, et le parcours complet connecté (étapes 1 à 10) : à faire pendant la répétition.
 
 Le 13 décembre 2026, sur une base de démo jetable (`alembic upgrade head`, `python -m atelier.demo` avec `ATELIER_DEMO_NOW=2027-01-15T09:00`, sans clé ni boutique), serveur lancé à la main, hors Docker. Ouverts et essayés : accueil, « Préparer ma journée » (quatre écrans), chat sans clé (message de panne et **Réessayer l'agent**), pointage (arrivée, **Je commence**, **J'ai fini ce lot**), grand écran, plan (« Replanifier » sans clé, plan manuel refusé puis accepté, validation), Soucis (déclarer puis lever un blocage), ordre n° 3 (pièces abîmées, carte de retouche), Envois, À faire, nouvelle commande de « Préparer ma journée », ordre créé par le formulaire « Ordres ».
 

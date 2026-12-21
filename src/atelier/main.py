@@ -18,13 +18,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func, select
+from sqlalchemy import Engine, func, inspect, select
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
 from atelier.clock import from_local, set_workshop_timezone, simulate, utc_now
 from atelier.config import load_settings
 from atelier.db import make_engine, make_session_factory
+from atelier.events import record_event
 from atelier.guards import (
     NoPasswordError,
     OriginRefusedError,
@@ -73,6 +74,17 @@ def _problem(
     if errors is not None:
         body["errors"] = errors
     return JSONResponse(body, status_code=status, media_type=PROBLEM)
+
+
+def _record_auth_disabled(engine: Engine, factory: Callable[[], Session]) -> None:
+    """Démarrage sans connexion tracé (`auth_disabled_start`). Base sans tables : rien à
+    écrire, l'avertissement suffit (la migration vient d'abord, `compose.demo.yaml`)."""
+    logger.warning("ATELIER_AUTH=desactivee: owner login disabled (demo mode)")
+    if not inspect(engine).has_table("event"):
+        return
+    with factory() as db:
+        record_event(db, kind="auth_disabled_start", entity="owner", entity_id=0, actor="system")
+        db.commit()
 
 
 def demo_clock(start: datetime, factory: Callable[[], Session]) -> Callable[[], datetime]:
@@ -155,6 +167,9 @@ def create_app(
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.refusal_limiter = RefusalLimiter(utc_now)
+    app.state.auth_disabled = settings.auth_disabled
+    if settings.auth_disabled:
+        _record_auth_disabled(engine, session_factory)
     # Feuille de style servie depuis le dépôt (tâche 1.10) : aucun CDN.
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     templates = Jinja2Templates(directory=TEMPLATES_DIR)
@@ -165,6 +180,7 @@ def create_app(
         (STATIC_DIR / "atelier.css").stat().st_mtime
     )
     templates.env.globals["demo_mode"] = demo_now is not None
+    templates.env.globals["auth_disabled"] = settings.auth_disabled
 
     @app.exception_handler(HTTPException)
     async def _http_error(_req: Request, exc: HTTPException) -> JSONResponse:

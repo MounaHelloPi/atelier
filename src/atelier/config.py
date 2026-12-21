@@ -23,6 +23,8 @@ class Settings:
     # Mode démo (ADR 0030) : heure de l'atelier au démarrage ; None = heure réelle.
     demo_now: datetime | None = None
     shop_url: str | None = None
+    # Connexion de la propriétaire coupée (ADR 0034 point 7) : plan B du mode démo seulement.
+    auth_disabled: bool = False
     # Secret : jamais affiché, ni dans `repr` (journaux d'erreur) ni dans le journal.
     shop_api_key: str | None = field(default=None, repr=False)
 
@@ -53,6 +55,22 @@ def _demo_now() -> datetime | None:
     if value.tzinfo is not None:
         raise SettingsError("ATELIER_DEMO_NOW is a workshop local time, without an offset")
     return value
+
+
+AUTH_VALUES = ("active", "desactivee")
+
+
+def _auth_disabled(locale: str, demo_now: datetime | None) -> bool:
+    """`ATELIER_AUTH` : `active` par défaut ; `desactivee` refusée hors mode démo, comme une
+    valeur inconnue (ADR 0034 point 7). Message du catalogue : il s'affiche au démarrage."""
+    from atelier.i18n import translate
+
+    raw = (os.environ.get("ATELIER_AUTH") or "active").strip()
+    if raw not in AUTH_VALUES:
+        raise SettingsError(translate(locale, "auth.error.auth_unknown", value=raw))
+    if raw == "desactivee" and demo_now is None:
+        raise SettingsError(translate(locale, "auth.error.auth_outside_demo"))
+    return raw == "desactivee"
 
 
 MODEL_KEY = "ANTHROPIC_API_KEY"
@@ -89,13 +107,16 @@ def load_settings() -> Settings:
     if shop_url and not shop_api_key:
         raise SettingsError("ATELIER_SHOP_URL is set but ATELIER_SHOP_API_KEY is missing")
     demo_now = _demo_now()
+    locale = os.environ.get("ATELIER_LOCALE") or "fr"
+    auth_disabled = _auth_disabled(locale, demo_now)
     demo_skus = tuple(
         sku.strip() for sku in os.environ.get("ATELIER_DEMO_SKUS", "").split(",") if sku.strip()
     )
     return Settings(
         demo_now=demo_now,
         database_url=os.environ.get("DATABASE_URL") or "sqlite:///./atelier.db",
-        locale=os.environ.get("ATELIER_LOCALE") or "fr",
+        locale=locale,
+        auth_disabled=auth_disabled,
         # Nombre de lots mesurés d'une opération avant de remplacer l'estimation par la médiane.
         median_min_batches=_positive_int("ATELIER_MEDIAN_MIN_BATCHES", 5),
         # Taille de lot proposée après la coupe ; la propriétaire ajuste à l'écran.

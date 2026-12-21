@@ -11,6 +11,7 @@
 </head>
 <body class="{% block layout %}{{ "owner" }}{% endblock %}">
   {% if demo_mode %}<p class="demo-banner" role="note">{{ t("demo.banner") }}</p>{% endif %}
+  {% if auth_disabled %}<p class="demo-banner auth-off-banner" role="alert">{{ t("auth.disabled_banner") }}</p>{% endif %}
   {% block header %}
   <div class="sidebar">
   <header class="site-header">
