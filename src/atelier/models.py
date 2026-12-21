@@ -548,3 +548,24 @@ class Event(Base):
     entity_id: Mapped[int] = mapped_column(Integer)
     actor: Mapped[str] = mapped_column(String(32))
     payload: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+
+
+class OwnerCredential(Base):
+    """Haché du mot de passe de la propriétaire (ADR 0034 point 3) : une seule ligne, jamais
+    le mot de passe en clair. `ATELIER_OWNER_PASSWORD_HASH` est prioritaire s'il est défini."""
+
+    __tablename__ = "owner_credential"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    set_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class OwnerSession(Base):
+    """Session de la propriétaire (ADR 0034 point 4) : seule l'empreinte SHA-256 du jeton."""
+
+    __tablename__ = "owner_session"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime)

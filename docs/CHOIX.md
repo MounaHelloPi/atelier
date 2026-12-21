@@ -399,5 +399,13 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - `GET POST /connexion` sont dans la liste blanche (couples méthode, chemin) mais pas encore déclarés : tolérés par `PLANNED_PUBLIC_ROUTES`, que la 6.2b vide ; le test échoue si une autre route de la liste manque.
 - Libellé `nav.back_home` remplacé par `nav.owner_login` (« Connexion de la propriétaire »). Le lien mène à une 404 jusqu'à la 6.2b.
 
+## 33. Module `atelier.auth` (21 décembre 2026, **décidé par Claude**, tâche 6.2a)
+- Un seul fichier `src/atelier/auth.py` (fonctions et commandes), lancé par `python -m atelier.auth`. Écarté : un paquet avec `__main__.py` (rien à y ranger de plus pour l'instant).
+- Tables `owner_credential` (haché, une ligne remplacée à chaque redéfinition) et `owner_session` (`token_hash` SHA-256 unique, `created_at`, `expires_at`, `closed_at`), migration 0014. Écarté : garder l'historique des hachés (inutile, et un ancien haché reste attaquable).
+- `verify_password` relit n, r, p dans le haché et renvoie faux pour tout haché mal formé, sans exception. Un `ATELIER_OWNER_PASSWORD_HASH` mal formé lève une erreur (clé de catalogue, sans la valeur) au lieu d'être ignoré : la 6.2b refusera de démarrer plutôt que retomber sur la base.
+- La confirmation est comparée par `hmac.compare_digest` ; la longueur minimale (10) est vérifiée avant.
+- Les tests de commande abaissent `SCRYPT_N` (2**4) pour la vitesse ; un test garde les paramètres réels du format.
+- `owner_password_set` au journal : reporté à la 6.3 (plan de l'étape).
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification absente · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

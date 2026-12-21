@@ -126,3 +126,22 @@ def test_migration_0013_numbers_defects_already_noted(tmp_path: Path) -> None:
         rows = conn.execute(text("SELECT id, entry, cancelled_at FROM defect")).all()
         assert rows == [(4, 4, None)]
     engine.dispose()
+
+
+def test_migration_0014_owner_auth_down_and_up(tmp_path: Path) -> None:
+    """Tâche 6.2a : mot de passe et sessions de la propriétaire, montée et descente."""
+    from sqlalchemy import inspect
+
+    url = _upgrade(tmp_path)
+    cfg = Config(str(ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(ROOT / "migrations"))
+    cfg.set_main_option("sqlalchemy.url", url)
+    cfg.attributes["ignore_env"] = True
+    engine = create_engine(url)
+    assert {"owner_credential", "owner_session"} <= set(inspect(engine).get_table_names())
+    engine.dispose()
+    command.downgrade(cfg, "0013")
+    engine = create_engine(url)
+    assert not {"owner_credential", "owner_session"} & set(inspect(engine).get_table_names())
+    engine.dispose()
+    command.upgrade(cfg, "head")

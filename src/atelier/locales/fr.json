@@ -611,5 +611,12 @@
   "correction.error.card": "Carte inconnue, ou son état ne permet pas cette correction.",
   "correction.error.card_in_progress": "Une autre carte est en cours chez cette ouvrière : ajouter d'abord sa fin ou son départ.",
   "correction.error.unknown": "Pointage inconnu.",
-  "correction.error.already_cancelled": "Ce pointage est déjà annulé."
+  "correction.error.already_cancelled": "Ce pointage est déjà annulé.",
+  "auth.prompt.password": "Nouveau mot de passe de la propriétaire : ",
+  "auth.prompt.confirm": "Retapez le mot de passe : ",
+  "auth.error.too_short": "Mot de passe trop court : {min} caractères au moins. Rien n'a été changé.",
+  "auth.error.mismatch": "Les deux saisies sont différentes. Rien n'a été changé.",
+  "auth.error.invalid_env_hash": "ATELIER_OWNER_PASSWORD_HASH n'est pas un haché valable : produisez-le avec « python -m atelier.auth hacher ».",
+  "auth.password_set": "Mot de passe enregistré. Les sessions ouvertes sont closes.",
+  "auth.env_overrides": "Attention : ATELIER_OWNER_PASSWORD_HASH est défini et reste prioritaire sur la base."
 }
