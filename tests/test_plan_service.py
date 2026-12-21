@@ -36,7 +36,15 @@ from atelier.planning.service import (
 )
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
-from tests.fake_anthropic import FakeClient, Response, connection_error, reading, submit
+from tests.fake_anthropic import (
+    FakeClient,
+    Response,
+    Usage,
+    connection_error,
+    reading,
+    submit,
+    system_text,
+)
 
 T0 = datetime(2027, 1, 4, 8, 0)
 NOW = T0 + timedelta(hours=2)
@@ -125,7 +133,24 @@ def test_agent_plan_checked_and_proposed(session: Session, cards: dict[str, int]
     assert calls[0]["tool_choice"] == {"type": "auto"}
     # Effort écrit dans le code, pas laissé à la valeur par défaut du modèle.
     assert all(call["output_config"] == {"effort": "medium"} for call in calls)
-    assert "Commande urgente d'abord" in calls[0]["system"]
+    assert "Commande urgente d'abord" in system_text(calls[0])
+    # Cache de prompt : consigne identique à chaque étape, avec son repère.
+    assert calls[1]["system"] == calls[0]["system"]
+    assert calls[0]["system"][-1]["cache_control"] == {"type": "ephemeral"}
+    assert all(call["cache_control"] == {"type": "ephemeral"} for call in calls)
+
+
+def test_cached_tokens_are_traced(session: Session, cards: dict[str, int]) -> None:
+    first = reading()
+    first.usage = Usage(input_tokens=10, cache_creation_input_tokens=3000)
+    last = _good(cards)
+    last.usage = Usage(input_tokens=20, cache_read_input_tokens=3000)
+    decision = propose_plan(session, FakeClient(first, last), at=NOW, **KW)
+    event = session.get(Event, decision.event_id)
+    assert event is not None
+    payload = event.payload
+    assert (payload["input_tokens"], payload["output_tokens"]) == (30, 100)
+    assert (payload["cache_read_tokens"], payload["cache_write_tokens"]) == (3000, 3000)
 
 
 def test_no_name_is_ever_sent_to_the_model(session: Session, cards: dict[str, int]) -> None:

@@ -13,6 +13,8 @@ import httpx2 as httpx
 class Usage:
     input_tokens: int = 100
     output_tokens: int = 50
+    cache_read_input_tokens: int | None = None
+    cache_creation_input_tokens: int | None = None
 
 
 @dataclass
@@ -60,6 +62,12 @@ class FakeMessages:
 
     def sent_text(self) -> str:
         return json.dumps(self.calls, default=str, ensure_ascii=False)
+
+
+def system_text(call: dict[str, Any]) -> str:
+    """Texte de la consigne envoyée, quelle que soit sa forme (blocs avec repère de cache)."""
+    system = call["system"]
+    return system if isinstance(system, str) else "".join(b["text"] for b in system)
 
 
 class FakeClient:

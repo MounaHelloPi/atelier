@@ -202,6 +202,26 @@ def test_history_is_sent_bounded_and_starts_with_the_owner(
     assert f"réponse {HISTORY - 2}" in text and "question 0" not in text
 
 
+def test_tools_and_instructions_are_cached_and_identical_every_turn(
+    client: TestClient, script: Script
+) -> None:
+    """Cache de prompt : outils et consigne renvoyés à l'identique, repère sur la consigne, repère
+    automatique pour la conversation. L'heure et l'écran restent dans le dernier message."""
+    script.next = [use("list_orders"), say("Rien en cours.")]
+    send(client, "Où en est-on ?")
+    script.next = [say("D'accord")]
+    send(client, "Merci", "/ordres/7")
+    calls = [c for fake in script.clients for c in fake.messages.calls]
+    assert len(calls) == 3
+    for call in calls:
+        assert call["system"] == calls[0]["system"] and call["tools"] == CHAT_TOOLS
+        assert call["system"][-1]["cache_control"] == {"type": "ephemeral"}
+        assert call["cache_control"] == {"type": "ephemeral"}
+    assert "2027" not in calls[0]["system"][0]["text"]
+    # Dans la boucle d'outils, l'appel suivant reprend tout le précédent : il se lit en cache.
+    assert calls[1]["messages"][: len(calls[0]["messages"])] == calls[0]["messages"]
+
+
 # Suivi ------------------------------
 def test_follow_up_reads_without_any_name(client: TestClient, script: Script) -> None:
     with db(client) as s:
@@ -574,6 +594,7 @@ def test_conversation_is_traced(client: TestClient, script: Script) -> None:
         turn = s.query(Event).filter_by(kind="chat.turn").one().payload
     assert kinds == ["chat.message", "chat.turn", "chat.card_proposed", "chat.card_confirmed"]
     assert turn["input_tokens"] == 200 and turn["error"] is None
+    assert turn["cache_read_tokens"] == 0 and turn["cache_write_tokens"] == 0
     assert turn["answer"] == "Vérifiez la carte."
     assert turn["card"] == {"kind": "order", "payload": ORDER}
     assert any(b.get("type") == "tool_use" for b in turn["transcript"][1]["content"])

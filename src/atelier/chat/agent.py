@@ -12,9 +12,12 @@ import anthropic
 from atelier.chat.tools import ChatToolbox
 from atelier.planning.agent import (
     AGENT_EFFORT,
+    CACHE,
     TOOLS,
     AgentClient,
+    TokenCount,
     _block_dict,
+    cached_system,
     outage_cause,
 )
 
@@ -280,14 +283,12 @@ CHAT_TOOLS: list[dict[str, Any]] = [
 
 
 @dataclass
-class ChatTurn:
+class ChatTurn(TokenCount):
     """Résultat d'un tour : une réponse, ou la cause de la panne."""
 
     answer: str | None = None
     outage: str | None = None
     steps: int = 0
-    input_tokens: int = 0
-    output_tokens: int = 0
     transcript: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -306,18 +307,18 @@ def run_chat(
             response = client.messages.create(
                 model=model,
                 max_tokens=16000,
-                system=CHAT_SYSTEM,
+                system=cached_system(CHAT_SYSTEM),
                 tools=CHAT_TOOLS,
                 tool_choice={"type": "auto"},
                 messages=turn.transcript,
                 output_config={"effort": AGENT_EFFORT},
                 timeout=TIMEOUT_SECONDS,
+                cache_control=CACHE,
             )
         except (anthropic.AnthropicError, TypeError) as error:
             turn.outage = outage_cause(error)
             return turn
-        turn.input_tokens += response.usage.input_tokens
-        turn.output_tokens += response.usage.output_tokens
+        turn.add(response.usage)
         content = [_block_dict(b) for b in response.content]
         turn.transcript.append({"role": "assistant", "content": content})
         if response.stop_reason in {"refusal", "max_tokens"}:

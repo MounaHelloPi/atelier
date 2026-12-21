@@ -9,6 +9,7 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 
 3 bis. **Clé API avec du crédit** dans `.env` (guide `docs/installation.md` §1.3) : nécessaire pour l'eval réelle (tâche 3.1) et pour le chat. Un abonnement Claude ne fournit pas de crédit API.
 3 quater. **Avant le 15 janvier :** vérifier le solde du crédit API ; relancer Docker sur le code actuel (dernier essai le 12 décembre) ; vérifier que la consigne d'envoi du chat n'affirme plus « toutes partent » (point 8, PR 87) ; voir les cartes de la 3.6 avec le vrai agent dans le navigateur (jamais fait : crédit épuisé pendant la recette du 13 décembre).
+3 quinquies. **Eval réelle du cache de prompt** (PR 99, fusionnée le 21 décembre 2026 sur la foi d'une eval simulée, crédit API épuisé) : quand le crédit revient, relancer `python -m tools.eval --nom 2026-12-21-cache --comparer docs/eval/2026-12-13-effort-medium.json` avec Sonnet (qualité et économie mesurée), puis la même eval avec Claude Haiku 5.5, effort moyen (`ATELIER_AGENT_MODEL=claude-haiku-5-5` ; l'effort est déjà `medium`, `AGENT_EFFORT`), pour confirmer la simulation (`docs/eval/2026-12-21-cache-simule.md`). Ajouter le tarif de Haiku au rapport (`tools/eval/report.py`) avant.
 3 ter. **Avis sur l'interface :** montrer le pointage (tâche 3.8) à une ou deux personnes qui ne connaissent pas l'outil, vers le 20 décembre, 10 minutes : comprennent-elles quoi faire sans explication ?
 
 ## Obligatoire avant tout hébergement
@@ -33,7 +34,7 @@ Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts co
 ## Basse (après la démo)
 10. Vérificateur de types (mypy ou pyright) en CI : « typage complet » n'est vérifié par rien.
 11. Verrouillage complet des dépendances : les versions d'exécution sont figées (`constraints.txt`), pas les outils de développement (pytest, ruff, faker) ni les dépendances indirectes de la boutique factice.
-12. Coût par appel de l'agent : tokens relevés, coût non calculé.
+12. ~~Coût par appel de l'agent~~ : tokens du cache relevés au journal et coût calculé par l'eval (PR 99, 21 décembre 2026).
 
 ## Décisions du 11 décembre 2026 (ADR 0024)
 13. ~~Blocages au grand écran ?~~ Décidé le 13 décembre 2026 : sur l'écran de la propriétaire seulement (déjà en place).

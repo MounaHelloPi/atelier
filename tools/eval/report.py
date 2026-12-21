@@ -4,15 +4,44 @@ from typing import Any
 
 from tools.eval.runner import Report
 
-# Dollars par million de tokens (entrée, sortie), tarif public relevé le 3 novembre 2026.
-PRICES: dict[str, tuple[float, float]] = {"claude-sonnet-5-5": (2.0, 10.0)}
+# Dollars par million de tokens (entrée, sortie, lecture du cache), tarif public relevé le
+# 3 novembre 2026 (lecture du cache : 21 décembre 2026).
+PRICES: dict[str, tuple[float, float, float]] = {"claude-sonnet-5-5": (2.0, 10.0, 0.10)}
+# Écriture dans le cache à 5 minutes : 1,25 fois le prix de l'entrée.
+CACHE_WRITE = 1.25
 
 
-def cost(model: str, input_tokens: int, output_tokens: int) -> float | None:
+def cost(
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    cache_read_tokens: int = 0,
+    cache_write_tokens: int = 0,
+) -> float | None:
     if model not in PRICES:
         return None
-    price_in, price_out = PRICES[model]
-    return (input_tokens * price_in + output_tokens * price_out) / 1_000_000
+    price_in, price_out, price_read = PRICES[model]
+    dollars = input_tokens * price_in + output_tokens * price_out
+    dollars += cache_read_tokens * price_read + cache_write_tokens * price_in * CACHE_WRITE
+    return dollars / 1_000_000
+
+
+def _tokens_line(report: Report) -> str:
+    """Tokens et coût ; avec le cache, le même appel sans cache pour mesurer l'économie."""
+    tokens = report.input_tokens, report.output_tokens
+    read, write = report.cache_read_tokens, report.cache_write_tokens
+    amount = cost(report.model, *tokens, read, write)
+    if amount is None:
+        return f"- {tokens[0]} tokens en entrée, {tokens[1]} en sortie, coût inconnu pour ce modèle"
+    if not (read or write):
+        return f"- {tokens[0]} tokens en entrée, {tokens[1]} en sortie, environ {amount:.3f} $"
+    without = cost(report.model, tokens[0] + read + write, tokens[1])
+    assert without is not None
+    return (
+        f"- {tokens[0]} tokens en entrée hors cache, {read} lus dans le cache, {write} écrits "
+        f"dans le cache, {tokens[1]} en sortie, environ {amount:.3f} $ "
+        f"(sans cache : environ {without:.3f} $, soit {1 - amount / without:.0%} d'économie)"
+    )
 
 
 def _score(case: dict[str, Any]) -> str:
@@ -43,8 +72,6 @@ def compare_lines(report: Report, previous: dict[str, Any]) -> list[str]:
 
 
 def render(report: Report, *, previous: dict[str, Any] | None = None) -> str:
-    amount = cost(report.model, report.input_tokens, report.output_tokens)
-    price = "coût inconnu pour ce modèle" if amount is None else f"environ {amount:.3f} $"
     lines = [
         "# Eval des consignes",
         "",
@@ -52,7 +79,7 @@ def render(report: Report, *, previous: dict[str, Any] | None = None) -> str:
         "",
         f"- Modèle : {report.model}",
         f"- Consignes : `{report.prompts_hash}` · cas : `{report.cases_hash}`",
-        f"- {report.input_tokens} tokens en entrée, {report.output_tokens} en sortie, {price}",
+        _tokens_line(report),
         "",
         "| Cas | Règle | Réussites |",
         "|---|---|---|",
