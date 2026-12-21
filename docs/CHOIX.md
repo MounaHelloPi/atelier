@@ -431,5 +431,14 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Mot de passe de démo dans Docker : `ATELIER_OWNER_PASSWORD_HASH` dans `.env` recommandé plutôt que `definir-mot-de-passe` dans le conteneur, car `docker volume rm atelier-demo` (remise à zéro de la semaine) efface aussi le mot de passe en base. Le haché n'a ni `$` ni espace : aucun échappement à faire dans `.env` (vérifié avec `docker compose config`).
 - Test des ports étendu à `compose.demo.yaml` (paramétré, forme longue `host_ip` comprise) dans `tests/test_demo_locale.py` plutôt qu'un second test à part.
 
+## 37. Refonte ergonomique des écrans (21 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
+- Même style que l'ADR 0032 (couleurs, Roboto, cartes, pilules) : seule la mise en page change, donc pas de nouvel ADR. Aucune route, aucun texte du catalogue, aucun contrôle ne change ; les formulaires marchent toujours sans JavaScript.
+- Plan du jour : « Replanifier » et « Faire le plan à la main » en haut de page ; blocages en bande courte sous le titre ; plan proposé avec « Valider » et « Refuser » dans une barre collée en bas de l'écran pendant la lecture ; cartes plus serrées (numéro de carte sur la ligne du lot, « En cours » en étiquette verte à côté du travail) ; colonnes plus étroites (trois à côté du chat en 1366 px) ; travail sans ouvrière sur toute la largeur ; règles repliées dans un `<details>`. Page de démo : 4 640 px de haut avant, 2 780 après.
+- Accueil : « Préparer ma journée » montre les quatre étapes à côté du bouton ; le chat reste à l'écran pendant qu'on lit la colonne de droite (`position: sticky`).
+- Bandeaux mode démo et connexion désactivée : une seule bande fine, même taille sur le pointage et le grand écran (le bandeau de connexion y prenait la taille d'un message d'erreur de poste). Le bandeau de connexion garde `role="alert"` et passe en rouge.
+- Grand écran : « Atelier » à gauche, « Connexion de la propriétaire » à droite et plus petit (le bouton était l'élément le plus visible de l'écran des ouvrières).
+- Tableaux : ligne survolée repérée, chiffres alignés. Règles CSS en double retirées.
+- Écarté : changer de couleurs ou de police (choix validé le 12 décembre) ; suggestions cliquables dans le chat (chaque clic appellerait le modèle).
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
