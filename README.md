@@ -11,7 +11,7 @@ Un agent prépare le plan de travail d'un petit atelier de confection, le code l
 L'atelier suit le travail d'un atelier de 12 personnes au plus, de l'ordre de fabrication à l'entrée en stock.
 
 - **Un seul agent** construit le plan à partir de règles écrites en français.
-- **Le code vérifie** ce plan : absentes, compétences, ordre des opérations, lots oubliés ou en double. Un plan refusé n'est jamais affiché.
+- **Le code vérifie** ce plan : absentes, compétences, ordre des opérations, lots oubliés ou en double, lot en cours non déplacé. Un plan refusé n'est jamais affiché.
 - **La propriétaire valide** chaque plan et chaque mise à jour, depuis le chat ou depuis les formulaires si l'agent est en panne.
 - **Les ouvrières pointent** avec un code, sans nom.
 
@@ -45,28 +45,37 @@ flowchart LR
 
 Docker Compose 2.24 ou plus. Clé de l'agent facultative, dans un fichier `.env` (modèle : `.env.example`).
 
-    docker compose up -d --build
+```bash
+docker compose up -d --build
+```
 
 Ouvrir http://localhost:8000. Une boutique factice tourne sur http://localhost:8081. Les deux ne s'ouvrent que sur ce poste.
 
 Mode démo, avec une semaine de travail fictive déjà remplie :
 
-    docker compose -f compose.yaml -f compose.demo.yaml up -d --build
+```bash
+docker compose -f compose.yaml -f compose.demo.yaml up -d --build
+```
 
 Détails, arrêt et remise à zéro : [docs/installation.md](docs/installation.md).
 
 ### Sans Docker
 
-    python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate
-    pip install -e ".[dev]"
-    uvicorn --factory atelier.main:create_app --reload
+Installation et serveur (bash) :
 
-Mode démo sur une base neuve (PowerShell) :
+```bash
+pip install -e ".[dev]"
+uvicorn --factory atelier.main:create_app --reload
+```
 
-    $env:DATABASE_URL = "sqlite:///demo.db"; $env:ATELIER_DEMO_NOW = "2027-01-15T09:00"
-    alembic upgrade head
-    python -m atelier.demo
-    uvicorn --factory atelier.main:create_app
+Mode démo sur une base neuve (PowerShell, comme dans docs/installation.md) :
+
+```powershell
+$env:DATABASE_URL = "sqlite:///demo.db"; $env:ATELIER_DEMO_NOW = "2027-01-15T09:00"
+alembic upgrade head
+python -m atelier.demo
+uvicorn --factory atelier.main:create_app
+```
 
 Sans clé, tout fonctionne sauf l'agent : le plan se fait alors à la main.
 
@@ -78,9 +87,11 @@ Sans clé, tout fonctionne sauf l'agent : le plan se fait alors à la main.
 
 ## Tests
 
-    pytest
-    ruff check . && ruff format --check .
-    python -m tools.eval --a-blanc
+```bash
+pytest
+ruff check . && ruff format --check .
+python -m tools.eval --a-blanc
+```
 
 Les tests n'appellent jamais le vrai modèle. `python -m tools.eval` sans option lance l'eval des consignes avec le vrai modèle : voir [tools/eval/README.md](tools/eval/README.md).
 
