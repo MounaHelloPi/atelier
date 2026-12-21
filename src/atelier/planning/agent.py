@@ -21,6 +21,11 @@ SUBMIT = "submit_plan"
 # Effort du modèle, écrit ici plutôt que laissé à sa valeur par défaut, qui peut changer d'un
 # modèle à l'autre ; comme le modèle (ADR 0013), tout changement relance l'eval.
 AGENT_EFFORT = "medium"
+# Cache de prompt (docs/CHOIX.md) : outils et consigne sont renvoyés à chaque appel, à
+# l'identique. Un repère sur la consigne garde en cache outils + consigne, même quand le début de
+# la conversation change ; le repère automatique (`cache_control` de la requête) garde aussi la
+# conversation, relue à chaque étape de la boucle d'outils. Durée par défaut : 5 minutes.
+CACHE: dict[str, str] = {"type": "ephemeral"}
 
 SYSTEM_TEMPLATE = """Tu construis le plan de travail d'un atelier de confection.
 Une carte est une coupe (cutting), un lot sur une opération (batch) ou une retouche (rework :
@@ -113,6 +118,39 @@ class AgentClient(Protocol):
     def messages(self) -> MessagesAPI: ...
 
 
+def cached_system(text: str) -> list[dict[str, Any]]:
+    """Consigne en un seul bloc, avec le repère de cache : tout changement d'un octet de la
+    consigne ou des outils relit sans cache (rien de variable dans la consigne)."""
+    return [{"type": "text", "text": text, "cache_control": CACHE}]
+
+
+@dataclass(kw_only=True)
+class TokenCount:
+    """Tokens relevés à chaque appel. `input_tokens` : entrée lue sans cache (plein tarif) ;
+    `cache_read_tokens` : lue dans le cache ; `cache_write_tokens` : écrite dans le cache."""
+
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+
+    def add(self, usage: Any) -> None:
+        self.input_tokens += usage.input_tokens
+        self.output_tokens += usage.output_tokens
+        # Absents ou nuls quand le cache n'a pas servi.
+        self.cache_read_tokens += getattr(usage, "cache_read_input_tokens", None) or 0
+        self.cache_write_tokens += getattr(usage, "cache_creation_input_tokens", None) or 0
+
+    def tokens(self) -> dict[str, int]:
+        """Pour le journal et le rapport d'eval."""
+        return {
+            "input_tokens": self.input_tokens,
+            "output_tokens": self.output_tokens,
+            "cache_read_tokens": self.cache_read_tokens,
+            "cache_write_tokens": self.cache_write_tokens,
+        }
+
+
 def _credit_too_low(error: Exception) -> bool:
     """Crédit épuisé : l'API répond 400 « credit balance is too low », sans type d'erreur à
     part. Seul le message le distingue d'une demande mal formée."""
@@ -149,25 +187,21 @@ def outage_cause(error: Exception) -> str:
 
 
 @dataclass
-class LoopResult[T: BaseModel]:
+class LoopResult[T: BaseModel](TokenCount):
     """Résultat d'une boucle d'outils : sortie validée (ou None), erreur, étapes, tokens."""
 
     output: T | None
     error: str | None
     steps: int
-    input_tokens: int = 0
-    output_tokens: int = 0
     transcript: list[dict[str, Any]] = field(default_factory=list)
     outage: str | None = None  # cause de « unavailable », la même que dans le chat
 
 
 @dataclass
-class AgentResult:
+class AgentResult(TokenCount):
     proposal: PlanProposal | None
     error: str | None
     steps: int
-    input_tokens: int = 0
-    output_tokens: int = 0
     transcript: list[dict[str, Any]] = field(default_factory=list)
     outage: str | None = None  # cause de « unavailable », la même que dans le chat
 
@@ -207,11 +241,12 @@ def run_tool_loop[T: BaseModel](
             response = client.messages.create(
                 model=model,
                 max_tokens=16000,
-                system=system,
+                system=cached_system(system),
                 tools=tools,
                 tool_choice={"type": "auto"},
                 messages=messages,
                 output_config={"effort": AGENT_EFFORT},
+                cache_control=CACHE,
             )
         # `AnthropicError` couvre `APIError` et les refus d'identifiant (`CredentialsError`) ;
         # le SDK lève `TypeError` quand aucune méthode d'authentification n'est trouvée.
@@ -219,8 +254,7 @@ def run_tool_loop[T: BaseModel](
             result.error = "unavailable"
             result.outage = outage_cause(error)
             return result
-        result.input_tokens += response.usage.input_tokens
-        result.output_tokens += response.usage.output_tokens
+        result.add(response.usage)
         content = [_block_dict(b) for b in response.content]
         messages.append({"role": "assistant", "content": content})
         if response.stop_reason == "refusal":
@@ -294,8 +328,7 @@ def run_agent(
         proposal=loop.output,
         error=loop.error,
         steps=loop.steps,
-        input_tokens=loop.input_tokens,
-        output_tokens=loop.output_tokens,
+        **loop.tokens(),
         transcript=loop.transcript,
         outage=loop.outage,
     )

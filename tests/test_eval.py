@@ -8,7 +8,15 @@ import pytest
 
 from atelier.models import ChatCardKind
 from atelier.planning.schemas import PlanProposal
-from tests.fake_anthropic import FakeClient, Response, connection_error, submit, tool_use
+from tests.fake_anthropic import (
+    FakeClient,
+    Response,
+    Usage,
+    connection_error,
+    submit,
+    system_text,
+    tool_use,
+)
 from tools.eval.__main__ import main
 from tools.eval.cases import CASES_DIR, Case, load_cases
 from tools.eval.grading import grade
@@ -122,12 +130,23 @@ def test_eval_uses_the_application_prompt_and_rules() -> None:
     run_eval(client, [BY_ID["urgent-d-abord"]], model="m", max_steps=1)
     call: dict[str, Any] = client.messages.calls[0]
     assert call["model"] == "m"
-    assert "Commande urgente d'abord" in call["system"]
+    assert "Commande urgente d'abord" in system_text(call)
 
 
 def test_cost() -> None:
     assert cost("claude-sonnet-5-5", 1_000_000, 100_000) == pytest.approx(3.0)
     assert cost("modele-inconnu", 1, 1) is None
+    # Lecture du cache à 0,10 $, écriture à 1,25 fois l'entrée.
+    assert cost("claude-sonnet-5-5", 0, 0, 1_000_000, 1_000_000) == pytest.approx(2.6)
+
+
+def test_report_shows_the_saving_of_the_cache() -> None:
+    case_id = "urgent-d-abord"
+    response = answer(BY_ID[case_id])
+    response.usage = Usage(input_tokens=1000, output_tokens=0, cache_read_input_tokens=9000)
+    text = render(run(case_id, response))
+    assert "1000 tokens en entrée hors cache, 9000 lus dans le cache, 0 écrits" in text
+    assert "environ 0.003 $ (sans cache : environ 0.020 $, soit 86% d'économie)" in text
 
 
 def test_report_and_comparison() -> None:
@@ -186,8 +205,8 @@ def test_trial_rules_reach_the_agent_and_the_report(tmp_path: Path) -> None:
     assert main(trial, client_factory=lambda: late) == 1
 
     rules = TRIAL.read_text(encoding="utf-8").strip()
-    assert rules in late.messages.calls[0]["system"]
-    assert rules not in good.messages.calls[0]["system"]
+    assert rules in system_text(late.messages.calls[0])
+    assert rules not in system_text(good.messages.calls[0])
     text = (tmp_path / "apres.md").read_text(encoding="utf-8")
     assert "## Règles à l'essai" in text and rules in text
     assert "| **urgent-d-abord** | 1/1 | **0/1** |" in text

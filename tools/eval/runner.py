@@ -30,6 +30,8 @@ class Run(BaseModel):
     error: str | None = None
     input_tokens: int = 0
     output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
     output: dict[str, Any] | None = None
 
     @property
@@ -72,6 +74,14 @@ class Report(BaseModel):
     def output_tokens(self) -> int:
         return sum(r.output_tokens for c in self.cases for r in c.runs)
 
+    @property
+    def cache_read_tokens(self) -> int:
+        return sum(r.cache_read_tokens for c in self.cases for r in c.runs)
+
+    @property
+    def cache_write_tokens(self) -> int:
+        return sum(r.cache_write_tokens for c in self.cases for r in c.runs)
+
 
 def prompts_hash(rules: str = DEFAULT_RULES) -> str:
     """Empreinte des consignes, règles et outils : dit quelle version a été notée."""
@@ -96,21 +106,21 @@ def run_case(
         error = turn.outage
         if error is not None and error not in CHAT_GRADED:
             error = UNAVAILABLE
-        tokens = turn.input_tokens, turn.output_tokens
+        tokens = turn.tokens()
     elif case.kind == "plan":
         assert case.situation is not None
         plan = run_agent(
             client, model=model, rules=rules, snapshot=case.situation, max_steps=max_steps
         )
         output, error = plan.proposal, plan.error
-        tokens = plan.input_tokens, plan.output_tokens
+        tokens = plan.tokens()
     else:
         assert case.situation is not None
         reading = ReadingInput(incident_id=0, text=case.text or "", snapshot=case.situation)
         loop = ask_reading(client, reading, model=model, max_steps=max_steps)
         output, error = loop.output, loop.error
-        tokens = loop.input_tokens, loop.output_tokens
-    run = Run(error=error, input_tokens=tokens[0], output_tokens=tokens[1])
+        tokens = loop.tokens()
+    run = Run(error=error, **tokens)
     if output is not None:
         grading = grade(case, output)
         run.failures, run.forbidden = grading.failures, grading.forbidden

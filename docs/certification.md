@@ -58,7 +58,7 @@ Couverture : **couvert** (une tâche le traite) · **partiel** · **non couvert*
 | Suivi des tokens, limite d'étapes | couvert | Tâche 1.6, ADR 0013 |
 | Tests sans appel au vrai modèle | couvert | Tâche 1.6, ADR 0010 |
 | Comparaison de modèles sur les mêmes cas | partiel | Après la démo, avec l'eval de l'étape 3 |
-| Mise en cache des consignes (*prompt caching*) | non couvert | Non prévu |
+| Mise en cache des consignes (*prompt caching*) | couvert | 21 décembre 2026 : repère sur la consigne et repère automatique, tokens du cache tracés et chiffrés par l'eval (`docs/CHOIX.md`) |
 | Contexte long, résumé, compaction | non couvert | Non prévu |
 
 ## Synthèse des lacunes (exercices hors dépôt)
@@ -66,4 +66,4 @@ Couverture : **couvert** (une tâche le traite) · **partiel** · **non couvert*
 - *Hooks*, MCP dans Claude Code, mode non interactif (domaine 2).
 - *Batch API* (domaine 3).
 - MCP, serveur et client (domaine 4).
-- Mise en cache des consignes, gestion d'un contexte long (domaine 5).
+- Gestion d'un contexte long (domaine 5).
