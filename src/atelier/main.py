@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -24,6 +24,7 @@ from starlette.exceptions import HTTPException
 from atelier.clock import from_local, set_workshop_timezone, simulate, utc_now
 from atelier.config import load_settings
 from atelier.db import make_engine, make_session_factory
+from atelier.guards import require_owner
 from atelier.i18n import translate
 from atelier.models import ChatMessage, Punch
 from atelier.planning.agent import AgentClient
@@ -133,7 +134,15 @@ def create_app(
             with suppress(asyncio.CancelledError):
                 await task
 
-    app = FastAPI(title="atelier", lifespan=lifespan)
+    # Garde par défaut sur toutes les routes, documentation automatique coupée (ADR 0034).
+    app = FastAPI(
+        title="atelier",
+        lifespan=lifespan,
+        dependencies=[Depends(require_owner)],
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
     app.state.engine = engine
     app.state.session_factory = session_factory
     # Feuille de style servie depuis le dépôt (tâche 1.10) : aucun CDN.

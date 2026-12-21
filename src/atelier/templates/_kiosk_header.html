@@ -1,2 +1,2 @@
-{# Tablette de pointage (recette, point 10) : pas de lien vers les écrans de la propriétaire. #}
-<header class="site-header">{% if not tablet %}<a class="back" href="/">{{ t("nav.back_home") }}</a>{% endif %}<span class="brand">{{ t("app.name") }}</span></header>
+{# Tablette de pointage (recette, point 10) : aucun lien. Grand écran : connexion de la propriétaire (ADR 0034 point 8). #}
+<header class="site-header">{% if not tablet %}<a class="back" href="/connexion">{{ t("nav.owner_login") }}</a>{% endif %}<span class="brand">{{ t("app.name") }}</span></header>

@@ -136,10 +136,10 @@ def test_kiosk_pages_have_no_owner_menu(client: TestClient, path: str) -> None:
     assert 'href="/plan"' not in page and 'href="/ordres"' not in page
 
 
-def test_board_links_back_to_home_only(client: TestClient) -> None:
+def test_board_links_to_owner_login_only(client: TestClient) -> None:
     header = client.get("/grand-ecran").text.split("<header", 1)[1].split("</header>", 1)[0]
-    assert re.findall(r'href="([^"]*)"', header) == ["/"]
-    assert escape(translate("fr", "nav.back_home")) in header
+    assert re.findall(r'href="([^"]*)"', header) == ["/connexion"]
+    assert escape(translate("fr", "nav.owner_login")) in header
 
 
 def test_punch_tablet_has_no_link_to_the_owner_screens(client: TestClient) -> None:
@@ -147,7 +147,8 @@ def test_punch_tablet_has_no_link_to_the_owner_screens(client: TestClient) -> No
     page = client.get("/pointage").text
     header = page.split("<header", 1)[1].split("</header>", 1)[0]
     assert re.findall(r'href="([^"]*)"', header) == []
-    assert escape(translate("fr", "nav.back_home")) not in page
+    assert escape(translate("fr", "nav.owner_login")) not in page
+    assert 'href="/connexion"' not in page
 
 
 def test_error_messages_are_visible(client: TestClient) -> None:
