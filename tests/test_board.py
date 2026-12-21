@@ -33,6 +33,7 @@ from atelier.models import (
     Worker,
 )
 from atelier.punching import create_worker, punch
+from tests.owner import define_owner_password, login_owner
 
 T0 = datetime(2027, 1, 4, 8, 0)  # UTC
 NOW = T0 + timedelta(hours=2)
@@ -234,6 +235,7 @@ def client() -> Iterator[TestClient]:
         app.state.ids = _workshop(s)
         s.commit()
     with TestClient(app) as c:
+        define_owner_password(app)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 
@@ -309,9 +311,10 @@ def test_board_screen_without_anyone_present() -> None:
     app = create_app(database_url="sqlite://", clock=lambda: NOW)
     create_all(app.state.engine)
     with TestClient(app) as c:
+        define_owner_password(app)
         page = c.get("/grand-ecran").text
     assert escape(translate("fr", "board.empty")) in page
 
 
 def test_home_links_to_board(client: TestClient) -> None:
-    assert 'href="/grand-ecran"' in client.get("/").text
+    assert 'href="/grand-ecran"' in login_owner(client).get("/").text

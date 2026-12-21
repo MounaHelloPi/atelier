@@ -38,6 +38,7 @@ from atelier.models import (
 from atelier.planning.service import current_plan, replay_decision
 from atelier.punching import exit_in_progress, is_present, operation_time, punch
 from atelier.stoppages import build_stoppages
+from tests.owner import login_owner
 
 ROOT = Path(__file__).resolve().parent.parent
 NOW = datetime(2027, 1, 15, 8, 0)  # UTC : 9 h à Tunis, le jour de la démo
@@ -217,6 +218,7 @@ def test_command_then_server_then_restart(
 
     app = create_app(replan_check_seconds=None)
     with TestClient(app) as client:
+        login_owner(client)
         for path in ("/", "/plan", "/blocages", "/ordres", "/ouvrieres", "/grand-ecran"):
             page = client.get(path)
             assert page.status_code == 200
@@ -247,6 +249,7 @@ def test_without_the_variable_nothing_is_simulated(monkeypatch: pytest.MonkeyPat
     create_all(app.state.engine)
     assert clock.simulated() is None
     with TestClient(app) as client:
+        login_owner(client)
         assert translate("fr", "demo.banner") not in client.get("/").text
 
 

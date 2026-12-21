@@ -11,6 +11,7 @@ from starlette.routing import Mount
 from atelier import guards
 from atelier.db import create_all
 from atelier.main import create_app
+from tests.owner import define_owner_password
 
 
 @pytest.fixture
@@ -55,12 +56,7 @@ def test_every_route_is_guarded_or_whitelisted(app: FastAPI) -> None:
 
 
 def test_whitelist_names_only_existing_routes(app: FastAPI) -> None:
-    declared = _declared(app)
-    # `/connexion` arrive avec la tâche 6.2b : seule absence tolérée d'ici là.
-    absent = guards.PUBLIC_ROUTES - declared - guards.PLANNED_PUBLIC_ROUTES
-    assert absent == set()
-    assert guards.PLANNED_PUBLIC_ROUTES <= guards.PUBLIC_ROUTES
-    assert guards.PLANNED_PUBLIC_ROUTES.isdisjoint(declared)
+    assert guards.PUBLIC_ROUTES - _declared(app) == set()
     mounts = {r.path for r in app.routes if isinstance(r, Mount)}
     assert guards.PUBLIC_MOUNTS <= mounts
 
@@ -95,9 +91,11 @@ def test_static_is_a_mount(app: FastAPI) -> None:
     assert any(isinstance(r, Mount) and r.path == "/static" for r in app.routes)
 
 
-def test_guard_is_inactive_until_task_6_2b(client: TestClient) -> None:
-    assert guards.GUARD_ACTIVE is False
-    assert client.get("/").status_code == 200
+def test_guard_is_active(client: TestClient) -> None:
+    assert not hasattr(guards, "GUARD_ACTIVE")
+    assert not hasattr(guards, "PLANNED_PUBLIC_ROUTES")
+    define_owner_password(client.app)  # type: ignore[arg-type]
+    assert client.get("/", follow_redirects=False).status_code == 303
 
 
 @pytest.mark.parametrize("path", ["/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"])
@@ -106,5 +104,6 @@ def test_automatic_documentation_is_off(client: TestClient, path: str) -> None:
 
 
 def test_kiosk_pages_have_no_link_to_home(client: TestClient) -> None:
+    define_owner_password(client.app)  # type: ignore[arg-type]
     for path in ("/pointage", "/grand-ecran"):
         assert 'href="/"' not in client.get(path).text

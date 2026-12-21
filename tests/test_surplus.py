@@ -23,6 +23,7 @@ from atelier.shipments import (
     validate_shipment,
 )
 from atelier.shop import FakeShop
+from tests.owner import login_owner
 from tests.test_chat import Script, act, count, db, say, send, use
 from tests.test_delivery import L, M, Workshop
 
@@ -138,6 +139,7 @@ def client(script: Script) -> Iterator[TestClient]:
         Workshop(s, shop=shop, cuts={M: [10, 4]}).finish_variant(M)
         s.commit()
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         c.shop = shop  # type: ignore[attr-defined]
         yield c

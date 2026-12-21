@@ -12,6 +12,7 @@ from markupsafe import escape
 from atelier.db import create_all
 from atelier.i18n import translate
 from atelier.main import create_app
+from tests.owner import login_owner
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "src" / "atelier" / "templates"
@@ -49,6 +50,7 @@ def client() -> Iterator[TestClient]:
     app = create_app(database_url="sqlite://")
     create_all(app.state.engine)
     with TestClient(app) as c:
+        login_owner(c)
         yield c
 
 

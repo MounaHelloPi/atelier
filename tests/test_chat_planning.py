@@ -30,6 +30,7 @@ from atelier.planning.service import set_skills
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
 from tests.fake_anthropic import FakeClient, Response, connection_error, submit
+from tests.owner import login_owner
 from tests.test_chat import FORM, HTMX, ORDER, T0, Script, _seed, act, count, db, say, send, use
 
 TEXT = "A1 part à 15 h et ne revient pas aujourd'hui."
@@ -88,6 +89,7 @@ def client(script: Scripts) -> Iterator[TestClient]:
         launch_order(s, order, actor="owner")
         s.commit()
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 

@@ -11,10 +11,11 @@ from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
@@ -24,12 +25,14 @@ from starlette.exceptions import HTTPException
 from atelier.clock import from_local, set_workshop_timezone, simulate, utc_now
 from atelier.config import load_settings
 from atelier.db import make_engine, make_session_factory
-from atelier.guards import require_owner
+from atelier.guards import NoPasswordError, OwnerRequiredError, require_owner
 from atelier.i18n import translate
 from atelier.models import ChatMessage, Punch
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import replan_after_exits
 from atelier.shop import FakeShop, HttpShop, ShopGateway
+from atelier.web_auth import REQUIRED_REASON
+from atelier.web_auth import register as register_auth_screens
 from atelier.web_blockages import register as register_blockage_screens
 from atelier.web_board import register as register_board_screen
 from atelier.web_chat import register as register_chat
@@ -165,6 +168,20 @@ def create_app(
         errors = [{"loc": list(e["loc"]), "type": e["type"]} for e in exc.errors()]
         return _problem(locale, 422, errors)
 
+    @app.exception_handler(NoPasswordError)
+    async def _no_password(_req: Request, exc: NoPasswordError) -> Response:
+        return PlainTextResponse(translate(locale, exc.key), status_code=503)
+
+    @app.exception_handler(OwnerRequiredError)
+    async def _owner_required(req: Request, exc: OwnerRequiredError) -> Response:
+        if req.headers.get("HX-Request"):
+            # htmx ne suit pas une redirection 303 comme une page (ADR 0034 point 2).
+            # Le chemin d'un appel htmx n'est pas celui de la page : pas de `suite`.
+            hx_target = "/connexion?" + urlencode({"motif": REQUIRED_REASON})
+            return Response(status_code=401, headers={"HX-Redirect": hx_target})
+        query = urlencode({"suite": exc.next_url, "motif": REQUIRED_REASON})
+        return RedirectResponse(f"/connexion?{query}", status_code=303)
+
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
@@ -174,6 +191,7 @@ def create_app(
             shop = HttpShop.connect(settings.shop_url, settings.shop_api_key)
         else:
             shop = FakeShop(dict.fromkeys(settings.demo_skus, "active"))
+    register_auth_screens(app, templates)
     register_chat(app, templates, settings, clock, client_factory, shop)
     register_home_screen(app, templates, clock, min_batches=settings.median_min_batches)
     register_todo_screen(app, templates, clock)

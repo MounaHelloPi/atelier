@@ -24,6 +24,7 @@ from atelier.planning.service import set_skills
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
 from tests.fake_anthropic import FakeClient, Response, connection_error, credit_error, submit
+from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 T0 = datetime(2027, 1, 4, 8, 0)
@@ -87,6 +88,7 @@ def client(script: Script) -> Iterator[TestClient]:
         punch(s, "A1", PunchKind.ARRIVAL, at=T0 + timedelta(minutes=40))
         s.commit()
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 
@@ -204,6 +206,7 @@ def test_client_creation_failure_is_handled() -> None:
     app = create_app(database_url="sqlite://", agent_client=broken)
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         response = c.post("/plan/proposer", content="", headers=FORM)
         assert response.headers["location"] == "/plan?erreur=no_key"
 
@@ -228,6 +231,7 @@ def test_real_client_without_key_offers_the_manual_plan(monkeypatch: pytest.Monk
     app = create_app(database_url="sqlite://")
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         response = c.post("/plan/proposer", content="", headers=FORM)
         assert response.status_code == 303
         assert response.headers["location"] == "/plan?erreur=no_key"

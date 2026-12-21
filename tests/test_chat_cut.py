@@ -16,6 +16,7 @@ from atelier.main import create_app
 from atelier.models import Article, Card, CardKind, CardStatus, ChatCard, ChatCardStatus
 from atelier.orders import create_order, launch_order
 from atelier.shop import FakeShop
+from tests.owner import login_owner
 from tests.test_chat import T0, Script, _seed, act, count, db, say, send, use
 
 
@@ -45,6 +46,7 @@ def client(script: Script) -> Iterator[TestClient]:
         cuts[0].status = CardStatus.DONE  # coupe de H-S finie ; celle de H-M pas encore
         s.commit()
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 

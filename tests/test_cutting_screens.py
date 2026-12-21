@@ -10,6 +10,7 @@ from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import Card, CardKind, OrderStatus, ProductionOrder
 from atelier.shop import FakeShop
+from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 
@@ -33,6 +34,7 @@ def client(clock: Clock, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient
     app = create_app(database_url="sqlite://", shop=FakeShop({"H-S": "active"}), clock=clock)
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 
@@ -136,6 +138,7 @@ def test_default_batch_size_from_environment_is_used_on_screen(
     app = create_app(database_url="sqlite://", shop=FakeShop({"H-S": "active"}), clock=clock)
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         card_id = _launched_order_with_cutting_card(c, clock)
         clock.now += timedelta(minutes=40)

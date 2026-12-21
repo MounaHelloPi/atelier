@@ -14,6 +14,7 @@ from atelier.main import create_app
 from atelier.models import ChatCard, ChatCardStatus, OrderStatus, ProductionOrder, Shipment
 from atelier.shipments import validate_shipment
 from atelier.shop import FakeShop
+from tests.owner import login_owner
 from tests.test_chat import Script, act, count, db, say, send, use
 from tests.test_delivery import L, M, Workshop
 
@@ -38,6 +39,7 @@ def client(script: Script, shop: FakeShop) -> Iterator[TestClient]:
         Workshop(s, shop=shop).finish_variant(M)  # ordre 1 : 12 M prêtes, L pas finie
         s.commit()
     with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
         c.app_state = app.state  # type: ignore[attr-defined]
         yield c
 

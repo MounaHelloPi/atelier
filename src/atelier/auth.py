@@ -14,6 +14,7 @@ import hmac
 import os
 import secrets
 import sys
+from datetime import timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
@@ -144,6 +145,43 @@ def set_owner_password(session: Session, password_hash: str) -> None:
         session.add(OwnerCredential(password_hash=password_hash, set_at=now))
     session.execute(
         update(OwnerSession).where(OwnerSession.closed_at.is_(None)).values(closed_at=now)
+    )
+    session.flush()
+
+
+SESSION_HOURS = 12
+
+
+def open_session(session: Session) -> str:
+    """Nouvelle session de 12 heures fixes ; renvoie le jeton, seule l'empreinte va en base."""
+    token = secrets.token_urlsafe(32)
+    now = utcnow()
+    session.add(
+        OwnerSession(
+            token_hash=token_digest(token),
+            created_at=now,
+            expires_at=now + timedelta(hours=SESSION_HOURS),
+        )
+    )
+    session.flush()
+    return token
+
+
+def find_session(session: Session, token: str) -> OwnerSession | None:
+    """Session ouverte et non expirée de ce jeton, sinon None."""
+    row = session.scalars(
+        select(OwnerSession).where(OwnerSession.token_hash == token_digest(token))
+    ).first()
+    if row is None or row.closed_at is not None or row.expires_at <= utcnow():
+        return None
+    return row
+
+
+def close_session(session: Session, token: str) -> None:
+    session.execute(
+        update(OwnerSession)
+        .where(OwnerSession.token_hash == token_digest(token), OwnerSession.closed_at.is_(None))
+        .values(closed_at=utcnow())
     )
     session.flush()
 
