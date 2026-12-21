@@ -456,5 +456,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Pas de contrôle par mots interdits (« rendement », « classement ») : la règle 4 actuelle dit déjà « la plus rapide » ; la consigne de l'agent, la relecture de la PR et l'eval s'en chargent.
 - `--cas-en-plus` ajouté à l'eval plutôt qu'un dossier de cas en attente : le test qui compte les 28 cas reste vrai tant qu'une proposition n'est pas adoptée.
 
+- Format du code d'ouvrière : on garde lettres et chiffres seulement (2 à 16), sans tiret ; le message du champ donne le format et un exemple (`title` + `workers.code_format`) au lieu d'accepter les tirets (**décidé par Claude**, à confirmer par la propriétaire). Fichiers : `src/atelier/templates/workers.html`, `src/atelier/templates/day_team.html`.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

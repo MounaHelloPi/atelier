@@ -183,6 +183,7 @@
   "workers.yes": "Oui",
   "workers.no": "Non",
   "workers.error": "Code (2 à 16 lettres ou chiffres, unique) et prénom obligatoires.",
+  "workers.code_format": "2 à 16 lettres ou chiffres, sans tiret ni espace (ex. BROD01).",
   "punch.title": "Bonjour, qui êtes-vous ?",
   "punch.code": "Mon code",
   "punch.continue": "Continuer",
