@@ -5,6 +5,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DatabaseError
 
@@ -145,3 +146,27 @@ def test_migration_0014_owner_auth_down_and_up(tmp_path: Path) -> None:
     assert not {"owner_credential", "owner_session"} & set(inspect(engine).get_table_names())
     engine.dispose()
     command.upgrade(cfg, "head")
+
+
+def test_migration_0014_upgrades_existing_0013_database(tmp_path: Path) -> None:
+    """Base existante arrêtée en 0013, avec des données : la 0014 monte sans rien perdre."""
+    from sqlalchemy import inspect
+
+    url = f"sqlite:///{(tmp_path / 'old.db').as_posix()}"
+    cfg = Config(str(ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(ROOT / "migrations"))
+    cfg.set_main_option("sqlalchemy.url", url)
+    cfg.attributes["ignore_env"] = True
+    command.upgrade(cfg, "0013")
+    engine = make_engine(url)
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO article (id, name) VALUES (1, 'Robe')"))
+    engine.dispose()
+    command.upgrade(cfg, "head")
+    engine = create_engine(url)
+    assert {"owner_credential", "owner_session"} <= set(inspect(engine).get_table_names())
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT name FROM article")).scalar_one() == "Robe"
+        head = ScriptDirectory.from_config(cfg).get_current_head()
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == head
+    engine.dispose()

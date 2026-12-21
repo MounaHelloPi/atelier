@@ -16,6 +16,7 @@ import secrets
 import sys
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from atelier.config import load_settings
@@ -33,6 +34,11 @@ SALT_BYTES = 16
 KEY_BYTES = 64
 MIN_LENGTH = 10
 PREFIX = "scrypt"
+# Bornes d'un haché accepté : au-delà, il est traité comme mal formé (coût ou taille aberrants).
+N_MIN, N_MAX = 2**4, 2**20
+RP_MAX = 16
+SALT_MIN, SALT_MAX = 8, 64
+KEY_MIN, KEY_MAX = 16, 128
 
 
 class PasswordError(ValueError):
@@ -76,7 +82,11 @@ def _parse(value: str) -> tuple[int, int, int, bytes, bytes] | None:
         salt, key = _unb64(parts[4]), _unb64(parts[5])
     except (ValueError, binascii.Error):
         return None
-    if n < 2 or n & (n - 1) or r < 1 or p < 1 or not salt or not key:
+    if not N_MIN <= n <= N_MAX or n & (n - 1):
+        return None
+    if not (1 <= r <= RP_MAX and 1 <= p <= RP_MAX):
+        return None
+    if not (SALT_MIN <= len(salt) <= SALT_MAX and KEY_MIN <= len(key) <= KEY_MAX):
         return None
     return n, r, p, salt, key
 
@@ -166,7 +176,15 @@ def main(argv: list[str] | None = None) -> int:
         with make_session_factory(engine)() as session:
             set_owner_password(session, value)
             session.commit()
+    except SQLAlchemyError as exc:
+        # Ni trace, ni requête, ni paramètres : le haché y figurerait.
+        key = "auth.error.db_generic"
+        if isinstance(exc, OperationalError) and "no such table" in str(exc.orig or ""):
+            key = "auth.error.db_not_migrated"
+        print(translate(locale, key), file=sys.stderr)
+        return 1
     finally:
+        del value
         engine.dispose()
     print(translate(locale, "auth.password_set"))
     if (os.environ.get(HASH_ENV) or "").strip():

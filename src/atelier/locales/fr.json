@@ -617,6 +617,8 @@
   "auth.error.too_short": "Mot de passe trop court : {min} caractères au moins. Rien n'a été changé.",
   "auth.error.mismatch": "Les deux saisies sont différentes. Rien n'a été changé.",
   "auth.error.invalid_env_hash": "ATELIER_OWNER_PASSWORD_HASH n'est pas un haché valable : produisez-le avec « python -m atelier.auth hacher ».",
+  "auth.error.db_not_migrated": "Base non migrée : lancez « alembic upgrade head », puis recommencez. Rien n'a été changé.",
+  "auth.error.db_generic": "Le mot de passe n'a pas pu être enregistré en base. Rien n'a été changé.",
   "auth.password_set": "Mot de passe enregistré. Les sessions ouvertes sont closes.",
   "auth.env_overrides": "Attention : ATELIER_OWNER_PASSWORD_HASH est défini et reste prioritaire sur la base."
 }

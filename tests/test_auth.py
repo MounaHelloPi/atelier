@@ -60,6 +60,34 @@ def test_malformed_hash_never_verifies(bad: str) -> None:
     assert not auth.is_valid_hash(bad)
 
 
+def _with(value: str, index: int, new: str) -> str:
+    parts = value.split(":")
+    parts[index] = new
+    return ":".join(parts)
+
+
+@pytest.mark.parametrize(
+    ("index", "new"),
+    [
+        (1, str(2**3)),
+        (1, str(2**21)),
+        (1, "24"),
+        (2, "0"),
+        (2, "17"),
+        (3, "0"),
+        (3, "17"),
+        (4, auth._b64(b"x" * 7)),
+        (4, auth._b64(b"x" * 65)),
+        (5, auth._b64(b"x" * 15)),
+        (5, auth._b64(b"x" * 129)),
+    ],
+)
+def test_hash_out_of_bounds_is_malformed(index: int, new: str) -> None:
+    value = _with(auth.hash_password(PASSWORD, n=2**4, r=1, p=1), index, new)
+    assert not auth.is_valid_hash(value)
+    assert not auth.verify_password(PASSWORD, value)
+
+
 def test_short_and_mismatched_passwords_refused() -> None:
     with pytest.raises(auth.PasswordError) as short:
         auth.check_new_password("123456789", "123456789")
@@ -133,6 +161,47 @@ def test_command_definir_mot_de_passe(tmp_path: Path, monkeypatch, capsys) -> No
     engine.dispose()
 
 
+def _unmigrated_or_failing(tmp_path: Path, monkeypatch, *, migrated: bool) -> str:
+    url = f"sqlite:///{(tmp_path / 'b.db').as_posix()}"
+    if migrated:
+        engine = make_engine(url)
+        create_all(engine)
+        engine.dispose()
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setattr(auth, "SCRYPT_N", 2**4)
+    answers = iter([PASSWORD, PASSWORD])
+    monkeypatch.setattr(auth.getpass, "getpass", lambda prompt="": next(answers))
+    return url
+
+
+def test_command_on_unmigrated_database(tmp_path: Path, monkeypatch, capsys) -> None:
+    _unmigrated_or_failing(tmp_path, monkeypatch, migrated=False)
+    assert auth.main(["definir-mot-de-passe"]) == 1
+    out = capsys.readouterr()
+    assert "alembic upgrade head" in out.err
+    assert "Traceback" not in out.err and "scrypt:" not in out.out + out.err
+    assert PASSWORD not in out.out + out.err
+
+
+def test_command_on_write_error(tmp_path: Path, monkeypatch, capsys) -> None:
+    from sqlalchemy.exc import OperationalError
+
+    _unmigrated_or_failing(tmp_path, monkeypatch, migrated=True)
+    seen: list[str] = []
+
+    def boom(session, value: str) -> None:
+        seen.append(value)
+        raise OperationalError("UPDATE owner_credential SET password_hash=?", (value,), None)
+
+    monkeypatch.setattr(auth, "set_owner_password", boom)
+    assert auth.main(["definir-mot-de-passe"]) == 1
+    out = capsys.readouterr()
+    text = out.out + out.err
+    assert seen and seen[0] not in text and "scrypt:" not in text
+    assert "UPDATE" not in text and "Traceback" not in text and PASSWORD not in text
+    assert "alembic" not in text and out.err.strip()
+
+
 def test_command_refuses_mismatch(tmp_path: Path, monkeypatch, capsys) -> None:
     url = f"sqlite:///{(tmp_path / 'a.db').as_posix()}"
     engine = make_engine(url)
@@ -175,7 +244,7 @@ def test_hash_read_from_env_file_by_compose_is_intact(tmp_path: Path) -> None:
     )
     if result.returncode != 0 and "compose" in result.stderr and "unknown" in result.stderr:
         pytest.skip("docker compose absent")
-    assert result.returncode == 0, result.stderr
+    assert result.returncode == 0, "docker compose config a échoué (sortie non recopiée)"
     import json
 
     env = json.loads(result.stdout)["services"]["app"]["environment"]
