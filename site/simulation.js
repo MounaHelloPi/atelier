@@ -1,4 +1,5 @@
-/* Écran de la simulation : saisies, bouton « Replanifier », plan proposé puis validé ou refusé. */
+/* Écrans de la simulation : les quatre étapes de « Préparer ma journée », une question à la fois.
+   Un état est un texte avec une pastille ; un bouton dit toujours l'action qu'il fait. */
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -11,6 +12,15 @@ let atelier; // photo de l'atelier, modifiée par les saisies
 let valide; // plan suivi
 let propose; // plan à valider, ou null
 let machines; // opérations dont la machine est en panne
+let etape; // étape affichée
+let changements; // saisies pas encore dans le plan validé : clé -> phrase
+
+const STEPS = {
+  equipe: "Mon équipe",
+  commandes: "Mes commandes",
+  soucis: "Un souci ?",
+  plan: "Mon plan",
+};
 
 function el(tag, attributes = {}, ...children) {
   const node = document.createElement(tag);
@@ -22,8 +32,21 @@ function el(tag, attributes = {}, ...children) {
   return node;
 }
 
-function toggle(label, pressed, action) {
-  return el("button", { type: "button", "aria-pressed": String(pressed), onclick: action }, label);
+function button(label, action, attributes = {}) {
+  return el("button", { type: "button", onclick: action, ...attributes }, label);
+}
+
+const state = (text, kind) => el("span", { class: `etat ${kind}` }, text);
+
+/* Une ligne : ce que c'est, son état, puis les actions possibles. */
+function row(title, detail, states, buttons) {
+  return el(
+    "li",
+    {},
+    el("span", { class: "quoi" }, el("strong", {}, title), el("small", {}, detail)),
+    el("span", { class: "etats" }, ...states),
+    el("span", { class: "boutons" }, ...buttons),
+  );
 }
 
 // Atelier ---------------------------------------------------------------------------------
@@ -55,7 +78,7 @@ function setPresence(worker) {
     card.held_by = worker.code;
     worker.current_card_id = null;
   }
-  changed(`${worker.code} est ${worker.present ? "présente" : "absente"}.`);
+  changed(worker.code, `${worker.code} est ${worker.present ? "présente" : "absente"}.`);
 }
 
 function addOrder(skus, quantity, dueDate, urgent) {
@@ -89,88 +112,167 @@ function addOrder(skus, quantity, dueDate, urgent) {
 
 // Affichage ---------------------------------------------------------------------------------
 
-function changed(message) {
+/* Une saisie qui revient à son point de départ n'est plus un changement. */
+function changed(key, message) {
+  if (changements.has(key)) changements.delete(key);
+  else changements.set(key, message);
   propose = null;
   render();
-  $("etat").textContent = `${message} Cliquez sur « Replanifier » pour en tenir compte.`;
+  say(`Noté : ${message}`);
+}
+
+function say(message) {
+  $("etat").textContent = message;
+  $("etat").hidden = !message;
+}
+
+function go(step, message = "") {
+  etape = step;
+  $("form").hidden = true;
+  $("ouvrir").hidden = false;
+  render();
+  say(message);
+  scrollTo(0, 0);
+  $(`t-${step}`).focus({ preventScroll: true });
+}
+
+function replan() {
+  propose = plan();
+  go("plan");
 }
 
 function render() {
+  renderSteps();
   renderTeam();
   renderOrders();
-  renderMachines();
+  renderIssues();
   renderPlan();
+  renderNext();
+  for (const section of document.querySelectorAll("[data-etape]")) {
+    section.hidden = section.dataset.etape !== etape;
+  }
+}
+
+function renderSteps() {
+  const names = Object.keys(STEPS);
+  $("etapes").replaceChildren(
+    ...names.map((name, i) => {
+      const step = button(`${i + 1}. ${STEPS[name]}`, () => go(name));
+      if (name === etape) step.setAttribute("aria-current", "step");
+      return el("li", { class: i < names.indexOf(etape) ? "fait" : false }, step);
+    }),
+  );
+}
+
+/* En bas de chaque étape : ce qui sera pris en compte, et l'action suivante en évidence. */
+function renderNext() {
+  const primary = (label, action) => button(label, action, { class: "primaire" });
+  const replanNow = button("Replanifier maintenant", replan);
+  const buttons = {
+    equipe: [primary("Continuer : mes commandes", () => go("commandes")), replanNow],
+    commandes: [primary("Continuer : un souci ?", () => go("soucis")), replanNow],
+    soucis: [primary("Proposer un plan", replan)],
+    plan: propose
+      ? []
+      : [
+          primary("Changer quelque chose", () => go("equipe")),
+          ...(changements.size ? [button("Replanifier", replan)] : []),
+        ],
+  }[etape];
+  const back = { commandes: "equipe", soucis: "commandes" }[etape];
+  if (back) buttons.push(button("← Retour", () => go(back)));
+  const pending = el(
+    "div",
+    { class: "attente-plan" },
+    el("strong", {}, "Pas encore dans le plan :"),
+    el("ul", {}, ...[...changements.values()].map((text) => el("li", {}, text))),
+  );
+  $("suite").replaceChildren(
+    ...(changements.size && !propose ? [pending] : []),
+    el("div", { class: "boutons" }, ...buttons),
+  );
 }
 
 function renderTeam() {
   $("equipe").replaceChildren(
     ...atelier.workers.map((w) => {
       const skills = [...(w.can_cut ? ["Coupe"] : []), ...w.operations.map(operationName)];
-      return el(
-        "li",
-        {},
-        el("span", {}, el("strong", {}, w.code), el("small", {}, skills.join(", "))),
-        toggle(w.present ? "Présente" : "Absente", w.present, () => setPresence(w)),
+      const label = w.present ? "Noter absente" : "Noter présente";
+      return row(
+        w.code,
+        skills.join(", "),
+        [w.present ? state("Présente", "ok") : state("Absente", "non")],
+        [button(label, () => setPresence(w), { "aria-label": `${label} : ${w.code}` })],
       );
     }),
   );
 }
+
+function orders() {
+  const found = new Map();
+  for (const card of atelier.cards) {
+    if (!found.has(card.order_id)) found.set(card.order_id, []);
+    found.get(card.order_id).push(card);
+  }
+  return [...found].sort((a, b) => b[0] - a[0]);
+}
+
+const orderTitle = (id, cards) => `${articleOf(cards[0].variant).name}, commande n° ${id}`;
 
 function renderOrders() {
-  const orders = new Map();
-  for (const card of atelier.cards) {
-    if (!orders.has(card.order_id)) orders.set(card.order_id, []);
-    orders.get(card.order_id).push(card);
-  }
-  const sorted = [...orders].sort((a, b) => b[0] - a[0]);
   $("commandes").replaceChildren(
-    ...sorted.map(([id, cards]) => {
-      const { urgent, due_date: due, variant } = cards[0];
-      const cuts = cards.filter((c) => c.kind === "cutting" && !running(c));
-      const missing = cuts.some((c) => c.blocked === "material");
-      const buttons = [
-        toggle("Urgente", urgent, () => {
-          cards.forEach((c) => (c.urgent = !urgent));
-          changed(`Commande n° ${id} : ${urgent ? "urgence retirée" : "urgente"}.`);
-        }),
-      ];
-      if (cuts.length) {
-        buttons.push(
-          toggle("Matière manquante", missing, () => {
-            cuts.forEach((c) => (c.blocked = missing ? null : "material"));
-            changed(`Commande n° ${id} : matière ${missing ? "arrivée" : "manquante"}.`);
-          }),
-        );
-      }
-      const count = `${cards.length} carte${cards.length > 1 ? "s" : ""}`;
-      return el(
-        "li",
-        {},
-        el(
-          "span",
-          {},
-          el("strong", {}, `N° ${id} · ${articleOf(variant).name}`),
-          el("small", {}, `Pour le ${frenchDate(due)} · ${count}`),
-        ),
-        el("span", { class: "boutons" }, ...buttons),
+    ...orders().map(([id, cards]) => {
+      const { urgent, due_date: due } = cards[0];
+      const label = urgent ? "Retirer l'urgence" : "Rendre urgente";
+      const action = () => {
+        cards.forEach((c) => (c.urgent = !urgent));
+        changed(`urgence ${id}`, `Commande n° ${id} ${urgent ? "plus urgente" : "urgente"}.`);
+      };
+      return row(
+        orderTitle(id, cards),
+        `Pour le ${frenchDate(due)}`,
+        urgent ? [state("Urgente", "non")] : [],
+        [button(label, action, { "aria-label": `${label} : commande n° ${id}` })],
       );
     }),
   );
 }
 
-function renderMachines() {
+function renderIssues() {
   $("machines").replaceChildren(
     ...Object.entries(DONNEES.operations).map(([code, { name }]) => {
       const down = machines.has(code);
-      return el(
-        "li",
-        {},
-        el("strong", {}, name),
-        toggle("En panne", down, () => {
-          if (down) machines.delete(code);
-          else machines.add(code);
-          changed(`${name} : machine ${down ? "réparée" : "en panne"}.`);
-        }),
+      const label = down ? "Noter réparée" : "Signaler une panne";
+      const action = () => {
+        if (down) machines.delete(code);
+        else machines.add(code);
+        changed(`machine ${code}`, `${name} : machine ${down ? "réparée" : "en panne"}.`);
+      };
+      return row(
+        name,
+        "",
+        [down ? state("En panne", "non") : state("Marche", "ok")],
+        [button(label, action, { "aria-label": `${label} : ${name}` })],
+      );
+    }),
+  );
+  const toCut = orders()
+    .map(([id, cards]) => [id, cards.filter((c) => c.kind === "cutting" && !running(c))])
+    .filter(([, cuts]) => cuts.length);
+  $("matieres").replaceChildren(
+    ...toCut.map(([id, cuts]) => {
+      const missing = cuts.some((c) => c.blocked === "material");
+      const label = missing ? "Noter arrivée" : "Signaler qu'elle manque";
+      const action = () => {
+        cuts.forEach((c) => (c.blocked = missing ? null : "material"));
+        const text = missing ? "matière arrivée" : "matière manquante";
+        changed(`matière ${id}`, `Commande n° ${id} : ${text}.`);
+      };
+      return row(
+        orderTitle(id, cuts),
+        "",
+        [missing ? state("Manquante", "non") : state("Disponible", "ok")],
+        [button(label, action, { "aria-label": `${label} : matière de la commande n° ${id}` })],
       );
     }),
   );
@@ -258,7 +360,7 @@ function effects(before, after) {
   }
   const lines = [...groups.values()].map(({ card, move, count }) => {
     const work = count > 1 ? `${operationName(card.operation)} (${count} cartes)` : workOf(card);
-    return `N° ${card.order_id} · ${work} : ${move}`;
+    return `Commande n° ${card.order_id} · ${work} : ${move}`;
   });
   for (const { code } of atelier.workers) {
     const [old, now] = [queueOf(before, code), queueOf(after, code)];
@@ -273,7 +375,10 @@ function effects(before, after) {
 function renderPlan() {
   const shown = propose ?? valide;
   const old = workersByCard(valide);
-  $("t-plan").textContent = propose ? "Plan proposé" : "Plan validé";
+  $("t-plan").textContent = propose ? "Ce plan vous convient-il ?" : "Mon plan du jour";
+  $("aide-plan").textContent = propose
+    ? "Rien ne change dans l'atelier tant que vous ne l'avez pas validé."
+    : "C'est le plan validé, celui que l'atelier suit.";
   $("effets").replaceChildren(...(propose ? proposalBox() : shown.alerts.map(alertLine)));
   const columns = atelier.workers.map((w) => {
     const ids = queueOf(shown, w.code);
@@ -312,32 +417,31 @@ function proposalBox() {
   const list = lines.length
     ? el("ul", {}, ...lines.map((line) => el("li", {}, line)))
     : el("p", {}, "Rien : le plan reste le même.");
-  const accept = el("button", { type: "button", class: "primaire" }, "Valider ce plan");
-  accept.addEventListener("click", () => {
+  const accept = () => {
     valide = propose;
-    finish("Plan validé : c'est celui que l'atelier suit.");
-  });
-  const refuse = el("button", { type: "button" }, "Refuser");
-  refuse.addEventListener("click", () =>
-    finish("Plan refusé : l'ancien plan est gardé. Changez une saisie, puis replanifiez."),
-  );
+    propose = null;
+    changements.clear();
+    go("plan", "Plan validé : la journée est prête.");
+  };
+  const refuse = () => {
+    propose = null;
+    go("equipe", "Plan refusé, l'ancien est gardé. Changez ce qui ne va pas, puis replanifiez.");
+  };
   return [
     ...propose.alerts.map(alertLine),
     el(
       "div",
       { class: "effets" },
-      el("h3", {}, "Ce qui change"),
+      el("h2", {}, "Ce qui change"),
       list,
-      el("div", { class: "boutons" }, accept, refuse),
+      el(
+        "div",
+        { class: "boutons" },
+        button("Valider ce plan", accept, { class: "primaire" }),
+        button("Refuser et corriger", refuse),
+      ),
     ),
   ];
-}
-
-function finish(message) {
-  propose = null;
-  render();
-  $("etat").textContent = message;
-  $("t-plan").focus();
 }
 
 // Formulaire --------------------------------------------------------------------------------
@@ -354,6 +458,12 @@ function renderVariants() {
 
 const checkedIn = (id) => [...$(id).querySelectorAll("input:checked")].map((i) => i.value);
 
+function showForm(shown) {
+  $("form").hidden = !shown;
+  $("ouvrir").hidden = shown;
+  $(shown ? "article" : "ouvrir").focus();
+}
+
 function submitOrder(event) {
   event.preventDefault();
   const [colors, sizes] = [checkedIn("couleurs"), checkedIn("tailles")];
@@ -363,34 +473,30 @@ function submitOrder(event) {
   $("erreur").textContent = skus.length ? "" : "Choisissez au moins une couleur et une taille.";
   if (!skus.length) return;
   const id = addOrder(skus, $("quantite").valueAsNumber, $("echeance").value, $("urgente").checked);
-  $("ajout").open = false;
-  changed(`Commande n° ${id} ajoutée : ${article.name}, ${skus.length} variante(s).`);
+  showForm(false);
+  const pieces = skus.length * $("quantite").valueAsNumber;
+  changed(`commande ${id}`, `Commande n° ${id} ajoutée, ${article.name}, ${pieces} pièces.`);
 }
 
 function reset() {
   atelier = structuredClone(DONNEES.snapshot);
   machines = new Set();
+  changements = new Map();
   propose = null;
   valide = plan();
   $("form").reset();
   $("article").value = String(DONNEES.articles.length - 1);
   $("echeance").min = TODAY;
   $("echeance").value = "2027-01-22";
-  $("ajout").open = false;
   renderVariants();
-  render();
-  $("etat").textContent =
-    "Changez l'équipe, une commande ou une machine, puis cliquez sur « Replanifier ».";
+  showForm(false);
+  go("equipe");
 }
 
 $("article").append(...DONNEES.articles.map((a, i) => el("option", { value: i }, a.name)));
 $("article").addEventListener("change", renderVariants);
 $("form").addEventListener("submit", submitOrder);
+$("ouvrir").addEventListener("click", () => showForm(true));
+$("annuler").addEventListener("click", () => showForm(false));
 $("recommencer").addEventListener("click", reset);
-$("replanifier").addEventListener("click", () => {
-  propose = plan();
-  render();
-  $("etat").textContent = "Plan proposé : rien ne change tant que vous ne le validez pas.";
-  $("t-plan").focus();
-});
 reset();

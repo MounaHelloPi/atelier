@@ -498,6 +498,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Planificateur recopié en JavaScript (`site/planificateur.js`), sans serveur ni appel extérieur. Écarté : Python dans le navigateur (Pyodide, plusieurs Mo à télécharger d'un autre site) ; hébergement de l'application (interdit avant l'étape 6 bis).
 - La copie ne peut pas s'écarter en silence : `tests/test_site_simulation.py` compare les deux plans sur 701 ateliers (Node.js, présent en CI ; test sauté s'il est absent).
 - Données tirées de la semaine de démo par `python -m tools.site_simulation`, codes d'ouvrières seulement. Le texte libre et l'agent n'y sont pas : ils demandent une clé API.
+- Mêmes quatre étapes et mêmes libellés que « Préparer ma journée » (ADR 0031), une question par écran. Avant : tout sur une page, avec des boutons « Présente » et « Urgente » pris pour des états. Après : l'état est un texte avec une pastille, le bouton dit l'action (« Noter absente ») ; demande de la porteuse du projet.
 - L'heure reste fixée au 15 janvier 2027, 9 h : la simulation planifie, elle ne fait pas avancer le travail.
 
 ## Écarts à traiter (résumé)
