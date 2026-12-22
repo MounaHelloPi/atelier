@@ -3,6 +3,7 @@
 {% set followed = current %}{% with current = "plan" %}{% include "_day_steps.html" %}{% endwith %}
 <h1>{{ t("day.plan.title") }}</h1>
 {% include "_violations.html" %}
+{% include "_rules_problems.html" %}
 {% if error %}<p role="alert" class="error">{{ t(plan_error_key(error)) }} <a href="/plan/manuel?journee=1">{{ t("plan.manual_link") }}</a></p>{% endif %}
 {% set day = day_view().day %}
 {% if pending %}

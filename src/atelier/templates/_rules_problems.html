@@ -1,0 +1,6 @@
+{% if rules_problems %}
+<div role="alert" class="error">
+  <p>{{ t("plan.rules.problems") }}</p>
+  <ul>{% for problem in rules_problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+</div>
+{% endif %}

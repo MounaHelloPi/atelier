@@ -16,15 +16,22 @@ from atelier.models import (
     Event,
     Operation,
     Plan,
+    PlanningRules,
+    PlanSource,
     PlanStatus,
     PunchKind,
     Worker,
 )
 from atelier.orders import StepInput, create_order, launch_order, save_tech_sheet
-from atelier.planning.service import set_skills
+from atelier.planning import service
+from atelier.planning.planner import build_plan
+from atelier.planning.rules import parse_rules
+from atelier.planning.schemas import PlannedCard, PlanProposal, Snapshot
+from atelier.planning.service import replay_decision, set_skills
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
-from tests.fake_anthropic import FakeClient, Response, connection_error, credit_error, submit
+from atelier.web_plan import default_agent_client
+from tests.fake_anthropic import FakeClient, Response
 from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
@@ -110,9 +117,7 @@ def test_plan_page_shows_rules_and_no_plan(client: TestClient) -> None:
     assert "Commande urgente d" in page
 
 
-def test_proposal_then_validation(client: TestClient, script: Script) -> None:
-    cards = _cards(client)
-    script.next = [submit([(cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0)])]
+def test_proposal_then_validation(client: TestClient) -> None:
     response = _post(client, "/plan/proposer")
     assert response.status_code == 303  # type: ignore[attr-defined]
     assert response.headers["location"] == "/plan"  # type: ignore[attr-defined]
@@ -131,9 +136,16 @@ def test_proposal_then_validation(client: TestClient, script: Script) -> None:
     assert escape(translate("fr", "plan.propose")) not in page
 
 
-def test_refused_plan_is_not_displayed(client: TestClient, script: Script) -> None:
+def test_refused_plan_is_not_displayed(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Le vérificateur contrôle aussi le planificateur : un plan faux n'arrive pas à l'écran."""
     cards = _cards(client)
-    script.next = [submit([(cards["ASM"], "B2", 0), (cards["FIN"], "B2", 1)])]
+    wrong = PlanProposal(
+        assignments=[
+            PlannedCard(card_id=cards["ASM"], worker_code="B2", position=0),
+            PlannedCard(card_id=cards["FIN"], worker_code="B2", position=1),
+        ]
+    )
+    monkeypatch.setattr(service, "build_plan", lambda *_args, **_kwargs: wrong)
     response = _post(client, "/plan/proposer")
     location = response.headers["location"]  # type: ignore[attr-defined]
     assert location.startswith("/plan?refus=")
@@ -147,9 +159,8 @@ def test_refused_plan_is_not_displayed(client: TestClient, script: Script) -> No
         assert s.query(Plan).count() == 0
 
 
-def test_owner_changes_an_assignment(client: TestClient, script: Script) -> None:
+def test_owner_changes_an_assignment(client: TestClient) -> None:
     cards = _cards(client)
-    script.next = [submit([(cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0)])]
     _post(client, "/plan/proposer")
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
         plan_id = s.query(Plan).one().id
@@ -159,17 +170,9 @@ def test_owner_changes_an_assignment(client: TestClient, script: Script) -> None
     assert bad.status_code == 422  # type: ignore[attr-defined]
 
 
-def test_model_down_offers_the_manual_plan(client: TestClient, script: Script) -> None:
-    script.next = [connection_error()]
-    response = _post(client, "/plan/proposer")
-    assert response.headers["location"] == "/plan?erreur=offline"  # type: ignore[attr-defined]
-    page = client.get("/plan?erreur=offline").text
-    assert escape(translate("fr", "chat.outage.offline")) in page
-    assert 'href="/plan/manuel"' in page
-
+def test_manual_plan_refuses_a_forgotten_card(client: TestClient) -> None:
     cards = _cards(client)
-    manual = client.get("/plan/manuel")
-    assert manual.status_code == 200
+    assert client.get("/plan/manuel").status_code == 200
     body = (
         f"card_id={cards['ASM']}&worker_code=A1&position=0"
         f"&card_id={cards['FIN']}&worker_code=B2&position=0"
@@ -183,40 +186,49 @@ def test_model_down_offers_the_manual_plan(client: TestClient, script: Script) -
     assert refused.status_code == 422
 
 
-def test_plan_screen_says_the_credit_is_exhausted(client: TestClient, script: Script) -> None:
-    """Recette du 13 décembre 2026 : « L'agent ne répond pas » faisait croire à une panne
-    d'internet. L'écran dit la cause, avec les mots du chat, et garde le plan à la main."""
-    script.next = [credit_error()]
-    response = _post(client, "/plan/proposer")
-    assert response.headers["location"] == "/plan?erreur=no_credit"  # type: ignore[attr-defined]
-    page = client.get("/plan?erreur=no_credit").text
-    assert escape(translate("fr", "chat.outage.no_credit")) in page
-    assert escape(translate("fr", "plan.error.unavailable")) not in page
-    assert 'href="/plan/manuel"' in page
-
-
 def test_unknown_error_is_not_shown(client: TestClient) -> None:
     page = client.get("/plan?erreur=n_importe_quoi").text
     assert 'role="alert"' not in page
 
 
-def test_client_creation_failure_is_handled() -> None:
-    def broken() -> FakeClient:
-        raise RuntimeError("no credentials")
+def test_plan_needs_neither_agent_nor_key(client: TestClient, script: Script) -> None:
+    """Tâche 7.3 (ADR 0038) : décision du code, tracée et rejouable, sans créer de client."""
+    cards = _cards(client)
+    assert _post(client, "/plan/proposer").headers["location"] == "/plan"  # type: ignore[attr-defined]
+    assert script.clients == []
+    assert _pending(client)[1] == {cards["ASM"]: ("A1", 0), cards["FIN"]: ("B2", 0)}
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        event = s.query(Event).filter_by(kind="plan.decision").one()
+        assert (event.actor, event.payload["source"]) == ("code", "code")
+        assert s.query(Plan).one().source is PlanSource.CODE
+        assert replay_decision(s, event.id) == []
+        snapshot = Snapshot.model_validate(event.payload["snapshot"])
+        proposal = PlanProposal.model_validate(event.payload["proposal"])
+        rules = s.query(PlanningRules).filter_by(version=event.payload["rules_version"]).one()
+        assert build_plan(snapshot, parse_rules(rules.text)) == proposal
 
-    app = create_app(database_url="sqlite://", agent_client=broken)
-    create_all(app.state.engine)
-    with TestClient(app, follow_redirects=False) as c:
-        login_owner(c)
-        response = c.post("/plan/proposer", content="", headers=FORM)
-        assert response.headers["location"] == "/plan?erreur=no_key"
+
+def test_rules_the_code_cannot_read_stop_the_plan(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Jamais de plan avec des règles à moitié comprises : l'écran dit quoi corriger."""
+    text = service.DEFAULT_RULES.replace("2. Puis échéance la plus proche.", "2. Robes d'abord.")
+    monkeypatch.setattr(service, "DEFAULT_RULES", text)
+    location = _post(client, "/plan/proposer").headers["location"]  # type: ignore[attr-defined]
+    assert location == "/plan?erreur=rules"
+    page = client.get(location).text
+    assert escape(translate("fr", "plan.error.rules")) in page
+    assert escape(translate("fr", "plan.rules.unknown", rule="2. Robes d'abord.")) in page
+    missing = translate("fr", "plan.criterion.due_date")
+    assert escape(translate("fr", "plan.rules.missing", rule=missing)) in page
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        assert s.query(Plan).count() == 0
+        assert s.query(Event).filter_by(kind="plan.decision").one().payload["error"] == "rules"
 
 
-def test_real_client_without_key_offers_the_manual_plan(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Démo sans fichier `.env` (tâche 1.9) : le SDK crée le client sans clé puis échoue
-    à l'appel avec une `TypeError` ; l'écran doit proposer le repli manuel, pas une 500.
-    Hermétique : le SDK est remplacé par un client sans aucun identifiant, quel que soit
-    le poste (variables, profil sur disque) ; aucun appel au modèle n'est possible."""
+def test_client_without_any_credential_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Démo sans fichier `.env` (tâche 1.9) : le SDK crée le client sans clé puis échoue à
+    l'appel. Hermétique : aucun appel au modèle n'est possible, quel que soit le poste."""
     import anthropic
 
     class NoCredentials:
@@ -224,18 +236,9 @@ def test_real_client_without_key_offers_the_manual_plan(monkeypatch: pytest.Monk
         auth_token = None
         credentials = None
 
-        @property
-        def messages(self) -> object:
-            raise AssertionError("le vrai modèle ne doit jamais être appelé")
-
     monkeypatch.setattr(anthropic, "Anthropic", NoCredentials)
-    app = create_app(database_url="sqlite://")
-    create_all(app.state.engine)
-    with TestClient(app, follow_redirects=False) as c:
-        login_owner(c)
-        response = c.post("/plan/proposer", content="", headers=FORM)
-        assert response.status_code == 303
-        assert response.headers["location"] == "/plan?erreur=no_key"
+    with pytest.raises(RuntimeError):
+        default_agent_client()
 
 
 def test_skills_screen(client: TestClient) -> None:
@@ -258,11 +261,7 @@ def test_unknown_or_non_pending_plan_is_404(client: TestClient) -> None:
     assert _post(client, "/plan/42/valider").status_code == 404  # type: ignore[attr-defined]
 
 
-def test_plan_no_longer_valid_is_withdrawn_at_validation(
-    client: TestClient, script: Script
-) -> None:
-    cards = _cards(client)
-    script.next = [submit([(cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0)])]
+def test_plan_no_longer_valid_is_withdrawn_at_validation(client: TestClient) -> None:
     _post(client, "/plan/proposer")
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
         plan_id = s.query(Plan).one().id
@@ -353,9 +352,10 @@ def test_manual_plan_offers_only_who_can_do_the_card(client: TestClient) -> None
 
 
 # Colonnes (tâche 3.9) ------------------------------------------------------------------------
-def _propose(client: TestClient, script: Script, *assignments: tuple[int, str, int]) -> str:
-    script.next = [submit(list(assignments))]
-    _post(client, "/plan/proposer")
+def _propose(client: TestClient, *assignments: tuple[int, str, int]) -> str:
+    """Plan précis, posé par l'écran du plan à la main."""
+    lines = [f"card_id={c}&worker_code={w}&position={p}" for c, w, p in assignments]
+    assert _post(client, "/plan/manuel", "&".join(lines)).status_code == 303  # type: ignore[attr-defined]
     return client.get("/plan").text
 
 
@@ -370,17 +370,17 @@ def _columns(page: str) -> list[str]:
     return [part.split("</section>", 1)[0] for part in parts]
 
 
-def test_one_column_per_worker_in_queue_order(client: TestClient, script: Script) -> None:
+def test_one_column_per_worker_in_queue_order(client: TestClient) -> None:
     cards = _cards(client)
-    page = _propose(client, script, (cards["FIN"], "A1", 1), (cards["ASM"], "A1", 0))
+    page = _propose(client, (cards["FIN"], "A1", 1), (cards["ASM"], "A1", 0))
     (column,) = _columns(page)
     assert "Prénomun (A1)" in column and "H-S" in column
     assert column.index("Assemblage") < column.index("Finition")
 
 
-def test_card_is_moved_from_its_own_menu(client: TestClient, script: Script) -> None:
+def test_card_is_moved_from_its_own_menu(client: TestClient) -> None:
     cards = _cards(client)
-    page = _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    page = _propose(client, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
     plan_id, _ = _pending(client)
     assembly, finishing = _columns(page)
     assert "<form" not in assembly  # seule A1 sait assembler : aucune autre place à proposer
@@ -395,12 +395,10 @@ def test_card_is_moved_from_its_own_menu(client: TestClient, script: Script) -> 
     assert _pending(client)[1] == {cards["ASM"]: ("A1", 0), cards["FIN"]: ("A1", 1)}
 
 
-def test_moving_first_shifts_the_queue_and_is_still_checked(
-    client: TestClient, script: Script
-) -> None:
+def test_moving_first_shifts_the_queue_and_is_still_checked(client: TestClient) -> None:
     """La place demandée est libérée ; ici l'ordre des opérations est violé : rien ne change."""
     cards = _cards(client)
-    _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    _propose(client, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
     plan_id, before = _pending(client)
     refused = client.post(
         f"/plan/{plan_id}/affectation",
@@ -417,10 +415,10 @@ def test_moving_first_shifts_the_queue_and_is_still_checked(
     assert _pending(client)[1] == before
 
 
-def test_move_takes_an_optional_reason_without_a_name(client: TestClient, script: Script) -> None:
+def test_move_takes_an_optional_reason_without_a_name(client: TestClient) -> None:
     """Motif facultatif (ADR 0035) : tracé au journal ; un prénom ou un code le fait refuser."""
     cards = _cards(client)
-    page = _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    page = _propose(client, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
     assert 'name="reason"' in page and escape(translate("fr", "plan.card.reason")) in page
     plan_id, before = _pending(client)
     for reason in ("Prénomdeux+est+partie", "pas+B2"):
@@ -437,9 +435,9 @@ def test_move_takes_an_optional_reason_without_a_name(client: TestClient, script
 
 
 @pytest.mark.parametrize("place", ["", "A1", "A1:", ":0", "A1:-1", "A1:x"])
-def test_unreadable_place_is_refused(client: TestClient, script: Script, place: str) -> None:
+def test_unreadable_place_is_refused(client: TestClient, place: str) -> None:
     cards = _cards(client)
-    _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    _propose(client, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
     plan_id, before = _pending(client)
     body = f"card_id={cards['FIN']}&place={place}"
     response = client.post(f"/plan/{plan_id}/affectation", content=body, headers=FORM)
@@ -447,33 +445,33 @@ def test_unreadable_place_is_refused(client: TestClient, script: Script, place: 
     assert _pending(client)[1] == before
 
 
-def test_changes_are_marked_on_the_cards(client: TestClient, script: Script) -> None:
+def test_changes_are_marked_on_the_cards(client: TestClient) -> None:
     cards = _cards(client)
-    _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    _propose(client, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
     _post(client, f"/plan/{_pending(client)[0]}/valider")
-    same = _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    same = _propose(client, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
     assert escape(translate("fr", "plan.no_change")) in same and "plan-card changed" not in same
-    other = _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "A1", 1))
+    other = _propose(client, (cards["ASM"], "A1", 0), (cards["FIN"], "A1", 1))
     assert other.count("plan-card changed") == 1
     assert escape(translate("fr", "plan.card.moved", worker="Prénomdeux (B2)")) in other
     assert escape(translate("fr", "plan.changes")) in other
 
 
-def test_nothing_is_offered_before_a_card_in_progress(client: TestClient, script: Script) -> None:
+def test_nothing_is_offered_before_a_card_in_progress(client: TestClient) -> None:
     cards = _cards(client)
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
         punch(s, "A1", PunchKind.CARD_START, at=T0 + timedelta(hours=1), card_id=cards["ASM"])
         s.commit()
-    page = _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    page = _propose(client, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
     assert 'value="A1:1"' in page and 'value="A1:0"' not in page
     assert page.index(str(escape(translate("fr", "plan.pending")))) < page.index(
         str(escape(translate("fr", "plan.current")))
     )  # ce qui attend une décision vient en premier
 
 
-def test_absent_worker_is_never_offered(client: TestClient, script: Script) -> None:
+def test_absent_worker_is_never_offered(client: TestClient) -> None:
     cards = _cards(client)
-    _propose(client, script, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
+    _propose(client, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
         punch(s, "A1", PunchKind.DEPARTURE, at=T0 + timedelta(hours=1))
         s.commit()
