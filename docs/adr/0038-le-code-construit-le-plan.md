@@ -11,11 +11,11 @@ Aujourd'hui, chaque plan est un appel au modèle : sans clé ni crédit, « Repl
 ## Décision
 - **Le code construit chaque plan** (`atelier.planning.planner`), à partir de la même photo de l'atelier et avec le même vérificateur qu'avant. Un plan refusé n'est jamais affiché.
 - **La propriétaire valide toujours** : le bouton « Replanifier » propose, il n'applique pas.
-- **Règles :** le code lit `regles.txt`. Chaque ligne doit correspondre à un critère connu ; l'ordre des lignes donne la priorité. Une ligne inconnue, en double ou manquante est une **erreur affichée** : aucun plan n'est calculé avec des règles à moitié comprises.
+- **Règles :** le code lit `regles.txt`. Chaque ligne doit correspondre à un critère connu ; l'ordre des deux premières (urgence, échéance) donne la priorité des cartes. Une ligne inconnue, en double ou manquante est une **erreur affichée** : aucun plan n'est calculé avec des règles à moitié comprises.
 - **Sens des règles pour le code :**
   1. commande urgente d'abord, puis échéance la plus proche ; à égalité, la coupe avant les lots. Les cartes en cours et en pause gardent leur place (ADR 0019) ;
   2. ouvrière compétente la moins occupée : celle qui a le moins de minutes devant elle ;
-  3. « la plus rapide » : celle qui peut **finir la carte le plus tôt**, étapes précédentes comprises. Aucune vitesse par ouvrière n'est mesurée ni utilisée (ADR 0024) ;
+  3. « la plus rapide » : celle qui peut **finir la carte le plus tôt**. Le temps estimé est le même pour toutes (ADR 0024) : c'est donc toujours la moins occupée, et cette règle est déjà tenue par la précédente. Aucune vitesse par ouvrière n'est mesurée ;
   4. délai impossible : une alerte, sans changer l'ordre.
 - **Formulaires au même rang que le chat.** Rendre une commande urgente, corriger une présence et replanifier se font sans agent.
 - **Apprentissage (ADR 0035 à 0037) :** les plans du code entrent dans le rapport des écarts. Une règle proposée doit être lisible par le code ; un critère nouveau demande du code, donc une PR.
@@ -30,5 +30,5 @@ Aujourd'hui, chaque plan est un appel au modèle : sans clé ni crédit, « Repl
 ## Conséquences
 - Les cas d'eval de plan deviennent aussi des tests ordinaires, gratuits, lancés en CI.
 - Un imprévu en texte libre n'influence plus le plan directement : il doit devenir un fait (départ, blocage, urgence), par formulaire ou par l'agent (ADR 0039). D'ici là, le plan lié à un imprévu reste demandé à l'agent.
-- Changer l'ordre des règles se fait dans le fichier ; inventer une règle demande du code.
+- Changer l'ordre de l'urgence et de l'échéance se fait dans le fichier ; inventer une règle demande du code.
 - La semaine de démo change : `docs/demo.md` est à revérifier.

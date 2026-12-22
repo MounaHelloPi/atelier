@@ -42,7 +42,7 @@ Un seul agent (ADR 0013), SDK Anthropic direct, Sonnet 5.5 configurable à versi
 
 ### Plan
 Construit par le code (ADR 0038), sans agent ni clé API :
-- Règles lues dans `regles.txt`, dans l'ordre du fichier ; une ligne que le code ne connaît pas est une erreur affichée.
+- Règles lues dans `regles.txt` ; une ligne que le code ne connaît pas est une erreur affichée.
 - Vérifications du code, validation avec ce qui change, ancien plan suivi tant que le nouveau n'est pas validé, affectation modifiable à la main.
 - À tout moment, la propriétaire peut choisir une commande urgente dans la liste ou en ajouter une, corriger la présence d'une ouvrière et relancer la planification.
 - Délai impossible : alerte visible sur le plan, l'ordre des priorités ne change pas.
