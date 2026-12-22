@@ -463,5 +463,8 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Essai de bout en bout : réponse du modèle écrite par Claude (crédit épuisé), rejouée par `--reponse`, eval non lancée, adoption impossible (refus d'une eval simulée). Tout est marqué SIMULÉ dans `docs/apprentissage/essai-simule/LISEZMOI.md`.
 - Différence des règles : dernière ligne des règles actuelles terminée par un saut de ligne (sinon le diff collait deux lignes).
 
+## 41. Format du code d'ouvrière (21 décembre 2026, **décidé par Claude**)
+- Format du code d'ouvrière : on garde lettres et chiffres seulement (2 à 16), sans tiret ; le message du champ donne le format et un exemple (`title` + `workers.code_format`) au lieu d'accepter les tirets (**décidé par Claude**, à confirmer par la propriétaire). Fichiers : `src/atelier/templates/workers.html`, `src/atelier/templates/day_team.html`.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

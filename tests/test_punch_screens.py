@@ -75,6 +75,12 @@ def test_owner_adds_a_worker(client: TestClient) -> None:
     assert _post(client, "/ouvrieres", "code=A12&first_name=Autre").status_code == 422
 
 
+def test_worker_code_field_says_the_expected_format(client: TestClient) -> None:
+    page = client.get("/ouvrieres").text
+    assert 'pattern="[A-Za-z0-9]{2,16}"' in page
+    assert "sans tiret ni espace (ex. BROD01)" in page
+
+
 def test_unknown_code_is_refused(client: TestClient) -> None:
     response = client.post("/pointage", content="code=NOPE&action=arrival", headers=FORM)
     assert response.status_code == 422

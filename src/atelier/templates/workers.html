@@ -9,7 +9,7 @@
   </tbody>
 </table>
 <form method="post" action="/ouvrieres">
-  <label>{{ t("workers.code") }} <input name="code" required maxlength="16" pattern="[A-Za-z0-9]{2,16}"></label>
+  <label>{{ t("workers.code") }} <input name="code" required maxlength="16" pattern="[A-Za-z0-9]{2,16}" title="{{ t('workers.code_format') }}"></label>
   <label>{{ t("workers.first_name") }} <input name="first_name" required maxlength="100"></label>
   <button type="submit">{{ t("workers.add") }}</button>
 </form>
