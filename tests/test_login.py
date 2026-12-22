@@ -14,11 +14,12 @@ from markupsafe import escape
 from sqlalchemy import func, select
 
 from atelier import guards, web_auth
-from atelier.auth import HASH_ENV, token_digest
+from atelier.auth import HASH_ENV, IDLE_MINUTES, SESSION_HOURS, token_digest
 from atelier.db import create_all
 from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import Base, OwnerSession, utcnow
+from atelier.punching import create_worker
 from tests.owner import TEST_HASH, TEST_PASSWORD, define_owner_password, login_owner
 
 FORM = {"Content-Type": "application/x-www-form-urlencoded"}
@@ -197,13 +198,13 @@ def test_login_opens_a_session_with_a_strict_httponly_cookie(
     assert "HttpOnly" in cookie
     assert "SameSite=strict" in cookie or "SameSite=Strict" in cookie
     assert "Path=/" in cookie
-    assert "Max-Age=43200" in cookie
+    assert "Max-Age=28800" in cookie
     token = client.cookies[guards.COOKIE_NAME]
     with app.state.session_factory() as db:
         row = db.scalars(select(OwnerSession)).one()
         assert row.token_hash == token_digest(token)
         assert token not in row.token_hash
-        assert row.expires_at - row.created_at == timedelta(hours=12)
+        assert row.expires_at - row.created_at == timedelta(minutes=IDLE_MINUTES)
     assert client.get("/plan").status_code == 200
 
 
@@ -275,6 +276,84 @@ def test_expired_session_is_refused(app: FastAPI, client: TestClient) -> None:
         row.expires_at = utcnow() - timedelta(seconds=1)
         db.commit()
     assert client.get("/").status_code == 303
+
+
+def _shift(app: FastAPI, *, age: timedelta, left: timedelta) -> None:
+    """Session ouverte il y a `age`, encore valable pendant `left`."""
+    with app.state.session_factory() as db:
+        row = db.scalars(select(OwnerSession)).one()
+        row.created_at = utcnow() - age
+        row.expires_at = utcnow() + left
+        db.commit()
+
+
+def _left(app: FastAPI) -> timedelta:
+    with app.state.session_factory() as db:
+        return db.scalars(select(OwnerSession)).one().expires_at - utcnow()
+
+
+def test_owner_action_renews_the_session(app: FastAPI, client: TestClient) -> None:
+    login_owner(client)
+    _shift(app, age=timedelta(minutes=14), left=timedelta(minutes=1))
+    assert client.get("/plan").status_code == 200
+    assert _left(app) > timedelta(minutes=IDLE_MINUTES - 1)
+
+
+def test_automatic_refresh_does_not_renew_the_session(app: FastAPI, client: TestClient) -> None:
+    """L'accueil se recharge seul toutes les 30 s : laissé ouvert, il se ferme quand même."""
+    login_owner(client)
+    _shift(app, age=timedelta(minutes=14), left=timedelta(minutes=1))
+    assert client.get("/", headers={"HX-Request": "true"}).status_code == 200
+    assert _left(app) <= timedelta(minutes=1)
+
+
+def test_session_never_outlives_its_maximum(app: FastAPI, client: TestClient) -> None:
+    login_owner(client)
+    _shift(app, age=timedelta(hours=SESSION_HOURS, minutes=-5), left=timedelta(minutes=1))
+    assert client.get("/plan").status_code == 200
+    assert _left(app) <= timedelta(minutes=5)
+
+
+def test_punching_neither_closes_nor_renews_the_owner_session(
+    app: FastAPI, client: TestClient
+) -> None:
+    login_owner(client)
+    with app.state.session_factory() as db:
+        create_worker(db, "C06", "Test", actor="owner")
+        db.commit()
+    _shift(app, age=timedelta(minutes=10), left=timedelta(minutes=5))
+    punched = client.post("/pointage", content="code=C06&action=arrival", headers=FORM)
+    assert punched.status_code == 200
+    assert client.get("/grand-ecran").status_code == 200
+    assert _left(app) <= timedelta(minutes=5)
+    assert client.get("/").status_code == 200
+
+
+def test_worker_reaches_no_owner_screen_once_the_session_is_idle(
+    app: FastAPI, client: TestClient
+) -> None:
+    login_owner(client)
+    _shift(app, age=timedelta(minutes=16), left=timedelta(seconds=-1))
+    assert client.get("/pointage").status_code == 200
+    for method, path in _owner_routes(app):
+        response = client.request(method, path, content="x=1", headers=FORM)
+        assert response.status_code == 303, (method, path)
+        assert response.headers["location"].startswith("/connexion?")
+
+
+@pytest.mark.parametrize(
+    ("referer", "suite"),
+    [
+        ("http://testserver/ordres/1?x=2", "/ordres/1?x=2"),
+        ("http://evil.example/ordres/1", "/ordres/1/lancer"),
+    ],
+)
+def test_refused_post_returns_to_the_form_page(
+    app: FastAPI, client: TestClient, referer: str, suite: str
+) -> None:
+    define_owner_password(app)
+    response = client.post("/ordres/1/lancer", headers={"Referer": referer})
+    assert parse_qs(urlsplit(response.headers["location"]).query)["suite"] == [suite]
 
 
 def test_unknown_token_is_refused(app: FastAPI, client: TestClient) -> None:

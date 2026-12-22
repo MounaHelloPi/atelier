@@ -38,7 +38,8 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0031 | Une démarche guidée « Préparer ma journée », en plus du chat | Proposé |
 | 0032 | Style clair et violet (remplace les couleurs de l'ADR 0027) | Proposé |
 | 0033 | L'atelier retrouve la clé de l'agent dans le compte Windows | Proposé |
-| 0034 | Rôles et gardes de routes (version allégée avant la démo) | Accepté |
+| 0034 | Rôles et gardes de routes (version allégée avant la démo) | Accepté ; durée de session remplacée par 0040 |
 | 0035 | L'agent apprend des écarts entre plan proposé et plan validé, par PR seulement | Accepté |
 | 0036 | L'agent propose une règle et un cas d'eval, la PR et l'eval décident | Accepté |
 | 0037 | Les règles vivent dans un fichier du dépôt ; adoption avec une eval réelle acceptée | Proposé |
+| 0040 | Session de la propriétaire close après 15 minutes sans action | Proposé |

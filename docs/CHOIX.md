@@ -466,5 +466,11 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 ## 41. Format du code d'ouvrière (21 décembre 2026, **décidé par Claude**)
 - Format du code d'ouvrière : on garde lettres et chiffres seulement (2 à 16), sans tiret ; le message du champ donne le format et un exemple (`title` + `workers.code_format`) au lieu d'accepter les tirets (**décidé par Claude**, à confirmer par la propriétaire). Fichiers : `src/atelier/templates/workers.html`, `src/atelier/templates/day_team.html`.
 
+## 44. Session close après inactivité (22 décembre 2026, **décidé par Claude**, ADR 0040, demande de la porteuse du projet)
+- La porteuse du projet a demandé une session plus courte que 12 heures ; les valeurs (15 minutes sans action, 8 heures au plus) sont un choix de Claude, constantes de `src/atelier/auth.py`.
+- Sans migration : `expires_at` avance à chaque action, une écriture par minute au plus. Un GET htmx est un rechargement automatique et ne prolonge rien.
+- Un POST refusé renvoie, après la connexion, à la page du formulaire (`Referer` du même hôte) : avec une session courte, l'ancienne adresse donnait souvent une erreur 405.
+- Numéros 42 et 43 : pris par les PR 108 et 109, encore ouvertes.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
