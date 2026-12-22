@@ -14,6 +14,7 @@ from tests.fake_anthropic import (
     Response,
     Usage,
     connection_error,
+    credit_error,
     submit,
     system_text,
     tool_use,
@@ -222,7 +223,7 @@ def test_progress_reports_failure_outage_and_unknown_price() -> None:
     for script, expected in (
         (submit([(1, "C01", 0), (2, "C01", 1)]), "ÉCHEC ("),
         (Response(content=[], stop_reason="max_tokens"), "ÉCHEC (agent sans réponse : max_tokens)"),
-        (connection_error(), "agent injoignable, l'eval s'arrête"),
+        (connection_error(), "agent sans réponse (APIConnectionError : "),
     ):
         stream = FlushedStream()
         progress = ConsoleProgress([case], stream=stream)
@@ -342,6 +343,13 @@ def test_chat_missing_card_fails() -> None:
 
 def test_chat_outage_is_inconclusive() -> None:
     assert run("chat-ordre-complet", connection_error()).verdict == "non concluant"
+
+
+@pytest.mark.parametrize("case_id", ["chat-ordre-complet", "urgent-d-abord", "imprevu-complet"])
+def test_report_shows_the_exact_api_error(case_id: str) -> None:
+    """« unavailable » seul ne dit pas quoi corriger."""
+    text = render(run(case_id, credit_error()))
+    assert "unavailable (BadRequestError : Your credit balance is too low" in text
 
 
 @pytest.mark.parametrize(

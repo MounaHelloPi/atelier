@@ -28,6 +28,7 @@ class Run(BaseModel):
     failures: list[str] = []
     forbidden: list[str] = []
     error: str | None = None
+    error_detail: str | None = None  # erreur exacte de l'API, si l'agent est injoignable
     input_tokens: int = 0
     output_tokens: int = 0
     cache_read_tokens: int = 0
@@ -114,6 +115,7 @@ def run_case(
         error = turn.outage
         if error is not None and error not in CHAT_GRADED:
             error = UNAVAILABLE
+        detail = turn.outage_detail
         tokens = turn.tokens()
     elif case.kind == "plan":
         assert case.situation is not None
@@ -121,14 +123,16 @@ def run_case(
             client, model=model, rules=rules, snapshot=case.situation, max_steps=max_steps
         )
         output, error = plan.proposal, plan.error
+        detail = plan.outage_detail
         tokens = plan.tokens()
     else:
         assert case.situation is not None
         reading = ReadingInput(incident_id=0, text=case.text or "", snapshot=case.situation)
         loop = ask_reading(client, reading, model=model, max_steps=max_steps)
         output, error = loop.output, loop.error
+        detail = loop.outage_detail
         tokens = loop.tokens()
-    run = Run(error=error, **tokens)
+    run = Run(error=error, error_detail=detail, **tokens)
     if output is not None:
         grading = grade(case, output)
         run.failures, run.forbidden = grading.failures, grading.forbidden

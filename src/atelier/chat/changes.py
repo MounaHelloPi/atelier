@@ -77,8 +77,9 @@ class OrderChange(OrderDraft):
 
 
 class _Target(_Strict):
-    operation: str | None = Field(max_length=32)
-    card_id: int | None
+    # L'agent peut omettre le champ vide : le schéma de l'outil n'est pas imposé par l'API.
+    operation: str | None = Field(default=None, max_length=32)
+    card_id: int | None = None
 
     @model_validator(mode="after")
     def _one_target(self) -> "_Target":

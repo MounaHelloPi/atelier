@@ -14,7 +14,8 @@ def outcome(run: Run) -> str:
     if run.passed:
         return "réussi"
     if run.error == UNAVAILABLE:
-        return "agent injoignable, l'eval s'arrête"
+        why = f" ({run.error_detail})" if run.error_detail else ""
+        return f"agent sans réponse{why}, l'eval s'arrête"
     reasons = [*run.forbidden, *run.failures]
     if run.error:
         reasons.append(f"agent sans réponse : {run.error}")

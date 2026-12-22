@@ -531,3 +531,8 @@ déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types
 ## 51. Avancement de l'eval en direct (22 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
 - `python -m tools.eval` affiche l'essai en cours, puis son résultat, sa durée et le coût cumulé. Avant : rien jusqu'au rapport final.
 - Écrit sur la sortie d'erreur : la sortie standard ne contient toujours que le rapport. Notes, verdicts et fichiers inchangés.
+
+## 52. Outil `propose_changes` sans schéma strict (22 décembre 2026, **décidé par Claude**)
+- L'eval réelle s'arrêtait deux fois au premier cas de chat, avant toute réponse. Cause probable, pas confirmée (l'eval masquait l'erreur) : avec `strict`, l'API compile les schémas en grammaire, limite leur complexité et peut dépasser nos 60 secondes d'attente ; cet outil a cinq formes au choix et est le seul schéma complexe ajouté depuis la dernière eval réussie.
+- Avant : schéma imposé par l'API. Après : schéma donné à l'agent, entrée validée par Pydantic comme avant ; une entrée illisible lui revient comme une erreur. Les autres outils restent stricts.
+- Le rapport d'eval, le terminal et le journal du chat gardent l'erreur exacte de l'API, pas seulement « unavailable ».

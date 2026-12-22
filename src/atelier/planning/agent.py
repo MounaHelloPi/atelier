@@ -186,6 +186,11 @@ def outage_cause(error: Exception) -> str:
     return "other"
 
 
+def outage_detail(error: Exception) -> str:
+    """Erreur exacte de l'API, pour le journal et l'eval ; jamais montrée à la propriétaire."""
+    return f"{type(error).__name__} : {' '.join(str(error).split())}"[:500]
+
+
 @dataclass
 class LoopResult[T: BaseModel](TokenCount):
     """Résultat d'une boucle d'outils : sortie validée (ou None), erreur, étapes, tokens."""
@@ -195,6 +200,7 @@ class LoopResult[T: BaseModel](TokenCount):
     steps: int
     transcript: list[dict[str, Any]] = field(default_factory=list)
     outage: str | None = None  # cause de « unavailable », la même que dans le chat
+    outage_detail: str | None = None
 
 
 @dataclass
@@ -204,6 +210,7 @@ class AgentResult(TokenCount):
     steps: int
     transcript: list[dict[str, Any]] = field(default_factory=list)
     outage: str | None = None  # cause de « unavailable », la même que dans le chat
+    outage_detail: str | None = None
 
 
 def _block_dict(block: Any) -> dict[str, Any]:
@@ -255,6 +262,7 @@ def run_tool_loop[T: BaseModel](
         except (anthropic.AnthropicError, TypeError) as error:
             result.error = "unavailable"
             result.outage = outage_cause(error)
+            result.outage_detail = outage_detail(error)
             return result
         result.add(response.usage)
         content = [_block_dict(b) for b in response.content]
@@ -333,4 +341,5 @@ def run_agent(
         **loop.tokens(),
         transcript=loop.transcript,
         outage=loop.outage,
+        outage_detail=loop.outage_detail,
     )
