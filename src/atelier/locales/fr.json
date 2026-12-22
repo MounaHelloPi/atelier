@@ -337,6 +337,7 @@
   "plan.rules.missing": "Règle manquante : {rule}",
   "plan.criterion.urgent": "commande urgente d'abord",
   "plan.criterion.due_date": "échéance la plus proche",
+  "plan.criterion.same_worker": "étape suivante d'un lot à la même ouvrière",
   "plan.criterion.least_busy": "ouvrière la moins occupée",
   "plan.criterion.fastest": "la plus rapide si l'échéance est menacée",
   "plan.criterion.delay_alert": "alerter si les délais sont impossibles",

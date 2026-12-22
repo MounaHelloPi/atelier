@@ -4,10 +4,13 @@ Les cartes sont prises une à une, par priorité ; chacune va à l'ouvrière pr�
 qui est libre le plus tôt. Le temps estimé d'une carte est le même pour toutes (ADR 0024) : la
 moins occupée est donc aussi celle qui finit le plus tôt, et aucune vitesse par ouvrière n'entre
 dans le calcul. Même entrée, même plan : une décision se rejoue sans rien appeler.
+
+Critère facultatif (ADR 0041) : l'étape suivante d'un lot reste à la même ouvrière, sauf si la
+carte finirait alors après l'échéance ; elle va dans ce cas à celle qui la finit le plus tôt.
 """
 
 import math
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from atelier.clock import from_local, to_local
 from atelier.i18n import translate
@@ -55,6 +58,7 @@ def build_plan(snapshot: Snapshot, rules: Rules, *, locale: str = "fr") -> PlanP
     unassigned: list[UnassignedCard] = []
     stuck: set[Lot] = set()  # lots dont une étape reste sans ouvrière
     lot_ready: dict[Lot, int] = {}  # fin de la dernière étape placée du lot
+    lot_worker: dict[Lot, str] = {}  # ouvrière de la dernière étape placée du lot
     ends: dict[int, int] = {}  # fin de chaque carte placée
     for card in sorted(snapshot.cards, key=rank):
         lot = (card.order_id, card.variant, card.batch_number)
@@ -67,6 +71,11 @@ def build_plan(snapshot: Snapshot, rules: Rules, *, locale: str = "fr") -> PlanP
             worker = None
         elif worker is None and able:
             worker = min(able, key=lambda code: (busy[code], code))
+            same = lot_worker.get(lot, card.previous_worker) if is_batch else None
+            if rules.same_worker and same in able:
+                end = max(busy[same], lot_ready.get(lot, 0)) + card_minutes(card)
+                if not _is_late(snapshot, card.due_date, end):
+                    worker = same
         if worker is None:
             if blocked:
                 cause = translate(locale, f"blockage.cause.{card.blocked}")
@@ -83,10 +92,17 @@ def build_plan(snapshot: Snapshot, rules: Rules, *, locale: str = "fr") -> PlanP
         ends[card.id] = busy[worker] = start + card_minutes(card)
         if is_batch:
             lot_ready[lot] = ends[card.id]
+            lot_worker[lot] = worker
         assigned.append(PlannedCard(card_id=card.id, worker_code=worker, position=queue[worker]))
         queue[worker] += 1
     alerts = _delay_alerts(snapshot, ends, locale)
     return PlanProposal(assignments=assigned, unassigned=unassigned, alerts=alerts)
+
+
+def _is_late(snapshot: Snapshot, due: date, minutes: int) -> bool:
+    """Vrai si un travail fini dans `minutes` dépasse le dernier jour de l'échéance."""
+    limit = from_local(datetime.combine(due + timedelta(days=1), time.min))
+    return snapshot.at + timedelta(minutes=minutes) > limit
 
 
 def _delay_alerts(snapshot: Snapshot, ends: dict[int, int], locale: str) -> list[str]:
@@ -111,9 +127,8 @@ def _delay_alerts(snapshot: Snapshot, ends: dict[int, int], locale: str) -> list
     due_dates = {c.order_id: c.due_date for c in snapshot.cards}
     for order_id, minutes in sorted(finish.items()):
         due = due_dates[order_id]
-        end_at = snapshot.at + timedelta(minutes=minutes)
-        if end_at > from_local(datetime.combine(due + timedelta(days=1), time.min)):
-            local_end = to_local(end_at)
+        if _is_late(snapshot, due, minutes):
+            local_end = to_local(snapshot.at + timedelta(minutes=minutes))
             alerts.append(
                 translate(
                     locale,

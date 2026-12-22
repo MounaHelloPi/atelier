@@ -1,4 +1,4 @@
-"""Écarts entre le plan proposé par l'agent et le plan validé par la propriétaire (ADR 0035).
+"""Écarts entre le plan proposé et le plan validé par la propriétaire (ADR 0035).
 
 Calculé par le code à partir du journal seul. Le rapport décrit des cartes et des
 opérations, jamais une ouvrière : ni code, ni prénom, ni total par personne (ADR 0024).
@@ -57,7 +57,7 @@ class Outcome(StrEnum):
 class ChangeKind(StrEnum):
     OTHER_WORKER = "other_worker"  # carte donnée à une autre ouvrière
     NEW_RANK = "new_rank"  # même ouvrière, autre place dans la file
-    PLACED = "placed"  # carte laissée sans ouvrière par l'agent, placée par la propriétaire
+    PLACED = "placed"  # carte laissée sans ouvrière, placée par la propriétaire
 
 
 def classify_change(before: PlanProposal, after: PlanProposal, card_id: int) -> ChangeKind | None:
@@ -87,7 +87,7 @@ class ChangeLine:
 @dataclass(frozen=True)
 class Example:
     """Un changement de la propriétaire, pour l'agent qui propose une règle (ADR 0036) :
-    situation, plan proposé et plan changé, codes d'ouvrières remplacés par C01, C02…
+    situation, plan proposé et plan changé, codes d'ouvrières remplacés par OUV01, OUV02…
     renumérotés à chaque exemple. Aucun lien d'un exemple à l'autre, donc aucun profil."""
 
     kind: ChangeKind
@@ -108,11 +108,12 @@ def _swap_codes(text: str, codes: dict[str, str]) -> str:
 def pseudonymize(
     snapshot: Snapshot, *proposals: PlanProposal
 ) -> tuple[Snapshot, list[PlanProposal]]:
-    """Codes remplacés par C01, C02… dans l'ordre de la photo, textes libres compris."""
-    codes = {w.code: f"C{i:02d}" for i, w in enumerate(snapshot.workers, start=1)}
+    """Codes remplacés par OUV01, OUV02… dans l'ordre de la photo, textes libres compris. Pas
+    C01 : ce sont les codes de la semaine de démo, un pseudonyme passerait pour une vraie."""
+    codes = {w.code: f"OUV{i:02d}" for i, w in enumerate(snapshot.workers, start=1)}
     for proposal in proposals:  # code inconnu de la photo : jamais vu, mais jamais recopié
         for a in proposal.assignments:
-            codes.setdefault(a.worker_code, f"C{len(codes) + 1:02d}")
+            codes.setdefault(a.worker_code, f"OUV{len(codes) + 1:02d}")
 
     def swap(value: Any) -> Any:
         if isinstance(value, str):
