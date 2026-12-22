@@ -19,7 +19,7 @@
 | Carte de confirmation | Modification préparée par l'agent, vérifiée par le code, enregistrée seulement si la propriétaire confirme | |
 | Mode secours | Formulaires affichés quand l'agent est en panne | mode dégradé |
 | Connexion | Entrée de la propriétaire par son mot de passe, écran `/connexion` ; les ouvrières ne se connectent pas | login, authentification (à l'écran) |
-| Session | Période après la connexion, 12 heures au plus, close par « Se déconnecter » | |
+| Session | Période après la connexion, close après 15 minutes sans action, au bout de 8 heures ou par « Se déconnecter » | |
 | Pointage | Arrivée, sortie, retour, départ, début et fin de lot, par code | |
 | Sortie | Absence en cours de journée : seule la durée est enregistrée (bouton « Je fais une pause ») | pause (sauf sur ce bouton) |
 | Imprévu | Événement signalé en texte libre, reformulé par l'agent | incident |
