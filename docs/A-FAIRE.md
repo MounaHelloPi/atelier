@@ -2,6 +2,12 @@
 
 Les demandes qui n'ont pas eu leur place dans le compte rendu, et les écarts connus. Par priorité.
 
+## À la maison (porteuse du projet, noté le 22 décembre 2026)
+- [ ] Vérifier que le crédit API est bien rechargé.
+- [ ] Lancer l'eval réelle de l'agent (31 cas) sur la branche `feat/e7-5-agent-propose` : `python -m tools.eval --nom lot-agent --comparer docs/eval/2026-12-13-effort-medium.json`.
+- [ ] Si le verdict est « accepté », fusionner la PR 112, puis la PR 113 (la 113 contient la 112).
+- [ ] Ensuite, répéter la démo connectée dans Docker, plan B compris (point 4).
+
 ## Haute (repère du 20 décembre)
 1. ~~Fusionner les PR~~ : toutes les branches sont fusionnées dans `master` (vérifié le 21 décembre 2026).
 2. ~~Essai du parcours simple~~ : fait le 12 décembre 2026, essai et validation délégués à Claude, aucun écart (`docs/planification.md`, 1.9).

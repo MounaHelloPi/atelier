@@ -8,7 +8,9 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from atelier.planning.rules import RulesError, parse_rules
 from atelier.planning.service import RULES_FILE
+from tools.apprentissage.proposal import failed_plan_cases
 from tools.eval.cases import CASES_DIR, load_case, load_cases
 from tools.eval.runner import Report, prompts_hash
 
@@ -39,6 +41,12 @@ def check_eval(directory: Path, report: Report, *, model: str) -> list[str]:
     if case.id not in ids:
         refusals.append("eval_without_case")
     existing = load_cases()
+    # Revérifié ici : le fichier a pu être retouché à la main, ou le planificateur changé.
+    try:
+        if failed_plan_cases([*existing, case], parse_rules(rules)):
+            refusals.append("planner_fails_case")
+    except RulesError:
+        refusals.append("rules_unreadable")
     if not {c.id for c in existing} <= ids:
         refusals.append("eval_incomplete")
     if case.id in {c.id for c in existing}:

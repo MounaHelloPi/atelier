@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("day.urgent.title") }}</h1>
+{% if orders %}
+<p>{{ t("day.urgent.help") }}</p>
+<form method="post" action="/journee/urgence" class="urgent-form">
+<ul class="day-list urgent-choice">
+  {% for o in orders %}
+  <li><button type="submit" name="order_id" value="{{ o.id }}" class="quiet"><strong>{{ t("day.urgent.order", article=o.article.name, order=o.id) }}</strong> <span class="soft">{{ t("day.urgent.due", date=o.due_date.strftime("%d/%m/%Y")) }}</span>{% if o.urgent %} <strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}</button></li>
+  {% endfor %}
+</ul>
+</form>
+{% else %}<p>{{ t("day.urgent.none") }}</p>{% endif %}
+<p><a href="/journee/commandes">{{ t("day.urgent.other") }}</a></p>
+{% endblock %}

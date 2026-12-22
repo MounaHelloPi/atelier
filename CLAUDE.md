@@ -105,7 +105,7 @@ Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par co
 - `pytest` : tests. `ruff check . && ruff format --check .` : qualité.
 - `python -m tools.eval` : eval des consignes, avec le vrai modèle (`tools/eval/README.md`) ; `--a-blanc` pour vérifier les cas sans appel.
 - `uvicorn --factory atelier.main:create_app --reload` : serveur (à partir de la tâche 1.1).
-- `python -m tools.apprentissage --semaine 2026-W51` : rapport des écarts entre plan proposé et plan validé (ADR 0035), sans appel au modèle. `… proposer --semaine 2026-W51` : l'agent propose une règle et un cas d'eval, pour une PR (ADR 0036) ; `--a-blanc` sans appel, `--reponse` rejoue une réponse enregistrée. `… adopter <dossier> --eval <rapport.json>` : copie règle et cas, seulement avec une eval réelle acceptée (ADR 0037). Règles : `src/atelier/planning/regles.txt`.
+- `python -m tools.apprentissage --semaine 2026-W51` : rapport des écarts entre plan proposé et plan validé (ADR 0035), sans appel au modèle. `… proposer --semaine 2026-W51` : l'agent propose une règle et un cas d'eval, pour une PR (ADR 0036) ; `--a-blanc` sans appel, `--reponse` rejoue une réponse enregistrée. `… adopter <dossier> --eval <rapport.json>` : copie règle et cas, seulement avec une eval réelle acceptée (ADR 0037). `… demonstration` : la boucle sur la semaine de démo, agent simulé, sans appel (ADR 0041). Règles : `src/atelier/planning/regles.txt`.
 - `python -m atelier.demo` : semaine de démo sur une base neuve, avec `ATELIER_DEMO_NOW` (ADR 0030, `docs/installation.md` §4 bis).
 - Serveur factice de la boutique : voir `tools/boutique-mock/README.md`.
 

@@ -477,8 +477,9 @@ class ChatToolbox:
 
     def _snapshot(self, session: Session) -> dict[str, Any]:
         snapshot = build_snapshot(session, self._at, min_batches=self._min_batches)
-        # `next` ne sert qu'au planificateur en code : des tokens pour rien ici.
-        return snapshot.model_dump(mode="json", exclude={"cards": {"__all__": {"next"}}})
+        # Ces champs ne servent qu'au planificateur en code : des tokens pour rien ici.
+        code_only = {"next", "previous_worker"}
+        return snapshot.model_dump(mode="json", exclude={"cards": {"__all__": code_only}})
 
     def _articles(self, session: Session) -> list[dict[str, Any]]:
         rows = []

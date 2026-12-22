@@ -1,19 +1,20 @@
-id: finition-par-qui-a-assemble
+id: lot-a-la-meme-ouvriere
 kind: plan
-rule: La finition d'un lot va de préférence à l'ouvrière qui l'a assemblé
+rule: L'étape suivante d'un lot reste à la même ouvrière, si elle est présente et
+  compétente
 situation:
   at: '2027-01-11T07:00:00'
   workers:
-  - code: C01
+  - code: OUV01
     present: true
     operations:
-    - ASM
-    - FIN
+    - ASSEMB
+    - SURJET
     can_cut: false
-  - code: C02
+  - code: OUV02
     present: true
     operations:
-    - FIN
+    - SURJET
     can_cut: false
   cards:
   - id: 1
@@ -22,35 +23,36 @@ situation:
     urgent: false
     due_date: '2027-01-20'
     variant: HOOD-MOL-BLEU-48
-    operation: ASM
-    step: 1
+    operation: ASSEMB
+    step: 0
     batch_number: 1
     quantity: 10
     status: todo
-    estimated_minutes: 30
+    estimated_minutes: 60
   - id: 2
     kind: batch
     order_id: 11
     urgent: false
     due_date: '2027-01-20'
     variant: HOOD-MOL-BLEU-48
-    operation: FIN
-    step: 2
+    operation: SURJET
+    step: 1
     batch_number: 1
     quantity: 10
     status: todo
     estimated_minutes: 30
 expected:
   assigned:
-    '1': C01
-    '2': C01
+    '1': OUV01
+    '2': OUV01
 reference:
   assignments:
   - card_id: 1
-    worker_code: C01
+    worker_code: OUV01
     position: 0
   - card_id: 2
-    worker_code: C01
+    worker_code: OUV01
     position: 1
   unassigned: []
   alerts: []
+  summary: ''

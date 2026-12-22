@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 
 from atelier.db import create_all, make_engine, make_session_factory
 from atelier.models import utcnow
-from atelier.planning.learning import ChangeKind, pseudonymize, weekly_report
+from atelier.planning.learning import ChangeKind, Example, pseudonymize, weekly_report
+from atelier.planning.planner import build_plan
+from atelier.planning.rules import Criterion, parse_rules, render_rules, rules_from_criteria
 from atelier.planning.schemas import PlanProposal, Snapshot
 from atelier.planning.service import DEFAULT_RULES, change_assignment, propose_plan
 from tests.fake_anthropic import FakeClient, Response, tool_use
@@ -18,10 +20,11 @@ from tests.test_plan_service import KW, NOW, _good, cards  # noqa: F401  (fixtur
 from tools.apprentissage import proposal
 from tools.apprentissage.__main__ import main
 from tools.eval.__main__ import main as eval_main
-from tools.eval.cases import load_case
+from tools.eval.cases import load_case, load_cases
 from tools.eval.grading import grade
 
-NEW_RULES = DEFAULT_RULES + "\n6. La finition d'un lot va de préférence à qui l'a assemblé."
+CRITERIA = ["urgent", "due_date", "same_worker", "least_busy", "fastest", "delay_alert"]
+NEW_RULES = render_rules(rules_from_criteria(CRITERIA))
 CODES, NAMES = {"A1", "B2", "C3"}, {"Prénomun", "Prénomdeux", "Prénomsecret"}
 
 
@@ -61,14 +64,6 @@ def _case(**changes: Any) -> dict[str, Any]:
             "cards": [_card(1, "ASSEMB", 1), _card(2, "FINIT", 2)],
         },
         "expected": {"assigned": {2: "C01"}},
-        "reference": {
-            "assignments": [
-                {"card_id": 1, "worker_code": "C01", "position": 0},
-                {"card_id": 2, "worker_code": "C01", "position": 1},
-            ],
-            "unassigned": [],
-            "alerts": [],
-        },
     }
     return {**case, **changes}
 
@@ -76,22 +71,39 @@ def _case(**changes: Any) -> dict[str, Any]:
 def _proposal(**changes: Any) -> proposal.RuleProposal:
     data = {
         "rule_found": True,
-        "rules": NEW_RULES,
+        "criteria": CRITERIA,
         "explanation": "La finition a été rendue trois fois à l'ouvrière de l'assemblage.",
         "case": _case(),
     }
     return proposal.RuleProposal.model_validate({**data, **changes})
 
 
-def _check(p: proposal.RuleProposal) -> list[str]:
-    refusals, _ = proposal.check(
+def _example(**changes: Any) -> Example:
+    """La propriétaire rend la finition à l'ouvrière de l'assemblage."""
+    case = _case()
+    situation = Snapshot.model_validate(case["situation"])
+    proposed = build_plan(situation, parse_rules(DEFAULT_RULES))
+    changed = build_plan(situation, parse_rules(NEW_RULES))
+    data = {
+        "kind": ChangeKind.OTHER_WORKER,
+        "card_id": 2,
+        "reason": None,
+        "situation": situation,
+        "proposed": proposed,
+        "changed": changed,
+    }
+    return Example(**{**data, **changes})
+
+
+def _outcome(p: proposal.RuleProposal, *examples: Example) -> proposal.Outcome:
+    return proposal.check(
         p,
         current_rules=DEFAULT_RULES,
         worker_codes=CODES,
         first_names=NAMES,
-        known_case_ids={"urgent-d-abord"},
+        known_cases=load_cases(),
+        examples=list(examples) or [_example()],
     )
-    return refusals
 
 
 # Exemples anonymisés --------------------------------------------------------------------
@@ -113,10 +125,10 @@ def test_pseudonyms_replace_codes_everywhere_and_nothing_else() -> None:
         }
     )
     situation, (renamed,) = pseudonymize(snap, plan)
-    assert [w.code for w in situation.workers] == ["C01", "C02"]
-    assert situation.cards[0].held_by == "C02" and situation.cards[0].operation == "A1B"
-    assert renamed.assignments[0].worker_code == "C01"
-    assert renamed.alerts == ["C02 absente, carte reprise par C01"]
+    assert [w.code for w in situation.workers] == ["OUV01", "OUV02"]
+    assert situation.cards[0].held_by == "OUV02" and situation.cards[0].operation == "A1B"
+    assert renamed.assignments[0].worker_code == "OUV01"
+    assert renamed.alerts == ["OUV02 absente, carte reprise par OUV01"]
 
 
 def test_report_keeps_anonymous_examples(session: Session, cards: dict[str, int]) -> None:  # noqa: F811
@@ -138,7 +150,7 @@ def test_report_keeps_anonymous_examples(session: Session, cards: dict[str, int]
 
 
 def test_examples_with_a_reason_come_first() -> None:
-    from atelier.planning.learning import Example, WeekReport
+    from atelier.planning.learning import WeekReport
 
     empty = Snapshot.model_validate({"at": "2027-01-11T07:00:00", "workers": [], "cards": []})
     plan = PlanProposal(assignments=[])
@@ -152,47 +164,53 @@ def test_examples_with_a_reason_come_first() -> None:
 
 
 # Vérifications du code -------------------------------------------------------------------
-def test_good_proposal_passes_and_its_case_is_graded() -> None:
-    refusals, case = proposal.check(
-        _proposal(),
-        current_rules=DEFAULT_RULES,
-        worker_codes=CODES,
-        first_names=NAMES,
-        known_case_ids=set(),
-    )
-    assert refusals == [] and case is not None
+def test_good_proposal_passes_and_the_code_writes_rules_and_reference() -> None:
+    outcome = _outcome(_proposal())
+    assert outcome.refusals == [] and outcome.accepted
+    assert outcome.rules == NEW_RULES and parse_rules(outcome.rules).same_worker
+    assert (outcome.followed, outcome.total) == ((0, 1), 1)
+    assert outcome.case is not None
+    assert [a["worker_code"] for a in outcome.case.reference["assignments"]] == ["C01", "C01"]
 
 
 @pytest.mark.parametrize(
     ("changes", "refusal"),
     [
-        ({"rules": DEFAULT_RULES}, "rules_unchanged"),
-        ({"rules": NEW_RULES + "\n7. Pas de couture pour a1."}, "names_worker"),
+        ({"criteria": [*CRITERIA, "robes_first"]}, "rule_unknown"),
+        ({"criteria": [*CRITERIA, "La finition à qui a assemblé."]}, "rule_unknown"),
+        ({"criteria": [*CRITERIA, "urgent"]}, "rule_duplicated"),
+        ({"criteria": CRITERIA[1:]}, "rule_missing"),
+        ({"criteria": []}, "rule_missing"),
+        # Même sens, autre place : pas une nouvelle règle.
+        ({"criteria": ["urgent", "due_date", "delay_alert", "fastest", "least_busy"]},
+         "rules_unchanged"),
+        # L'échéance avant l'urgence casse un cas de la propriétaire.
+        ({"criteria": ["due_date", "urgent", *CRITERIA[2:]]}, "breaks_case:urgent-d-abord"),
         ({"explanation": "Prénomdeux préfère la finition."}, "names_worker"),
-        ({"rules": NEW_RULES + "\n7. C01 d'abord."}, "rule_names_example_worker"),
+        ({"explanation": "Pas de couture pour a1."}, "names_worker"),
         ({"case": None}, "case_missing"),
         ({"case": _case(kind="tricot")}, "case_invalid"),
         ({"case": _case(id="urgent-d-abord")}, "case_duplicate"),
         ({"case": _case(expected={})}, "case_checks_nothing"),
         ({"case": _case(rule="Comme Prénomun")}, "case_names_worker"),
-        ({"case": _case(expected={"assigned": {2: "C02"}})}, "reference_refused"),
-        (
-            {
-                "case": _case(
-                    reference={
-                        "assignments": [
-                            {"card_id": 2, "worker_code": "C01", "position": 0},
-                            {"card_id": 1, "worker_code": "C01", "position": 1},
-                        ]
-                    }
-                )
-            },
-            "reference_refused",
-        ),
+        ({"case": _case(expected={"assigned": {2: "C02"}})}, "case_fails"),
+        ({"case": _case(expected={"assigned": {1: "C01"}})}, "case_already_passes"),
     ],
-)
+)  # fmt: skip
 def test_each_check_refuses(changes: dict[str, Any], refusal: str) -> None:
-    assert refusal in _check(_proposal(**changes))
+    assert refusal in _outcome(_proposal(**changes)).refusals
+
+
+def test_rule_that_follows_no_change_of_the_week_is_refused() -> None:
+    kept = _example(changed=_example().proposed)
+    assert _outcome(_proposal(), kept).refusals == ["follows_no_change"]
+
+
+def test_agent_can_only_choose_criteria_the_planner_knows() -> None:
+    schema = proposal.TOOLS[0]["input_schema"]["properties"]
+    assert schema["criteria"]["items"]["enum"] == [c.value for c in Criterion]
+    assert "rules" not in schema
+    assert all(f"- {c.value}" in proposal.SYSTEM for c in Criterion)
 
 
 # Appel à l'agent (faux client) et fichiers --------------------------------------------
@@ -241,7 +259,7 @@ def test_dry_run_shows_anonymous_examples(
 ) -> None:
     assert main(["proposer", "--a-blanc", "--min-ecarts", "1"], client_factory=_never) == 0
     out = capsys.readouterr().out
-    assert "Exemple 1" in out and '"C01"' in out and "suite" in out
+    assert "Exemple 1" in out and '"OUV01"' in out and "suite" in out
     for secret in ('"A1"', '"B2"', '"C3"', "Prénom"):
         assert secret not in out
 
@@ -260,7 +278,7 @@ def test_accepted_proposal_is_written_for_a_pr(
     case = load_case(week / "cas.yaml")
     assert grade(case, case.parse(case.reference)).failures == []
     note = (week / "proposition.md").read_text(encoding="utf-8")
-    assert "+6. La finition" in note and "--cas-en-plus" in note
+    assert "+3. L'étape suivante d'un lot" in note and "0 sur 1" in note and "--cas-en-plus" in note
     trace = json.loads((week / "trace.json").read_text(encoding="utf-8"))
     assert trace["refusals"] == [] and trace["transcript"]
     sent = client.messages.sent_text()
@@ -273,13 +291,13 @@ def test_accepted_proposal_is_written_for_a_pr(
 
 
 def test_refused_proposal_writes_only_the_trace(changed: None, tmp_path: Path) -> None:
-    client = FakeClient(_answer(_proposal(rules=NEW_RULES + "\n7. C01 d'abord.")))
+    client = FakeClient(_answer(_proposal(criteria=[*CRITERIA, "robes_first"])))
     args = ["proposer", "--min-ecarts", "1", "--sortie", str(tmp_path / "sortie")]
     assert main(args, client_factory=lambda: client) == 1
     (week,) = (tmp_path / "sortie").iterdir()
     assert {p.name for p in week.iterdir()} == {"rapport.md", "trace.json"}
     trace = json.loads((week / "trace.json").read_text(encoding="utf-8"))
-    assert trace["refusals"] == ["rule_names_example_worker"]
+    assert trace["refusals"] == ["rule_unknown"]
 
 
 def test_no_rule_found_writes_no_rule(changed: None, tmp_path: Path) -> None:

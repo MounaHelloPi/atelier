@@ -495,6 +495,7 @@ def test_columns_show_nothing_to_compare_workers() -> None:
         "quantity",
         "urgent",
         "in_progress",
+        "done",
         "moved_from",
         "is_new",
         "reason",
