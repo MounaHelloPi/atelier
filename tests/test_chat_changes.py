@@ -11,8 +11,10 @@ from markupsafe import escape
 from sqlalchemy.orm import Session
 
 from atelier.blockages import close_blockage, open_blockage, open_blockages
+from atelier.config import DEMO_SKUS, WIDE_SKUS
 from atelier.cutting import record_cut
 from atelier.db import create_all
+from atelier.demo import fill
 from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import (
@@ -487,3 +489,41 @@ def test_history_keeps_facts_and_effects_not_the_whole_plan(
     sent = script.last.messages.sent_text()
     assert translate("fr", "chat.changes.fact.absent", worker="C06") in sent
     assert "unassigned" not in sent
+
+
+# La semaine de démo ---------------------------------
+def test_the_demo_example_works_on_the_demo_week(script: Script) -> None:
+    """La phrase de `docs/demo.md`, étape 5 : les nombres annoncés à l'écran sont les bons."""
+    now = datetime(2027, 1, 15, 8, 0)
+    app = create_app(
+        database_url="sqlite://",
+        shop=FakeShop(dict.fromkeys(DEMO_SKUS, "active")),
+        clock=lambda: now,
+        agent_client=script,
+        replan_check_seconds=None,
+    )
+    create_all(app.state.engine)
+    with app.state.session_factory() as s:
+        fill(s, now)
+        punch(s, "C06", PunchKind.ARRIVAL, at=now)
+        s.commit()
+    with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
+        c.app_state = app.state  # type: ignore[attr-defined]
+        c.post("/plan/proposer")
+        with db(c) as s:
+            waiting = s.query(Plan).filter_by(status=PlanStatus.PROPOSED).one().id
+        c.post(f"/plan/{waiting}/valider")
+        with db(c) as s:
+            punch(s, "C06", PunchKind.CARD_START, at=now, card_id=66)
+            s.commit()
+        order = {**wide_order(list(WIDE_SKUS)), "article_id": 4, "due_date": "2027-01-22"}
+        propose(c, script, leaves(), order)
+        with db(c) as s:
+            result = s.query(ChatCard).one().payload["result"]
+        assert (len(result["assigned"]), len(result["unassigned"])) == (18, 13)
+        assert any("15 références × 1 = 15 pièces" in fact for fact in result["facts"])
+        assert any(effect.endswith(" : 12") for effect in result["effects"])
+        confirm(c)
+        with db(c) as s:
+            assert s.get_one(ProductionOrder, 9).urgent is True

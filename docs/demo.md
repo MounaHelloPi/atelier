@@ -2,7 +2,7 @@
 
 Pour la personne qui présente, sans connaître le code. Ce document sert aussi de script pour la répétition et pour la vidéo de secours (`docs/A-FAIRE.md`, point 9). Données fictives uniquement : la semaine de démo est jouée par `python -m atelier.demo` (ADR 0030).
 
-Durée : environ 14 minutes, plus les questions. Chaque étape donne l'écran, ce qu'on fait, ce qu'on doit voir et la phrase à dire. Les numéros de cartes et d'ordres sont toujours les mêmes sur une semaine de démo neuve, tant qu'on suit l'ordre des étapes.
+Durée : environ 15 minutes, plus les questions. Chaque étape donne l'écran, ce qu'on fait, ce qu'on doit voir et la phrase à dire. Les numéros de cartes et d'ordres sont toujours les mêmes sur une semaine de démo neuve, tant qu'on suit l'ordre des étapes.
 
 Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans affichent aussi un prénom fictif, tiré au hasard avec une graine fixe.
 
@@ -53,51 +53,57 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 ### 2. Préparer ma journée, et une arrivée au pointage (2 minutes)
 
 - **Écran :** Accueil, bloc « Préparer ma journée » : « Prochaine étape : Un souci ? ». Cliquer **Continuer**.
-- **À voir :** quatre étapes : 1. Mon équipe (Fait), 2. Mes commandes (Fait), 3. Un souci ? (À faire), 4. Mon plan (Fait). Sous « Signalés » : « Carte 101 » avec la cause « Matière », et « Opération Broderie », cause « Absence » : « Personne de présent ne connaît ce travail ».
+- **À voir :** quatre étapes : 1. Mon équipe (Fait), 2. Mes commandes (Fait), 3. Un souci ? (À faire), 4. Mon plan (Fait). Sous « Signalés » : « Carte 83 » avec la cause « Matière », et « Opération Broderie », cause « Absence » : « Personne de présent ne connaît ce travail ».
 - **À dire :** « Une question par écran. Ce matin, la matière du hoodie n'est pas arrivée, et personne de présent ne sait broder. »
 - **Écran :** onglet **Pointage**, « Bonjour, qui êtes-vous ? ». Taper `C06` dans « Mon code », **Continuer**, puis **J'arrive**.
 - **À voir :** « … arrivée enregistrée à 09:0x. » et « Pas encore de lot prévu pour vous : la propriétaire prépare la suite. » L'écran revient seul à la saisie du code après 30 secondes.
-- **À dire :** « La brodeuse arrive. Chaque ouvrière pointe elle-même avec son code ; la propriétaire ne coche pas les présentes. »
+- **À dire :** « La brodeuse arrive. Chaque ouvrière pointe elle-même avec son code ; en cas d'oubli, la propriétaire corrige en un clic dans « Mon équipe ». »
 - **Écran :** retour à l'accueil, **Continuer** dans « Préparer ma journée ».
 - **À voir :** le blocage « Opération Broderie, Absence » a disparu ; l'étape « 4. Mon plan » est repassée à « À faire ».
 - **À dire :** « L'atelier a changé : le plan du matin ne tient plus. »
 
-### 3. Une phrase au chat, une carte, une confirmation (2 minutes)
+### 3. Le plan, sans agent (2 minutes)
 
-- **Écran :** Accueil, bloc « Discuter avec l'agent ». Écrire par exemple « 30 pantalons droits PANT-CRE-NOIR-40 pour le 12 février », puis **Envoyer**.
-- **À voir :** l'agent répond par une phrase (son texte varie d'une fois à l'autre) et une carte : « Nouvel ordre : Pantalon droit », « PANT-CRE-NOIR-40 : 30 pièces », « Pour le 12/02/2027 », avec **Créer l'ordre** et **Ne pas le faire**. S'il manque une information, l'agent la demande au lieu de préparer la carte.
-- **À dire :** « L'agent prépare, il ne fait rien seul. Rien n'est enregistré tant que la propriétaire n'a pas confirmé, et le code revérifie la carte à ce moment-là. »
-- **Faire :** cliquer **Créer l'ordre**.
-- **À voir :** « C'est enregistré. Voir l'ordre n° 9 ». L'ordre est un brouillon ; « À faire » l'affiche « prêt à être lancé ».
-- **À dire :** « Sous le champ, un rappel : aucun nom de personne, seulement des codes. L'agent ne reçoit jamais les prénoms. »
-
-### 4. Le plan : proposé, vérifié par le code, validé (2 minutes)
-
-- **Écran :** le chat. Écrire « Propose-moi un nouveau plan », **Envoyer**. L'agent peut mettre quelques secondes.
-- **À voir :** « Voici le nouveau plan. Rien ne change dans l'atelier avant votre validation. », puis une carte « Nouveau plan » : une liste par ouvrière (code et prénom), chaque carte avec son opération, la mention « Changement » sur ce qui bouge, une section « Sans ouvrière » (la carte 101, bloquée par la matière), un lien « Voir l'écran Plan », et **Valider ce plan** / **Refuser ce plan**. Les cartes de broderie vont à `C06`.
-- **À dire :** « L'agent propose à partir des règles écrites en français. Le code vérifie ensuite : absentes, compétences, ordre des opérations, cartes oubliées ou en double, lot en cours non déplacé. Un plan refusé par le code n'est jamais affiché. »
-- **Faire :** **Voir l'écran Plan** pour montrer les colonnes par ouvrière si on le souhaite, puis **Valider ce plan**.
-- **À voir :** « C'est enregistré. » Dans « Préparer ma journée », les quatre étapes sont « Fait » et « Le plan est validé : la journée est prête. »
+- **Écran :** accueil, **Continuer** jusqu'à « Mon plan du jour », puis **Replanifier**.
+- **À voir :** le plan proposé tout de suite, une colonne par ouvrière ; les six cartes de broderie (66, 69, 72, 75, 78, 81) chez `C06`, les finitions chez `C02`, `C04` et `C05`, avec « Nouvelle dans le plan ». La carte 83 reste « Sans ouvrière » : bloquée par la matière.
+- **À dire :** « Aucune intelligence artificielle ici : le code lit les règles écrites en français, construit le plan, puis le vérifie : absentes, compétences, ordre des opérations, cartes oubliées ou en double, lot en cours non déplacé. L'atelier tourne sans agent, sans clé et sans coût. »
+- **Faire :** **Valider ce plan**.
+- **À voir :** « Le plan est validé : la journée est prête. »
 - **À dire :** « C'est la propriétaire qui décide. Chaque proposition et chaque décision sont tracées et rejouables. »
-- **Facultatif, 30 secondes : montrer un refus.** Menu, **Plan du jour**, **Faire le plan à la main**. Dans la ligne de la carte 47 (Broderie), choisir une ouvrière qui ne brode pas, par exemple `C01`, puis **Proposer ce plan**. À voir : « Plan refusé par la vérification : il n'est pas affiché. Raisons : », dont « Carte 47 affectée à C01, qui n'a pas la compétence. » Quitter la page sans rien valider.
+- **Facultatif, 30 secondes : montrer un refus.** Menu, **Plan du jour**, **Faire le plan à la main**. Dans la ligne de la carte 66 (Broderie), choisir `C01`, qui ne brode pas, puis **Proposer ce plan**. À voir : « Plan refusé par la vérification : il n'est pas affiché. Raisons : », dont « Carte 66 affectée à C01, qui n'a pas la compétence. » Quitter la page sans rien valider.
 
-### 5. Le pointage et le grand écran (1 minute 30)
+### 4. Le pointage et le grand écran (1 minute 30)
 
 - **Écran :** onglet **Pointage**. Taper `C06`, **Continuer**.
-- **À voir :** « Votre prochain lot », « Broderie · lot 4 », « Veste brodée, 10 pièces », « Carte 47 », gros bouton **Je commence**. Cliquer **Je commence** : « C'est noté …, lot commencé à 09:0x. », puis retour à « Bonjour, qui êtes-vous ? ».
+- **À voir :** « Votre prochain lot », « Broderie · lot 4 », « Veste brodée, 10 pièces », « Carte 66 », gros bouton **Je commence**. Cliquer **Je commence** : « C'est noté …, lot commencé à 09:0x. », puis retour à « Bonjour, qui êtes-vous ? ».
 - **À dire :** « Aucun numéro à taper : l'écran propose le bon lot. Le code n'apparaît ni dans l'adresse ni à l'écran suivant. »
 - **Écran :** onglet **Grand écran**.
-- **À voir :** « Bonjour, voici les lots du moment », un tableau Prénom, Lot en cours, Lot suivant. La ligne de `C06` : Broderie, carte 47 en cours, carte 69 ensuite. La page se met à jour seule toutes les 30 secondes (sinon, recharger).
+- **À voir :** « Bonjour, voici les lots du moment », un tableau Prénom, Lot en cours, Lot suivant. La ligne de `C06` : Broderie, carte 66 en cours, carte 69 ensuite. La page se met à jour seule toutes les 30 secondes (sinon, recharger).
 - **À dire :** « Le grand écran de l'atelier montre seulement qui fait quoi maintenant et ensuite. Ni chiffre, ni retard, ni comparaison. »
+
+### 5. L'agent : une phrase, plusieurs changements (3 minutes)
+
+C'est le cœur de la démo.
+
+- **Écran :** accueil, « Discuter avec l'agent ». Écrire : « C06 est partie, reporte ses lots de broderie. Ajoute une commande urgente de 5 pantalons larges par couleur, en blanc, noir et bleu, tailles 46 à 54, après les lots en cours. », puis **Envoyer**.
+- **À voir :** l'agent ne prépare rien : il demande l'échéance, et si « 5 par couleur » veut dire 5 en tout ou 5 par taille.
+- **À dire :** « Il manque une date, et la quantité a deux sens. L'agent demande, il ne devine pas. »
+- **Faire :** répondre « 5 en tout par couleur, une par taille, pour le 22 janvier », **Envoyer**.
+- **À voir :** une seule carte, « Changements et nouveau plan ». « Ce que j'ai compris » : `C06` part maintenant ; nouvelle commande urgente, Pantalon large, 15 références × 1 = 15 pièces, pour le 22/01/2027. « Effets de bord » : le pointage de `C06`, la carte 66 en pause et gardée pour elle, la fiche figée et 15 coupes créées, 14 références ajoutées, 12 cartes qui n'ont plus d'ouvrière. « Nouveau plan : 18 cartes placées, 13 sans ouvrière » s'ouvre d'un clic.
+- **À dire :** « L'agent a traduit la phrase en appels aux mêmes fonctions que les formulaires. Le code a tout simulé, sans rien enregistrer, et montre les conséquences. L'agent ne calcule ni le plan ni les totaux. »
+- **Faire :** **Tout valider**.
+- **À voir :** « C'est enregistré. » et le bouton **Tout annuler**.
+- **À dire :** « Tout s'applique d'un coup, ou rien. Si l'atelier avait changé entre-temps, la proposition aurait été recalculée. Et tant que le travail n'a pas avancé, un clic défait tout, avec une trace au journal. »
+- **Facultatif :** **Tout annuler** remet la brodeuse au travail et le plan d'avant. Dans ce cas, l'ordre n° 9 s'affiche « Annulé » et les étapes suivantes se passent sans lui.
 
 ### 6. Un blocage et sa cause (1 minute 30)
 
 - **Écran :** menu, **Soucis**.
-- **À voir :** « Blocages en cours » : Carte 101, Matière, « Cartes : 1. Ordre n° 7 ».
-- **Faire :** dans « Déclarer un blocage », « Ce qui est bloqué » : **SURJET Surjet** ; « Cause » : **Machine** ; **Déclarer ce blocage**.
-- **À voir :** une ligne « Opération Surjet, Machine, Cartes : 5. Ordre n° 5 ». Le rappel : « Le plan suivi ne change pas tout seul : replanifier après une déclaration ou une levée. » Dans « Préparer ma journée » : « L'atelier a changé depuis le dernier plan : il faut en refaire un. »
+- **À voir :** « Blocages en cours » : Carte 83, Matière, « Cartes : 1. Ordre n° 7 » ; « Opération Broderie », Absence, « Cartes : 6. », depuis le départ de `C06`.
+- **Faire :** dans « Déclarer un blocage », « Ce qui est bloqué » : **FINIT Finition** ; « Cause » : **Machine** ; **Déclarer ce blocage**.
+- **À voir :** une ligne « Opération Finition, Machine, Cartes : 6. Ordre n° 3, Ordre n° 6 ». Le rappel : « Le plan suivi ne change pas tout seul : replanifier après une déclaration ou une levée. »
 - **À dire :** « On regarde ce qui bloque et pourquoi : une machine, une matière, une consigne, une absence. Jamais qui. Les cartes bloquées sortent des nouveaux plans ; un lot déjà commencé reste à son ouvrière. »
-- **Faire :** **Lever le blocage** sur la ligne du surjet (« la machine est réparée »).
+- **Faire :** **Lever le blocage** sur la ligne de la finition (« la machine est réparée »).
 
 ### 7. Les pièces abîmées et la retouche (2 minutes)
 
@@ -121,16 +127,16 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 ### 9. Le tableau « À faire » (30 secondes)
 
 - **Écran :** menu, **À faire**.
-- **À voir :** trois colonnes : « À vous de décider » (ordre n° 2 à retoucher, ordre n° 8 et ordre n° 9 prêts à être lancés), « En cours » (travail regroupé par ordre et opération), « Fait aujourd'hui » (dont « Veste brodée, ordre n° 3, 8 pièces reçues par la boutique »).
+- **À voir :** trois colonnes : « À vous de décider » (ordre n° 2 à retoucher, ordre n° 8 prêt à être lancé), « En cours » (travail regroupé par ordre et opération), « Fait aujourd'hui » (dont « Veste brodée, ordre n° 3, 8 pièces reçues par la boutique »).
 - **À dire :** « Ce tableau se range tout seul, à partir des ordres et des pointages. Personne ne déplace de carte. »
 
 ### 10. L'avant/après de l'eval (1 minute 30)
 
 - **Écran :** l'onglet du rapport `docs/eval/2026-12-13-avant-apres.md`.
 - **À montrer :** le verdict « à revoir » ; la section « Règles à l'essai » : l'échéance passe devant l'urgence ; le tableau « Comparaison » : la ligne en gras `urgent-d-abord` passe de 1/1 à 0/1, toutes les autres restent identiques ; dans « Échecs » : « carte 2 attendue avant la carte 1 ».
-- **À dire :** « Les règles de l'agent se changent dans le dépôt, jamais à l'écran. Avant de fusionner un changement, un script rejoue vingt situations fictives avec le vrai modèle et compare avec la version d'avant. Ici, on a essayé de mettre l'échéance avant l'urgence : l'eval a vu qu'une commande urgente n'était plus servie d'abord. Le changement n'a pas été fusionné. »
-- **Ce que ça prouve :** une modification des règles ne passe pas sans être notée, et une régression nette se voit avant d'arriver dans l'atelier. **Ce que ça ne prouve pas :** que l'agent ne se trompe jamais. Vingt cas repèrent une grosse régression, pas un petit écart de qualité (`tools/eval/README.md`).
-- **Facultatif :** dans un terminal, `python -m tools.eval --a-blanc` vérifie les cas sans appeler le modèle et affiche « 28 cas valides, 60 essais prévus. » Ne pas lancer l'eval réelle pendant la démo : elle appelle le vrai modèle, prend plusieurs minutes et dépend d'internet.
+- **À dire :** « Les règles de planification se changent dans le dépôt, jamais à l'écran. Avant de fusionner un changement, un script rejoue des situations fictives avec le vrai modèle et compare avec la version d'avant. Ici, on a essayé de mettre l'échéance avant l'urgence : l'eval a vu qu'une commande urgente n'était plus servie d'abord. Le changement n'a pas été fusionné. »
+- **Ce que ça prouve :** une modification des règles ne passe pas sans être notée, et une régression nette se voit avant d'arriver dans l'atelier. **Ce que ça ne prouve pas :** que l'agent ne se trompe jamais. Ces cas repèrent une grosse régression, pas un petit écart de qualité (`tools/eval/README.md`).
+- **Facultatif :** dans un terminal, `python -m tools.eval --a-blanc` vérifie les cas sans appeler le modèle et affiche « 31 cas valides, 69 essais prévus. » Ne pas lancer l'eval réelle pendant la démo : elle appelle le vrai modèle, prend plusieurs minutes et dépend d'internet.
 
 ## Plans B
 
@@ -143,11 +149,11 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 | Toutes | Un onglet de la propriétaire affiche la connexion au milieu de la démo | Session close (déconnexion, ou plus de 12 heures) : se reconnecter, la page demandée revient ensuite. |
 | Toutes | Les données ne sont plus celles du début (répétition, fausse manœuvre) | Même chose : `docker compose up -d`, `docker volume rm atelier-demo`, puis la commande du mode démo. Compter une minute. |
 | 1, 2 | La page ne s'ouvre pas | Attendre quelques secondes ; `docker compose ps` doit montrer l'atelier `healthy`. Sinon `docs/installation.md` §5. |
-| 3 | Agent en panne : « L'agent n'est pas configuré : aucune clé API. » ou « L'agent ne répond pas. » | Le chat garde le message et propose les formulaires. Dire : « Si l'agent tombe, l'atelier continue. » Puis menu, **Ordres**, « Créer un ordre par formulaire » : article **Pantalon droit**, échéance 12/02/2027, SKU `PANT-CRE-NOIR-40`, quantité 30, **Créer l'ordre**. À voir : « Ordre n° 9 : Pantalon droit », « Brouillon », comme par le chat. Ne pas utiliser ici « Créer et lancer la commande » de « Préparer ma journée » : il lance l'ordre, ajoute une carte de coupe et change le plan B de l'étape 4. |
-| 3 | L'agent pose une question au lieu de préparer la carte | Répondre dans le chat (il manque souvent l'article, la quantité ou la date). C'est le comportement attendu : il ne devine pas. |
-| 4 | Agent en panne pour le plan (« L'agent ne répond pas. Faire le plan à la main ») | **Faire le plan à la main**. La page reprend le plan validé ; il reste à remplir les cartes vides. Choisir seulement l'ouvrière, et laisser le rang vide : la carte passe après celles que l'ouvrière a déjà. Broderie, cartes 47, 69, 72, 75, 78, 81 : `C06`. Finition : 48, 70, 76 et 82 : `C02` ; 73 et 79 : `C05`. **Proposer ce plan**, puis **Valider ce plan** sur « Plan proposé, à valider » (les nouveautés portent « Nouvelle dans le plan »). Si le code refuse, lire les raisons à voix haute : c'est la vérification qu'on voulait montrer. Corriger et proposer de nouveau. |
-| 5 | Le grand écran ne change pas | Recharger la page (il se met à jour toutes les 30 secondes). |
-| 5 | Le pointage propose un autre lot que la carte 47 | Le plan validé n'est pas celui prévu. Montrer quand même **Je commence** ; l'écran propose toujours le lot du plan suivi. |
+| 5 | Agent en panne : « L'agent n'est pas configuré : aucune clé API. » ou « L'agent ne répond pas. » | Le chat garde le message et propose les formulaires. Dire : « Si l'agent tombe, l'atelier continue : ce sont les mêmes fonctions. » **Préparer ma journée**, « Mon équipe » : **Noter absente** sur la ligne de `C06`. « Mes commandes » : **Pantalon large**, `PANT-LARGE-BLANC-46` 5 pièces, échéance 22/01/2027, cocher **Urgent**, **Créer et lancer la commande**. Puis **Replanifier** et **Valider ce plan**. |
+| 5 | L'agent ne pose pas la question, ou en pose une autre | Lire « Ce que j'ai compris » à voix haute : le total affiché montre comment il a lu la phrase. Si c'est faux, **Ne pas le faire** et préciser dans le chat. |
+| 3 | « Aucun plan calculé : des règles de planification ne sont pas comprises. » | `regles.txt` a été modifié : l'écran nomme la ligne à corriger. En attendant, **Faire le plan à la main**. |
+| 4 | Le grand écran ne change pas | Recharger la page (il se met à jour toutes les 30 secondes). |
+| 4 | Le pointage propose un autre lot que la carte 66 | Le plan validé n'est pas celui prévu. Montrer quand même **Je commence** ; l'écran propose toujours le lot du plan suivi. |
 | 8 | Boutique absente | En mode démo la boutique est simulée dans l'atelier : l'envoi marche sans elle. Ne pas ouvrir http://localhost:8081, qui ne montre rien dans ce mode. |
 | 8 | « Aucune pièce prête » avant d'avoir validé | L'envoi a déjà été fait (répétition) : montrer la ligne dans « Reçus par la boutique », ou régénérer les données. |
 | 10 | Pas d'accès à GitHub ni à l'éditeur | Le même rapport est dans le dossier du projet : `docs/eval/2026-12-13-avant-apres.md`, lisible dans n'importe quel éditeur de texte. |
@@ -172,6 +178,8 @@ Décisions de la propriétaire (`CLAUDE.md`) : aucune évaluation individuelle, 
 Enregistrer l'écran pendant une répétition complète, en suivant ce déroulé de l'étape 0 à l'étape 10 (sans montrer le mot de passe tapé), sur une semaine neuve et avec l'agent. Pas de son nécessaire : les phrases « À dire » se disent en direct pendant la lecture. Garder la vidéo sur le poste et sur une clé USB. Vérifier avant de l'enregistrer qu'aucune fenêtre ne montre la clé de l'agent ni le fichier `.env`.
 
 ## Ce qui a été vérifié pour écrire ce document
+
+Le 22 décembre 2026 (tâche 7.6), étapes 1 à 6 rejouées par un script sur une semaine neuve, hors Docker, avec un agent simulé : numéros de cartes et d'ordres, contenu de la carte de l'étape 5, blocages. **Pas vérifié :** les réponses du vrai modèle, Docker, et les étapes 7 à 9 rejouées après l'étape 5.
 
 Le 21 décembre 2026 (tâche 6.4), hors Docker, sur une base de démo jetable avec un mot de passe défini par `definir-mot-de-passe` : accueil sans session redirigé vers la connexion, mot de passe faux refusé après 2 secondes, connexion puis accueil avec « vendredi 15 janvier », pointage et grand écran ouverts sans connexion, envoi d'une autre origine refusé ; plan B `ATELIER_AUTH=desactivee` (accueil ouvert, bandeau visible) ; refus de démarrer sans `ATELIER_DEMO_NOW`. `docker compose config` lit le haché de `.env` intact. **Pas vérifié :** le démarrage Docker avec la connexion, et le parcours complet connecté (étapes 1 à 10) : à faire pendant la répétition.
 

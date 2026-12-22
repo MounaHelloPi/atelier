@@ -496,5 +496,9 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - La liste des cartes envoyée au chat ne contient plus le travail après la coupe, qui ne sert qu'au code.
 - Eval : 31 cas. Un départ prévu plus tard ne donne plus de carte ; trois cas ajoutés (plusieurs changements, commande ambiguë, machine en panne).
 
+## 46. Démo de la planification autonome (22 décembre 2026, **décidé par Claude**)
+- Article « Pantalon large » ajouté à la semaine de démo, jamais commandé : l'atelier connaît une référence, la boutique simulée quinze. L'exemple de la propriétaire montre ainsi les références ajoutées.
+- Déroulé revu : plan sans agent d'abord, puis la phrase à plusieurs changements ; l'ancienne étape « un ordre simple par le chat » est retirée. Un test garde les nombres annoncés à l'étape 5.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
