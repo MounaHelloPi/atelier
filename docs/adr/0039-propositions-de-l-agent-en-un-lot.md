@@ -1,6 +1,6 @@
 # ADR 0039 : L'agent propose un lot de changements, simulé puis appliqué après validation
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-22
 - **Complète :** ADR 0025 (chat), ADR 0038 (le code construit le plan)
 - **Remplace en partie :** ADR 0023 (aucun outil de pointage pour l'agent)
