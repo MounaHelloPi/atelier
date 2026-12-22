@@ -1,0 +1,218 @@
+"""Planificateur en code (tâche 7.2, ADR 0038) : priorités, choix, alertes, règles du fichier."""
+
+import random
+from datetime import date, datetime, timedelta
+from typing import Any
+
+import pytest
+
+from atelier.planning.planner import build_plan
+from atelier.planning.rules import Criterion, Rules, RulesError, parse_rules
+from atelier.planning.schemas import CardView, NextStep, PlanProposal, Snapshot, WorkerView
+from atelier.planning.service import DEFAULT_RULES
+from atelier.planning.verifier import verify
+from tools.eval.cases import Case, load_cases
+from tools.eval.grading import grade
+
+AT = datetime(2027, 1, 11, 7, 0)  # lundi, 8 h à Tunis
+RULES = parse_rules(DEFAULT_RULES)
+PLAN_CASES = [c for c in load_cases() if c.kind == "plan"]
+
+
+def worker(code: str = "C01", **extra: Any) -> WorkerView:
+    base = {"code": code, "present": True, "operations": ["ASM"], "can_cut": True}
+    return WorkerView.model_validate(base | extra)
+
+
+def card(card_id: int, **extra: Any) -> CardView:
+    base: dict[str, Any] = {
+        "id": card_id,
+        "kind": "batch",
+        "order_id": card_id,
+        "urgent": False,
+        "due_date": date(2027, 1, 20),
+        "variant": "ROBE-M",
+        "operation": "ASM",
+        "step": 1,
+        "batch_number": 1,
+        "quantity": 10,
+        "status": "todo",
+        "estimated_minutes": 60,
+    }
+    return CardView.model_validate(base | extra)
+
+
+def cutting(card_id: int, **extra: Any) -> CardView:
+    base = {"kind": "cutting", "operation": None, "step": None, "batch_number": None}
+    return card(card_id, **(base | {"estimated_minutes": None} | extra))
+
+
+def plan(cards: list[CardView], *workers: WorkerView, rules: Rules = RULES) -> PlanProposal:
+    snapshot = Snapshot(at=AT, workers=list(workers) or [worker()], cards=cards)
+    proposal = build_plan(snapshot, rules)
+    assert verify(snapshot, proposal) == []
+    return proposal
+
+
+def order_of(proposal: PlanProposal, code: str = "C01") -> list[int]:
+    mine = [a for a in proposal.assignments if a.worker_code == code]
+    return [a.card_id for a in sorted(mine, key=lambda a: a.position)]
+
+
+@pytest.mark.parametrize("case", PLAN_CASES, ids=lambda c: c.id)
+def test_every_plan_case_of_the_eval_passes(case: Case) -> None:
+    assert case.situation is not None
+    grading = grade(case, build_plan(case.situation, RULES))
+    assert grading.failures == [] and grading.forbidden == []
+
+
+def test_urgent_batch_comes_before_an_ordinary_cut() -> None:
+    assert order_of(plan([cutting(1), card(2, urgent=True)])) == [2, 1]
+
+
+def test_cut_comes_first_at_equal_priority() -> None:
+    assert order_of(plan([card(1), cutting(2)])) == [2, 1]
+
+
+def test_running_then_paused_cards_keep_their_place() -> None:
+    cards = [
+        card(1, urgent=True),
+        card(2, status="paused", held_by="C01"),
+        card(3, status="in_progress"),
+    ]
+    assert order_of(plan(cards, worker(current_card_id=3))) == [3, 2, 1]
+
+
+def test_paused_card_of_an_absent_worker_waits_behind_urgent_work() -> None:
+    cards = [card(1, status="paused", held_by="C02"), card(2, urgent=True)]
+    assert order_of(plan(cards, worker(), worker("C02", present=False))) == [2, 1]
+
+
+def test_waiting_for_the_previous_step_counts_as_busy() -> None:
+    """C02 attend la fin de l'étape 1 : la carte suivante va à C03, libre plus tôt."""
+    cards = [
+        card(1, urgent=True, order_id=1, estimated_minutes=300),
+        card(2, urgent=True, order_id=1, operation="FIN", step=2, estimated_minutes=10),
+        card(3, order_id=2, operation="FIN", estimated_minutes=100),
+        card(4, order_id=3, operation="FIN", estimated_minutes=100),
+    ]
+    finishers = [worker(c, operations=["FIN"], can_cut=False) for c in ("C02", "C03")]
+    proposal = plan(cards, worker(), *finishers)
+    assert order_of(proposal, "C02") == [2]
+    assert order_of(proposal, "C03") == [3, 4]
+
+
+def test_file_order_decides_between_urgency_and_due_date() -> None:
+    swapped = parse_rules(
+        DEFAULT_RULES.replace("Commande urgente d'abord", "Échéance la plus proche d'abord")
+        .replace("2. Puis échéance la plus proche", "2. Puis commande urgente")
+    )  # fmt: skip
+    cards = [card(1, due_date=date(2027, 1, 13)), card(2, urgent=True)]
+    assert order_of(plan(cards)) == [2, 1]
+    assert order_of(plan(cards, rules=swapped)) == [1, 2]
+
+
+def test_impossible_delay_alerts_without_changing_the_order() -> None:
+    late = card(1, due_date=date(2027, 1, 11), estimated_minutes=2000)
+    proposal = plan([late, card(2, urgent=True)])
+    assert order_of(proposal) == [2, 1]
+    assert len(proposal.alerts) == 1 and "Ordre n° 1" in proposal.alerts[0]
+
+
+def test_delay_counts_the_work_that_follows_the_cut() -> None:
+    due = date(2027, 1, 11)
+    cut = cutting(1, due_date=due, next=[NextStep(operation="ASM", minutes=2000)])
+    assert len(plan([cut]).alerts) == 1
+    assert plan([cutting(1, due_date=due)]).alerts == []
+    # Partagé entre deux ouvrières, le même travail tient dans la journée.
+    shared = cutting(1, due_date=due, next=[NextStep(operation="ASM", minutes=1800)])
+    assert plan([shared], worker(), worker("C02")).alerts == []
+
+
+# Règles du fichier ------------------------------------------------------------------------
+def test_rules_of_the_repository_are_understood() -> None:
+    assert RULES.ranking == (Criterion.URGENT, Criterion.DUE_DATE)
+
+
+def test_numbers_case_accents_and_spaces_do_not_matter() -> None:
+    text = DEFAULT_RULES.replace("1. Commande", "  1)  COMMANDE").replace("échéance", "echeance")
+    assert parse_rules(text) == RULES
+
+
+@pytest.mark.parametrize(
+    ("text", "field"),
+    [
+        (DEFAULT_RULES + "\n6. Les robes avant les pantalons.", "unknown"),
+        (DEFAULT_RULES + "\n6. Commande urgente d'abord.", "duplicated"),
+        ("\n".join(DEFAULT_RULES.splitlines()[1:]), "missing"),
+        ("", "missing"),
+    ],
+)
+def test_rules_the_code_cannot_follow_are_refused(text: str, field: str) -> None:
+    with pytest.raises(RulesError) as err:
+        parse_rules(text)
+    assert getattr(err.value, field)
+
+
+# Ateliers tirés au hasard ---------------------------------------------------------------------
+OPERATIONS = ["ASM", "BRODE", "FIN"]
+
+
+def random_workshop(rng: random.Random) -> Snapshot:
+    workers: list[dict[str, Any]] = [
+        {
+            "code": f"C{i:02}",
+            "present": rng.random() < 0.8,
+            "operations": [o for o in OPERATIONS if rng.random() < 0.5],
+            "can_cut": rng.random() < 0.3,
+            "current_card_id": None,
+        }
+        for i in range(rng.randint(1, 12))
+    ]
+    cards: list[CardView] = []
+    for order_id in range(1, rng.randint(2, 9)):
+        order: dict[str, Any] = {
+            "order_id": order_id,
+            "urgent": rng.random() < 0.25,
+            "due_date": AT.date() + timedelta(days=rng.randint(0, 14)),
+        }
+        if rng.random() < 0.4:
+            cards.append(cutting(len(cards) + 1, **order))
+            continue
+        for variant in ("M", "L"):
+            for batch in range(1, rng.randint(2, 4)):
+                first = rng.randint(1, 3)
+                for step in range(first, 4):
+                    extra: dict[str, Any] = {}
+                    operation, card_id = OPERATIONS[step - 1], len(cards) + 1
+                    free = [
+                        w
+                        for w in workers
+                        if operation in w["operations"] and w["current_card_id"] is None
+                    ]
+                    if step == first and free and rng.random() < 0.3:
+                        holder = rng.choice(free)
+                        if holder["present"] and rng.random() < 0.5:
+                            holder["current_card_id"] = card_id
+                            extra = {"status": "in_progress"}
+                        else:
+                            extra = {"status": "paused", "held_by": holder["code"]}
+                    if rng.random() < 0.05:
+                        extra["blocked"] = "machine"
+                    extra |= {"variant": variant, "batch_number": batch, "step": step}
+                    cards.append(card(card_id, operation=operation, **order, **extra))
+    return Snapshot.model_validate({"at": AT, "workers": workers, "cards": cards})
+
+
+def test_random_workshops_are_never_refused_and_urgent_work_never_waits() -> None:
+    rng = random.Random(20270115)
+    for _ in range(1000):
+        snapshot = random_workshop(rng)
+        proposal = build_plan(snapshot, RULES)
+        assert verify(snapshot, proposal) == [], snapshot
+        assert build_plan(snapshot, RULES) == proposal
+        cards = {c.id: c for c in snapshot.cards}
+        for w in snapshot.workers:
+            queue = [cards[i] for i in order_of(proposal, w.code)]
+            own = [c for c in queue if c.id != w.current_card_id and c.held_by != w.code]
+            assert [c.urgent for c in own] == sorted((c.urgent for c in own), reverse=True)
