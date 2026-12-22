@@ -216,7 +216,8 @@ def _block_dict(block: Any) -> dict[str, Any]:
 def _tool_output(name: str, snapshot: Snapshot) -> str:
     if name == "list_workers":
         return json.dumps([w.model_dump(mode="json") for w in snapshot.workers])
-    return json.dumps([c.model_dump(mode="json") for c in snapshot.cards])
+    # `next` ne sert qu'au planificateur en code.
+    return json.dumps([c.model_dump(mode="json", exclude={"next"}) for c in snapshot.cards])
 
 
 def run_tool_loop[T: BaseModel](

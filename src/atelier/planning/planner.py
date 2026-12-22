@@ -1,0 +1,127 @@
+"""Planificateur en code (ADR 0038) : même photo, même vérificateur que l'agent, sans modèle.
+
+Les cartes sont prises une à une, par priorité ; chacune va à l'ouvrière présente et compétente
+qui est libre le plus tôt. Le temps estimé d'une carte est le même pour toutes (ADR 0024) : la
+moins occupée est donc aussi celle qui finit le plus tôt, et aucune vitesse par ouvrière n'entre
+dans le calcul. Même entrée, même plan : une décision se rejoue sans rien appeler.
+"""
+
+import math
+from datetime import datetime, time, timedelta
+
+from atelier.clock import from_local, to_local
+from atelier.i18n import translate
+from atelier.planning.rules import Criterion, Rules
+from atelier.planning.schemas import CardView, PlannedCard, PlanProposal, Snapshot, UnassignedCard
+from atelier.planning.verifier import competent
+
+# La coupe n'a pas de temps estimé dans la fiche : valeur commune, écrite à un seul endroit.
+CUT_MINUTES_PER_PIECE = 2
+
+Lot = tuple[int, str, int | None]
+
+
+def card_minutes(card: CardView) -> int:
+    if card.estimated_minutes is not None:
+        return card.estimated_minutes
+    return CUT_MINUTES_PER_PIECE * card.quantity
+
+
+def build_plan(snapshot: Snapshot, rules: Rules, *, locale: str = "fr") -> PlanProposal:
+    present = [w for w in snapshot.workers if w.present]
+    runner = {w.current_card_id: w.code for w in present if w.current_card_id is not None}
+    busy = {w.code: 0 for w in present}  # minutes avant d'être libre, attentes comprises
+    queue = {w.code: 0 for w in present}
+
+    def kept_by(card: CardView) -> str | None:
+        """Ouvrière présente à qui la carte appartient déjà (ADR 0013, ADR 0019)."""
+        if card.id in runner:
+            return runner[card.id]
+        if card.status == "paused" and card.held_by in busy:
+            return card.held_by
+        return None
+
+    def rank(card: CardView) -> tuple[object, ...]:
+        state = 0 if card.id in runner else 1 if kept_by(card) else 2
+        keys: dict[Criterion, object] = {
+            Criterion.URGENT: not card.urgent,
+            Criterion.DUE_DATE: card.due_date,
+        }
+        # À priorité égale, la coupe d'abord : elle donne du travail aux autres.
+        work = (card.kind != "cutting", card.order_id, card.batch_number or 0, card.variant)
+        return (state, *(keys[c] for c in rules.ranking), *work, card.step or 0, card.id)
+
+    assigned: list[PlannedCard] = []
+    unassigned: list[UnassignedCard] = []
+    stuck: set[Lot] = set()  # lots dont une étape reste sans ouvrière
+    lot_ready: dict[Lot, int] = {}  # fin de la dernière étape placée du lot
+    ends: dict[int, int] = {}  # fin de chaque carte placée
+    for card in sorted(snapshot.cards, key=rank):
+        lot = (card.order_id, card.variant, card.batch_number)
+        is_batch = card.kind == "batch"
+        able = [w.code for w in present if competent(w, card)]
+        blocked = card.blocked is not None and card.id not in runner
+        waiting = is_batch and lot in stuck
+        worker = kept_by(card)
+        if blocked or (waiting and card.id not in runner):
+            worker = None
+        elif worker is None and able:
+            worker = min(able, key=lambda code: (busy[code], code))
+        if worker is None:
+            if blocked:
+                cause = translate(locale, f"blockage.cause.{card.blocked}")
+                reason = translate(locale, "plan.reason.blocked", cause=cause)
+            elif waiting and able:
+                reason = translate(locale, "plan.reason.waiting")
+            else:
+                reason = translate(locale, "plan.reason.nobody")
+            if is_batch:
+                stuck.add(lot)
+            unassigned.append(UnassignedCard(card_id=card.id, reason=reason))
+            continue
+        start = max(busy[worker], lot_ready.get(lot, 0) if is_batch else 0)
+        ends[card.id] = busy[worker] = start + card_minutes(card)
+        if is_batch:
+            lot_ready[lot] = ends[card.id]
+        assigned.append(PlannedCard(card_id=card.id, worker_code=worker, position=queue[worker]))
+        queue[worker] += 1
+    alerts = _delay_alerts(snapshot, ends, locale)
+    return PlanProposal(assignments=assigned, unassigned=unassigned, alerts=alerts)
+
+
+def _delay_alerts(snapshot: Snapshot, ends: dict[int, int], locale: str) -> list[str]:
+    """Une alerte par ordre qui finirait après son échéance, même en travaillant sans pause ni
+    nuit : les horaires de l'atelier ne sont pas connus, l'alerte ne se trompe donc que par
+    défaut. Une carte sans ouvrière est déjà signalée avec sa raison."""
+    able: dict[str, int] = {}
+    for worker in snapshot.workers:
+        if worker.present:
+            for operation in worker.operations:
+                able[operation] = able.get(operation, 0) + 1
+    finish: dict[int, int] = {}
+    for card in snapshot.cards:
+        if card.id not in ends:
+            continue
+        # Après la coupe, les lots n'existent pas encore : au mieux, l'opération la plus longue
+        # est partagée entre toutes celles qui savent la faire.
+        after = [math.ceil(s.minutes / able[s.operation]) for s in card.next if s.operation in able]
+        end = ends[card.id] + max(after, default=0)
+        finish[card.order_id] = max(finish.get(card.order_id, 0), end)
+    alerts = []
+    due_dates = {c.order_id: c.due_date for c in snapshot.cards}
+    for order_id, minutes in sorted(finish.items()):
+        due = due_dates[order_id]
+        end_at = snapshot.at + timedelta(minutes=minutes)
+        if end_at > from_local(datetime.combine(due + timedelta(days=1), time.min)):
+            local_end = to_local(end_at)
+            alerts.append(
+                translate(
+                    locale,
+                    "plan.alert.late",
+                    order=order_id,
+                    due=f"{due:%d/%m/%Y}",
+                    end=f"{local_end:%d/%m/%Y}",
+                    time=f"{local_end:%H:%M}",
+                )
+            )
+    return alerts

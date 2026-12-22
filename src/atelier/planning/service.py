@@ -25,6 +25,7 @@ from atelier.models import (
     Event,
     Operation,
     OrderStatus,
+    OrderStep,
     Plan,
     PlanningRules,
     PlanSource,
@@ -39,6 +40,7 @@ from atelier.planning.agent import AgentClient, AgentResult, run_agent
 from atelier.planning.learning import clean_reason
 from atelier.planning.schemas import (
     CardView,
+    NextStep,
     PlannedCard,
     PlanProposal,
     Snapshot,
@@ -164,6 +166,15 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
     blockages = open_blockages(session)
     cards = []
     times: dict[tuple[int, int], OperationTime] = {}  # calcul long : une fois par opération
+
+    def minutes(order_step: OrderStep, quantity: int) -> int:
+        key = (order_step.operation_id, order_step.estimated_seconds_per_piece)
+        if key not in times:
+            times[key] = operation_time(
+                session, key[0], estimated_seconds_per_piece=key[1], min_batches=min_batches
+            )
+        return math.ceil(times[key].used_seconds_per_piece * quantity / 60)
+
     query = (
         session.query(Card)
         .join(ProductionOrder, Card.order_id == ProductionOrder.id)
@@ -180,12 +191,13 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
         if card.kind is CardKind.BATCH:
             order_step = next(s for s in order.steps if s.operation_id == card.operation_id)
             step = order_step.position
-            key = (order_step.operation_id, order_step.estimated_seconds_per_piece)
-            if key not in times:
-                times[key] = operation_time(
-                    session, key[0], estimated_seconds_per_piece=key[1], min_batches=min_batches
-                )
-            estimate = math.ceil(times[key].used_seconds_per_piece * card.quantity / 60)
+            estimate = minutes(order_step, card.quantity)
+        coming = []
+        if card.kind is CardKind.CUTTING:
+            coming = [
+                NextStep(operation=op_codes[s.operation_id], minutes=minutes(s, card.quantity))
+                for s in order.steps
+            ]
         cards.append(
             CardView(
                 id=card.id,
@@ -202,6 +214,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
                 estimated_minutes=estimate,
                 held_by=holders.get(card.id) if card.status is CardStatus.PAUSED else None,
                 blocked=cause.value if cause else None,
+                next=coming,
             )
         )
     return Snapshot(at=at, workers=workers, cards=cards)

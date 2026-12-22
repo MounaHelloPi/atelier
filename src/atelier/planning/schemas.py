@@ -21,6 +21,13 @@ class WorkerView(_Frozen):
     out: bool = False
 
 
+class NextStep(_Frozen):
+    """Opération à venir d'une pièce encore à couper : ses lots n'existent pas encore."""
+
+    operation: str
+    minutes: int
+
+
 class CardView(_Frozen):
     id: int
     kind: Literal["cutting", "batch", "rework"]
@@ -38,6 +45,8 @@ class CardView(_Frozen):
     held_by: str | None = None
     # Blocage déclaré par la propriétaire (ADR 0026).
     blocked: Literal["machine", "material", "instruction", "other"] | None = None
+    # Coupe seulement : travail qui suivra, pour l'alerte de délai du planificateur (ADR 0038).
+    next: list[NextStep] = []
 
 
 class Snapshot(_Frozen):

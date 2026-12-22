@@ -466,5 +466,14 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 ## 41. Format du code d'ouvrière (21 décembre 2026, **décidé par Claude**)
 - Format du code d'ouvrière : on garde lettres et chiffres seulement (2 à 16), sans tiret ; le message du champ donne le format et un exemple (`title` + `workers.code_format`) au lieu d'accepter les tirets (**décidé par Claude**, confirmé par la propriétaire le 22 décembre 2026). Fichiers : `src/atelier/templates/workers.html`, `src/atelier/templates/day_team.html`.
 
+## 42. Planificateur en code (22 décembre 2026, **décidé par Claude**, ADR 0038, demande de la porteuse du projet)
+- Affectation gloutonne : cartes par priorité, chacune à l'ouvrière compétente libre le plus tôt, attente de l'étape précédente comprise. Écarté : un solveur (dépendance, plan difficile à expliquer).
+- `regles.txt` reconnu par phrases connues (numéro, accents, casse et ponctuation finale ignorés) ; ligne inconnue, en double ou manquante = `RulesError`. Seul l'ordre urgence / échéance a un effet.
+- À priorité égale, la coupe passe avant les lots. Avant, elle passait même avant une commande urgente.
+- Lot en pause d'une ouvrière absente : repris selon la priorité de son ordre, pas d'office en premier.
+- Coupe : 2 minutes par pièce, valeur reprise de la démo, faute de temps dans la fiche ; à confirmer par la propriétaire.
+- Alerte de délai calculée sans pause ni nuit, faute d'horaires connus : elle ne signale que les retards certains avec ce plan. Travail après la coupe compté (`CardView.next`), sans l'envoyer à l'agent.
+- La semaine de démo utilise ce planificateur ; ses plans restent enregistrés comme faits à la main.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
