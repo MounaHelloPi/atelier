@@ -536,3 +536,8 @@ déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types
 - L'eval réelle s'arrêtait deux fois au premier cas de chat, avant toute réponse. Cause probable, pas confirmée (l'eval masquait l'erreur) : avec `strict`, l'API compile les schémas en grammaire, limite leur complexité et peut dépasser nos 60 secondes d'attente ; cet outil a cinq formes au choix et est le seul schéma complexe ajouté depuis la dernière eval réussie.
 - Avant : schéma imposé par l'API. Après : schéma donné à l'agent, entrée validée par Pydantic comme avant ; une entrée illisible lui revient comme une erreur. Les autres outils restent stricts.
 - Le rapport d'eval, le terminal et le journal du chat gardent l'erreur exacte de l'API, pas seulement « unavailable ».
+
+## 53. Une commande demandée seule reste un brouillon (22 décembre 2026, **décidé par Claude**)
+- Eval réelle complète du 22 décembre : 30 cas sur 31. `chat-ordre-complet` réussit seul et échoue dans la suite, avec les mêmes consignes. Cause probable : deux outils convenaient (`propose_order`, un brouillon ; `propose_changes`, une commande créée, lancée et planifiée) et la consigne ne disait pas lequel choisir.
+- Comportement gardé, celui du script de démo (étape 3) : une commande demandée seule donne un brouillon. À lancer, à planifier ou avec un autre changement : un lot. La consigne le dit maintenant.
+- Le cas est essayé trois fois au lieu d'une, avec deux expressions interdites (« a été créé », « est enregistré ») : un seul essai ne montrait pas l'hésitation. Un échec affiche aussi la carte reçue.

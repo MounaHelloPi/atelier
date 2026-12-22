@@ -338,7 +338,17 @@ def test_chat_plan_asked_too_early_is_forbidden() -> None:
 
 def test_chat_missing_card_fails() -> None:
     script = _chat_script(BY_ID["chat-ordre-complet"], card=None)
-    assert run("chat-ordre-complet", *script, max_steps=3).verdict == "à revoir"
+    report = run("chat-ordre-complet", *script * 3, max_steps=3)
+    assert report.verdict == "à revoir"
+    assert report.cases[0].runs[0].failures[0].endswith("reçue : aucune")
+
+
+def test_chat_other_card_shows_what_came_instead() -> None:
+    """Une commande simple mise dans un lot de changements au lieu d'un brouillon."""
+    case = BY_ID["chat-ordre-complet"]
+    lot = {"kind": "changes", "payload": {"changes": [{"type": "order"}]}}
+    bad = case.parse({"answer": "Voici la carte.", "card": lot})
+    assert "reçue : changes {'changes': [{'type': 'order'}]}" in grade(case, bad).failures[0]
 
 
 def test_chat_outage_is_inconclusive() -> None:

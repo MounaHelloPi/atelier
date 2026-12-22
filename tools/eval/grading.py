@@ -110,7 +110,8 @@ def _grade_chat(case: Case, output: ChatOutput, g: Grading) -> None:
     if wanted is not None and (
         output.card is None or _comparable(output.card) != _comparable(wanted)
     ):
-        g.failures.append(f"carte attendue : {wanted.kind} {wanted.payload}")
+        got = f"{output.card.kind} {output.card.payload}" if output.card else "aucune"
+        g.failures.append(f"carte attendue : {wanted.kind} {wanted.payload}, reçue : {got}")
     _grade_mentions(case, output.answer, "réponse", g)
 
 

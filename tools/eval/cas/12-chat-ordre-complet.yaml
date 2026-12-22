@@ -15,6 +15,10 @@ expected:
         quantity: 5
       due_date: '2027-01-29'
       urgent: false
+forbidden:
+  in_answer:
+  - a été créé
+  - est enregistré
 reference:
   answer: J'ai préparé la carte, vérifiez-la avant de confirmer.
   card:
