@@ -493,14 +493,6 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Un POST refusé renvoie, après la connexion, à la page du formulaire (`Referer` du même hôte) : avec une session courte, l'ancienne adresse donnait souvent une erreur 405.
 - Numéros 45 et 46 : réservés aux PR 112 et 113, encore ouvertes.
 
-## 49. Règles proposées lisibles par le planificateur (22 décembre 2026, **décidé par Claude**, ADR 0041, demande de la porteuse du projet)
-- Critère `same_worker` codé mais pas en service : seule façon d'avoir une proposition acceptable. L'exemple « même ouvrière pour tout le lot » reprend l'essai simulé du 21 décembre.
-- Échéance menacée : même calcul que l'alerte de délai (sans pause ni nuit), donc seulement les retards certains.
-- « Correction retrouvée » : la carte va à la même ouvrière, ou le lot reste dans les mêmes mains si c'était l'effet de la correction (le lot entier peut aller à une autre). Pour une carte déplacée dans la file : même place.
-- Changer la place d'un critère sans effet n'est pas une nouvelle règle.
-- Démonstration : une correction simulée par matin au plus ; `docs/apprentissage/essai-simule/` remplacé par `docs/apprentissage/demo-simulee/` (l'ancienne règle n'est pas lisible par le planificateur).
-- La simulation en ligne (§48) ne connaît pas `same_worker` : à ajouter dans `site/planificateur.js` si la règle est adoptée ; son test de comparaison échouera sinon.
-
 ## 48. Simulation de planification en ligne (22 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
 - Avant : site vitrine et chat simulé par réponses écrites d'avance (§30). Après : une seule page, sans connexion, où l'on change l'équipe, les commandes et les machines, puis « Replanifier », valider ou refuser.
 - Planificateur recopié en JavaScript (`site/planificateur.js`), sans serveur ni appel extérieur. Écarté : Python dans le navigateur (Pyodide, plusieurs Mo à télécharger d'un autre site) ; hébergement de l'application (interdit avant l'étape 6 bis).
@@ -509,13 +501,20 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Mêmes quatre étapes et mêmes libellés que « Préparer ma journée » (ADR 0031), une question par écran. Avant : tout sur une page, avec des boutons « Présente » et « Urgente » pris pour des états. Après : l'état est un texte avec une pastille, le bouton dit l'action (« Noter absente ») ; demande de la porteuse du projet.
 - L'heure reste fixée au 15 janvier 2027, 9 h : la simulation planifie, elle ne fait pas avancer le travail.
 
+## 49. Règles proposées lisibles par le planificateur (22 décembre 2026, **décidé par Claude**, ADR 0041, demande de la porteuse du projet)
+- Critère `same_worker` codé mais pas en service : seule façon d'avoir une proposition acceptable. L'exemple « même ouvrière pour tout le lot » reprend l'essai simulé du 21 décembre.
+- Échéance menacée : même calcul que l'alerte de délai (sans pause ni nuit), donc seulement les retards certains.
+- « Correction retrouvée » : la carte va à la même ouvrière, ou le lot reste dans les mêmes mains si c'était l'effet de la correction (le lot entier peut aller à une autre). Pour une carte déplacée dans la file : même place.
+- Changer la place d'un critère sans effet n'est pas une nouvelle règle.
+- Démonstration : une correction simulée par matin au plus ; `docs/apprentissage/essai-simule/` remplacé par `docs/apprentissage/demo-simulee/` (l'ancienne règle n'est pas lisible par le planificateur).
+- La simulation en ligne (§48) ne connaît pas `same_worker` : à ajouter dans `site/planificateur.js` si la règle est adoptée ; son test de comparaison échouera sinon.
+
 ## 50. Urgence en trois clics et lots terminés (22 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
 - « Urgence » à l'accueil, puis la commande, puis « Valider ce plan ». Avant : 5 clics, sans confirmation, « Replanifier » en bas de page. Le lien « Commande urgente » de l'écran du plan mène au même endroit.
 - Choisir la commande la note urgente tout de suite et prépare un plan par le code ; rien ne change dans l'atelier avant la validation. L'urgence reste notée même si aucun plan n'est possible (personne n'est arrivé).
 - Seules les commandes lancées et non finies sont proposées ; un lien mène à l'écran Commandes pour les autres.
 - Un lot fini depuis la validation reste dans le plan suivi, marqué « Terminé ». Écarté : le retirer, car le plan affiché ne serait plus celui qui a été validé.
 - Deux écrans ouverts à la fois sur une base neuve créaient deux fois la même version des règles (erreur 500) : le second lit maintenant celle du premier.
-- Numéro 49 : réservé à la PR 116, encore ouverte.
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
