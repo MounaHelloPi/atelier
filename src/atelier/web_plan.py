@@ -18,16 +18,17 @@ from sqlalchemy.orm import Session
 from atelier.blockages import open_blockages
 from atelier.config import Settings
 from atelier.day import URLS
+from atelier.i18n import translate
 from atelier.models import Card, Event, Operation, Plan, ProductionOrder, Skill, Worker
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import AUTO_ACTOR
 from atelier.planning.columns import PlanColumns, build_columns, parse_place
 from atelier.planning.learning import REASON_MAX_LENGTH, ReasonNamesWorkerError
+from atelier.planning.rules import Criterion, RulesError, parse_rules
 from atelier.planning.schemas import PlannedCard, PlanProposal, UnassignedCard, Violation
 from atelier.planning.service import (
     PlanRefusedError,
     active_rules,
-    ask_agent,
     build_snapshot,
     change_assignment,
     current_plan,
@@ -35,8 +36,7 @@ from atelier.planning.service import (
     manual_plan,
     pending_plan,
     plan_as_proposal,
-    prepare_planning,
-    record_decision,
+    plan_by_code,
     reject_plan,
     set_skills,
     validate_plan,
@@ -72,12 +72,29 @@ def default_agent_client() -> AgentClient:
     return client
 
 
+def rules_problems(text: str, locale: str) -> list[str]:
+    """Ce qui empêche le code de suivre les règles, une phrase par problème."""
+
+    def named(key: str, criteria: list[Criterion]) -> list[str]:
+        names = (translate(locale, f"plan.criterion.{c.value}") for c in criteria)
+        return [translate(locale, key, rule=name) for name in names]
+
+    try:
+        parse_rules(text)
+    except RulesError as err:
+        return [
+            *(translate(locale, "plan.rules.unknown", rule=line) for line in err.unknown),
+            *named("plan.rules.duplicated", err.duplicated),
+            *named("plan.rules.missing", err.missing),
+        ]
+    return []
+
+
 def register(
     app: FastAPI,
     templates: Jinja2Templates,
     settings: Settings,
     clock: Callable[[], datetime],
-    agent_client: Callable[[], AgentClient],
 ) -> None:
     factory: Callable[[], Session] = app.state.session_factory
     templates.env.globals["violation_key"] = lambda v: (
@@ -172,10 +189,12 @@ def register(
             if pending
             else None
         )
+        rules = active_rules(session, actor=OWNER)
         ctx = {
             # Plan demandé par la tâche de fond après une sortie sans retour (tâche 2.2).
             "auto_minutes": settings.exit_replan_minutes if proposed_by == AUTO_ACTOR else None,
-            "rules": active_rules(session, actor=OWNER),
+            "rules": rules,
+            "rules_problems": rules_problems(rules.text, settings.locale),
             "current": columns(current),
             "blockages": open_blockages(session),
             "pending": pending,
@@ -207,6 +226,7 @@ def register(
                 "max_tokens",
                 "unreadable",
                 "concurrent",
+                "rules",
             }
             return plan_page(
                 request, session, refusal=refusal, error=erreur if erreur in known else None
@@ -214,30 +234,21 @@ def register(
 
     @app.post("/plan/proposer")
     def post_propose(request: Request) -> Response:
-        try:
-            client = agent_client()
-        except Exception:  # client impossible à créer (pas de clé) : repli manuel à l'écran
-            return back(request, "?erreur=no_key")
-        # Transaction courte avant l'appel au modèle, puis une autre pour tracer :
-        # la base n'est pas verrouillée pendant que l'agent réfléchit (pointages libres).
-        with factory() as session:
-            planning = prepare_planning(session, at=clock(), min_batches=min_batches, actor=OWNER)
-            session.commit()
-        model, max_steps = settings.agent_model, settings.agent_max_steps
-        result = ask_agent(client, planning, model=model, max_steps=max_steps)
         with factory() as session:
             try:
-                decision = record_decision(
-                    session, planning, result, model=model, max_steps=max_steps, actor=OWNER
+                decision = plan_by_code(
+                    session,
+                    at=clock(),
+                    min_batches=min_batches,
+                    actor=OWNER,
+                    locale=settings.locale,
                 )
                 session.commit()
             except IntegrityError:
                 session.rollback()
                 return back(request, "?erreur=concurrent")
         if decision.error:
-            # Panne : la cause, avec les mots du chat (recette du 13 décembre 2026).
-            cause = result.outage if decision.error == "unavailable" else None
-            return back(request, f"?erreur={cause or decision.error}")
+            return back(request, f"?erreur={decision.error}")
         if decision.plan is None:
             return back(request, f"?refus={decision.event_id}")
         return back(request)

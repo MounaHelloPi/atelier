@@ -15,7 +15,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.chat.agent import ChatTurn, run_chat
-from atelier.chat.plans import PlanJob, post_decision, post_error, prepare_job, record_job
+from atelier.chat.plans import (
+    PlanJob,
+    plan_without_agent,
+    post_decision,
+    post_error,
+    prepare_job,
+    record_job,
+)
 from atelier.chat.service import (
     MAX_TEXT,
     ChatError,
@@ -117,6 +124,18 @@ def register(
                 post_error(session, "concurrent", at=clock(), locale=settings.locale)
                 session.commit()
 
+    def code_plan(session: Session) -> bool:
+        try:
+            plan_without_agent(
+                session, at=clock(), min_batches=min_batches, actor=OWNER, locale=settings.locale
+            )
+            session.commit()
+        except IntegrityError:  # un autre plan vient d'être enregistré
+            session.rollback()
+            post_error(session, "concurrent", at=clock(), locale=settings.locale)
+            session.commit()
+        return True
+
     def answer(message_id: int) -> bool:
         """Vrai : un plan a été demandé, les écrans qui le montrent ont changé."""
         at = clock()
@@ -157,6 +176,8 @@ def register(
             if not recorded or toolbox.plan_request is None:
                 return False
             incident_id = toolbox.plan_request.incident_id
+            if incident_id is None:
+                return code_plan(session)
             job = prepare_job(
                 session, incident_id, at=clock(), min_batches=min_batches, actor=OWNER
             )

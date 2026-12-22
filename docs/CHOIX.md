@@ -475,5 +475,11 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Alerte de délai calculée sans pause ni nuit, faute d'horaires connus : elle ne signale que les retards certains avec ce plan. Travail après la coupe compté (`CardView.next`), sans l'envoyer à l'agent.
 - La semaine de démo utilise ce planificateur ; ses plans restent enregistrés comme faits à la main.
 
+## 43. Replanifier sans agent (22 décembre 2026, **décidé par Claude**, ADR 0038)
+- Même événement `plan.decision` que l'agent, avec `source: code` et l'acteur `code` : rejeu et rapport des écarts (ADR 0035) marchent sans changement. Nouvelle origine de plan `code`, sans migration (colonne texte).
+- Une seule transaction : le calcul est immédiat, il n'y a plus d'appel à sortir de la transaction.
+- Règles illisibles : aucun plan, et l'écran du plan liste ce qui est inconnu, en double ou manquant.
+- Le plan lié à un imprévu en texte libre reste demandé à l'agent jusqu'à la tâche 7.5.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

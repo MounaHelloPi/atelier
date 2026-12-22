@@ -22,6 +22,7 @@ from atelier.models import (
     IncidentStatus,
     Plan,
     PlanStatus,
+    ProductionOrder,
     PunchKind,
     Worker,
 )
@@ -34,6 +35,7 @@ from tests.owner import login_owner
 from tests.test_chat import FORM, HTMX, ORDER, T0, Script, _seed, act, count, db, say, send, use
 
 TEXT = "A1 part à 15 h et ne revient pas aujourd'hui."
+ALERT = "délai impossible"
 GOOD = [(1, "A1", 0)]  # carte 1 : la coupe de l'ordre lancé
 
 
@@ -97,9 +99,19 @@ def client(script: Scripts) -> Iterator[TestClient]:
 def ask_plan(
     client: TestClient, script: Scripts, *plans: Response | Exception, incident: int | None = None
 ) -> None:
+    """Sans imprévu, le code construit le plan ; `plans` ne sert qu'avec un imprévu."""
     script.next = [use("request_plan", {"incident_id": incident}), say("Je demande le plan.")]
     script.plans = list(plans)
     send(client, "Refais le plan", "/plan")
+
+
+def plan_with_alert(client: TestClient, script: Scripts) -> None:
+    """Plan reconnaissable à son alerte : échéance passée, délai impossible."""
+    with db(client) as s:
+        s.get(ProductionOrder, 1).due_date = date(2027, 1, 1)
+        s.commit()
+    ask_plan(client, script)
+    assert ALERT in client.get("/ordres").text
 
 
 def report(client: TestClient, script: Scripts, text: str = TEXT) -> None:
@@ -118,9 +130,9 @@ def tool_result(script: Scripts) -> dict[str, Any]:
 
 # Plan --------------------------------------------------------------------------------------
 def test_plan_is_asked_then_validated_from_the_chat(client: TestClient, script: Scripts) -> None:
-    ask_plan(client, script, submit(GOOD, alerts=["Délai serré"]))
-    page = client.get("/ordres").text
-    assert 'action="/chat/cartes/1/confirmer"' in page and "Délai serré" in page
+    ask_plan(client, script)
+    assert len(script.clients) == 1  # le message seulement : aucun appel pour le plan
+    assert 'action="/chat/cartes/1/confirmer"' in client.get("/ordres").text
     with db(client) as s:
         assert s.get(Plan, 1).status is PlanStatus.PROPOSED
     act(client, "/chat/cartes/1/confirmer")
@@ -133,52 +145,55 @@ def test_plan_is_asked_then_validated_from_the_chat(client: TestClient, script: 
 
 def test_only_real_changes_are_marked(client: TestClient, script: Scripts) -> None:
     mark = html("chat.card.plan_changed") + "</strong>"
-    ask_plan(client, script, submit(GOOD))
+    ask_plan(client, script)
     assert mark not in client.get("/ordres").text  # aucun plan suivi : tout est nouveau
     act(client, "/chat/cartes/1/confirmer")
-    ask_plan(client, script, submit(GOOD))
+    ask_plan(client, script)
     assert mark not in client.get("/ordres").text
     with db(client) as s:
         worker = create_worker(s, "B2", "Zohra", actor="owner")
         set_skills(s, worker, set(), can_cut=True, actor="owner")
         punch(s, "B2", PunchKind.ARRIVAL, at=T0)
+        punch(s, "A1", PunchKind.DEPARTURE, at=T0 + timedelta(hours=1))
         s.commit()
-    ask_plan(client, script, submit([(1, "B2", 0)]))
+    ask_plan(client, script)  # A1 partie : la carte passe à B2
     assert mark in client.get("/ordres").text
 
 
 def test_refused_plan_is_never_shown(client: TestClient, script: Scripts) -> None:
-    ask_plan(client, script, submit([(1, "ZZ", 0)], alerts=["Secret du plan refusé"]))
+    report(client, script)
+    script.plans = [submit([(1, "ZZ", 0)], alerts=["Secret du plan refusé"])]
+    act(client, "/chat/cartes/1/confirmer")
     for path in ("/", "/plan", "/ordres"):
         page = client.get(path).text
         assert "Secret du plan refusé" not in page, path
         assert html("plan.violation.unknown_worker", card=1, worker="ZZ") in page
-    assert count(client, Plan) == 0 and count(client, ChatCard) == 0
+    assert count(client, Plan) == 0 and count(client, ChatCard) == 1  # l'imprévu seul
     script.next = [say("D'accord")]
     send(client, "Et alors ?")
     assert "Secret" not in script.last.messages.sent_text()
 
 
 def test_plan_is_checked_again_when_confirmed(client: TestClient, script: Scripts) -> None:
-    ask_plan(client, script, submit(GOOD, alerts=["Contenu du plan"]))
+    plan_with_alert(client, script)
     with db(client) as s:
         punch(s, "A1", PunchKind.DEPARTURE, at=T0 + timedelta(hours=1))
         s.commit()
     act(client, "/chat/cartes/1/confirmer")
     page = client.get("/").text
     assert html("plan.violation.absent", card=1, worker="A1") in page
-    assert "Contenu du plan" not in page and "/chat/cartes/1/confirmer" not in page
+    assert ALERT not in page and "/chat/cartes/1/confirmer" not in page
     with db(client) as s:
         assert s.get(Plan, 1).status is PlanStatus.REJECTED
         assert s.get(ChatCard, 1).status is ChatCardStatus.INVALID
 
 
 def test_refusing_the_card_refuses_the_plan(client: TestClient, script: Scripts) -> None:
-    ask_plan(client, script, submit(GOOD, alerts=["Contenu du plan"]))
+    plan_with_alert(client, script)
     act(client, "/chat/cartes/1/refuser")
     with db(client) as s:
         assert s.get(Plan, 1).status is PlanStatus.REJECTED
-    assert "Contenu du plan" not in client.get("/").text
+    assert ALERT not in client.get("/").text
 
 
 @pytest.mark.parametrize("card_action", ["confirmer", "refuser"])
@@ -188,17 +203,16 @@ def test_refusing_the_card_refuses_the_plan(client: TestClient, script: Scripts)
 def test_plan_decided_on_its_screen_is_not_decided_again(
     client: TestClient, script: Scripts, action: str, wanted: PlanStatus, card_action: str
 ) -> None:
-    ask_plan(client, script, submit(GOOD, alerts=["Contenu du plan"]))
+    plan_with_alert(client, script)
     client.post(f"/plan/1/{action}")
     page = client.get("/").text
-    assert "/chat/cartes/1/confirmer" not in page and "Contenu du plan" not in page
+    assert "/chat/cartes/1/confirmer" not in page and ALERT not in page
     act(client, f"/chat/cartes/1/{card_action}")
     with db(client) as s:
         assert s.get(Plan, 1).status is wanted
 
 
 def test_waiting_plan_can_be_brought_into_the_chat(client: TestClient, script: Scripts) -> None:
-    script.plans = [submit(GOOD)]
     client.post("/plan/proposer")  # comme un plan demandé automatiquement
     script.next = [use("propose_waiting_plan"), say("Voici le plan qui attend.")]
     send(client, "Montre-moi le plan à valider")
@@ -214,7 +228,9 @@ def test_no_waiting_plan_goes_back_to_the_agent(client: TestClient, script: Scri
 
 
 def test_model_down_during_the_plan_is_said(client: TestClient, script: Scripts) -> None:
-    ask_plan(client, script, connection_error())
+    report(client, script)
+    script.plans = [connection_error()]
+    act(client, "/chat/cartes/1/confirmer")
     assert html("plan.error.unavailable") in client.get("/ordres").text
     assert count(client, Plan) == 0
 
@@ -354,6 +370,6 @@ def test_model_calls_never_block_the_punches(client: TestClient, script: Scripts
     client.post("/imprevus", content="text=A1+part", headers=FORM)
     script.next = [submit(GOOD)]
     client.post("/imprevus/1/plan", content="answer=", headers=FORM)
-    ask_plan(client, script, submit(GOOD))
-    assert script.outside_loop == [True] * 5
+    ask_plan(client, script)
+    assert script.outside_loop == [True] * 4
     assert count(client, Plan) == 2

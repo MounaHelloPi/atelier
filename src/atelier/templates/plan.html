@@ -8,6 +8,7 @@
   </div>
 </div>
 {% include "_violations.html" %}
+{% include "_rules_problems.html" %}
 {% if error %}<p role="alert" class="error">{{ t(plan_error_key(error)) }} <a href="/plan/manuel">{{ t("plan.manual_link") }}</a></p>{% endif %}
 
 {% if blockages %}

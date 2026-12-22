@@ -127,19 +127,17 @@ def create_app(
     def check_exits() -> None:
         replan_after_exits(
             session_factory,
-            client_factory,
             at=clock(),
             minutes=settings.exit_replan_minutes,
-            model=settings.agent_model,
-            max_steps=settings.agent_max_steps,
             min_batches=settings.median_min_batches,
+            locale=locale,
         )
 
     async def watch_exits(interval: float) -> None:
         while True:
             await asyncio.sleep(interval)
             try:
-                # Base et modèle bloquants : dans un fil à part, le serveur reste libre.
+                # Base bloquante : dans un fil à part, le serveur reste libre.
                 await asyncio.to_thread(check_exits)
             except Exception:  # la surveillance ne s'arrête jamais sur une erreur
                 logger.exception("exit watch failed")
@@ -228,7 +226,7 @@ def create_app(
     )
     register_punching_screens(app, templates, clock)
     register_cutting_screens(app, templates, default_batch_size=settings.default_batch_size)
-    register_plan_screens(app, templates, settings, clock, client_factory)
+    register_plan_screens(app, templates, settings, clock)
     register_board_screen(app, templates, clock)
     register_correction_screens(app, templates, clock)
     register_blockage_screens(app, templates, clock)
