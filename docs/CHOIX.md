@@ -493,5 +493,13 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Un POST refusé renvoie, après la connexion, à la page du formulaire (`Referer` du même hôte) : avec une session courte, l'ancienne adresse donnait souvent une erreur 405.
 - Numéros 45 et 46 : réservés aux PR 112 et 113, encore ouvertes.
 
+## 48. Simulation de planification en ligne (22 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
+- Avant : site vitrine et chat simulé par réponses écrites d'avance (§30). Après : une seule page, sans connexion, où l'on change l'équipe, les commandes et les machines, puis « Replanifier », valider ou refuser.
+- Planificateur recopié en JavaScript (`site/planificateur.js`), sans serveur ni appel extérieur. Écarté : Python dans le navigateur (Pyodide, plusieurs Mo à télécharger d'un autre site) ; hébergement de l'application (interdit avant l'étape 6 bis).
+- La copie ne peut pas s'écarter en silence : `tests/test_site_simulation.py` compare les deux plans sur 701 ateliers (Node.js, présent en CI ; test sauté s'il est absent).
+- Données tirées de la semaine de démo par `python -m tools.site_simulation`, codes d'ouvrières seulement. Le texte libre et l'agent n'y sont pas : ils demandent une clé API.
+- Mêmes quatre étapes et mêmes libellés que « Préparer ma journée » (ADR 0031), une question par écran. Avant : tout sur une page, avec des boutons « Présente » et « Urgente » pris pour des états. Après : l'état est un texte avec une pastille, le bouton dit l'action (« Noter absente ») ; demande de la porteuse du projet.
+- L'heure reste fixée au 15 janvier 2027, 9 h : la simulation planifie, elle ne fait pas avancer le travail.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

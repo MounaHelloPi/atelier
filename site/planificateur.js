@@ -1,0 +1,135 @@
+/* Copie en JavaScript de src/atelier/planning/planner.py : mêmes entrées, même plan.
+   tests/test_site_simulation.py compare les deux sur des centaines d'ateliers tirés au hasard.
+   Toute modification de planner.py se reporte ici, sinon ce test échoue. */
+"use strict";
+
+const CUT_MINUTES_PER_PIECE = 2;
+const MINUTE = 60000;
+const DAY = 24 * 60 * MINUTE;
+const CAUSES = { machine: "Machine", material: "Matière", instruction: "Consigne", other: "Autre" };
+
+function cardMinutes(card) {
+  return card.estimated_minutes ?? CUT_MINUTES_PER_PIECE * card.quantity;
+}
+
+function competent(worker, card) {
+  return card.kind === "cutting" ? worker.can_cut : worker.operations.includes(card.operation);
+}
+
+function compare(a, b) {
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] < b[i]) return -1;
+    if (a[i] > b[i]) return 1;
+  }
+  return 0;
+}
+
+/* `ranking` : « urgent » et « due_date », dans l'ordre de regles.txt.
+   `localAt` : heure de l'atelier, « 2027-01-15T09:00 ». */
+function buildPlan(snapshot, ranking, localAt) {
+  const present = snapshot.workers.filter((w) => w.present);
+  const runner = new Map(
+    present.filter((w) => w.current_card_id !== null).map((w) => [w.current_card_id, w.code]),
+  );
+  const busy = new Map(present.map((w) => [w.code, 0]));
+  const queue = new Map(present.map((w) => [w.code, 0]));
+
+  function keptBy(card) {
+    if (runner.has(card.id)) return runner.get(card.id);
+    return card.status === "paused" && busy.has(card.held_by) ? card.held_by : null;
+  }
+
+  function rank(card) {
+    const state = runner.has(card.id) ? 0 : keptBy(card) !== null ? 1 : 2;
+    const keys = { urgent: card.urgent ? 0 : 1, due_date: card.due_date };
+    return [
+      state,
+      ...ranking.map((criterion) => keys[criterion]),
+      card.kind === "cutting" ? 0 : 1,
+      card.order_id,
+      card.batch_number ?? 0,
+      card.variant,
+      card.step ?? 0,
+      card.id,
+    ];
+  }
+
+  const assignments = [];
+  const unassigned = [];
+  const stuck = new Set();
+  const lotReady = new Map();
+  const ends = new Map();
+  const sorted = snapshot.cards
+    .map((card) => [rank(card), card])
+    .sort((a, b) => compare(a[0], b[0]));
+  for (const [, card] of sorted) {
+    const lot = JSON.stringify([card.order_id, card.variant, card.batch_number]);
+    const isBatch = card.kind === "batch";
+    const running = runner.has(card.id);
+    const able = present.filter((w) => competent(w, card)).map((w) => w.code);
+    const blocked = card.blocked !== null && !running;
+    const waiting = isBatch && stuck.has(lot);
+    let worker = keptBy(card);
+    if (blocked || (waiting && !running)) {
+      worker = null;
+    } else if (worker === null && able.length) {
+      worker = able.reduce((best, code) =>
+        compare([busy.get(code), code], [busy.get(best), best]) < 0 ? code : best,
+      );
+    }
+    if (worker === null) {
+      let reason = "Personne de présent ne sait la faire.";
+      if (blocked) reason = `Bloquée : ${CAUSES[card.blocked]}.`;
+      else if (waiting && able.length) reason = "Attend l'étape d'avant, qui n'a pas d'ouvrière.";
+      if (isBatch) stuck.add(lot);
+      unassigned.push({ card_id: card.id, reason });
+      continue;
+    }
+    const start = Math.max(busy.get(worker), isBatch ? (lotReady.get(lot) ?? 0) : 0);
+    const end = start + cardMinutes(card);
+    busy.set(worker, end);
+    ends.set(card.id, end);
+    if (isBatch) lotReady.set(lot, end);
+    assignments.push({ card_id: card.id, worker_code: worker, position: queue.get(worker) });
+    queue.set(worker, queue.get(worker) + 1);
+  }
+  return { assignments, unassigned, alerts: delayAlerts(snapshot, ends, localAt) };
+}
+
+function delayAlerts(snapshot, ends, localAt) {
+  const able = new Map();
+  for (const worker of snapshot.workers.filter((w) => w.present)) {
+    for (const operation of worker.operations) able.set(operation, (able.get(operation) ?? 0) + 1);
+  }
+  const finish = new Map();
+  const dueDates = new Map();
+  for (const card of snapshot.cards) {
+    dueDates.set(card.order_id, card.due_date);
+    if (!ends.has(card.id)) continue;
+    const after = card.next
+      .filter((s) => able.has(s.operation))
+      .map((s) => Math.ceil(s.minutes / able.get(s.operation)));
+    const end = ends.get(card.id) + Math.max(0, ...after);
+    finish.set(card.order_id, Math.max(finish.get(card.order_id) ?? 0, end));
+  }
+  // Heure de l'atelier lue comme de l'UTC : le fuseau du navigateur ne change rien.
+  const now = Date.parse(`${localAt}Z`);
+  const alerts = [];
+  for (const [order, minutes] of [...finish].sort((a, b) => a[0] - b[0])) {
+    const due = dueDates.get(order);
+    const end = now + minutes * MINUTE;
+    if (end <= Date.parse(`${due}T00:00Z`) + DAY) continue;
+    const iso = new Date(end).toISOString();
+    alerts.push(
+      `Ordre n° ${order} : délai impossible. Même sans pause, il finirait le ` +
+        `${frenchDate(iso)} à ${iso.slice(11, 16)}, après son échéance du ${frenchDate(due)}.`,
+    );
+  }
+  return alerts;
+}
+
+function frenchDate(iso) {
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+}
+
+if (typeof module !== "undefined") module.exports = { buildPlan };
