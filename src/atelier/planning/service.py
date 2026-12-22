@@ -1,4 +1,4 @@
-"""Cycle d'un plan : photo de l'atelier, décision de l'agent tracée, vérification,
+"""Cycle d'un plan : photo de l'atelier, plan du code (ADR 0038) tracé, vérification,
 proposition, modification par la propriétaire, validation, repli manuel, rejeu.
 
 Un plan refusé par la vérification n'est jamais enregistré comme plan : seule la
@@ -25,6 +25,7 @@ from atelier.models import (
     Event,
     Operation,
     OrderStatus,
+    OrderStep,
     Plan,
     PlanningRules,
     PlanSource,
@@ -37,8 +38,11 @@ from atelier.models import (
 )
 from atelier.planning.agent import AgentClient, AgentResult, run_agent
 from atelier.planning.learning import clean_reason
+from atelier.planning.planner import build_plan
+from atelier.planning.rules import RulesError, parse_rules
 from atelier.planning.schemas import (
     CardView,
+    NextStep,
     PlannedCard,
     PlanProposal,
     Snapshot,
@@ -164,6 +168,15 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
     blockages = open_blockages(session)
     cards = []
     times: dict[tuple[int, int], OperationTime] = {}  # calcul long : une fois par opération
+
+    def minutes(order_step: OrderStep, quantity: int) -> int:
+        key = (order_step.operation_id, order_step.estimated_seconds_per_piece)
+        if key not in times:
+            times[key] = operation_time(
+                session, key[0], estimated_seconds_per_piece=key[1], min_batches=min_batches
+            )
+        return math.ceil(times[key].used_seconds_per_piece * quantity / 60)
+
     query = (
         session.query(Card)
         .join(ProductionOrder, Card.order_id == ProductionOrder.id)
@@ -180,12 +193,13 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
         if card.kind is CardKind.BATCH:
             order_step = next(s for s in order.steps if s.operation_id == card.operation_id)
             step = order_step.position
-            key = (order_step.operation_id, order_step.estimated_seconds_per_piece)
-            if key not in times:
-                times[key] = operation_time(
-                    session, key[0], estimated_seconds_per_piece=key[1], min_batches=min_batches
-                )
-            estimate = math.ceil(times[key].used_seconds_per_piece * card.quantity / 60)
+            estimate = minutes(order_step, card.quantity)
+        coming = []
+        if card.kind is CardKind.CUTTING:
+            coming = [
+                NextStep(operation=op_codes[s.operation_id], minutes=minutes(s, card.quantity))
+                for s in order.steps
+            ]
         cards.append(
             CardView(
                 id=card.id,
@@ -202,6 +216,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
                 estimated_minutes=estimate,
                 held_by=holders.get(card.id) if card.status is CardStatus.PAUSED else None,
                 blocked=cause.value if cause else None,
+                next=coming,
             )
         )
     return Snapshot(at=at, workers=workers, cards=cards)
@@ -383,6 +398,45 @@ def propose_plan(
     planning = prepare_planning(session, at=at, min_batches=min_batches, actor=actor)
     result = ask_agent(client, planning, model=model, max_steps=max_steps)
     return record_decision(session, planning, result, model=model, max_steps=max_steps, actor=actor)
+
+
+def plan_by_code(
+    session: Session, *, at: datetime, min_batches: int, actor: str, locale: str = "fr"
+) -> Decision:
+    """Plan construit par le code (ADR 0038) : aucun appel au modèle, donc une seule
+    transaction. Même vérification et même trace que l'agent ; `actor` a fait la demande."""
+    planning = prepare_planning(session, at=at, min_batches=min_batches, actor=actor)
+    proposal: PlanProposal | None = None
+    error: str | None = None
+    try:
+        proposal = build_plan(planning.snapshot, parse_rules(planning.rules_text), locale=locale)
+    except RulesError:
+        error = "rules"
+    violations = verify(planning.snapshot, proposal) if proposal else []
+    accepted = proposal is not None and not violations
+    event = record_event(
+        session,
+        kind="plan.decision",
+        entity="plan",
+        entity_id=0,
+        actor="code",
+        payload={
+            "source": PlanSource.CODE.value,
+            "rules_version": planning.rules_version,
+            "error": error,
+            "snapshot": planning.snapshot.model_dump(mode="json"),
+            "proposal": proposal.model_dump(mode="json") if proposal else None,
+            "violations": [v.model_dump(mode="json") for v in violations],
+            "accepted": accepted,
+        },
+    )
+    session.flush()
+    plan = None
+    if accepted and proposal is not None:
+        plan = _store_plan(
+            session, proposal, source=PlanSource.CODE, decision_event_id=event.id, actor=actor
+        )
+    return Decision(event_id=event.id, plan=plan, violations=violations, error=error)
 
 
 _REPLAYABLE = {"plan.decision", "plan.manual", "plan.assignment_changed", "plan.validated"}

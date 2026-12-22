@@ -4,8 +4,8 @@ Données fictives, toujours identiques : même graine et même date, mêmes donn
 *joué* avec ses vraies fonctions (pointage, coupe, plan vérifié, contrôle, envoi), pas rempli
 table par table : ce que la démo montre est un état que l'application sait produire.
 
-Le plan de chaque journée vient d'une règle simple écrite ici, enregistrée comme un plan fait à
-la main : aucune décision n'est attribuée à l'agent. Ni le modèle ni la boutique ne sont
+Le plan de chaque journée vient du planificateur en code (ADR 0038), enregistré comme un plan
+fait à la main : aucune décision n'est attribuée à l'agent. Ni le modèle ni la boutique ne sont
 appelés (`FakeShop`). Une base qui contient déjà quelque chose est refusée.
 """
 
@@ -50,9 +50,15 @@ from atelier.orders import (
     launch_order,
     save_tech_sheet,
 )
-from atelier.planning.schemas import CardView, PlannedCard, PlanProposal, Snapshot, UnassignedCard
-from atelier.planning.service import build_snapshot, manual_plan, set_skills, validate_plan
-from atelier.planning.verifier import competent
+from atelier.planning.planner import CUT_MINUTES_PER_PIECE, build_plan
+from atelier.planning.rules import parse_rules
+from atelier.planning.service import (
+    DEFAULT_RULES,
+    build_snapshot,
+    manual_plan,
+    set_skills,
+    validate_plan,
+)
 from atelier.punching import create_worker, current_card, punch
 from atelier.quality import DefectCount, record_defects
 from atelier.rework import awaits_result, create_rework, record_result, rework_cards
@@ -72,7 +78,7 @@ HISTORY_DAYS = 5  # jours ouvrés avant le jour de la démo
 LAST_DAY = HISTORY_DAYS - 1  # la veille de la démo
 BATCH_SIZE = 10
 MIN_BATCHES = 5
-CUT_MINUTES_PER_PIECE = 2
+RULES = parse_rules(DEFAULT_RULES)
 
 HOODIE, TROUSERS, JACKET = DEMO_SKUS
 # Opération : nom, secondes par pièce.
@@ -142,56 +148,6 @@ def _days(last: date) -> list[date]:
     return [*days, last]
 
 
-def propose(snapshot: Snapshot) -> PlanProposal:
-    """Plan simple, que le code vérifie comme les autres : cartes en cours, puis en pause, puis
-    coupes (elles alimentent l'atelier), urgence et échéance ; chacune va à l'ouvrière présente
-    et compétente la moins chargée."""
-    present = [w for w in snapshot.workers if w.present]
-    runner = {w.current_card_id: w.code for w in present if w.current_card_id is not None}
-    load = {w.code: 0 for w in present}
-    queue = {w.code: 0 for w in present}
-
-    def rank(card: CardView) -> tuple[object, ...]:
-        state = 0 if card.id in runner else 1 if card.status == "paused" else 2
-        lot = (card.order_id, card.batch_number or 0, card.step or 0, card.id)
-        return (state, card.kind != "cutting", not card.urgent, card.due_date, *lot)
-
-    assigned: list[PlannedCard] = []
-    unassigned: list[UnassignedCard] = []
-    waiting: set[tuple[object, ...]] = set()  # lots dont une étape reste sans ouvrière
-    for card in sorted(snapshot.cards, key=rank):
-        lot = (card.order_id, card.variant, card.batch_number)
-        able = [w.code for w in present if competent(w, card)]
-        worker: str | None = None
-        if card.id in runner:
-            worker = runner[card.id]
-        elif card.blocked or (card.kind == "batch" and lot in waiting):
-            worker = None
-        elif card.status == "paused" and card.held_by in load:
-            worker = card.held_by
-        elif able:
-            worker = min(able, key=lambda code: (load[code], code))
-        if worker is None:
-            # La vraie raison (recette, point 5) : bloquée, étape d'avant, ou personne.
-            if card.blocked and card.id not in runner:
-                cause = translate("fr", f"blockage.cause.{card.blocked}")
-                reason = translate("fr", "demo.unassigned_blocked", cause=cause)
-            elif card.kind == "batch" and lot in waiting and not able:
-                reason = translate("fr", "demo.unassigned_nobody")
-            elif card.kind == "batch" and lot in waiting:
-                reason = translate("fr", "demo.unassigned_waiting")
-            else:
-                reason = translate("fr", "demo.unassigned_nobody")
-            if card.kind == "batch":
-                waiting.add(lot)
-            unassigned.append(UnassignedCard(card_id=card.id, reason=reason))
-            continue
-        assigned.append(PlannedCard(card_id=card.id, worker_code=worker, position=queue[worker]))
-        queue[worker] += 1
-        load[worker] += card.estimated_minutes or CUT_MINUTES_PER_PIECE * card.quantity
-    return PlanProposal(assignments=assigned, unassigned=unassigned)
-
-
 @dataclass
 class _Week:
     """La semaine jouée pas à pas ; `at` est l'heure simulée, en UTC."""
@@ -247,7 +203,11 @@ class _Week:
     def plan(self) -> None:
         snapshot = build_snapshot(self.session, self.at, min_batches=MIN_BATCHES)
         plan = manual_plan(
-            self.session, propose(snapshot), at=self.at, min_batches=MIN_BATCHES, actor=OWNER
+            self.session,
+            build_plan(snapshot, RULES),
+            at=self.at,
+            min_batches=MIN_BATCHES,
+            actor=OWNER,
         )
         validate_plan(self.session, plan, at=self.at, min_batches=MIN_BATCHES, actor=OWNER)
         self.replan = False

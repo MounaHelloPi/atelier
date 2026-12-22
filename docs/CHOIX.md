@@ -464,13 +464,34 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Différence des règles : dernière ligne des règles actuelles terminée par un saut de ligne (sinon le diff collait deux lignes).
 
 ## 41. Format du code d'ouvrière (21 décembre 2026, **décidé par Claude**)
-- Format du code d'ouvrière : on garde lettres et chiffres seulement (2 à 16), sans tiret ; le message du champ donne le format et un exemple (`title` + `workers.code_format`) au lieu d'accepter les tirets (**décidé par Claude**, à confirmer par la propriétaire). Fichiers : `src/atelier/templates/workers.html`, `src/atelier/templates/day_team.html`.
+- Format du code d'ouvrière : on garde lettres et chiffres seulement (2 à 16), sans tiret ; le message du champ donne le format et un exemple (`title` + `workers.code_format`) au lieu d'accepter les tirets (**décidé par Claude**, confirmé par la propriétaire le 22 décembre 2026). Fichiers : `src/atelier/templates/workers.html`, `src/atelier/templates/day_team.html`.
 
-## 44. Session close après inactivité (22 décembre 2026, **décidé par Claude**, ADR 0040, demande de la porteuse du projet)
+## 42. Planificateur en code (22 décembre 2026, **décidé par Claude**, ADR 0038, demande de la porteuse du projet)
+- Affectation gloutonne : cartes par priorité, chacune à l'ouvrière compétente libre le plus tôt, attente de l'étape précédente comprise. Écarté : un solveur (dépendance, plan difficile à expliquer).
+- `regles.txt` reconnu par phrases connues (numéro, accents, casse et ponctuation finale ignorés) ; ligne inconnue, en double ou manquante = `RulesError`. Seul l'ordre urgence / échéance a un effet.
+- À priorité égale, la coupe passe avant les lots. Avant, elle passait même avant une commande urgente.
+- Lot en pause d'une ouvrière absente : repris selon la priorité de son ordre, pas d'office en premier.
+- Coupe : 2 minutes par pièce, valeur reprise de la démo, faute de temps dans la fiche ; à confirmer par la propriétaire.
+- Alerte de délai calculée sans pause ni nuit, faute d'horaires connus : elle ne signale que les retards certains avec ce plan. Travail après la coupe compté (`CardView.next`), sans l'envoyer à l'agent.
+- La semaine de démo utilise ce planificateur ; ses plans restent enregistrés comme faits à la main.
+
+## 43. Replanifier sans agent (22 décembre 2026, **décidé par Claude**, ADR 0038)
+- Même événement `plan.decision` que l'agent, avec `source: code` et l'acteur `code` : rejeu et rapport des écarts (ADR 0035) marchent sans changement. Nouvelle origine de plan `code`, sans migration (colonne texte).
+- Une seule transaction : le calcul est immédiat, il n'y a plus d'appel à sortir de la transaction.
+- Règles illisibles : aucun plan, et l'écran du plan liste ce qui est inconnu, en double ou manquant.
+- Le plan lié à un imprévu en texte libre reste demandé à l'agent jusqu'à la tâche 7.5.
+
+## 44. Commande urgente et présence par formulaire (22 décembre 2026, **décidé par Claude**, ADR 0023 et 0038)
+- Présence en un clic : un vrai pointage à l'heure actuelle (arrivée, retour de sortie ou départ), avec les contrôles et les effets du pointage, noté comme correction de la propriétaire ; motif rempli par l'outil. Une heure passée reste sur l'écran des corrections, avec un motif écrit.
+- « Rendre urgente » ou « Retirer l'urgence » sur toute commande non terminée, même lancée ; tracé (`order.urgency_changed`). Le plan validé ne bouge pas : « Replanifier » est proposé sur les mêmes écrans.
+- Boutons placés dans la démarche guidée (équipe, commandes), avec un lien depuis l'écran du plan : pas de nouvel écran.
+- Message d'erreur des temps d'opération corrigé : la saisie est en minutes, pas en secondes.
+
+## 47. Session close après inactivité (22 décembre 2026, **décidé par Claude**, ADR 0040, demande de la porteuse du projet)
 - La porteuse du projet a demandé une session plus courte que 12 heures ; les valeurs (15 minutes sans action, 8 heures au plus) sont un choix de Claude, constantes de `src/atelier/auth.py`.
 - Sans migration : `expires_at` avance à chaque action, une écriture par minute au plus. Un GET htmx est un rechargement automatique et ne prolonge rien.
 - Un POST refusé renvoie, après la connexion, à la page du formulaire (`Referer` du même hôte) : avec une session courte, l'ancienne adresse donnait souvent une erreur 405.
-- Numéros 42 et 43 : pris par les PR 108 et 109, encore ouvertes.
+- Numéros 45 et 46 : réservés aux PR 112 et 113, encore ouvertes.
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

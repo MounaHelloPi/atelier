@@ -225,6 +225,25 @@ def launch_order(session: Session, order: ProductionOrder, *, actor: str) -> Non
     create_cutting_cards(session, order, actor=actor)
 
 
+def set_urgent(session: Session, order: ProductionOrder, urgent: bool, *, actor: str) -> None:
+    """Rend un ordre urgent, ou retire l'urgence, même après le lancement. Le plan ne change
+    qu'à la prochaine planification."""
+    if order.status is OrderStatus.DONE:
+        raise ValueError("order is done")
+    if order.urgent is urgent:
+        return
+    order.urgent = urgent
+    session.flush()
+    record_event(
+        session,
+        kind="order.urgency_changed",
+        entity="order",
+        entity_id=order.id,
+        actor=actor,
+        payload={"urgent": urgent},
+    )
+
+
 _FROZEN_ORDER_ATTRS = ("article_id", "instructions", "steps", "lines")
 
 

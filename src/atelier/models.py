@@ -264,6 +264,7 @@ class PunchCorrection(Base):
 
 class PlanSource(StrEnum):
     AGENT = "agent"
+    CODE = "code"  # planificateur (ADR 0038)
     MANUAL = "manual"
 
 

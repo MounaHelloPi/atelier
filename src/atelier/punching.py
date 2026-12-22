@@ -209,10 +209,18 @@ def _card_to_resume(session: Session, exit_punch: Punch, worker: Worker) -> Card
 
 
 def punch(
-    session: Session, code: str, kind: PunchKind, *, at: datetime, card_id: int | None = None
+    session: Session,
+    code: str,
+    kind: PunchKind,
+    *,
+    at: datetime,
+    card_id: int | None = None,
+    actor: str | None = None,
 ) -> Punch:
-    """Enregistre un pointage après vérification ; lève une erreur sans rien écrire sinon."""
+    """Enregistre un pointage après vérification ; lève une erreur sans rien écrire sinon.
+    `actor` : qui le saisit, si ce n'est pas l'ouvrière elle-même (`corrections.set_presence`)."""
     worker = find_worker(session, code)
+    actor = actor or worker.code
     last = _last_punch(session, worker, frozenset(PunchKind))
     if last is not None and at < last.at:
         raise PunchRefusedError("punch.error.time")
@@ -271,9 +279,9 @@ def punch(
             PunchKind.EXIT: CardStatus.PAUSED,
             PunchKind.RETURN: CardStatus.IN_PROGRESS,
         }[kind]
-        transition_card(session, card, target, actor=worker.code)
+        transition_card(session, card, target, actor=actor)
         if kind is PunchKind.CARD_START:
-            on_card_started(session, card, actor=worker.code)
+            on_card_started(session, card, actor=actor)
     p = Punch(worker_id=worker.id, kind=kind, at=at, card_id=card.id if card else None)
     session.add(p)
     session.flush()
@@ -282,7 +290,7 @@ def punch(
         kind="punch.recorded",
         entity="punch",
         entity_id=p.id,
-        actor=worker.code,
+        actor=actor,
         payload={"kind": kind.value, "at": at.isoformat(), "card_id": p.card_id},
     )
     return p
