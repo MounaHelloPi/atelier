@@ -12,8 +12,9 @@
 | Ordre | Ordre de fabrication : quantités par variante, échéance, urgence, copie figée de la fiche | commande de fabrication |
 | Lot | Groupe de pièces coupées suivi ensemble ; taille par défaut réglable | paquet |
 | Carte | Carte de travail du plan : coupe, lot sur une opération ou retouche | tâche, ticket |
-| Plan | Affectation des cartes aux ouvrières, construite par l'agent, vérifiée par le code, validée par la propriétaire | planning |
-| Règles du plan | Règles de priorité en français, modifiées dans le dépôt et soumises à l'eval | |
+| Plan | Affectation des cartes aux ouvrières, construite et vérifiée par le code, validée par la propriétaire | planning |
+| Règles du plan | Règles de priorité en français (`regles.txt`), lues par le code, modifiées dans le dépôt | |
+| Lot de changements | Demande en texte libre traduite par l'agent : faits, nouveau plan et effets de bord, validés ou annulés ensemble | lot (réservé aux pièces) |
 | Chat | Conversation unique de la propriétaire avec l'agent, présente sur tous ses écrans | assistant, bot |
 | Carte de confirmation | Modification préparée par l'agent, vérifiée par le code, enregistrée seulement si la propriétaire confirme | |
 | Mode secours | Formulaires affichés quand l'agent est en panne | mode dégradé |

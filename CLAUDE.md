@@ -1,6 +1,6 @@
 # CLAUDE.md : agent de pilotage d'un atelier de confection
 
-Système qui pilote un atelier de confection de 12 personnes au maximum, de l'ordre de fabrication à l'entrée en stock : un seul agent construit le plan, le code le vérifie, la propriétaire le valide. Principe : l'ambiance de l'atelier doit être douce et efficace.
+Système qui pilote un atelier de confection de 12 personnes au maximum, de l'ordre de fabrication à l'entrée en stock : le code construit et vérifie le plan, la propriétaire le valide, un seul agent traduit ses demandes en texte libre (ADR 0038). Principe : l'ambiance de l'atelier doit être douce et efficace.
 
 ## Sources de vérité (à lire avant toute tâche)
 - `SPEC.md` : périmètre, rôles, parcours, ordre de construction.
@@ -12,7 +12,7 @@ Système qui pilote un atelier de confection de 12 personnes au maximum, de l'or
 Les décisions de la section « Décisions de la propriétaire » priment sur `SPEC.md`, les ADR et la planification tant qu'elles n'y sont pas reportées. Signaler tout écart trouvé.
 
 ## État
-Données fictives. Étape en cours : **préparation de la démo** (étapes 1 à 4 terminées ; étape 6 en cours : code fait, reste la répétition connectée dans Docker et le plan B rejoué (6.4) ; 6 bis après la démo ; 3.6 acceptée le 13 décembre 2026 ; 3.10 à faire essayer par une personne qui ne connaît pas l'outil ; essai 1.9 validé le 12 décembre 2026). Démo le 15 janvier 2027. Mettre à jour cette ligne à chaque changement d'étape.
+Données fictives. Étape en cours : **7, planification autonome** (`docs/planification.md`), à démontrer le 15 janvier 2027 (étapes 1 à 4 terminées ; étape 6 en cours : code fait, reste la répétition connectée dans Docker et le plan B rejoué (6.4) ; 6 bis après la démo ; 3.6 acceptée le 13 décembre 2026 ; 3.10 à faire essayer par une personne qui ne connaît pas l'outil ; essai 1.9 validé le 12 décembre 2026). Démo le 15 janvier 2027. Mettre à jour cette ligne à chaque changement d'étape.
 
 ## Décisions de la propriétaire (11 décembre 2026)
 - **Pas d'évaluation individuelle** : ni évaluation à 30 jours, ni rendement, retard ou classement par ouvrière. L'étape 4 montre les blocages et leur cause (machine, matière, consigne, absence…). « Machine » reste une simple cause, sans table des machines.
@@ -29,6 +29,11 @@ Données fictives. Étape en cours : **préparation de la démo** (étapes 1 à 
   - Pièces abîmées ou retouches saisies par erreur : « Annuler la dernière saisie » tant que la retouche n'a pas commencé, l'annulation tracée au journal.
   - Échéance déjà passée : refusée aussi dans le formulaire, comme dans le chat.
   - Causes de blocage sur l'écran de la propriétaire seulement, pas au grand écran.
+
+- **Décisions du 22 décembre 2026 (ADR 0038 et 0039)** :
+  - Le code construit le plan ; tout se fait par formulaire, sans agent ; l'agent sert au texte libre et passe par le même code. Remplace « formulaires en cas de panne » du 12 décembre.
+  - L'agent propose un lot (faits, plan, effets de bord), simulé ; rien n'est enregistré avant la validation ; le lot est annulable.
+  - L'agent peut proposer un départ ou une arrivée à l'heure actuelle, jamais une heure passée.
 
 ## Règles de travail
 1. Une seule étape à la fois. Une idée hors étape va dans `docs/planification.md` (section « Idées »), pas dans le code.
@@ -77,10 +82,10 @@ Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par co
 
 ## Invariants de l'agent (non négociables)
 - Un seul agent. Il propose, la propriétaire décide : chaque plan et chaque mise à jour sont validés par elle.
-- L'agent construit le plan à partir des règles en français ; le code vérifie le plan (absentes, compétences, ordre des opérations, lots oubliés ou en double, lot en cours non déplacé) ; un plan refusé n'est jamais affiché.
+- Le code construit le plan à partir de `regles.txt` (ligne inconnue = erreur, jamais ignorée), puis le vérifie (absentes, compétences, ordre des opérations, lots oubliés ou en double, lot en cours non déplacé) ; un plan refusé n'est jamais affiché.
 - L'agent n'écrit jamais en base : il appelle des fonctions du backend à droits limités, entrées et sorties validées par Pydantic.
 - L'agent ne reçoit que des codes d'ouvrières, jamais de nom.
-- Interdits à l'agent : payer, commander, publier, modifier des heures, noter ou classer une ouvrière, sanctionner, licencier.
+- Interdits à l'agent : payer, commander, publier, modifier une heure passée, noter ou classer une ouvrière, sanctionner, licencier.
 - Les calculs (totaux, durées, médianes, blocages) se font en code, pas par le modèle.
 - Les règles se modifient dans le dépôt, pas à l'écran ; toute modification passe le script d'eval avant fusion. Chaque décision de l'agent est tracée et rejouable.
 
