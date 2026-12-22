@@ -154,18 +154,24 @@ def set_owner_password(session: Session, password_hash: str) -> None:
     session.flush()
 
 
-SESSION_HOURS = 12
+# Fin de session (ADR 0040) : sans action pendant IDLE_MINUTES, et au plus tard SESSION_HOURS
+# après la connexion, même avec des actions.
+SESSION_HOURS = 8
+IDLE_MINUTES = 15
+# Une prolongation par minute au plus : pas une écriture en base à chaque page.
+RENEW_AFTER = timedelta(minutes=1)
 
 
 def open_session(session: Session) -> str:
-    """Nouvelle session de 12 heures fixes ; renvoie le jeton, seule l'empreinte va en base."""
+    """Nouvelle session, close après IDLE_MINUTES sans action ; renvoie le jeton, seule
+    l'empreinte va en base."""
     token = secrets.token_urlsafe(32)
     now = utcnow()
     session.add(
         OwnerSession(
             token_hash=token_digest(token),
             created_at=now,
-            expires_at=now + timedelta(hours=SESSION_HOURS),
+            expires_at=now + timedelta(minutes=IDLE_MINUTES),
         )
     )
     session.flush()
@@ -180,6 +186,16 @@ def find_session(session: Session, token: str) -> OwnerSession | None:
     if row is None or row.closed_at is not None or row.expires_at <= utcnow():
         return None
     return row
+
+
+def renew_session(row: OwnerSession) -> bool:
+    """Repousse la fin après une action ; vrai si la ligne a changé (à valider par l'appelant)."""
+    limit = row.created_at + timedelta(hours=SESSION_HOURS)
+    target = min(utcnow() + timedelta(minutes=IDLE_MINUTES), limit)
+    if target - row.expires_at < RENEW_AFTER:
+        return False
+    row.expires_at = target
+    return True
 
 
 def close_session(session: Session, token: str) -> None:
