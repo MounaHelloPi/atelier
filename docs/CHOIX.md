@@ -496,5 +496,11 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - La liste des cartes envoyée au chat ne contient plus le travail après la coupe, qui ne sert qu'au code.
 - Eval : 31 cas. Un départ prévu plus tard ne donne plus de carte ; trois cas ajoutés (plusieurs changements, commande ambiguë, machine en panne).
 
+## 47. Session close après inactivité (22 décembre 2026, **décidé par Claude**, ADR 0040, demande de la porteuse du projet)
+- La porteuse du projet a demandé une session plus courte que 12 heures ; les valeurs (15 minutes sans action, 8 heures au plus) sont un choix de Claude, constantes de `src/atelier/auth.py`.
+- Sans migration : `expires_at` avance à chaque action, une écriture par minute au plus. Un GET htmx est un rechargement automatique et ne prolonge rien.
+- Un POST refusé renvoie, après la connexion, à la page du formulaire (`Referer` du même hôte) : avec une session courte, l'ancienne adresse donnait souvent une erreur 405.
+- Numéros 45 et 46 : réservés aux PR 112 et 113, encore ouvertes.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

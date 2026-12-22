@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from fastapi import Request
 
-from atelier.auth import PasswordError, find_session, owner_password_hash
+from atelier.auth import PasswordError, find_session, owner_password_hash, renew_session
 from atelier.events import record_event
 
 # Seule liste des routes ouvertes sans connexion (postes de l'atelier et santé), par couple
@@ -162,6 +162,26 @@ def is_public(request: Request) -> bool:
     return _route_key(request) in PUBLIC_ROUTES
 
 
+def _is_automatic(request: Request) -> bool:
+    """Rechargement périodique d'un écran ouvert (`hx-trigger="every …"`) : pas une action. Sans
+    cette règle, un accueil laissé ouvert garderait la session en vie (ADR 0040)."""
+    return request.method == "GET" and "HX-Request" in request.headers
+
+
+def _return_url(request: Request) -> str:
+    """Page à rouvrir après la connexion. Un POST refusé revient à la page du formulaire
+    (`Referer` du même hôte) : son adresse n'accepte souvent pas de GET."""
+    if request.method == "GET":
+        query = request.url.query
+        return f"{request.url.path}?{query}" if query else request.url.path
+    referer = request.headers.get("referer", "")
+    if _host_of(referer) == request.headers.get("host", "").lower():
+        parts = urlsplit(referer)
+        path = parts.path or "/"
+        return f"{path}?{parts.query}" if parts.query else path
+    return request.url.path
+
+
 def require_owner(request: Request) -> None:
     """Dépendance globale « propriétaire exigée »."""
     key = _route_key(request)
@@ -182,10 +202,10 @@ def require_owner(request: Request) -> None:
         if key in PUBLIC_ROUTES:
             return
         token = request.cookies.get(COOKIE_NAME)
-        if token and find_session(db, token) is not None:
+        current = find_session(db, token) if token else None
+        if current is not None:
+            if not _is_automatic(request) and renew_session(current):
+                db.commit()
             return
     _log_refusal(request, "access_denied")
-    target = request.url.path
-    if request.method == "GET" and request.url.query:
-        target = f"{target}?{request.url.query}"
-    raise OwnerRequiredError(target)
+    raise OwnerRequiredError(_return_url(request))
