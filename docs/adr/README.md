@@ -17,7 +17,7 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0010 | Le projet sert aussi de support à la certification Claude Certified Architect | Accepté (suspension du code remplacée par 0012) |
 | 0011 | Intégration continue avec GitHub Actions | Accepté |
 | 0012 | Reprise du code avant la démo et mode de travail par étape | Accepté |
-| 0013 | Un seul agent qui construit le plan, vérifié par le code, validé par la propriétaire | Accepté ; partiellement remplacé par 0024 |
+| 0013 | Un seul agent qui construit le plan, vérifié par le code, validé par la propriétaire | Accepté ; partiellement remplacé par 0024 et 0038 |
 | 0014 | Interfaces Jinja et HTMX seulement, textes traduisibles | Accepté |
 | 0015 | Pointage par code tapé, sans QR ni coupons avant la démo | Accepté |
 | 0016 | États d'ordre et de carte de travail, journal en ajout seul | Accepté ; partiellement remplacé par 0024 |
@@ -27,10 +27,10 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0020 | Heures stockées en UTC, affichées dans le fuseau de l'atelier | Accepté |
 | 0021 | Reprise d'un lot en pause par une autre ouvrière, sortie en cours de journée | Accepté |
 | 0022 | Imprévus en texte libre envoyés au modèle, prénoms refusés avant l'envoi | Accepté |
-| 0023 | Correction des pointages par ajout ou annulation, jamais par modification | Accepté |
+| 0023 | Correction des pointages par ajout ou annulation, jamais par modification | Accepté ; partiellement remplacé par 0039 |
 | 0024 | Périmètre de la démo : pas d'évaluation individuelle, règles fixes, boutique suspendue | Accepté |
-| 0025 | Chat avec l'agent comme accueil, formulaires en mode secours | Accepté |
-| 0026 | Un blocage déclaré par la propriétaire retient les cartes dans le plan | Proposé |
+| 0025 | Chat avec l'agent comme accueil, formulaires en mode secours | Accepté ; partiellement remplacé par 0038 |
+| 0026 | Un blocage déclaré par la propriétaire retient les cartes dans le plan | Proposé ; partiellement remplacé par 0038 |
 | 0027 | Interface chaleureuse, pages du serveur et htmx | Proposé |
 | 0028 | Pièces abîmées notées avant l'envoi | Proposé |
 | 0029 | La retouche est une carte du plan, l'ordre peut être partiellement livré | Proposé |
@@ -42,3 +42,5 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0035 | L'agent apprend des écarts entre plan proposé et plan validé, par PR seulement | Accepté |
 | 0036 | L'agent propose une règle et un cas d'eval, la PR et l'eval décident | Accepté |
 | 0037 | Les règles vivent dans un fichier du dépôt ; adoption avec une eval réelle acceptée | Proposé |
+| 0038 | Le code construit le plan, l'agent traduit le texte libre | Proposé |
+| 0039 | L'agent propose un lot de changements, simulé puis appliqué après validation | Proposé |
