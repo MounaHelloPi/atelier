@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from typing import Any
+from typing import Any, Protocol
 
 from pydantic import BaseModel, computed_field
 
@@ -83,6 +83,14 @@ class Report(BaseModel):
         return sum(r.cache_write_tokens for c in self.cases for r in c.runs)
 
 
+class Progress(Protocol):
+    """Suit l'eval essai par essai ; n'influence ni les notes ni le rapport."""
+
+    def started(self, case: Case, attempt: int) -> None: ...
+
+    def finished(self, run: Run, report: Report) -> None: ...
+
+
 def prompts_hash(rules: str = DEFAULT_RULES) -> str:
     """Empreinte des consignes, règles et outils : dit quelle version a été notée."""
     parts = [SYSTEM_TEMPLATE, rules, INCIDENT_SYSTEM, TOOLS, INCIDENT_TOOLS]
@@ -135,6 +143,7 @@ def run_eval(
     model: str,
     max_steps: int,
     rules: str | None = None,
+    progress: Progress | None = None,
 ) -> Report:
     used = DEFAULT_RULES if rules is None else rules
     results: list[CaseResult] = []
@@ -148,9 +157,13 @@ def run_eval(
     for case in cases:
         result = CaseResult(id=case.id, rule=case.rule, runs=[])
         report.cases.append(result)
-        for _ in range(case.repetitions):
+        for attempt in range(1, case.repetitions + 1):
+            if progress is not None:
+                progress.started(case, attempt)
             run = run_case(client, case, model=model, max_steps=max_steps, rules=used)
             result.runs.append(run)
+            if progress is not None:
+                progress.finished(run, report)
             if run.error == UNAVAILABLE:
                 return report  # une panne n'est pas une note : inutile de continuer
     return report

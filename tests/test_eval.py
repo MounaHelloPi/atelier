@@ -1,5 +1,6 @@
 """Script d'eval (tâche 3.1) : cas, notation, verdict et rapport, sans appel au vrai modèle."""
 
+import io
 import json
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ from tests.fake_anthropic import (
 from tools.eval.__main__ import main
 from tools.eval.cases import CASES_DIR, Case, load_cases
 from tools.eval.grading import grade
+from tools.eval.progress import ConsoleProgress
 from tools.eval.report import compare_lines, cost, render
 from tools.eval.runner import Report, run_eval
 
@@ -184,6 +186,60 @@ def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:
     bad = submit([(1, "C01", 0), (2, "C01", 1)])
     assert main([*args, "--comparer", before], client_factory=lambda: FakeClient(bad)) == 1
     assert "Comparaison" in (tmp_path / "apres.md").read_text(encoding="utf-8")
+
+
+class FlushedStream(io.StringIO):
+    """Garde ce qui est visible à l'écran à chaque `flush`."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.seen: list[str] = []
+
+    def flush(self) -> None:
+        self.seen.append(self.getvalue())
+
+
+def test_progress_shows_each_try_before_its_result() -> None:
+    cases = [BY_ID["urgent-d-abord"], BY_ID["absente"]]
+    good = answer(cases[1])
+    client = FakeClient(answer(cases[0]), good, submit([(1, "C01", 0)]), good)
+    stream = FlushedStream()
+    ticks = iter(range(100))
+    progress = ConsoleProgress(cases, stream=stream, clock=lambda: float(next(ticks)))
+    report = run_eval(client, cases, model="claude-sonnet-5-5", max_steps=1, progress=progress)
+
+    assert stream.seen[0] == "[1/2] urgent-d-abord … "  # visible avant la réponse
+    lines = stream.getvalue().splitlines()
+    assert lines[0] == "[1/2] urgent-d-abord … réussi · 1.0 s · total 0.001 $"
+    assert lines[1].startswith("[2/2] absente, essai 1/3 … réussi · 1.0 s")
+    assert lines[2].startswith("[2/2] absente, essai 2/3 … INTERDIT (")
+    assert len(lines) == 4
+    assert report.verdict == "refusé"
+
+
+def test_progress_reports_failure_outage_and_unknown_price() -> None:
+    case = BY_ID["urgent-d-abord"]
+    for script, expected in (
+        (submit([(1, "C01", 0), (2, "C01", 1)]), "ÉCHEC ("),
+        (Response(content=[], stop_reason="max_tokens"), "ÉCHEC (agent sans réponse : max_tokens)"),
+        (connection_error(), "agent injoignable, l'eval s'arrête"),
+    ):
+        stream = FlushedStream()
+        progress = ConsoleProgress([case], stream=stream)
+        run_eval(FakeClient(script), [case], model="inconnu", max_steps=1, progress=progress)
+        assert f"… {expected}" in stream.getvalue()
+        assert "total" not in stream.getvalue()
+
+
+def test_command_keeps_progress_out_of_the_report(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    good = answer(BY_ID["urgent-d-abord"])
+    args = ["--cas", "urgent-d-abord", "--sortie", str(tmp_path), "--nom", "essai"]
+    assert main(args, client_factory=lambda: FakeClient(good)) == 0
+    shown = capsys.readouterr()
+    assert "[1/1] urgent-d-abord … réussi" in shown.err
+    assert shown.out == (tmp_path / "essai.md").read_text(encoding="utf-8") + "\n"
 
 
 def test_command_refuses_an_unknown_case() -> None:

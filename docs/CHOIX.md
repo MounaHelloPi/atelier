@@ -527,3 +527,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
+
+## 51. Avancement de l'eval en direct (22 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
+- `python -m tools.eval` affiche l'essai en cours, puis son résultat, sa durée et le coût cumulé. Avant : rien jusqu'au rapport final.
+- Écrit sur la sortie d'erreur : la sortie standard ne contient toujours que le rapport. Notes, verdicts et fichiers inchangés.
