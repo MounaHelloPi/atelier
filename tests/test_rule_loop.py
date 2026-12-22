@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from atelier.config import load_settings
+from atelier.planning.service import DEFAULT_RULES
 from tests.test_plan_service import cards  # noqa: F401  (fixture)
 from tests.test_rule_proposal import (  # noqa: F401  (fixtures)
     NEW_RULES,
@@ -19,6 +20,8 @@ from tools.apprentissage import adoption
 from tools.apprentissage.__main__ import main
 from tools.eval.cases import CASES_DIR, load_cases
 from tools.eval.runner import CaseResult, Report, Run, prompts_hash
+
+DEMO_FILES = Path(__file__).parents[1] / "docs/apprentissage/demo-simulee/2027-W02"
 
 
 def _never() -> None:
@@ -114,6 +117,48 @@ def test_adoption_refused_without_a_real_accepted_eval(
     )
     assert refusal in result.refusals
     assert not rules_file.exists() and not (proposed / "adoption.md").exists()
+
+
+@pytest.mark.parametrize(
+    ("text", "refusal"),
+    [
+        (NEW_RULES + "\n7. Les robes avant les pantalons.", "rules_unreadable"),
+        (DEFAULT_RULES, "planner_fails_case"),  # le cas proposé échoue sans la règle
+    ],
+)
+def test_adoption_checks_again_with_the_planner(
+    proposed: Path, tmp_path: Path, text: str, refusal: str
+) -> None:
+    """Fichier retouché à la main après la proposition, même avec une eval à son nom."""
+    (proposed / "regles.txt").write_text(text, encoding="utf-8")
+    result = adoption.adopt(
+        proposed,
+        _report(tmp_path, rules=text, prompts_hash=prompts_hash(text)),
+        model=load_settings().agent_model,
+        rules_file=tmp_path / "regles.txt",
+        cases_dir=tmp_path,
+    )
+    assert result.refusals == [refusal]
+    assert not (tmp_path / "regles.txt").exists()
+
+
+def test_the_whole_loop_runs_on_the_demo_week(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = Path(adoption.RULES_FILE).read_text(encoding="utf-8")
+    args = ["demonstration", "--sortie", str(tmp_path)]
+    assert main(args, client_factory=_never) == 0  # type: ignore[arg-type]
+    out = capsys.readouterr().out
+    assert "SIMULÉES" in out and "Rien n'est en service" in out
+    (week,) = tmp_path.iterdir()
+    trace = json.loads((week / "trace.json").read_text(encoding="utf-8"))
+    assert trace["model"].startswith("SIMULÉ") and trace["refusals"] == []
+    assert trace["changes_followed"] == {"current_rules": 0, "proposed_rules": 3, "total": 3}
+    # Le dossier du dépôt est bien celui que la commande écrit.
+    for path in week.iterdir():
+        if path.name != "proposition.md":  # contient le chemin de sortie
+            assert path.read_bytes() == (DEMO_FILES / path.name).read_bytes()
+    assert Path(adoption.RULES_FILE).read_text(encoding="utf-8") == before
 
 
 def test_adopt_command_refuses_a_simulated_eval(

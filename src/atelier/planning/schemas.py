@@ -47,6 +47,9 @@ class CardView(_Frozen):
     blocked: Literal["machine", "material", "instruction", "other"] | None = None
     # Coupe seulement : travail qui suivra, pour l'alerte de délai du planificateur (ADR 0038).
     next: list[NextStep] = []
+    # Lot dont l'étape précédente est finie : code de celle qui l'a faite, pour le critère
+    # facultatif « même ouvrière » du planificateur (ADR 0041).
+    previous_worker: str | None = None
 
 
 class Snapshot(_Frozen):

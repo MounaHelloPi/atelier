@@ -179,6 +179,22 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
         if p.card_id is not None:
             holders[p.card_id] = codes[p.worker_id]
     blockages = open_blockages(session)
+    done = {
+        (c.order_id, c.variant_id, c.batch_number, c.operation_id): c.id
+        for c in session.query(Card).filter_by(kind=CardKind.BATCH, status=CardStatus.DONE)
+    }
+
+    def previous_worker(card: Card) -> str | None:
+        """Lot dont l'étape précédente est finie : code de celle qui l'a faite."""
+        if card.kind is not CardKind.BATCH:
+            return None
+        steps = [s.operation_id for s in sorted(card.order.steps, key=lambda s: s.position)]
+        rank = steps.index(card.operation_id)
+        if rank == 0:
+            return None
+        before = (card.order_id, card.variant_id, card.batch_number, steps[rank - 1])
+        return holders.get(done[before]) if before in done else None
+
     cards = []
     times: dict[tuple[int, int], OperationTime] = {}  # calcul long : une fois par opération
 
@@ -230,6 +246,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
                 held_by=holders.get(card.id) if card.status is CardStatus.PAUSED else None,
                 blocked=cause.value if cause else None,
                 next=coming,
+                previous_worker=previous_worker(card),
             )
         )
     return Snapshot(at=at, workers=workers, cards=cards)

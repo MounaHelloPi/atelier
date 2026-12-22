@@ -1,13 +1,14 @@
 """Planificateur en code (tâche 7.2, ADR 0038) : priorités, choix, alertes, règles du fichier."""
 
 import random
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
 import pytest
 
 from atelier.planning.planner import build_plan
-from atelier.planning.rules import Criterion, Rules, RulesError, parse_rules
+from atelier.planning.rules import Criterion, Rules, RulesError, parse_rules, render_rules
 from atelier.planning.schemas import CardView, NextStep, PlanProposal, Snapshot, WorkerView
 from atelier.planning.service import DEFAULT_RULES
 from atelier.planning.verifier import verify
@@ -129,9 +130,64 @@ def test_delay_counts_the_work_that_follows_the_cut() -> None:
     assert plan([shared], worker(), worker("C02")).alerts == []
 
 
+# Critère facultatif « même ouvrière » (ADR 0041) ------------------------------------------
+SAME = replace(RULES, same_worker=True)
+
+
+def test_next_step_stays_with_the_same_worker_only_when_the_rule_is_written() -> None:
+    cards = [card(1, order_id=1), card(2, order_id=1, operation="FIN", step=2)]
+    team = [worker(operations=["ASM", "FIN"]), worker("C02", operations=["FIN"])]
+    assert order_of(plan(cards, *team), "C02") == [2]
+    assert order_of(plan(cards, *team, rules=SAME), "C01") == [1, 2]
+
+
+def test_finished_step_counts_too() -> None:
+    cards = [
+        card(1, urgent=True, operation="FIN"),
+        card(2, operation="FIN", step=2, previous_worker="C01"),
+    ]
+    team = [worker(operations=["FIN"]), worker("C02", operations=["FIN"])]
+    assert order_of(plan(cards, *team), "C02") == [2]
+    assert order_of(plan(cards, *team, rules=SAME), "C01") == [1, 2]
+
+
+@pytest.mark.parametrize("change", [{"present": False}, {"operations": ["ASM"]}])
+def test_absent_or_unskilled_worker_does_not_keep_the_batch(change: dict[str, Any]) -> None:
+    cards = [card(2, operation="FIN", step=2, previous_worker="C01")]
+    team = [worker(**({"operations": ["FIN"]} | change)), worker("C02", operations=["FIN"])]
+    assert order_of(plan(cards, *team, rules=SAME), "C02") == [2]
+
+
+def test_threatened_due_date_goes_to_who_finishes_first() -> None:
+    today = AT.date()
+    cards = [
+        card(1, urgent=True, operation="FIN", estimated_minutes=1000),
+        card(2, operation="FIN", step=2, previous_worker="C01", due_date=today),
+    ]
+    team = [worker(operations=["FIN"]), worker("C02", operations=["FIN"])]
+    assert order_of(plan(cards, *team, rules=SAME), "C02") == [2]
+
+
 # Règles du fichier ------------------------------------------------------------------------
 def test_rules_of_the_repository_are_understood() -> None:
     assert RULES.ranking == (Criterion.URGENT, Criterion.DUE_DATE)
+
+
+def test_same_worker_is_known_but_not_in_service() -> None:
+    assert not RULES.same_worker
+
+
+@pytest.mark.parametrize("ranking", [RULES.ranking, RULES.ranking[::-1]])
+@pytest.mark.parametrize("same_worker", [False, True])
+def test_rules_written_by_the_code_are_read_back(
+    ranking: tuple[Criterion, ...], same_worker: bool
+) -> None:
+    rules = Rules(ranking=ranking, same_worker=same_worker)
+    assert parse_rules(render_rules(rules)) == rules
+
+
+def test_code_writes_the_file_of_the_repository() -> None:
+    assert render_rules(RULES) == DEFAULT_RULES
 
 
 def test_numbers_case_accents_and_spaces_do_not_matter() -> None:
@@ -204,13 +260,14 @@ def random_workshop(rng: random.Random) -> Snapshot:
     return Snapshot.model_validate({"at": AT, "workers": workers, "cards": cards})
 
 
-def test_random_workshops_are_never_refused_and_urgent_work_never_waits() -> None:
+@pytest.mark.parametrize("rules", [RULES, SAME], ids=["en service", "même ouvrière"])
+def test_random_workshops_are_never_refused_and_urgent_work_never_waits(rules: Rules) -> None:
     rng = random.Random(20270115)
     for _ in range(1000):
         snapshot = random_workshop(rng)
-        proposal = build_plan(snapshot, RULES)
+        proposal = build_plan(snapshot, rules)
         assert verify(snapshot, proposal) == [], snapshot
-        assert build_plan(snapshot, RULES) == proposal
+        assert build_plan(snapshot, rules) == proposal
         cards = {c.id: c for c in snapshot.cards}
         for w in snapshot.workers:
             queue = [cards[i] for i in order_of(proposal, w.code)]

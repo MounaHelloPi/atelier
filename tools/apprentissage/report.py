@@ -16,7 +16,7 @@ OUTCOMES = {
 KINDS = {
     ChangeKind.OTHER_WORKER: "Carte donnée à une autre ouvrière",
     ChangeKind.NEW_RANK: "Carte déplacée dans la file de la même ouvrière",
-    ChangeKind.PLACED: "Carte laissée sans ouvrière par l'agent, placée par la propriétaire",
+    ChangeKind.PLACED: "Carte laissée sans ouvrière, placée par la propriétaire",
 }
 
 
@@ -36,13 +36,13 @@ def render(report: WeekReport) -> str:
         f"Du {report.start:%d/%m/%Y} au {report.end:%d/%m/%Y}. Calculé par le code à partir du "
         "journal ; aucune ouvrière n'est nommée ni comptée.",
         "",
-        "## Plans de l'agent",
+        "## Plans proposés",
         "",
     ]
     total = report.outcomes.total()
     if not total:
-        return "\n".join([*out, "Aucun plan proposé par l'agent cette semaine.", ""])
-    out.append(f"- {total} décisions de l'agent")
+        return "\n".join([*out, "Aucun plan proposé cette semaine.", ""])
+    out.append(f"- {total} décisions du planificateur ou de l'agent")
     counts = report.outcomes
     out += [f"- {counts[o]} {label}" for o, label in OUTCOMES.items() if counts[o]]
     if report.violations:

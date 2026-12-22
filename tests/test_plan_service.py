@@ -116,6 +116,17 @@ def test_snapshot_has_codes_skills_and_presence_but_no_name(
     assert "Prénom" not in snap.model_dump_json()
 
 
+def test_snapshot_says_who_did_the_previous_step(session: Session, cards: dict[str, int]) -> None:
+    def previous() -> dict[int, str | None]:
+        snapshot = build_snapshot(session, NOW, min_batches=5)
+        return {c.id: c.previous_worker for c in snapshot.cards}
+
+    assert previous() == {cards["ASM"]: None, cards["FIN"]: None}
+    punch(session, "A1", PunchKind.CARD_START, at=T0 + timedelta(minutes=50), card_id=cards["ASM"])
+    punch(session, "A1", PunchKind.CARD_END, at=NOW, card_id=cards["ASM"])
+    assert previous() == {cards["FIN"]: "A1"}
+
+
 def test_agent_plan_checked_and_proposed(session: Session, cards: dict[str, int]) -> None:
     client = FakeClient(reading(), _good(cards))
     decision = propose_plan(session, client, at=NOW, **KW)
