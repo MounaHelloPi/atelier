@@ -1,6 +1,6 @@
 # ADR 0036 : L'agent propose une règle et un cas d'eval, la PR et l'eval décident
 
-- **Statut :** Proposé
+- **Statut :** Accepté (21 décembre 2026, PR 104 fusionnée)
 - **Date :** 2026-12-21
 - **Complète :** ADR 0035 (rapport des écarts, point 3), ADR 0013 (un seul agent), ADR 0024 (règles modifiées dans le dépôt, eval avant fusion)
 

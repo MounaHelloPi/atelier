@@ -21,4 +21,16 @@ python -m tools.apprentissage proposer --semaine 2026-W51             # un appel
 - Aucun appel sous 3 changements dans la semaine (`--min-ecarts`).
 - L'agent reçoit les règles actives, le rapport et des exemples où les ouvrières sont C01, C02…, renumérotées à chaque exemple. Il propose les règles complètes et un cas d'eval, ou rien.
 - Le code vérifie la proposition. Refusée : seuls `rapport.md` et `trace.json` sont écrits dans `docs/apprentissage/<semaine>/`. Acceptée : en plus `regles.txt`, `cas.yaml` et `proposition.md`.
-- Ensuite : ouvrir une PR avec ce dossier, lancer l'eval indiquée dans `proposition.md` (`--regles` et `--cas-en-plus`), verdict « accepté » exigé. Si la porteuse du projet valide, la même PR change les règles et déplace le cas dans `tools/eval/cas/`.
+- Ensuite : ouvrir une PR avec ce dossier, lancer l'eval indiquée dans `proposition.md` (`--regles` et `--cas-en-plus`), verdict « accepté » exigé.
+- `--reponse fichier.json` : rejoue une réponse enregistrée (une `trace.json`, ou une réponse simulée), sans appel.
+
+## Adoption (ADR 0037)
+
+```
+python -m tools.apprentissage adopter docs/apprentissage/2026-W51 --eval docs/eval/2026-W51-regle.json
+```
+
+- Copie `regles.txt` dans `src/atelier/planning/regles.txt` et `cas.yaml` dans `tools/eval/cas/`, dans la PR.
+- Refusée, sans rien modifier, si l'eval n'est pas « acceptée », vient d'un autre modèle (eval simulée comprise), porte d'autres règles, une ancienne empreinte des consignes, ou ne contient pas tous les cas.
+- La règle entre en service à la fusion : l'atelier en fait la version suivante à la première utilisation, tracée au journal.
+- Essai de bout en bout avec un modèle simulé : `docs/apprentissage/essai-simule/`.
