@@ -481,5 +481,11 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Règles illisibles : aucun plan, et l'écran du plan liste ce qui est inconnu, en double ou manquant.
 - Le plan lié à un imprévu en texte libre reste demandé à l'agent jusqu'à la tâche 7.5.
 
+## 44. Commande urgente et présence par formulaire (22 décembre 2026, **décidé par Claude**, ADR 0023 et 0038)
+- Présence en un clic : un vrai pointage à l'heure actuelle (arrivée, retour de sortie ou départ), avec les contrôles et les effets du pointage, noté comme correction de la propriétaire ; motif rempli par l'outil. Une heure passée reste sur l'écran des corrections, avec un motif écrit.
+- « Rendre urgente » ou « Retirer l'urgence » sur toute commande non terminée, même lancée ; tracé (`order.urgency_changed`). Le plan validé ne bouge pas : « Replanifier » est proposé sur les mêmes écrans.
+- Boutons placés dans la démarche guidée (équipe, commandes), avec un lien depuis l'écran du plan : pas de nouvel écran.
+- Message d'erreur des temps d'opération corrigé : la saisie est en minutes, pas en secondes.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

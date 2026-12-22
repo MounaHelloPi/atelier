@@ -26,9 +26,12 @@ from atelier.models import (
 )
 from atelier.names import contains_worker_name
 from atelier.punching import (
+    PunchRefusedError,
     UnknownWorkerError,
     current_card,
+    exit_in_progress,
     find_worker,
+    punch,
     started_by,
     valid_punches,
 )
@@ -144,6 +147,31 @@ def add_punch(
     p = Punch(worker_id=worker.id, kind=kind, at=at, card_id=card.id if card else None)
     session.add(p)
     session.flush()
+    _trace(session, p, CorrectionAction.ADD, reason, actor)
+    return p
+
+
+def set_presence(
+    session: Session, code: str, present: bool, *, now: datetime, reason: str, actor: str
+) -> Punch:
+    """Présence corrigée en un clic, à l'heure actuelle : arrivée, retour de sortie ou départ.
+
+    Mêmes contrôles et mêmes effets que si l'ouvrière avait pointé ; la correction est tracée.
+    Une heure passée se corrige avec `add_punch`."""
+    reason = _reason(session, reason)
+    try:
+        worker = find_worker(session, code)
+        if not present:
+            kind = PunchKind.DEPARTURE
+        elif exit_in_progress(session, worker, now) is not None:
+            kind = PunchKind.RETURN
+        else:
+            kind = PunchKind.ARRIVAL
+        p = punch(session, code, kind, at=now, actor=actor)
+    except UnknownWorkerError as exc:
+        raise CorrectionError("correction.error.worker") from exc
+    except PunchRefusedError as exc:
+        raise CorrectionError(exc.key) from exc
     _trace(session, p, CorrectionAction.ADD, reason, actor)
     return p
 

@@ -13,6 +13,7 @@
 <form method="post" action="/plan/{{ pending.id }}/valider{{ query }}" class="day-main"><button type="submit">{{ t("plan.validate") }}</button></form>
 {% with board = pending_columns, plan_id = pending.id %}{% include "_plan_columns.html" %}{% endwith %}
 <form method="post" action="/plan/{{ pending.id }}/refuser{{ query }}"><button type="submit" class="quiet">{{ t("plan.reject") }}</button></form>
+{% include "_replan.html" %}
 {% else %}
 {% if not day.anyone_present %}<p class="alert">{{ t("day.plan.nobody") }} <a href="/journee/equipe">{{ t("day.step.team") }}</a></p>
 {% elif not day.open_cards %}<p class="alert">{{ t("day.plan.no_card") }} <a href="/journee/commandes">{{ t("day.step.orders") }}</a></p>
