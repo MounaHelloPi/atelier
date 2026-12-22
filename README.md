@@ -1,6 +1,8 @@
 # Atelier de confection : agent de pilotage
 
-Un agent prépare le plan de travail d'un petit atelier de confection, le code le vérifie, la propriétaire décide.
+Le code prépare et vérifie le plan de travail d'un petit atelier de confection, l'agent traduit les demandes en texte libre, la propriétaire décide.
+
+**Essayer sans installation ni connexion :** [simulation de planification](https://mounahellopi.github.io/atelier/)
 
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue)](pyproject.toml)
 [![CI](https://github.com/MounaHelloPi/atelier/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
@@ -10,20 +12,22 @@ Un agent prépare le plan de travail d'un petit atelier de confection, le code l
 
 L'atelier suit le travail d'un atelier de 12 personnes au plus, de l'ordre de fabrication à l'entrée en stock.
 
-- **Un seul agent** construit le plan à partir de règles écrites en français.
-- **Le code vérifie** ce plan : absentes, compétences, ordre des opérations, lots oubliés ou en double, lot en cours non déplacé. Un plan refusé n'est jamais affiché.
-- **La propriétaire valide** chaque plan et chaque mise à jour, depuis le chat ou depuis les formulaires si l'agent est en panne.
+- **Le code construit le plan** à partir des règles de [`regles.txt`](src/atelier/planning/regles.txt), puis le vérifie : absentes, compétences, ordre des opérations, lots oubliés ou en double, lot en cours non déplacé. Un plan refusé n'est jamais affiché.
+- **Tout se fait par formulaire**, sans agent : commande urgente choisie ou ajoutée, présence corrigée en un clic, bouton « Replanifier ».
+- **Un seul agent** comprend le texte libre du chat et appelle les mêmes fonctions que les formulaires.
+- **La propriétaire valide** chaque plan et chaque mise à jour ; elle peut refuser et demander un autre plan.
 - **Les ouvrières pointent** avec un code, sans nom.
 
 ## Parcours
 
 ```mermaid
 flowchart LR
-    A[Ordre de fabrication] --> B[Plan proposé par l'agent]
-    B --> C{Vérification par le code}
-    C -- refusé --> B
-    C -- accepté --> D[Validation par la propriétaire]
-    D --> E[Lots et pointage]
+    A[Formulaires] --> P[Plan construit par le code]
+    T[Texte libre] --> L[Agent] --> P
+    P --> C[Vérification par le code]
+    C --> D{Propriétaire}
+    D -- refuse --> P
+    D -- valide --> E[Lots et pointage]
     E --> F[Retouche si besoin]
     F --> G[Envoi en stock]
     E --> G
@@ -77,11 +81,14 @@ python -m atelier.demo
 uvicorn --factory atelier.main:create_app
 ```
 
-Sans clé, tout fonctionne sauf l'agent : le plan se fait alors à la main.
+Sans clé API, seul le texte libre du chat est coupé : les formulaires et « Replanifier » marchent.
 
 ## État du projet
 
-- Étapes 1 à 4 terminées. Étape en cours : préparation de la démo.
+- Étapes 1 à 4 terminées. Étape en cours : 7, planification autonome ([docs/planification.md](docs/planification.md)).
+- Fait : planificateur en code, « Replanifier » sans agent, formulaires.
+- Encore confié à l'agent : le plan demandé après un imprévu décrit en texte libre.
+- À venir : proposition de plusieurs changements à la fois par l'agent (en attente de l'eval avec le vrai modèle), démo revue, répétition dans Docker.
 - Démo prévue le 15 janvier 2027 (déroulé : [docs/demo.md](docs/demo.md)).
 - Données fictives uniquement. Base SQLite jusqu'à la démo.
 
@@ -106,12 +113,13 @@ src/atelier/        application FastAPI : modèles, services, écrans, chat, pla
 migrations/         migrations Alembic
 tests/              tests pytest (modèle simulé)
 tools/eval/         eval des consignes de l'agent
+tools/apprentissage/  rapport des écarts et règles proposées
 tools/boutique-mock/  serveur factice de la boutique
 tools/docker/       script de démarrage Windows
 docs/               installation, démo, planification, glossaire, choix
 docs/adr/           décisions d'architecture
 docs/annexes/       copie du contrat de la boutique
-site/               pages du site GitHub Pages
+site/               simulation de planification en ligne (GitHub Pages)
 ```
 
 ## Pour aller plus loin
@@ -120,4 +128,3 @@ site/               pages du site GitHub Pages
 - [docs/](docs/) : installation, démo, planification, glossaire.
 - [docs/adr/](docs/adr/README.md) : décisions d'architecture.
 - [CLAUDE.md](CLAUDE.md) : règles de travail avec Claude Code.
-- Site du projet : https://mounahellopi.github.io/atelier/ (une fois activé).
