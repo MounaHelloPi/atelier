@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.blockages import cause_of, open_blockages
@@ -92,12 +93,24 @@ def active_rules(session: Session, *, actor: str = "system") -> PlanningRules:
     text = DEFAULT_RULES.strip()
     if rules is not None and " ".join(rules.text.split()) == " ".join(text.split()):
         return rules
-    previous = rules.version if rules is not None else None
-    if rules is not None:
-        rules.active = False
-        session.flush()
     last = session.query(PlanningRules).order_by(PlanningRules.version.desc()).first()
     version = last.version + 1 if last is not None else 1
+    try:
+        # Point de sauvegarde : si un autre écran vient d'enregistrer cette version, seul cet
+        # ajout est annulé, et on lit la sienne. Aucune lecture dedans (verrou SQLite).
+        with session.begin_nested():
+            return _add_rules(session, rules, version, text, actor=actor)
+    except IntegrityError:
+        return session.query(PlanningRules).filter_by(active=True).one()
+
+
+def _add_rules(
+    session: Session, replaced: PlanningRules | None, version: int, text: str, *, actor: str
+) -> PlanningRules:
+    previous = replaced.version if replaced is not None else None
+    if replaced is not None:
+        replaced.active = False
+        session.flush()
     rules = PlanningRules(version=version, text=text, active=True)
     session.add(rules)
     session.flush()

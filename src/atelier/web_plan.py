@@ -168,6 +168,8 @@ def register(
         refusal: list[Violation] | None = None,
         error: str | None = None,
         change_refused: bool = False,
+        urgent_order: ProductionOrder | None = None,
+        urgent_planned: bool = False,
     ) -> Response:
         current, pending = current_plan(session), pending_plan(session)
         workers = {w.code: w for w in session.query(Worker)}
@@ -201,6 +203,8 @@ def register(
             "pending_columns": columns(pending),
             "refusal": refusal or [],
             "change_refused": change_refused,
+            "urgent_order": urgent_order,
+            "urgent_planned": urgent_planned,
             "error": error,
             **guide_ctx(request),
         }
@@ -211,8 +215,13 @@ def register(
     @app.get("/plan", response_class=HTMLResponse)
     @app.get(URLS["plan"], response_class=HTMLResponse)
     def show_plan(
-        request: Request, refus: int | None = None, erreur: str | None = None
+        request: Request,
+        refus: int | None = None,
+        erreur: str | None = None,
+        urgente: int | None = None,
+        propose: int | None = None,
     ) -> Response:
+        """`urgente` : commande notée urgente juste avant ; `propose` : plan préparé pour elle."""
         with factory() as session:
             refusal: list[Violation] = []
             if refus is not None:
@@ -228,8 +237,15 @@ def register(
                 "concurrent",
                 "rules",
             }
+            order = session.get(ProductionOrder, urgente) if urgente is not None else None
+            pending = pending_plan(session)
             return plan_page(
-                request, session, refusal=refusal, error=erreur if erreur in known else None
+                request,
+                session,
+                refusal=refusal,
+                error=erreur if erreur in known else None,
+                urgent_order=order if order is not None and order.urgent else None,
+                urgent_planned=pending is not None and pending.id == propose,
             )
 
     @app.post("/plan/proposer")
