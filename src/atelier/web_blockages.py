@@ -8,8 +8,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from atelier.blockages import BlockageError, close_blockage, open_blockage
-from atelier.models import Blockage, BlockageCause, Card, CardStatus, Operation
+from atelier.blockages import BlockageError, close_blockage, open_blockage, open_cards
+from atelier.models import Blockage, BlockageCause, Card, Operation
 from atelier.stoppages import build_stoppages
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
@@ -36,11 +36,10 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
     templates.env.globals["hint_key"] = lambda c: f"blockage.hint.{c}"
 
     def page(request: Request, session: Session, error: str | None = None) -> Response:
-        open_cards = session.query(Card).filter(Card.status != CardStatus.DONE)
         ctx = {
             "stopped": build_stoppages(session, clock()),
             "operations": session.query(Operation).order_by(Operation.code).all(),
-            "cards": open_cards.order_by(Card.id).all(),
+            "cards": open_cards(session).order_by(Card.id).all(),
             "causes": [c.value for c in BlockageCause],
             "error": error,
         }

@@ -6,6 +6,7 @@ modèle hors transaction, puis réponse et trace dans une autre transaction cour
 
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
@@ -14,6 +15,15 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from atelier.chat.agent import ChatTurn
+from atelier.chat.changes import (
+    ChangesDraft,
+    LotLine,
+    LotResult,
+    apply_changes,
+    can_undo,
+    confirm_changes,
+    undo_changes,
+)
 from atelier.chat.tools import (
     DRAFTS,
     ArticleDraft,
@@ -46,16 +56,19 @@ from atelier.events import record_event
 from atelier.i18n import translate
 from atelier.models import (
     Article,
+    Blockage,
     Card,
     ChatAuthor,
     ChatCard,
     ChatCardKind,
     ChatCardStatus,
     ChatMessage,
+    Event,
     Operation,
     Plan,
     PlanStatus,
     ProductionOrder,
+    Punch,
     Worker,
 )
 from atelier.names import contains_worker_name
@@ -69,6 +82,7 @@ from atelier.orders import (
 )
 from atelier.planning.incidents import report_described_incident
 from atelier.planning.service import (
+    Decision,
     PlanRefusedError,
     current_plan,
     invalidate_plan,
@@ -191,6 +205,7 @@ def _card_note(card: ChatCard) -> str:
         ChatCardStatus.REFUSED: "refusée par la propriétaire, rien n'est enregistré",
         ChatCardStatus.REPLACED: "remplacée par une carte plus récente",
         ChatCardStatus.INVALID: "refusée par la vérification, rien n'est enregistré",
+        ChatCardStatus.UNDONE: "enregistrée, puis annulée en bloc : tout est revenu en arrière",
     }[card.status]
     kind = {
         ChatCardKind.ORDER: "création d'un ordre",
@@ -203,8 +218,12 @@ def _card_note(card: ChatCard) -> str:
         ChatCardKind.SHEET: "fiche technique d'un article",
         ChatCardKind.CUT: "quantité coupée",
         ChatCardKind.SHIPMENT: "envoi en stock",
+        ChatCardKind.CHANGES: "lot de changements avec son plan",
     }[card.kind]
-    note = f"Carte n° {card.id}, {kind} {json.dumps(card.payload, ensure_ascii=False)} : {state}."
+    payload = card.payload
+    if card.kind is ChatCardKind.CHANGES:  # sans le plan détaillé : get_plan le donne
+        payload = {k: payload["result"][k] for k in ("facts", "effects")}
+    note = f"Carte n° {card.id}, {kind} {json.dumps(payload, ensure_ascii=False)} : {state}."
     if card.order_id is not None:
         note += f" C'est l'ordre n° {card.order_id}."
     if card.incident_id is not None:
@@ -241,13 +260,90 @@ def conversation(
     entries = entries[-(HISTORY - 1) :]
     while entries and entries[0]["role"] != "user":
         entries.pop(0)
+    recent = _facts_since(session, rows[0].id if rows else message.id)
     now = to_local(at)
     weekday = translate(locale, f"date.weekday.{now.weekday()}")
     context = (
         f"<contexte>Nous sommes {weekday} {now.date().isoformat()}, {now:%H:%M}. "
         f"Écran ouvert : {_describe_screen(message.screen or '/', locale)}.</contexte>"
     )
+    if recent:
+        context += (
+            "\n<faits_recents>Enregistrés dans l'atelier pendant cette conversation, du plus "
+            "ancien au plus récent ; ils priment sur ce qui a été dit avant :\n"
+            + "\n".join(f"- {fact}" for fact in recent)
+            + "</faits_recents>"
+        )
     return [*entries, {"role": "user", "content": f"{context}\n\n{message.text}"}]
+
+
+def _facts_since(session: Session, message_id: int) -> list[str]:
+    """Ce qui a changé par formulaire ou au pointage depuis le premier message envoyé (ADR 0039).
+    Sans cela, l'agent croit encore en panne une machine réparée. Des codes, aucun prénom."""
+    start = (
+        session.query(Event.id)
+        .filter_by(kind="chat.message", entity="chat", entity_id=message_id)
+        .scalar()
+    )
+    events = (
+        session.query(Event)
+        .filter(Event.id > (start or 0), Event.kind.in_(_FACTS))
+        .order_by(Event.id.desc())
+        .limit(MAX_FACTS)
+        .all()
+    )
+    return [fact for e in reversed(events) if (fact := _FACTS[e.kind](session, e)) is not None]
+
+
+def _punch_fact(session: Session, event: Event) -> str | None:
+    label = {
+        "arrival": "arrivée",
+        "departure": "départ",
+        "exit": "sortie",
+        "return": "retour de sortie",
+    }.get(event.payload["kind"])
+    punch = session.get(Punch, event.entity_id)
+    if label is None or punch is None:
+        return None
+    return f"{session.get_one(Worker, punch.worker_id).code} : {label}"
+
+
+def _correction_fact(session: Session, event: Event) -> str | None:
+    if event.payload["action"] != "cancel" or (fact := _punch_fact(session, event)) is None:
+        return None
+    return f"{fact} annulé par la propriétaire"
+
+
+def _blockage_fact(session: Session, event: Event) -> str:
+    blockage = session.get_one(Blockage, event.entity_id)
+    if blockage.operation_id is not None:
+        target = f"opération {session.get_one(Operation, blockage.operation_id).code}"
+    else:
+        target = f"carte {blockage.card_id}"
+    state = "déclaré" if event.kind == "blockage.opened" else "levé, le travail peut reprendre"
+    return f"blocage {state} : {target}, cause {blockage.cause.value}"
+
+
+def _urgency_fact(session: Session, event: Event) -> str:
+    return f"ordre {event.entity_id} : {'urgent' if event.payload['urgent'] else 'plus urgent'}"
+
+
+def _order_fact(session: Session, event: Event) -> str | None:
+    label = {"launched": "lancé", "cancelled": "annulé"}.get(event.payload["to"])
+    return f"ordre {event.entity_id} : {label}" if label else None
+
+
+MAX_FACTS = 15  # les plus récents : borne le coût d'un message
+_FACTS: dict[str, Callable[[Session, Event], str | None]] = {
+    "punch.recorded": _punch_fact,
+    "punch.corrected": _correction_fact,
+    "blockage.opened": _blockage_fact,
+    "blockage.closed": _blockage_fact,
+    "order.urgency_changed": _urgency_fact,
+    "order.status_changed": _order_fact,
+    "plan.validated": lambda _, event: "nouveau plan validé",
+    "plan.restored": lambda _, event: "plan précédent remis en service",
+}
 
 
 def record_turn(
@@ -359,9 +455,11 @@ def confirm_card(
     min_batches: int,
     actor: str,
     choice: ShipmentChoice | None = None,
+    locale: str = "fr",
 ) -> bool:
     """Revérifie puis enregistre, avec les fonctions des formulaires. Faux : la carte était déjà
     fermée, l'appelant annule toute la transaction. `CardRefusedError` : le code refuse.
+    `StaleChangesError` : le lot ne donnerait plus ce que la carte montre, à proposer de nouveau.
     `choice` : bouton d'envoi choisi par la propriétaire quand il y a un surplus."""
     if card.status is not ChatCardStatus.PENDING:
         return False
@@ -404,6 +502,17 @@ def confirm_card(
         save_cut(session, draft, batch_sizes=sizes, actor=actor)
     elif isinstance(draft, ShipmentDraft):
         order_id = validate_shipment_of(session, draft, actor=actor, choice=choice).id
+    elif isinstance(draft, ChangesDraft):
+        confirm_changes(
+            session,
+            shop,
+            card,
+            draft,
+            at=at,
+            min_batches=min_batches,
+            actor=actor,
+            locale=locale,
+        )
     else:
         plan = waiting_plan(session, draft)
         try:
@@ -419,6 +528,63 @@ def confirm_card(
         order_id=order_id,
         incident_id=incident_id,
     )
+
+
+def renew_changes(
+    session: Session,
+    shop: ShopGateway,
+    card: ChatCard,
+    *,
+    at: datetime,
+    min_batches: int,
+    locale: str,
+) -> None:
+    """Lot périmé (ADR 0039) : rien n'est appliqué ; les mêmes changements sont simulés sur
+    l'atelier d'aujourd'hui et montrés dans une nouvelle carte."""
+    changes = ChangesDraft.model_validate(card.payload).changes
+    try:
+        result = apply_changes(
+            session, shop, changes, at=at, min_batches=min_batches, actor="chat", locale=locale
+        ).result
+    finally:
+        session.rollback()
+    if card.status is not ChatCardStatus.PENDING:
+        return  # décidée entre-temps par un autre clic
+    message = ChatMessage(
+        at=at, author=ChatAuthor.AGENT, text=translate(locale, "chat.changes.renewed")
+    )
+    session.add(message)
+    session.flush()
+    add_card(session, message, ChangesDraft(changes=changes, result=result), at=at)
+
+
+def undo_card(
+    session: Session,
+    card: ChatCard,
+    *,
+    at: datetime,
+    min_batches: int,
+    actor: str,
+    locale: str,
+) -> tuple[bool, Decision | None]:
+    """Annule en bloc un lot enregistré. Faux : la carte n'est pas, ou plus, un lot enregistré.
+    Une `Decision` : le plan d'avant ne va plus, un nouveau attend la propriétaire."""
+    if card.kind is not ChatCardKind.CHANGES:
+        return False, None
+    closed = session.execute(
+        update(ChatCard)
+        .where(ChatCard.id == card.id, ChatCard.status == ChatCardStatus.CONFIRMED)
+        .values(status=ChatCardStatus.UNDONE, decided_at=at)
+        .execution_options(synchronize_session=False)
+    )
+    if closed.rowcount != 1:  # type: ignore[attr-defined]
+        return False, None
+    session.refresh(card)
+    decision = undo_changes(
+        session, card.id, at=at, min_batches=min_batches, actor=actor, locale=locale
+    )
+    _trace_card(session, card, ChatCardStatus.UNDONE.value, actor=actor, payload={})
+    return True, decision
 
 
 def _plan_of(session: Session, card: ChatCard) -> Plan | None:
@@ -495,6 +661,9 @@ class CardView:
     sizes: str = ""
     surplus: list[tuple[str, int]] = field(default_factory=list)  # envoi : pièces en trop
     send_order: int = 0  # envoi : pièces de la commande seule
+    lot: LotResult | None = None  # lot de changements
+    lot_queues: list[tuple[str, list[LotLine]]] = field(default_factory=list)
+    can_undo: bool = False
 
 
 @dataclass(frozen=True)
@@ -525,6 +694,21 @@ def _plan_view(session: Session, plan: Plan) -> PlanView:
 def _card_view(session: Session, card: ChatCard) -> CardView:
     draft = DRAFTS[card.kind].model_validate(card.payload)
     kind, status = card.kind.value, card.status.value
+    if isinstance(draft, ChangesDraft):
+        names = {w.code: w.first_name for w in session.query(Worker)}
+        queues: dict[str, list[LotLine]] = {}
+        for line in draft.result.assigned:
+            code = line.worker_code or ""
+            queues.setdefault(f"{code} {names.get(code, '')}".strip(), []).append(line)
+        return CardView(
+            card.id,
+            kind,
+            status,
+            error=card.error,
+            lot=draft.result,
+            lot_queues=list(queues.items()),
+            can_undo=card.status is ChatCardStatus.CONFIRMED and can_undo(session, card.id),
+        )
     if isinstance(draft, IncidentDraft):
         return CardView(
             card.id,

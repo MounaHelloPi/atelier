@@ -269,7 +269,7 @@ def test_accepted_proposal_is_written_for_a_pr(
 
     # L'eval prend le cas proposé en plus des siens, sans appel (--a-blanc).
     assert eval_main(["--a-blanc", "--cas-en-plus", str(week / "cas.yaml")]) == 0
-    assert "29 cas valides" in capsys.readouterr().out
+    assert "32 cas valides" in capsys.readouterr().out
 
 
 def test_refused_proposal_writes_only_the_trace(changed: None, tmp_path: Path) -> None:

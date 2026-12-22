@@ -487,5 +487,14 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Boutons placés dans la démarche guidée (équipe, commandes), avec un lien depuis l'écran du plan : pas de nouvel écran.
 - Message d'erreur des temps d'opération corrigé : la saisie est en minutes, pas en secondes.
 
+## 45. Lot de changements de l'agent (22 décembre 2026, **décidé par Claude**, ADR 0039)
+- Un seul outil, `propose_changes`, avec une liste de changements typés (présence, urgence, commande, arrêt, reprise), plutôt qu'un outil par changement : une demande = un appel, un refus refuse tout.
+- La simulation et la validation exécutent la même fonction ; la première annule sa transaction. La carte est périmée si le résultat (plan et effets) n'est plus celui affiché ; l'heure qui passe ne suffit pas.
+- `find_skus` : le code compose les références couleur × taille à partir de celles de l'article (« …-COULEUR-TAILLE ») et les vérifie toutes auprès de la boutique. L'agent n'écrit aucune référence.
+- L'agent ne prépare plus de carte « imprévu » : un fait se représente (présence, urgence, arrêt) ou se refuse clairement. L'écran Soucis garde les imprévus en texte libre, encore planifiés par l'agent ; les anciennes cartes restent lisibles.
+- Les faits récents envoyés à l'agent couvrent toute la conversation transmise, pas seulement le dernier message : sinon une panne racontée plus haut reparaîtrait. Quinze au plus.
+- La liste des cartes envoyée au chat ne contient plus le travail après la coupe, qui ne sert qu'au code.
+- Eval : 31 cas. Un départ prévu plus tard ne donne plus de carte ; trois cas ajoutés (plusieurs changements, commande ambiguë, machine en panne).
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

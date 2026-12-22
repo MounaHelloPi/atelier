@@ -14,12 +14,13 @@ from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import (
     Article,
+    ChatAuthor,
     ChatCard,
     ChatCardKind,
     ChatCardStatus,
+    ChatMessage,
     Event,
     Incident,
-    IncidentStatus,
     Plan,
     PlanStatus,
     ProductionOrder,
@@ -27,6 +28,7 @@ from atelier.models import (
     Worker,
 )
 from atelier.orders import create_order, launch_order
+from atelier.planning.schemas import PlannedCard, PlanProposal
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
@@ -96,12 +98,9 @@ def client(script: Scripts) -> Iterator[TestClient]:
         yield c
 
 
-def ask_plan(
-    client: TestClient, script: Scripts, *plans: Response | Exception, incident: int | None = None
-) -> None:
-    """Sans imprévu, le code construit le plan ; `plans` ne sert qu'avec un imprévu."""
-    script.next = [use("request_plan", {"incident_id": incident}), say("Je demande le plan.")]
-    script.plans = list(plans)
+def ask_plan(client: TestClient, script: Scripts) -> None:
+    """Le code construit le plan : un seul appel au modèle, pour le message."""
+    script.next = [use("request_plan", {}), say("Je demande le plan.")]
     send(client, "Refais le plan", "/plan")
 
 
@@ -114,9 +113,15 @@ def plan_with_alert(client: TestClient, script: Scripts) -> None:
     assert ALERT in client.get("/ordres").text
 
 
-def report(client: TestClient, script: Scripts, text: str = TEXT) -> None:
-    script.next = [use("propose_incident", {"description": text}), say("Vérifiez la carte.")]
-    send(client, "A1 part plus tôt")
+def old_incident_card(client: TestClient, text: str = TEXT) -> None:
+    """Carte d'avant la tâche 7.5 : l'agent n'en prépare plus, la conversation les garde."""
+    with db(client) as s:
+        message = ChatMessage(at=T0, author=ChatAuthor.AGENT, text="Vérifiez la carte.")
+        s.add(message)
+        s.flush()
+        payload = {"description": text}
+        s.add(ChatCard(message_id=message.id, kind=ChatCardKind.INCIDENT, payload=payload))
+        s.commit()
 
 
 def html(key: str, **params: object) -> str:
@@ -160,15 +165,20 @@ def test_only_real_changes_are_marked(client: TestClient, script: Scripts) -> No
     assert mark in client.get("/ordres").text
 
 
-def test_refused_plan_is_never_shown(client: TestClient, script: Scripts) -> None:
-    report(client, script)
-    script.plans = [submit([(1, "ZZ", 0)], alerts=["Secret du plan refusé"])]
-    act(client, "/chat/cartes/1/confirmer")
+def test_refused_plan_is_never_shown(
+    client: TestClient, script: Scripts, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    wrong = PlanProposal(
+        assignments=[PlannedCard(card_id=1, worker_code="ZZ", position=0)],
+        alerts=["Secret du plan refusé"],
+    )
+    monkeypatch.setattr("atelier.planning.service.build_plan", lambda *_, **__: wrong)
+    ask_plan(client, script)
     for path in ("/", "/plan", "/ordres"):
         page = client.get(path).text
         assert "Secret du plan refusé" not in page, path
         assert html("plan.violation.unknown_worker", card=1, worker="ZZ") in page
-    assert count(client, Plan) == 0 and count(client, ChatCard) == 1  # l'imprévu seul
+    assert count(client, Plan) == 0 and count(client, ChatCard) == 0
     script.next = [say("D'accord")]
     send(client, "Et alors ?")
     assert "Secret" not in script.last.messages.sent_text()
@@ -227,16 +237,8 @@ def test_no_waiting_plan_goes_back_to_the_agent(client: TestClient, script: Scri
     assert tool_result(script)["is_error"] and count(client, ChatCard) == 0
 
 
-def test_model_down_during_the_plan_is_said(client: TestClient, script: Scripts) -> None:
-    report(client, script)
-    script.plans = [connection_error()]
-    act(client, "/chat/cartes/1/confirmer")
-    assert html("plan.error.unavailable") in client.get("/ordres").text
-    assert count(client, Plan) == 0
-
-
 def test_chat_outage_never_asks_for_a_plan(client: TestClient, script: Scripts) -> None:
-    script.next = [use("request_plan", {"incident_id": None}), connection_error()]
+    script.next = [use("request_plan", {}), connection_error()]
     script.plans = [submit(GOOD)]
     send(client, "Refais le plan")
     assert len(script.clients) == 1 and count(client, Plan) == 0
@@ -244,7 +246,7 @@ def test_chat_outage_never_asks_for_a_plan(client: TestClient, script: Scripts) 
 
 def test_one_proposal_per_answer_counts_the_plan(client: TestClient, script: Scripts) -> None:
     script.next = [
-        use("request_plan", {"incident_id": None}),
+        use("request_plan", {}),
         use("propose_order", ORDER),
         say("Je demande d'abord le plan."),
     ]
@@ -255,7 +257,7 @@ def test_one_proposal_per_answer_counts_the_plan(client: TestClient, script: Scr
 
 
 def test_plan_screen_is_reloaded_with_the_new_plan(client: TestClient, script: Scripts) -> None:
-    script.next = [use("request_plan", {"incident_id": None}), say("Je demande.")]
+    script.next = [use("request_plan", {}), say("Je demande.")]
     script.plans = [submit(GOOD)]
     assert send(client, "Un plan", "/plan", HTMX).headers["HX-Refresh"] == "true"
     elsewhere = act(client, "/chat/cartes/1/confirmer", "/plan/manuel", HTMX)
@@ -263,63 +265,23 @@ def test_plan_screen_is_reloaded_with_the_new_plan(client: TestClient, script: S
 
 
 # Imprévus ------------------------------------------------------------------------------------
-def test_incident_is_saved_only_once_confirmed_then_planned(
-    client: TestClient, script: Scripts
-) -> None:
-    report(client, script)
-    assert count(client, Incident) == 0
+
+
+def test_old_incident_card_still_records_without_planning(client: TestClient) -> None:
+    old_incident_card(client)
     assert str(escape(TEXT)) in client.get("/").text
-    script.plans = [submit(GOOD)]
-    act(client, "/chat/cartes/1/confirmer")
-    assert TEXT in script.last.messages.sent_text()  # l'agent du plan connaît l'imprévu
-    with db(client) as s:
-        incident = s.query(Incident).one()
-        assert incident.status is IncidentStatus.PLANNED and incident.reformulation == TEXT
-        assert s.get(Event, incident.plan_event_id).payload["incident_id"] == incident.id
-        assert s.get(ChatCard, 1).incident_id == incident.id
-        assert s.get(Plan, 1).status is PlanStatus.PROPOSED
-    page = client.get("/").text
-    assert 'action="/chat/cartes/2/confirmer"' in page and 'href="/imprevus/1"' in page
-
-
-def test_double_click_reports_and_plans_once(client: TestClient, script: Scripts) -> None:
-    report(client, script)
-    script.plans = [submit(GOOD), submit(GOOD)]
     for _ in range(2):
         act(client, "/chat/cartes/1/confirmer")
-    assert count(client, Incident) == 1 and count(client, Plan) == 1
-
-
-def test_question_then_answer_reach_the_agent(client: TestClient, script: Scripts) -> None:
-    script.next = [say("A1 revient-elle aujourd'hui ?")]
-    send(client, "A1 est partie")
-    assert count(client, ChatCard) == 0
-    report(client, script)
-    sent = script.last.messages.sent_text()
-    assert "A1 revient-elle" in sent and "A1 est partie" in sent
-
-
-@pytest.mark.parametrize(
-    ("text", "key"),
-    [
-        ("Amel est partie", "incident.error.name"),
-        ("  ", "incident.error.empty"),
-        ("a" * 1001, "chat.card.error.input"),
-    ],
-)
-def test_incident_goes_through_the_screen_checks(
-    client: TestClient, script: Scripts, text: str, key: str
-) -> None:
-    report(client, script, text)
-    result = tool_result(script)
-    assert result["is_error"] and result["content"] == translate("fr", key)
-    assert count(client, ChatCard) == 0
+    with db(client) as s:
+        assert s.query(Incident).one().reformulation == TEXT
+        assert s.get(ChatCard, 1).incident_id == 1
+    assert count(client, Plan) == 0
 
 
 def test_name_added_before_confirmation_is_refused_and_not_sent(
     client: TestClient, script: Scripts
 ) -> None:
-    report(client, script, "Salma, la livreuse, est en retard")
+    old_incident_card(client, "Salma, la livreuse, est en retard")
     with db(client) as s:
         create_worker(s, "C3", "Salma", actor="owner")
         s.commit()
@@ -328,31 +290,6 @@ def test_name_added_before_confirmation_is_refused_and_not_sent(
     script.next = [say("Oui")]
     send(client, "Et maintenant ?")
     assert "Salma" not in script.last.messages.sent_text()
-
-
-def test_plan_after_a_breakdown_still_knows_the_incident(
-    client: TestClient, script: Scripts
-) -> None:
-    report(client, script)
-    script.plans = [connection_error()]
-    act(client, "/chat/cartes/1/confirmer")
-    assert count(client, Incident) == 1 and count(client, Plan) == 0
-    ask_plan(client, script, submit(GOOD), incident=1)
-    assert TEXT in script.last.messages.sent_text()
-    assert count(client, Plan) == 1 and count(client, Incident) == 1
-
-
-def test_unknown_incident_goes_back_to_the_agent(client: TestClient, script: Scripts) -> None:
-    ask_plan(client, script, incident=9)
-    assert tool_result(script)["is_error"] and count(client, Plan) == 0
-
-
-def test_incident_waiting_for_an_answer_is_not_planned(client: TestClient, script: Scripts) -> None:
-    questions = {"reformulation": "A1 part.", "questions": ["Revient-elle ?"]}
-    script.next = [use("submit_incident", questions)]
-    client.post("/imprevus", content="text=A1+part", headers=FORM)
-    ask_plan(client, script, incident=1)
-    assert tool_result(script)["content"] == translate("fr", "incident.error.unanswered")
 
 
 def test_incident_form_is_the_fallback(client: TestClient, script: Scripts) -> None:

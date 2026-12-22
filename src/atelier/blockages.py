@@ -6,10 +6,18 @@ le vérificateur l'impose : sans blocage déclaré, l'agent ne peut pas retenir 
 
 from datetime import datetime
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Query, Session
 
 from atelier.events import record_event
-from atelier.models import Blockage, BlockageCause, Card, CardStatus, Operation
+from atelier.models import (
+    CLOSED_ORDERS,
+    Blockage,
+    BlockageCause,
+    Card,
+    CardStatus,
+    Operation,
+    ProductionOrder,
+)
 
 
 class BlockageError(ValueError):
@@ -22,6 +30,15 @@ class BlockageError(ValueError):
 
 def open_blockages(session: Session) -> list[Blockage]:
     return session.query(Blockage).filter_by(closed_at=None).order_by(Blockage.id).all()
+
+
+def open_cards(session: Session) -> Query[Card]:
+    """Cartes qu'un blocage peut viser : pas finies, et leur ordre non plus."""
+    return (
+        session.query(Card)
+        .join(ProductionOrder, Card.order_id == ProductionOrder.id)
+        .filter(Card.status != CardStatus.DONE, ProductionOrder.status.not_in(CLOSED_ORDERS))
+    )
 
 
 def cause_of(blockages: list[Blockage], card: Card) -> BlockageCause | None:
@@ -45,10 +62,8 @@ def open_blockage(
         raise BlockageError("blockage.error.target")
     if operation_id is not None and session.get(Operation, operation_id) is None:
         raise BlockageError("blockage.error.target")
-    if card_id is not None:
-        card = session.get(Card, card_id)
-        if card is None or card.status is CardStatus.DONE:
-            raise BlockageError("blockage.error.target")
+    if card_id is not None and open_cards(session).filter(Card.id == card_id).first() is None:
+        raise BlockageError("blockage.error.target")
     if any(
         b.operation_id == operation_id and b.card_id == card_id for b in open_blockages(session)
     ):
