@@ -35,6 +35,7 @@ class PlanCard:
     quantity: int
     urgent: bool
     in_progress: bool
+    done: bool = False  # lot terminé depuis la validation du plan
     moved_from: str | None = None  # ouvrière dans le plan suivi, si elle change
     is_new: bool = False  # absente du plan suivi
     reason: str | None = None  # pourquoi elle est sans ouvrière
@@ -122,6 +123,7 @@ def build_columns(
             quantity=card.quantity,
             urgent=card.order.urgent,
             in_progress=card.status is CardStatus.IN_PROGRESS,
+            done=card.status is CardStatus.DONE,
             moved_from=label(workers[old]) if old is not None and old != code else None,
             is_new=followed is not None and old is None and code is not None,
             reason=reason,

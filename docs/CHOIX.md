@@ -509,5 +509,13 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Mêmes quatre étapes et mêmes libellés que « Préparer ma journée » (ADR 0031), une question par écran. Avant : tout sur une page, avec des boutons « Présente » et « Urgente » pris pour des états. Après : l'état est un texte avec une pastille, le bouton dit l'action (« Noter absente ») ; demande de la porteuse du projet.
 - L'heure reste fixée au 15 janvier 2027, 9 h : la simulation planifie, elle ne fait pas avancer le travail.
 
+## 50. Urgence en trois clics et lots terminés (22 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
+- « Urgence » à l'accueil, puis la commande, puis « Valider ce plan ». Avant : 5 clics, sans confirmation, « Replanifier » en bas de page. Le lien « Commande urgente » de l'écran du plan mène au même endroit.
+- Choisir la commande la note urgente tout de suite et prépare un plan par le code ; rien ne change dans l'atelier avant la validation. L'urgence reste notée même si aucun plan n'est possible (personne n'est arrivé).
+- Seules les commandes lancées et non finies sont proposées ; un lien mène à l'écran Commandes pour les autres.
+- Un lot fini depuis la validation reste dans le plan suivi, marqué « Terminé ». Écarté : le retirer, car le plan affiché ne serait plus celui qui a été validé.
+- Deux écrans ouverts à la fois sur une base neuve créaient deux fois la même version des règles (erreur 500) : le second lit maintenant celle du premier.
+- Numéro 49 : réservé à la PR 116, encore ouverte.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
