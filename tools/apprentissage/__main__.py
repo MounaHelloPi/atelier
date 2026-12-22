@@ -4,6 +4,8 @@
 - `python -m tools.apprentissage proposer --semaine 2026-W51` : l'agent propose une règle et
   un cas d'eval, écrits dans `docs/apprentissage/2026-W51/` pour une PR. `--a-blanc` : montre
   ce qui serait envoyé, sans appel.
+- `python -m tools.apprentissage demonstration` : la boucle jouée sur la semaine de démo, en
+  mémoire, avec un agent simulé (ADR 0041).
 
 Lit la base de l'atelier (`DATABASE_URL`, comme le serveur) sans rien y écrire."""
 
@@ -22,10 +24,10 @@ from atelier.planning.agent import AgentClient
 from atelier.planning.learning import weekly_report
 from atelier.planning.service import DEFAULT_RULES
 from atelier.web_plan import default_agent_client
-from tools.apprentissage import adoption, proposal
+from tools.apprentissage import adoption, demonstration, proposal
 from tools.apprentissage.report import render
 
-COMMANDS = ("rapport", "proposer", "adopter")
+COMMANDS = ("rapport", "proposer", "adopter", "demonstration")
 
 
 def _week(text: str) -> date:
@@ -89,8 +91,14 @@ def main(
     adopt_cmd = sub.add_parser("adopter", help="préparer la PR d'une règle passée à l'eval")
     adopt_cmd.add_argument("dossier", type=Path, help="dossier de la proposition")
     adopt_cmd.add_argument("--eval", type=Path, required=True, help="rapport .json de l'eval")
+    demo_cmd = sub.add_parser("demonstration", help="boucle sur la semaine de démo, sans appel")
+    demo_cmd.add_argument("--sortie", type=Path, default=Path("docs/apprentissage/demo-simulee"))
     args = parser.parse_args(args_list)
 
+    if args.command == "demonstration":
+        result = demonstration.run(args.sortie)
+        print(demonstration.summary(result))
+        return 0 if result.outcome.accepted else 1
     settings = load_settings()
     if args.command == "adopter":
         return _adopt(args.dossier, args.eval, model=settings.agent_model)
@@ -132,7 +140,7 @@ def main(
             return 1
         model = f"réponse enregistrée ({args.reponse.name})"
         outcome = proposal.replay(
-            proposal.RuleProposal.model_validate(answer), rules=rules, **known
+            proposal.RuleProposal.model_validate(answer), rules=rules, report=report, **known
         )
     else:
         try:

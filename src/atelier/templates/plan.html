@@ -4,7 +4,7 @@
   <h1>{{ t("plan.title") }}</h1>
   <div class="page-actions">
     <form method="post" action="/plan/proposer"><button type="submit">{{ t("plan.replan" if current else "plan.propose") }}</button></form>
-    <a href="/journee/commandes">{{ t("plan.urgent_link") }}</a>
+    <a href="/journee/urgence">{{ t("plan.urgent_link") }}</a>
     <a href="/journee/equipe">{{ t("plan.presence_link") }}</a>
     <a href="/plan/manuel">{{ t("plan.manual_link") }}</a>
   </div>

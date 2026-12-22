@@ -53,6 +53,7 @@ from atelier.web_plan import default_agent_client
 from atelier.web_plan import register as register_plan_screens
 from atelier.web_punching import register as register_punching_screens
 from atelier.web_todo import register as register_todo_screen
+from atelier.web_urgent import register as register_urgent_screen
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -221,6 +222,7 @@ def create_app(
     register_home_screen(app, templates, clock, min_batches=settings.median_min_batches)
     register_todo_screen(app, templates, clock)
     register_day_screens(app, templates, settings, clock, client_factory, shop)
+    register_urgent_screen(app, templates, settings, clock)
     register_order_screens(
         app, templates, shop, min_batches=settings.median_min_batches, clock=clock
     )

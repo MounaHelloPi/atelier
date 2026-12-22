@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.blockages import cause_of, open_blockages
@@ -92,12 +93,24 @@ def active_rules(session: Session, *, actor: str = "system") -> PlanningRules:
     text = DEFAULT_RULES.strip()
     if rules is not None and " ".join(rules.text.split()) == " ".join(text.split()):
         return rules
-    previous = rules.version if rules is not None else None
-    if rules is not None:
-        rules.active = False
-        session.flush()
     last = session.query(PlanningRules).order_by(PlanningRules.version.desc()).first()
     version = last.version + 1 if last is not None else 1
+    try:
+        # Point de sauvegarde : si un autre écran vient d'enregistrer cette version, seul cet
+        # ajout est annulé, et on lit la sienne. Aucune lecture dedans (verrou SQLite).
+        with session.begin_nested():
+            return _add_rules(session, rules, version, text, actor=actor)
+    except IntegrityError:
+        return session.query(PlanningRules).filter_by(active=True).one()
+
+
+def _add_rules(
+    session: Session, replaced: PlanningRules | None, version: int, text: str, *, actor: str
+) -> PlanningRules:
+    previous = replaced.version if replaced is not None else None
+    if replaced is not None:
+        replaced.active = False
+        session.flush()
     rules = PlanningRules(version=version, text=text, active=True)
     session.add(rules)
     session.flush()
@@ -166,6 +179,22 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
         if p.card_id is not None:
             holders[p.card_id] = codes[p.worker_id]
     blockages = open_blockages(session)
+    done = {
+        (c.order_id, c.variant_id, c.batch_number, c.operation_id): c.id
+        for c in session.query(Card).filter_by(kind=CardKind.BATCH, status=CardStatus.DONE)
+    }
+
+    def previous_worker(card: Card) -> str | None:
+        """Lot dont l'étape précédente est finie : code de celle qui l'a faite."""
+        if card.kind is not CardKind.BATCH:
+            return None
+        steps = [s.operation_id for s in sorted(card.order.steps, key=lambda s: s.position)]
+        rank = steps.index(card.operation_id)
+        if rank == 0:
+            return None
+        before = (card.order_id, card.variant_id, card.batch_number, steps[rank - 1])
+        return holders.get(done[before]) if before in done else None
+
     cards = []
     times: dict[tuple[int, int], OperationTime] = {}  # calcul long : une fois par opération
 
@@ -217,6 +246,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
                 held_by=holders.get(card.id) if card.status is CardStatus.PAUSED else None,
                 blocked=cause.value if cause else None,
                 next=coming,
+                previous_worker=previous_worker(card),
             )
         )
     return Snapshot(at=at, workers=workers, cards=cards)

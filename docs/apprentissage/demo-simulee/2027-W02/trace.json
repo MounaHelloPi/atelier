@@ -1,0 +1,86 @@
+{
+  "model": "SIMULÉ (reponse-demo.json)",
+  "error": null,
+  "refusals": [],
+  "changes_followed": {
+    "current_rules": 0,
+    "proposed_rules": 3,
+    "total": 3
+  },
+  "proposal": {
+    "rule_found": true,
+    "criteria": [
+      "urgent",
+      "due_date",
+      "same_worker",
+      "least_busy",
+      "fastest",
+      "delay_alert"
+    ],
+    "explanation": "Cette semaine, la propriétaire a rendu plusieurs fois l'étape suivante d'un lot à l'ouvrière qui avait fait l'étape précédente ; ses motifs le disent. Le critère same_worker suit cette habitude, sauf si l'échéance est menacée.",
+    "case": {
+      "id": "lot-a-la-meme-ouvriere",
+      "kind": "plan",
+      "rule": "L'étape suivante d'un lot reste à la même ouvrière, si elle est présente et compétente",
+      "situation": {
+        "at": "2027-01-11T07:00:00",
+        "workers": [
+          {
+            "code": "OUV01",
+            "present": true,
+            "operations": [
+              "ASSEMB",
+              "SURJET"
+            ],
+            "can_cut": false
+          },
+          {
+            "code": "OUV02",
+            "present": true,
+            "operations": [
+              "SURJET"
+            ],
+            "can_cut": false
+          }
+        ],
+        "cards": [
+          {
+            "id": 1,
+            "kind": "batch",
+            "order_id": 11,
+            "urgent": false,
+            "due_date": "2027-01-20",
+            "variant": "HOOD-MOL-BLEU-48",
+            "operation": "ASSEMB",
+            "step": 0,
+            "batch_number": 1,
+            "quantity": 10,
+            "status": "todo",
+            "estimated_minutes": 60
+          },
+          {
+            "id": 2,
+            "kind": "batch",
+            "order_id": 11,
+            "urgent": false,
+            "due_date": "2027-01-20",
+            "variant": "HOOD-MOL-BLEU-48",
+            "operation": "SURJET",
+            "step": 1,
+            "batch_number": 1,
+            "quantity": 10,
+            "status": "todo",
+            "estimated_minutes": 30
+          }
+        ]
+      },
+      "expected": {
+        "assigned": {
+          "1": "OUV01",
+          "2": "OUV01"
+        }
+      }
+    }
+  },
+  "transcript": []
+}

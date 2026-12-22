@@ -1,6 +1,6 @@
 1. Commande urgente d'abord.
 2. Puis échéance la plus proche.
-3. La finition d'un lot va de préférence à l'ouvrière qui l'a assemblé, si elle est présente et compétente.
+3. L'étape suivante d'un lot à la même ouvrière, si elle est présente et compétente.
 4. Sinon, ouvrière compétente la moins occupée.
 5. Si l'échéance est menacée, la plus rapide.
 6. Si les délais sont impossibles, alerter, ne pas réorganiser en silence.

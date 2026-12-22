@@ -361,6 +361,10 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .guide p { margin: 0 0 0.75rem; }
 .action { display: inline-block; padding: 0.6rem 1.5rem; border-radius: var(--pill); background: var(--accent); color: var(--accent-ink); font-weight: 600; text-decoration: none; }
 .action:hover, .action:focus { text-decoration: underline; }
+.action.quiet { background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.urgent-form { display: block; }
+.day-list.urgent-choice > li { padding: 0; background: none; box-shadow: none; }
+.urgent-choice button { display: grid; gap: 0.25rem; width: 100%; margin: 0; padding: 1rem 1.25rem; border-radius: var(--radius); text-align: left; }
 .day-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 1.5rem; padding: 1rem; list-style: none; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
 .day-steps li { position: relative; }
 .day-steps li:not(:last-child)::after { content: ""; position: absolute; top: 0.7rem; left: 2rem; right: 0.5rem; height: 2px; background: var(--hairline); }
@@ -409,6 +413,7 @@ td select { min-width: 8rem; }
 .plan-column.waiting { grid-column: 1 / -1; }
 .plan-column.waiting > ul { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); align-items: start; }
 .badge-live { padding: 0.05rem 0.5rem; border-radius: var(--pill); background: var(--ok-bg); color: var(--ok); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+.badge-done { padding: 0.05rem 0.5rem; border-radius: var(--pill); background: var(--muted); color: inherit; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
 .plan-rules { margin: 2rem 0 0; }
 .plan-rules summary { min-height: 2.75rem; padding: 0.5rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }
 .plan-rules pre { margin: 0.25rem 0 0; }

@@ -8,7 +8,8 @@
     <h2 id="guide-title">{{ t("day.title") }}</h2>
     {% if guide.next_step %}<p>{{ t("day.next") }} <strong>{{ t(day_step_key(guide.next_step)) }}</strong></p>
     {% else %}<p>{{ t("day.ready") }}</p>{% endif %}
-    <p><a class="action" href="/journee">{{ t("day.resume" if guide.next_step else "day.see") }}</a></p>
+    <p><a class="action" href="/journee">{{ t("day.resume" if guide.next_step else "day.see") }}</a>
+    <a class="action quiet" href="/journee/urgence">{{ t("day.urgent.button") }}</a></p>
   </div>
   {% with current = none %}{% include "_day_steps.html" %}{% endwith %}
 </section>
