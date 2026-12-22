@@ -1,0 +1,5 @@
+1. Commande urgente d'abord.
+2. Puis échéance la plus proche.
+3. Ouvrière compétente la moins occupée.
+4. Si l'échéance est menacée, la plus rapide.
+5. Si les délais sont impossibles, alerter, ne pas réorganiser en silence.

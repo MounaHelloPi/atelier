@@ -456,6 +456,14 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Pas de contrôle par mots interdits (« rendement », « classement ») : la règle 4 actuelle dit déjà « la plus rapide » ; la consigne de l'agent, la relecture de la PR et l'eval s'en chargent.
 - `--cas-en-plus` ajouté à l'eval plutôt qu'un dossier de cas en attente : le test qui compte les 28 cas reste vrai tant qu'une proposition n'est pas adoptée.
 
+## 40. Boucle complète de l'apprentissage (21 décembre 2026, **décidé par Claude**, ADR 0037, demande de la porteuse du projet)
+- Règles comparées aux espaces près ; version suivante créée à la première utilisation (`active_rules`), pas au démarrage.
+- La commande `proposer` compare désormais au fichier du dépôt (source des règles), plus à la version en base, qui peut avoir du retard.
+- `adopter` vérifie aussi `prompts_hash` : une consigne ou un outil changé après l'eval la rend périmée.
+- Essai de bout en bout : réponse du modèle écrite par Claude (crédit épuisé), rejouée par `--reponse`, eval non lancée, adoption impossible (refus d'une eval simulée). Tout est marqué SIMULÉ dans `docs/apprentissage/essai-simule/LISEZMOI.md`.
+- Différence des règles : dernière ligne des règles actuelles terminée par un saut de ligne (sinon le diff collait deux lignes).
+
+## 41. Format du code d'ouvrière (21 décembre 2026, **décidé par Claude**)
 - Format du code d'ouvrière : on garde lettres et chiffres seulement (2 à 16), sans tiret ; le message du champ donne le format et un exemple (`title` + `workers.code_format`) au lieu d'accepter les tirets (**décidé par Claude**, à confirmer par la propriétaire). Fichiers : `src/atelier/templates/workers.html`, `src/atelier/templates/day_team.html`.
 
 ## Écarts à traiter (résumé)

@@ -232,16 +232,36 @@ def propose(
         examples=select_examples(report),
     )
     outcome = Outcome(proposal=loop.output, error=loop.error, loop=loop)
-    if loop.output is None or not loop.output.rule_found:
+    return judge(outcome, rules=rules, worker_codes=worker_codes, first_names=first_names)
+
+
+def judge(
+    outcome: Outcome, *, rules: str, worker_codes: set[str], first_names: set[str]
+) -> Outcome:
+    """Vérifications du code sur la sortie de l'agent, enregistrée ou fraîche."""
+    if outcome.proposal is None or not outcome.proposal.rule_found:
         return outcome
     outcome.refusals, outcome.case = check(
-        loop.output,
+        outcome.proposal,
         current_rules=rules,
         worker_codes=worker_codes,
         first_names=first_names,
         known_case_ids={c.id for c in load_cases()},
     )
     return outcome
+
+
+def replay(
+    answer: RuleProposal, *, rules: str, worker_codes: set[str], first_names: set[str]
+) -> Outcome:
+    """Réponse enregistrée (rejeu d'une trace, ou réponse simulée faute de crédit) : mêmes
+    vérifications, aucun appel au modèle."""
+    return judge(
+        Outcome(proposal=answer, error=None),
+        rules=rules,
+        worker_codes=worker_codes,
+        first_names=first_names,
+    )
 
 
 def _yaml(case: Case) -> str:
@@ -284,7 +304,7 @@ def write(
     rules = outcome.proposal.rules.strip() + "\n"
     diff = "".join(
         difflib.unified_diff(
-            rules_before.strip().splitlines(keepends=True),
+            (rules_before.strip() + "\n").splitlines(keepends=True),
             rules.splitlines(keepends=True),
             "règles actuelles",
             "règles proposées",
@@ -326,8 +346,11 @@ def write(
                 "```",
                 "",
                 "- Verdict « accepté » exigé, nouveau cas compris.",
-                "- Si la propriétaire valide : la règle remplace les règles actives et le cas "
-                "rejoint `tools/eval/cas/`, dans la même PR.",
+                "- Puis, dans la même PR : `python -m tools.apprentissage adopter "
+                f"{directory.as_posix()} --eval docs/eval/<rapport>.json` copie la règle dans "
+                "`src/atelier/planning/regles.txt` et le cas dans `tools/eval/cas/` (refusé "
+                "sans eval réelle acceptée, nouveau cas compris).",
+                "- En service seulement à la fusion par la porteuse du projet.",
                 "",
             ]
         ),

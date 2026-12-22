@@ -9,6 +9,7 @@ le nouveau n'est pas validé.
 import math
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -55,11 +56,11 @@ from atelier.punching import (
     valid_punches,
 )
 
-DEFAULT_RULES = """1. Commande urgente d'abord.
-2. Puis échéance la plus proche.
-3. Ouvrière compétente la moins occupée.
-4. Si l'échéance est menacée, la plus rapide.
-5. Si les délais sont impossibles, alerter, ne pas réorganiser en silence."""
+# Règles de la propriétaire : un fichier du dépôt, modifié seulement par une PR passée à l'eval
+# (ADR 0024, ADR 0036). Un texte différent de la version active en base en devient la version
+# suivante à la première utilisation, tracée au journal.
+RULES_FILE = Path(__file__).with_name("regles.txt")
+DEFAULT_RULES = RULES_FILE.read_text(encoding="utf-8").strip()
 
 _OPEN_ORDERS = (OrderStatus.LAUNCHED, OrderStatus.CUTTING, *PRODUCING)
 
@@ -82,19 +83,31 @@ class Decision:
 
 # Règles ---------------------------------------------------------------------
 def active_rules(session: Session, *, actor: str = "system") -> PlanningRules:
+    """Version active des règles ; une nouvelle version si le fichier du dépôt a changé."""
     rules = session.query(PlanningRules).filter_by(active=True).one_or_none()
-    if rules is None:
-        rules = PlanningRules(version=1, text=DEFAULT_RULES, active=True)
-        session.add(rules)
+    text = DEFAULT_RULES.strip()
+    if rules is not None and " ".join(rules.text.split()) == " ".join(text.split()):
+        return rules
+    previous = rules.version if rules is not None else None
+    if rules is not None:
+        rules.active = False
         session.flush()
-        record_event(
-            session,
-            kind="rules.activated",
-            entity="planning_rules",
-            entity_id=rules.id,
-            actor=actor,
-            payload={"version": 1},
-        )
+    last = session.query(PlanningRules).order_by(PlanningRules.version.desc()).first()
+    version = last.version + 1 if last is not None else 1
+    rules = PlanningRules(version=version, text=text, active=True)
+    session.add(rules)
+    session.flush()
+    payload: dict[str, Any] = {"version": version}
+    if previous is not None:
+        payload["previous_version"] = previous
+    record_event(
+        session,
+        kind="rules.activated",
+        entity="planning_rules",
+        entity_id=rules.id,
+        actor=actor,
+        payload=payload,
+    )
     return rules
 
 
