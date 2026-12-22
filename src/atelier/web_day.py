@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from atelier.blockages import BlockageError, close_blockage, open_blockage
 from atelier.clock import workshop_day
 from atelier.config import Settings
+from atelier.corrections import CorrectionError, set_presence
 from atelier.day import (
     URLS,
     build_day,
@@ -27,6 +28,7 @@ from atelier.day import (
     suggested_code,
     unknown_work,
 )
+from atelier.i18n import translate
 from atelier.models import (
     Article,
     Blockage,
@@ -42,11 +44,18 @@ from atelier.models import (
     Variant,
     Worker,
 )
-from atelier.orders import StepInput, create_article, get_tech_sheet, launch_order, save_tech_sheet
+from atelier.orders import (
+    StepInput,
+    create_article,
+    get_tech_sheet,
+    launch_order,
+    save_tech_sheet,
+    set_urgent,
+)
 from atelier.planning.agent import AgentClient
 from atelier.planning.incidents import MAX_TEXT, IncidentError, prepare_reading, report_incident
 from atelier.planning.service import set_skills
-from atelier.punching import create_worker, is_present
+from atelier.punching import create_worker, exit_in_progress, is_present
 from atelier.shop import ShopGateway
 from atelier.stoppages import build_stoppages
 from atelier.web_blockages import parse_cause, parse_target
@@ -141,7 +150,15 @@ def register(
         for skill in session.query(Skill):
             skills.setdefault(skill.worker_id, set()).add(skill.operation_id)
         ctx = {
-            "workers": [(w, is_present(session, w, now), skills.get(w.id, set())) for w in workers],
+            "workers": [
+                (
+                    w,
+                    is_present(session, w, now),
+                    exit_in_progress(session, w, now) is not None,
+                    skills.get(w.id, set()),
+                )
+                for w in workers
+            ],
             "nobody_cuts": bool(workers) and not any(w.can_cut for w in workers),
             "operations": operations(session),
             "code": suggested_code(session),
@@ -187,6 +204,29 @@ def register(
             except (ValueError, IntegrityError):
                 session.rollback()
                 return team_page(request, session, "skills.error")
+        return go(URLS["team"])
+
+    @app.post("/journee/equipe/{worker_id}/presence")
+    async def post_presence(request: Request, worker_id: int) -> Response:
+        """Présence corrigée en un clic, à l'heure actuelle."""
+        choice = field(await read_form(request), "present")
+        with factory() as session:
+            worker = get(session, Worker, worker_id)
+            if choice not in {"oui", "non"}:
+                return team_page(request, session, "day.error.presence")
+            try:
+                set_presence(
+                    session,
+                    worker.code,
+                    choice == "oui",
+                    now=clock(),
+                    reason=translate(settings.locale, "correction.one_click"),
+                    actor=OWNER,
+                )
+                session.commit()
+            except CorrectionError as err:
+                session.rollback()
+                return team_page(request, session, err.key)
         return go(URLS["team"])
 
     # 2. Commandes ---------------------------------------------------------------------
@@ -335,6 +375,21 @@ def register(
             except ValueError:
                 session.rollback()
                 return orders_page(request, session, FormError("form.error.launch"))
+        return go(URLS["orders"])
+
+    @app.post("/journee/ordres/{order_id}/urgence")
+    async def post_urgent(request: Request, order_id: int) -> Response:
+        choice = field(await read_form(request), "urgent")
+        with factory() as session:
+            order = get(session, ProductionOrder, order_id)
+            try:
+                if choice not in {"oui", "non"}:
+                    raise ValueError(choice)
+                set_urgent(session, order, choice == "oui", actor=OWNER)
+                session.commit()
+            except ValueError:
+                session.rollback()
+                return orders_page(request, session, FormError("day.error.urgent"))
         return go(URLS["orders"])
 
     # 3. Un souci ? --------------------------------------------------------------------

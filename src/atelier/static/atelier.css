@@ -377,6 +377,9 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .day-list { display: grid; gap: 0.75rem; margin: 0 0 1rem; padding: 0; list-style: none; }
 .day-list > li { padding: 0.75rem 1rem; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
 .day-list form { margin: 0.5rem 0 0; }
+.day-list .inline-actions { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0 0.75rem; vertical-align: middle; }
+.day-list .inline-actions button { margin: 0; }
+.day-list .fallback { margin: 0.25rem 0 0; }
 .day-articles { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 1rem; padding: 0; list-style: none; }
 .day-main button { padding: 0.6rem 1.5rem; }
 td select { min-width: 8rem; }

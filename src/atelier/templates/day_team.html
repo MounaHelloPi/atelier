@@ -13,8 +13,12 @@
 {% endmacro %}
 {% if workers %}
 <ul class="day-list">
-  {% for w, present, known in workers %}
-  <li><strong>{{ t("day.worker", name=w.first_name, code=w.code) }}</strong> <span class="{{ "tag" if not present else "soft" }}">{{ t("day.team.arrived" if present else "day.team.not_arrived") }}</span>
+  {% for w, present, out, known in workers %}
+  <li><strong>{{ t("day.worker", name=w.first_name, code=w.code) }}</strong> <span class="{{ "soft" if present and not out else "tag" }}">{{ t("day.team.out" if out else "day.team.arrived" if present else "day.team.not_arrived") }}</span>
+    <form method="post" action="/journee/equipe/{{ w.id }}/presence" class="inline-actions">
+      {% if out or not present %}<button type="submit" name="present" value="oui" class="quiet" aria-label="{{ t("day.team.set_present_of", name=w.first_name) }}">{{ t("day.team.set_present") }}</button>{% endif %}
+      {% if present %}<button type="submit" name="present" value="non" class="quiet" aria-label="{{ t("day.team.set_absent_of", name=w.first_name) }}">{{ t("day.team.set_absent") }}</button>{% endif %}
+    </form>
     <details class="fallback">
       <summary aria-label="{{ t("day.team.skills_of", name=w.first_name) }}">{{ t("day.team.skills") }}</summary>
       <form method="post" action="/journee/equipe/{{ w.id }}">{{ skill_boxes(w.can_cut, known, "") }}<button type="submit" class="quiet">{{ t("skills.save") }}</button></form>
@@ -23,6 +27,7 @@
   {% endfor %}
 </ul>
 {% else %}<p>{{ t("day.team.empty") }}</p>{% endif %}
+{% include "_replan.html" %}
 {% if day_view().day.anyone_present %}<p><a class="action" href="/journee/commandes">{{ t("day.continue") }}</a></p>{% endif %}
 <details class="fallback"{% if not workers or typed %} open{% endif %}>
   <summary>{{ t("day.team.add") }}</summary>

@@ -104,7 +104,7 @@ Plan validé par la porteuse du projet le 22 décembre 2026, à démontrer le 15
 - ☑ **7.1 Spécifications.** ADR 0038 et 0039, SPEC, `CLAUDE.md`, glossaire. *Critères :* les textes disent la même chose.
 - ☑ **7.2 Planificateur en code.** `planning/planner.py` à la place de `demo.propose()`, règles lues dans `regles.txt`, alerte de délai impossible. *Critères :* les 9 cas de plan de l'eval réussis en test ordinaire ; 0 plan refusé et 0 carte urgente derrière une carte ordinaire sur des ateliers tirés au hasard ; ligne de règle inconnue, en double ou manquante = erreur.
 - ☑ **7.3 Replanifier sans agent.** Bouton, sortie de 30 minutes et demande de plan du chat. *Critères :* tout marche sans clé API ; décision tracée et rejouable ; plan lié à un imprévu encore demandé à l'agent.
-- ☐ **7.4 Formulaires.** Commande urgente choisie dans la liste ou ajoutée, présence corrigée en un clic. *Critères :* urgence, absence et nouveau plan sans ouvrir le chat ; correction tracée (ADR 0023).
+- ☑ **7.4 Formulaires.** Commande urgente choisie dans la liste ou ajoutée, présence corrigée en un clic. *Critères :* urgence, absence et nouveau plan sans ouvrir le chat ; correction tracée (ADR 0023).
 - ☐ **7.5 Agent.** Outils « proposer », lot simulé, validation, annulation, proposition périmée recalculée, faits récents transmis. *Critères :* aucune écriture avant validation ; exemple de la brodeuse partie avec une commande urgente joué de bout en bout ; eval réelle acceptée avant fusion (crédit API).
 - ☐ **7.6 Apprentissage et démo.** Plans du code dans le rapport des écarts, règles proposées lisibles par le code, `docs/demo.md` et mesure des tokens. *Critères :* règle inconnue refusée avant la PR ; démo rejouée.
 
