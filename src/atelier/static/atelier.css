@@ -520,14 +520,14 @@ button:disabled { opacity: 0.6; cursor: wait; }
 /* Saisie ouverte : « Valider l'envoi » se cache, sinon les nombres tapés seraient perdus. */
 .defects[open] + form { display: none; }
 .fallback summary { padding: 0.75rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }
-.chat-side { padding: 1rem 1.25rem; }
-/* Menu et chat prennent 36rem : sous 1280 px, le chat passe sous la page. */
-@media (min-width: 761px) { .chat-side { grid-column: 2; } }
-@media (min-width: 1280px) {
-  .owner:has(.chat-side) { grid-template-columns: 12.5rem minmax(0, 1fr) 24rem; }
-  .chat-side { grid-column: 3; padding-left: 0; position: sticky; top: 0; }
-  .chat-side .chat { max-height: calc(100vh - 2rem); overflow-y: auto; }
-}
+/* L'assistant s'ouvre à droite depuis le menu, sur tout écran ; la page reste utilisable à côté. */
+.chat-side { position: fixed; inset: 0 0 0 auto; box-sizing: border-box; width: min(25rem, 100vw); height: 100dvh; margin: 0; padding: 0.75rem 1rem 1rem; border: 0; border-left: 1px solid var(--hairline); background: var(--card); color: var(--ink); overflow-y: auto; }
+.chat-side:popover-open { display: flex; flex-direction: column; box-shadow: var(--shadow); }
+.owner .chat-close { align-self: flex-end; flex: none; margin: 0 0 0.25rem; }
+.chat-side .chat { flex: 1; min-height: 0; padding: 0; box-shadow: none; }
+.chat-side .chat-scroll { flex: 1 1 auto; max-height: none; }
+@media (max-width: 760px) { .chat-side { width: 100vw; border: 0; } }
+@media (min-width: 1100px) { .owner:has(.chat-side:popover-open) { padding-right: 25rem; } }
 
 /* Mode démo (ADR 0030) et connexion désactivée (ADR 0034) : une seule bande fine, sur toute
    la largeur, au-dessus du menu et du chat ; même taille sur les écrans de poste. */

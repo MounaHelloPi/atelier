@@ -3,7 +3,6 @@
 {% macro move(ticket, label, text, rank="", to="", order="", cls="add") %}<form method="post" action="/planifier/placer"><input type="hidden" name="ticket" value="{{ ticket }}"><input type="hidden" name="vers" value="{{ to }}"><input type="hidden" name="rang" value="{{ rank }}"><input type="hidden" name="ouverte" value="{{ order }}"><button type="submit" class="{{ cls }}" aria-label="{{ label }}">{{ text }}</button></form>{% endmacro %}
 {% macro lot_name(lot) %}{{ t(lot_name_key(lot), number=lot.number) }}{% endmacro %}
 {% macro lot_state(lot) %}{{ t(lot_state_key(lot), operation=lot.operation or t(lot_name_key(lot)), cause=t(cause_key(lot.cause.value)) | lower if lot.cause else "") }}{% endmacro %}
-{% block chat %}{% endblock %}
 {% block content %}
 {# hx-boost : les formulaires de ce bloc ne remplacent que lui, sans recharger la page. #}
 <div id="choose" class="stack" hx-boost="true" hx-target="#choose" hx-select="#choose" hx-swap="outerHTML" hx-push-url="false">

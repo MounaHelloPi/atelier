@@ -564,5 +564,10 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Un lot sans ouvrière est une seule carte, « Puis Finition », pas une carte par étape. Quatre cartes visibles par colonne, les autres repliées.
 - Le motif du changement (ADR 0035) reste possible au clic, pas au glisser.
 
+## 60. Assistant à droite (23 décembre 2026, **décidé par Claude**, ADR 0042)
+- L'assistant est fermé au départ : la page garde toute la largeur. « Assistant », dans le menu, l'ouvre à droite sans quitter la page ni perdre une saisie.
+- Il reste ouvert d'une page à l'autre sur ordinateur. Sur téléphone il couvre l'écran, donc il se referme au changement de page.
+- Panneau natif du navigateur (attribut `popover`), sans bibliothèque. Sans JavaScript, le lien ouvre la page « Assistant ».
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
