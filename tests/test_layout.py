@@ -23,25 +23,33 @@ OWNER_PAGES = [
     "/a-faire",
     "/envois",
     "/journee/equipe",
+    "/journee/nouvelle-commande",
     "/journee/plan",
     "/operations",
     "/articles",
     "/ordres",
     "/ouvrieres",
+    "/planifier",
     "/plan",
     "/plan/manuel",
+    "/assistant",
+    "/plus",
 ]
 KIOSK_PAGES = ["/pointage", "/grand-ecran"]
-MENU = [
-    "/a-faire",
-    "/envois",
-    "/operations",
-    "/articles",
+MENU = ["/", "/a-faire", "/planifier", "/assistant", "/plus"]
+# Tout ce que le menu ne montre plus reste à un clic, sous « Plus ».
+MORE = [
+    "/journee",
+    "/journee/equipe",
+    "/journee/urgence",
+    "/blocages",
     "/ordres",
+    "/envois",
+    "/articles",
+    "/operations",
     "/ouvrieres",
-    "/pointage",
-    "/plan",
     "/grand-ecran",
+    "/pointage",
 ]
 
 
@@ -101,10 +109,16 @@ def test_owner_pages_have_header_menu_and_stylesheet(client: TestClient, path: s
     ("path", "link", "state"),
     [
         ("/", "/", "page"),
-        ("/journee/equipe", "/", "true"),
-        ("/ordres", "/ordres", "page"),
-        ("/plan/manuel", "/plan", "true"),
-        ("/imprevus", "/blocages", "true"),
+        ("/a-faire", "/a-faire", "page"),
+        ("/ordres", "/a-faire", "true"),
+        ("/journee/commandes", "/a-faire", "true"),
+        ("/plan", "/planifier", "true"),
+        ("/plan/manuel", "/planifier", "true"),
+        ("/journee/plan", "/planifier", "true"),
+        ("/assistant", "/assistant", "page"),
+        ("/plus", "/plus", "page"),
+        ("/imprevus", "/plus", "true"),
+        ("/journee/equipe", "/plus", "true"),
     ],
 )
 def test_menu_shows_where_we_are(client: TestClient, path: str, link: str, state: str) -> None:
@@ -113,20 +127,15 @@ def test_menu_shows_where_we_are(client: TestClient, path: str, link: str, state
     assert current == [(link, state)]
 
 
-def test_menu_separates_orders_from_the_team(client: TestClient) -> None:
+def test_menu_has_five_entries(client: TestClient) -> None:
     menu = client.get("/").text.split("<nav", 1)[1].split("</nav>", 1)[0]
-    _, orders, team, shop, screens = menu.split("<h2")
-    assert [re.findall(r'href="([^"]*)"', part) for part in (orders, team, shop, screens)] == [
-        ["/ordres", "/articles", "/operations"],
-        ["/ouvrieres"],
-        ["/envois"],
-        ["/grand-ecran", "/pointage"],
-    ]
+    assert re.findall(r'href="([^"]*)"', menu) == MENU
 
 
-def test_menu_opens_with_a_button_on_a_narrow_screen(client: TestClient) -> None:
-    page = client.get("/").text
-    assert 'popovertarget="menu"' in page and '<nav id="menu" popover' in page
+def test_more_lists_every_other_screen(client: TestClient) -> None:
+    main = client.get("/plus").text.split("<main", 1)[1].split("</main>", 1)[0]
+    assert sorted(re.findall(r'href="([^"]*)"', main)) == sorted(MORE)
+    assert 'action="/deconnexion"' in main
 
 
 @pytest.mark.parametrize("path", KIOSK_PAGES)
@@ -176,3 +185,18 @@ def test_punch_screen_uses_large_touch_targets(client: TestClient) -> None:
 def test_stylesheet_is_packaged() -> None:
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert '"static/*"' in pyproject
+
+
+@pytest.mark.parametrize("url", ["/", "/a-faire", "/planifier", "/plan", "/ouvrieres"])
+def test_assistant_opens_from_every_screen(client: TestClient, url: str) -> None:
+    """Tâche 8.6 : fermé au départ (`popover`), ouvert par le menu ; sans script, le lien mène à
+    la page de l'assistant."""
+    page = client.get(url).text
+    assert '<aside id="assistant" class="chat-side" popover="manual"' in page
+    assert re.search(r'<a href="/assistant"[^>]* data-opens="assistant"', page)
+    assert page.count('id="chat"') == 1
+
+
+@pytest.mark.parametrize("url", ["/assistant", "/pointage", "/grand-ecran"])
+def test_no_panel_where_it_makes_no_sense(client: TestClient, url: str) -> None:
+    assert 'id="assistant"' not in client.get(url).text

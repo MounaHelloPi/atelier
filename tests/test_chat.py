@@ -146,7 +146,15 @@ def test_conversation_and_pending_card_follow_every_screen(
     client: TestClient, script: Script
 ) -> None:
     propose_order(client, script)
-    for path in ("/", "/ordres", "/plan", "/imprevus", "/blocages", "/ouvrieres", "/articles"):
+    for path in (
+        "/assistant",
+        "/ordres",
+        "/plan",
+        "/imprevus",
+        "/blocages",
+        "/ouvrieres",
+        "/articles",
+    ):
         page = client.get(path).text
         assert "20 hoodies S pour le 20 janvier" in page, path
         assert "Vérifiez la carte." in page, path
@@ -161,13 +169,12 @@ def test_no_chat_on_kiosk_screens(client: TestClient, script: Script, path: str)
     assert 'id="chat"' not in page and "/chat" not in page and "ne pas montrer" not in page
 
 
-def test_chat_on_home_survives_the_automatic_refresh(client: TestClient) -> None:
-    """Le bloc rafraîchi toutes les 30 s ne contient pas le chat : le texte en cours reste."""
+def test_message_typed_on_home_survives_the_automatic_refresh(client: TestClient) -> None:
+    """Le bloc rafraîchi toutes les 30 s ne contient pas la saisie : le texte en cours reste."""
     page = client.get("/").text
     start = page.index('id="today"')
     end = page.index("<!-- /today -->")
-    assert page.count('id="chat"') == 1
-    assert not start < page.index('id="chat"') < end
+    assert not start < page.index('name="text"') < end
 
 
 def test_open_screen_is_known_by_the_agent(client: TestClient, script: Script) -> None:
@@ -306,7 +313,7 @@ def test_empty_and_too_long_messages_are_refused(client: TestClient, script: Scr
 def test_nothing_is_saved_before_confirmation(client: TestClient, script: Script) -> None:
     propose_order(client, script)
     assert count(client, ProductionOrder) == 0
-    page = client.get("/").text
+    page = client.get("/assistant").text
     assert "H-S" in page and "20/01/2027" in page and "Hoodie" in page
     assert act(client, "/chat/cartes/1/confirmer").status_code == 303
     with db(client) as s:
@@ -362,7 +369,7 @@ def test_card_is_checked_again_when_confirmed(
         s.commit()
     act(client, "/chat/cartes/1/confirmer")
     assert count(client, ProductionOrder) == 1
-    page = client.get("/").text
+    page = client.get("/assistant").text
     assert str(escape(translate("fr", "form.error.sku_article"))) in page
     assert "/chat/cartes/1/confirmer" not in page
 
@@ -529,7 +536,7 @@ def test_each_outage_shows_its_cause_and_the_forms(
 def test_missing_key_is_an_outage(client: TestClient, script: Script) -> None:
     script.no_key = True
     send(client, "Bonjour")
-    assert str(escape(translate("fr", "chat.outage.no_key"))) in client.get("/").text
+    assert str(escape(translate("fr", "chat.outage.no_key"))) in client.get("/assistant").text
 
 
 @pytest.mark.parametrize("stop", ["refusal", "max_tokens"])
@@ -537,13 +544,13 @@ def test_unfinished_answer_is_an_outage_too(client: TestClient, script: Script, 
     script.next = [Response(content=[], stop_reason=stop)]
     send(client, "Bonjour")
     cause = "refusal" if stop == "refusal" else "incomplete"
-    assert str(escape(translate("fr", f"chat.outage.{cause}"))) in client.get("/").text
+    assert str(escape(translate("fr", f"chat.outage.{cause}"))) in client.get("/assistant").text
 
 
 def test_endless_tool_use_stops(client: TestClient, script: Script) -> None:
     script.next = [use("list_orders")] * 20
     send(client, "Bonjour")
-    assert str(escape(translate("fr", "chat.outage.incomplete"))) in client.get("/").text
+    assert str(escape(translate("fr", "chat.outage.incomplete"))) in client.get("/assistant").text
 
 
 def test_retry_brings_the_chat_back(client: TestClient, script: Script) -> None:
@@ -570,7 +577,7 @@ def test_late_answer_does_not_hide_the_outage_of_the_next_message(client: TestCl
         s.flush()
         s.add(ChatMessage(at=T0, author=ChatAuthor.AGENT, text="À un", reply_to_id=first.id))
         s.commit()
-    assert "/chat/reessayer" in client.get("/").text
+    assert "/chat/reessayer" in client.get("/assistant").text
 
 
 def test_card_prepared_before_an_outage_is_dropped(client: TestClient, script: Script) -> None:
@@ -612,7 +619,7 @@ def test_outage_is_traced(client: TestClient, script: Script) -> None:
 def test_answer_is_escaped(client: TestClient, script: Script) -> None:
     script.next = [say("<script>alert(1)</script>")]
     send(client, "<b>gras</b>")
-    page = client.get("/").text
+    page = client.get("/assistant").text
     assert "<script>alert(1)" not in page and "<b>gras</b>" not in page
 
 
@@ -639,16 +646,18 @@ def test_every_state_has_its_text() -> None:
 
 
 def test_screens_named_as_in_the_menu() -> None:
-    """L'agent désigne les écrans par les noms du menu latéral (tâche 4.5)."""
+    """L'agent désigne les écrans par leur nom affiché : titre du plan, liste « Plus »."""
     from pathlib import Path
 
     from atelier.chat.agent import CHAT_SYSTEM
     from atelier.chat.service import _describe_screen
 
     root = Path(__file__).resolve().parent.parent
-    menu = (root / "src" / "atelier" / "templates" / "_nav.html").read_text(encoding="utf-8")
-    for key in ("nav.day_plan", "nav.issues", "nav.sheets", "nav.shipments"):
-        assert f'"{key}"' in menu
+    more = (root / "src" / "atelier" / "templates" / "more.html").read_text(encoding="utf-8")
+    assert translate("fr", "plan.title") == translate("fr", "nav.day_plan")
+    assert translate("fr", "nav.day_plan") in CHAT_SYSTEM
+    for key in ("nav.issues", "nav.sheets", "nav.shipments"):
+        assert f'"{key}"' in more
         assert translate("fr", key) in CHAT_SYSTEM
     assert "Articles et fiches techniques" not in CHAT_SYSTEM
     assert _describe_screen("/blocages", "fr") == translate("fr", "nav.issues")

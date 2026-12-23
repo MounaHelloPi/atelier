@@ -49,6 +49,7 @@ from atelier.web_day import register as register_day_screens
 from atelier.web_home import register as register_home_screen
 from atelier.web_incidents import register as register_incident_screens
 from atelier.web_orders import register as register_order_screens
+from atelier.web_picks import register as register_picks_screen
 from atelier.web_plan import default_agent_client
 from atelier.web_plan import register as register_plan_screens
 from atelier.web_punching import register as register_punching_screens
@@ -176,7 +177,7 @@ def create_app(
     templates.env.globals["locale"] = locale
     # Adresse différente à chaque changement de style : le navigateur ne garde pas l'ancien.
     templates.env.globals["style_version"] = lambda: int(
-        (STATIC_DIR / "atelier.css").stat().st_mtime
+        max((STATIC_DIR / name).stat().st_mtime for name in ("atelier.css", "atelier.js"))
     )
     templates.env.globals["demo_mode"] = demo_now is not None
     templates.env.globals["auth_disabled"] = settings.auth_disabled
@@ -219,9 +220,12 @@ def create_app(
             shop = FakeShop(dict.fromkeys(settings.demo_skus, "active"))
     register_auth_screens(app, templates)
     register_chat(app, templates, settings, clock, client_factory, shop)
-    register_home_screen(app, templates, clock, min_batches=settings.median_min_batches)
+    register_home_screen(
+        app, templates, clock, min_batches=settings.median_min_batches, locale=locale
+    )
     register_todo_screen(app, templates, clock)
     register_day_screens(app, templates, settings, clock, client_factory, shop)
+    register_picks_screen(app, templates, clock)
     register_urgent_screen(app, templates, settings, clock)
     register_order_screens(
         app, templates, shop, min_batches=settings.median_min_batches, clock=clock

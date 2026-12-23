@@ -73,6 +73,10 @@ def late_workshops() -> list[Snapshot]:
     return found
 
 
+# Le site ne connaît pas le travail choisi pour la journée (ADR 0042) : aucune carte mise de côté.
+ONLY_IN_THE_TOOL = {"summary": True, "unassigned": {"__all__": {"held"}}}
+
+
 @pytest.mark.skipif(NODE is None, reason="Node.js absent : comparaison faite en CI")
 def test_browser_and_code_build_the_same_plans() -> None:
     rng = random.Random(20270115)
@@ -82,7 +86,7 @@ def test_browser_and_code_build_the_same_plans() -> None:
     assert sum(bool(p.alerts) for p in expected) > 50
     assert sum(bool(p.unassigned) for p in expected) > 50
     for snapshot, plan, got in zip(snapshots, expected, browser_plans(snapshots), strict=True):
-        assert got == plan.model_dump(mode="json", exclude={"summary"}), snapshot
+        assert got == plan.model_dump(mode="json", exclude=ONLY_IN_THE_TOOL), snapshot
 
 
 def test_online_data_follow_the_rules_file_and_hold_only_codes() -> None:

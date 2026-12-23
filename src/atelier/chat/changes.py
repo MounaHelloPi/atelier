@@ -8,7 +8,7 @@ propriétaire l'appelle et la garde, si le résultat est encore celui qu'elle a 
 import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -37,6 +37,7 @@ from atelier.models import (
     Variant,
 )
 from atelier.orders import cancel_order, create_order, launch_order, set_urgent
+from atelier.picks import chosen_lots, put_urgent_first, restore_choice
 from atelier.planning.service import (
     Decision,
     current_plan,
@@ -213,6 +214,18 @@ class _Lot:
         work = card.operation.name if card.operation else translate(self.locale, "plan.cutting")
         return self.t("card", card=card.id, operation=work, order=card.order_id)
 
+    def urgent_first(self, order_id: int) -> None:
+        """Comme par formulaire : une commande urgente passe devant le choix du jour déjà fait."""
+        day = workshop_day(self.at)
+        before = chosen_lots(self.session, day)
+        put_urgent_first(self.session, day, order_id, actor=self.actor)
+        after = chosen_lots(self.session, day)
+        if after != before:
+            self.effects.append(self.t("effect.chosen"))
+            self.undo.append(
+                {"type": "choice", "day": day.isoformat(), "before": before, "after": after}
+            )
+
     def presence(self, change: PresenceChange) -> None:
         p = set_presence(
             self.session,
@@ -244,6 +257,8 @@ class _Lot:
         key = "fact.urgent" if change.urgent else "fact.not_urgent"
         self.facts.append(self.t(key, order=order.id, article=order.article.name))
         self.undo.append({"type": change.type, "order_id": order.id, "urgent": change.urgent})
+        if change.urgent:
+            self.urgent_first(order.id)
 
     def order(self, change: OrderChange) -> None:
         session = self.session
@@ -287,6 +302,10 @@ class _Lot:
             )
         self.new_orders.append(order.id)
         self.undo.append({"type": change.type, "order_id": order.id})
+        if change.urgent:
+            self.urgent_first(order.id)
+        elif chosen_lots(session, workshop_day(self.at)):
+            self.effects.append(self.t("effect.not_chosen"))
 
     def _target(self, change: _Target) -> tuple[dict[str, int | None], str]:
         """Cible en base et son nom à l'écran."""
@@ -539,6 +558,11 @@ def _undo_one(
         set_urgent(session, order, not entry["urgent"], actor=actor)
     elif kind == "order":
         cancel_order(session, session.get_one(ProductionOrder, entry["order_id"]), actor=actor)
+    elif kind == "choice":
+        # Un choix refait depuis par la propriétaire est le sien : on n'y touche pas.
+        day = date.fromisoformat(entry["day"])
+        if chosen_lots(session, day) == entry["after"]:
+            restore_choice(session, day, entry["before"], actor=actor)
     elif kind == "blockage":
         close_blockage(session, session.get_one(Blockage, entry["blockage_id"]), at=at, actor=actor)
     else:

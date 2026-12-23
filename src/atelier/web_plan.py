@@ -22,7 +22,7 @@ from atelier.i18n import translate
 from atelier.models import Card, Event, Operation, Plan, ProductionOrder, Skill, Worker
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import AUTO_ACTOR
-from atelier.planning.columns import PlanColumns, build_columns, parse_place
+from atelier.planning.columns import PlanColumns, build_columns, label
 from atelier.planning.learning import REASON_MAX_LENGTH, ReasonNamesWorkerError
 from atelier.planning.rules import Criterion, RulesError, parse_rules
 from atelier.planning.schemas import PlannedCard, PlanProposal, UnassignedCard, Violation
@@ -32,12 +32,14 @@ from atelier.planning.service import (
     build_snapshot,
     change_assignment,
     current_plan,
+    fill_plan,
     invalidate_plan,
     manual_plan,
     pending_plan,
     plan_as_proposal,
     plan_by_code,
     reject_plan,
+    reopen_plan,
     set_skills,
     validate_plan,
 )
@@ -52,6 +54,9 @@ class ManualEntry:
     worker_code: str
     position: str
 
+
+NOBODY = "personne"  # colonne « Sans ouvrière »
+SHOWN_JOBS = 4  # cartes montrées par ouvrière ; les suivantes sont repliées
 
 # Causes de panne communes au chat et à l'écran Plan (`chat.outage.*`).
 OUTAGES = frozenset({"offline", "no_key", "key_refused", "no_credit", "busy", "other"})
@@ -70,6 +75,44 @@ def default_agent_client() -> AgentClient:
     if not (client.api_key or client.auth_token or getattr(client, "credentials", None)):
         raise RuntimeError("no Anthropic credentials configured")
     return client
+
+
+def selection(
+    board: PlanColumns, card_id: int | None, workers: dict[str, Worker]
+) -> dict[str, Any]:
+    """La carte choisie : à qui la donner, et si elle peut avancer ou reculer dans sa file."""
+    card = next((c for c in board.cards if c.id == card_id and c.can), None)
+    column = next((c for c in board.columns if card in c.cards), None)
+    ctx: dict[str, Any] = {"selected": card, "holder": column.code if column else None}
+    if card is None:
+        return ctx
+    ctx["givers"] = [(code, label(workers[code])) for code in card.can if code != ctx["holder"]]
+    if column is not None:
+        rank = column.cards.index(card)
+        first = sum(c.in_progress for c in column.cards)  # rien ne passe avant un travail commencé
+        ctx["earlier"] = rank - 1 if rank > first else None
+        ctx["later"] = rank + 1 if rank + 1 < len(column.cards) else None
+    return ctx
+
+
+def parse_place(value: str) -> tuple[str, int]:
+    """« code:rang » ; `ValueError` si le texte est autre chose."""
+    code, _, rank = value.rpartition(":")
+    position = int(rank)
+    if not code or position < 0:
+        raise ValueError(value)
+    return code, position
+
+
+def move_of(form: dict[str, list[str]]) -> tuple[str | None, int | None]:
+    """Où va la carte : une place précise, une ouvrière (à la fin, ou au rang du glisser), ou
+    personne."""
+    if "place" in form:
+        return parse_place(field(form, "place"))
+    to, rank = field(form, "vers"), field(form, "rang")
+    if to == NOBODY:
+        return None, None
+    return parse_place(f"{to}:{rank}") if rank else (parse_place(f"{to}:0")[0], None)
 
 
 def rules_problems(text: str, locale: str) -> list[str]:
@@ -170,20 +213,28 @@ def register(
         change_refused: bool = False,
         urgent_order: ProductionOrder | None = None,
         urgent_planned: bool = False,
+        card_id: int | None = None,
     ) -> Response:
+        """`card_id` : carte choisie d'un clic, à donner à une ouvrière."""
         current, pending = current_plan(session), pending_plan(session)
         workers = {w.code: w for w in session.query(Worker)}
+        snapshot = build_snapshot(session, clock(), min_batches=min_batches)
 
         def columns(plan: Plan | None) -> PlanColumns | None:
             if plan is None:
                 return None
             ids = [a.card_id for a in plan.assignments] + [u["card_id"] for u in plan.unassigned]
             cards = {c.id: c for c in session.query(Card).filter(Card.id.in_(ids))}
-            if plan is not pending:
-                return build_columns(plan, cards, workers)
-            snapshot = build_snapshot(session, clock(), min_batches=min_batches)
-            return build_columns(plan, cards, workers, followed=current, snapshot=snapshot)
+            return build_columns(
+                plan,
+                cards,
+                workers,
+                snapshot,
+                followed=current if plan is pending else None,
+                editable=plan is pending,
+            )
 
+        board = columns(pending or current)
         proposed_by = (
             session.query(Event.actor)
             .filter_by(kind="plan.proposed", entity="plan", entity_id=pending.id)
@@ -197,10 +248,13 @@ def register(
             "auto_minutes": settings.exit_replan_minutes if proposed_by == AUTO_ACTOR else None,
             "rules": rules,
             "rules_problems": rules_problems(rules.text, settings.locale),
-            "current": columns(current),
+            "board": board,
+            "followed": current is not None,
+            "followed_board": columns(current) if pending else None,
+            "shown_jobs": SHOWN_JOBS,
+            **(selection(board, card_id, workers) if board and pending else {}),
             "blockages": open_blockages(session),
             "pending": pending,
-            "pending_columns": columns(pending),
             "refusal": refusal or [],
             "change_refused": change_refused,
             "urgent_order": urgent_order,
@@ -210,7 +264,7 @@ def register(
         }
         session.commit()  # règles par défaut enregistrées au premier affichage
         status = 422 if (refusal or error) else 200
-        return render(request, "day_plan.html" if guided(request) else "plan.html", ctx, status)
+        return render(request, "plan.html", ctx, status)
 
     @app.get("/plan", response_class=HTMLResponse)
     @app.get(URLS["plan"], response_class=HTMLResponse)
@@ -220,6 +274,7 @@ def register(
         erreur: str | None = None,
         urgente: int | None = None,
         propose: int | None = None,
+        carte: int | None = None,
     ) -> Response:
         """`urgente` : commande notée urgente juste avant ; `propose` : plan préparé pour elle."""
         with factory() as session:
@@ -246,6 +301,7 @@ def register(
                 error=erreur if erreur in known else None,
                 urgent_order=order if order is not None and order.urgent else None,
                 urgent_planned=pending is not None and pending.id == propose,
+                card_id=carte,
             )
 
     @app.post("/plan/proposer")
@@ -297,6 +353,50 @@ def register(
             session.commit()
         return back(request)
 
+    @app.post("/plan/changer")
+    def post_reopen(request: Request) -> Response:
+        with factory() as session:
+            try:
+                reopen_plan(
+                    session,
+                    at=clock(),
+                    min_batches=min_batches,
+                    actor=OWNER,
+                    locale=settings.locale,
+                )
+                session.commit()
+            except LookupError as exc:
+                raise HTTPException(404) from exc
+            except PlanRefusedError as err:
+                session.rollback()
+                return plan_page(request, session, refusal=err.violations)
+            except IntegrityError:
+                session.rollback()
+                return back(request, "?erreur=concurrent")
+        return back(request)
+
+    @app.post("/plan/{plan_id}/repartir")
+    def post_fill(request: Request, plan_id: int) -> Response:
+        with factory() as session:
+            plan = _pending(session, plan_id)
+            try:
+                fill_plan(
+                    session,
+                    plan,
+                    at=clock(),
+                    min_batches=min_batches,
+                    actor=OWNER,
+                    locale=settings.locale,
+                )
+                session.commit()
+            except PlanRefusedError as err:
+                session.rollback()
+                return plan_page(request, session, refusal=err.violations, change_refused=True)
+            except RulesError:
+                session.rollback()
+                return back(request, "?erreur=rules")
+        return back(request)
+
     @app.post("/plan/{plan_id}/affectation")
     async def post_assignment(request: Request, plan_id: int) -> Response:
         form = await read_form(request)
@@ -304,7 +404,7 @@ def register(
             plan = _pending(session, plan_id)
             try:
                 card_id = int(field(form, "card_id"))
-                worker_code, position = parse_place(field(form, "place"))
+                worker_code, position = move_of(form)
                 change_assignment(
                     session,
                     plan,
@@ -315,6 +415,7 @@ def register(
                     min_batches=min_batches,
                     actor=OWNER,
                     reason=field(form, "reason"),
+                    locale=settings.locale,
                 )
                 session.commit()
             except PlanRefusedError as err:
@@ -385,13 +486,19 @@ def register(
                 planned: list[PlannedCard] = []
                 unassigned: list[UnassignedCard] = []
                 blank: list[tuple[int, str]] = []
+                snapshot = build_snapshot(session, clock(), min_batches=min_batches)
+                aside = {c.id for c in snapshot.cards if snapshot.set_aside(c)}
                 for card, worker_code, position in rows(form, "card_id", "worker_code", "position"):
                     if card.strip().isdigit():
                         typed[int(card)] = ManualEntry(worker_code.strip(), position.strip())
                     code = worker_code.strip()
                     if not code:
                         unassigned.append(
-                            UnassignedCard(card_id=int(card), reason="plan manuel : sans ouvrière")
+                            UnassignedCard(
+                                card_id=int(card),
+                                reason="plan manuel : sans ouvrière",
+                                held=int(card) in aside,
+                            )
                         )
                     elif position.strip():
                         rank = int(position)

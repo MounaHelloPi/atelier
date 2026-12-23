@@ -16,7 +16,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.blockages import cause_of, open_blockages
+from atelier.clock import workshop_day
 from atelier.events import record_event
+from atelier.i18n import translate
 from atelier.models import (
     PRODUCING,
     Assignment,
@@ -37,8 +39,10 @@ from atelier.models import (
     Skill,
     Worker,
 )
+from atelier.picks import card_ranks
 from atelier.planning.agent import AgentClient, AgentResult, run_agent
 from atelier.planning.learning import clean_reason
+from atelier.planning.moves import Board, fill
 from atelier.planning.planner import build_plan
 from atelier.planning.rules import RulesError, parse_rules
 from atelier.planning.schemas import (
@@ -179,6 +183,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
         if p.card_id is not None:
             holders[p.card_id] = codes[p.worker_id]
     blockages = open_blockages(session)
+    rank_of = card_ranks(session, workshop_day(at))
     done = {
         (c.order_id, c.variant_id, c.batch_number, c.operation_id): c.id
         for c in session.query(Card).filter_by(kind=CardKind.BATCH, status=CardStatus.DONE)
@@ -247,9 +252,36 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
                 blocked=cause.value if cause else None,
                 next=coming,
                 previous_worker=previous_worker(card),
+                choice=rank_of(card) if rank_of else None,
             )
         )
-    return Snapshot(at=at, workers=workers, cards=cards)
+    return Snapshot(at=at, workers=workers, cards=cards, chosen=rank_of is not None)
+
+
+def _agent_view(snapshot: Snapshot) -> Snapshot:
+    """La photo sans les cartes que la propriétaire n'a pas choisies : l'agent ne planifie que le
+    reste. Une carte commencée, ou gardée par une ouvrière présente, y figure toujours."""
+    present = {w.code for w in snapshot.workers if w.present}
+    cards = [
+        c
+        for c in snapshot.cards
+        if not snapshot.set_aside(c) or c.status == "in_progress" or c.held_by in present
+    ]
+    return snapshot.model_copy(update={"cards": cards})
+
+
+def _complete(snapshot: Snapshot, proposal: PlanProposal, locale: str) -> PlanProposal:
+    """Ajoute au plan de l'agent les cartes qu'il n'a pas vues, marquées en attente. L'agent ne
+    pose jamais cette marque lui-même (ADR 0042)."""
+    seen = {c.id for c in _agent_view(snapshot).cards}
+    reason = translate(locale, "plan.reason.not_chosen")
+    kept = [UnassignedCard(card_id=u.card_id, reason=u.reason) for u in proposal.unassigned]
+    kept += [
+        UnassignedCard(card_id=c.id, reason=reason, held=True)
+        for c in snapshot.cards
+        if c.id not in seen
+    ]
+    return proposal.model_copy(update={"unassigned": kept})
 
 
 # Plans ----------------------------------------------------------------------------
@@ -360,7 +392,7 @@ def ask_agent(
         client,
         model=model,
         rules=planning.rules_text,
-        snapshot=planning.snapshot,
+        snapshot=_agent_view(planning.snapshot),
         max_steps=max_steps,
         context=context,
     )
@@ -375,11 +407,13 @@ def record_decision(
     max_steps: int,
     actor: str,
     extra: dict[str, Any] | None = None,
+    locale: str = "fr",
 ) -> Decision:
     """Trace la décision de l'agent (rejouable) et enregistre le plan s'il passe la vérification.
     `extra` : champs ajoutés à la trace (imprévu à l'origine de la demande, tâche 2.3)."""
-    violations = verify(planning.snapshot, result.proposal) if result.proposal else []
-    accepted = result.proposal is not None and not violations
+    proposal = _complete(planning.snapshot, result.proposal, locale) if result.proposal else None
+    violations = verify(planning.snapshot, proposal) if proposal else []
+    accepted = proposal is not None and not violations
     event = record_event(
         session,
         kind="plan.decision",
@@ -394,7 +428,7 @@ def record_decision(
             **result.tokens(),
             "error": result.error,
             "snapshot": planning.snapshot.model_dump(mode="json"),
-            "proposal": result.proposal.model_dump(mode="json") if result.proposal else None,
+            "proposal": proposal.model_dump(mode="json") if proposal else None,
             "violations": [v.model_dump(mode="json") for v in violations],
             "accepted": accepted,
             "transcript": result.transcript,
@@ -403,10 +437,10 @@ def record_decision(
     )
     session.flush()
     plan = None
-    if accepted and result.proposal is not None:
+    if accepted and proposal is not None:
         plan = _store_plan(
             session,
-            result.proposal,
+            proposal,
             source=PlanSource.AGENT,
             decision_event_id=event.id,
             actor=actor,
@@ -469,7 +503,13 @@ def plan_by_code(
     return Decision(event_id=event.id, plan=plan, violations=violations, error=error)
 
 
-_REPLAYABLE = {"plan.decision", "plan.manual", "plan.assignment_changed", "plan.validated"}
+_REPLAYABLE = {
+    "plan.decision",
+    "plan.manual",
+    "plan.assignment_changed",
+    "plan.filled",
+    "plan.validated",
+}
 
 
 def replay_decision(session: Session, event_id: int) -> list[Violation]:
@@ -506,49 +546,59 @@ def manual_plan(
     )
 
 
+def _rewrite(session: Session, plan: Plan, proposal: PlanProposal) -> None:
+    """Met le plan proposé dans l'état de `proposal`, déjà vérifié."""
+    workers = {w.code: w for w in session.query(Worker)}
+    existing = {a.card_id: a for a in plan.assignments}
+    kept = {a.card_id for a in proposal.assignments}
+    for card_id, row in existing.items():
+        if card_id not in kept:
+            plan.assignments.remove(row)
+    for a in proposal.assignments:
+        worker = workers[a.worker_code]
+        if a.card_id in existing:
+            existing[a.card_id].worker, existing[a.card_id].position = worker, a.position
+        else:
+            plan.assignments.append(
+                Assignment(card_id=a.card_id, worker=worker, position=a.position)
+            )
+    plan.unassigned = [u.model_dump(mode="json") for u in proposal.unassigned]
+    session.flush()
+
+
 def change_assignment(
     session: Session,
     plan: Plan,
     card_id: int,
-    worker_code: str,
-    position: int,
+    worker_code: str | None,
+    position: int | None = None,
     *,
     at: datetime,
     min_batches: int,
     actor: str,
     reason: str | None = None,
+    locale: str = "fr",
 ) -> None:
-    """La propriétaire change une affectation du plan proposé ; le code revérifie tout.
-    `position` : place dans la file de l'ouvrière ; les cartes suivantes sont décalées.
+    """La propriétaire change une carte du plan proposé ; le code revérifie tout.
+    `worker_code` : à qui la donner ; None : la remettre « Sans ouvrière », avec la suite du lot.
+    `position` : place dans la file, les suivantes sont décalées ; None : à la fin.
     `reason` : motif facultatif, sans prénom, tracé pour le rapport des écarts (ADR 0035)."""
     if plan.status is not PlanStatus.PROPOSED:
         raise ValueError("plan is not pending")
     reason = clean_reason(session, reason)
-    current = plan_as_proposal(plan)
-    others = [a for a in current.assignments if a.card_id != card_id]
-    queue = [a for a in others if a.worker_code == worker_code]
-    order = [a.card_id for a in sorted(queue, key=lambda a: a.position)]
-    order.insert(position, card_id)
-    rows = [a for a in others if a.worker_code != worker_code]
-    rows += [
-        PlannedCard(card_id=c, worker_code=worker_code, position=rank)
-        for rank, c in enumerate(order)
-    ]
-    unassigned = [u for u in current.unassigned if u.card_id != card_id]
-    proposal = PlanProposal(assignments=rows, unassigned=unassigned, alerts=current.alerts)
     snapshot = build_snapshot(session, at, min_batches=min_batches)
+    board = Board(snapshot, plan_as_proposal(plan))
+    if card_id not in board.cards:
+        raise PlanRefusedError([Violation(code="unknown_card", card_id=card_id)])
+    if worker_code is None:
+        board.put_aside(card_id)
+    else:
+        board.give(card_id, worker_code, position)
+    proposal = board.proposal(locale)
     violations = verify(snapshot, proposal)
     if violations:
         raise PlanRefusedError(violations)
-    worker = session.query(Worker).filter_by(code=worker_code).one()
-    existing = {a.card_id: a for a in plan.assignments}
-    for rank, c in enumerate(order):
-        if c in existing:
-            existing[c].worker, existing[c].position = worker, rank
-        else:
-            plan.assignments.append(Assignment(card_id=c, worker=worker, position=rank))
-    plan.unassigned = [u.model_dump(mode="json") for u in unassigned]
-    session.flush()
+    _rewrite(session, plan, proposal)
     record_event(
         session,
         kind="plan.assignment_changed",
@@ -561,6 +611,43 @@ def change_assignment(
             **_trace(snapshot, proposal, violations),
         },
     )
+
+
+def fill_plan(
+    session: Session, plan: Plan, *, at: datetime, min_batches: int, actor: str, locale: str = "fr"
+) -> None:
+    """« Tout répartir » : le code donne ce qui reste sans ouvrière, sans déplacer le reste."""
+    if plan.status is not PlanStatus.PROPOSED:
+        raise ValueError("plan is not pending")
+    planning = prepare_planning(session, at=at, min_batches=min_batches, actor=actor)
+    board = Board(planning.snapshot, plan_as_proposal(plan))
+    fill(board, parse_rules(planning.rules_text))
+    proposal = board.proposal(locale)
+    violations = verify(planning.snapshot, proposal)
+    if violations:
+        raise PlanRefusedError(violations)
+    _rewrite(session, plan, proposal)
+    record_event(
+        session,
+        kind="plan.filled",
+        entity="plan",
+        entity_id=plan.id,
+        actor=actor,
+        payload=_trace(planning.snapshot, proposal, violations),
+    )
+
+
+def reopen_plan(
+    session: Session, *, at: datetime, min_batches: int, actor: str, locale: str = "fr"
+) -> Plan:
+    """« Changer le plan » : une copie du plan suivi, à modifier puis à valider. Il reste suivi en
+    attendant. Les cartes finies en sortent, les nouvelles arrivent sans ouvrière."""
+    current = current_plan(session)
+    if current is None:
+        raise LookupError("no followed plan")
+    snapshot = build_snapshot(session, at, min_batches=min_batches)
+    proposal = Board(snapshot, plan_as_proposal(current)).proposal(locale)
+    return manual_plan(session, proposal, at=at, min_batches=min_batches, actor=actor)
 
 
 def validate_plan(

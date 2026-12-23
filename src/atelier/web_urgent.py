@@ -13,16 +13,18 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from atelier.clock import workshop_day
 from atelier.config import Settings
 from atelier.day import URLS, build_day
-from atelier.models import OrderStatus, ProductionOrder
+from atelier.models import CLOSED_ORDERS, OrderStatus, ProductionOrder
 from atelier.orders import set_urgent
+from atelier.picks import put_urgent_first
 from atelier.planning.service import plan_by_code
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
 
-# Un brouillon se lance d'abord ; une commande finie n'a plus rien d'urgent.
-NOT_RUNNING = (OrderStatus.DRAFT, OrderStatus.DONE)
+# Un brouillon se lance d'abord ; une commande finie ou annulée n'a plus rien d'urgent.
+NOT_RUNNING = (OrderStatus.DRAFT, *CLOSED_ORDERS)
 
 
 def register(
@@ -53,6 +55,7 @@ def register(
             if order is None or order.status in NOT_RUNNING:
                 raise HTTPException(404)
             set_urgent(session, order, True, actor=OWNER)
+            put_urgent_first(session, workshop_day(clock()), order.id, actor=OWNER)
             # Enregistrée à part : l'urgence reste notée même si aucun plan n'est possible.
             session.commit()
             answer: dict[str, object] = {"urgente": order.id}

@@ -15,7 +15,7 @@ import anthropic
 from pydantic import BaseModel, ValidationError
 
 from atelier.clock import to_local
-from atelier.planning.schemas import PlanProposal, Snapshot
+from atelier.planning.schemas import CODE_ONLY, PlanProposal, Snapshot
 
 SUBMIT = "submit_plan"
 # Effort du modèle, écrit ici plutôt que laissé à sa valeur par défaut, qui peut changer d'un
@@ -223,9 +223,7 @@ def _block_dict(block: Any) -> dict[str, Any]:
 def _tool_output(name: str, snapshot: Snapshot) -> str:
     if name == "list_workers":
         return json.dumps([w.model_dump(mode="json") for w in snapshot.workers])
-    # Ces champs ne servent qu'au planificateur en code.
-    code_only = {"next", "previous_worker"}
-    return json.dumps([c.model_dump(mode="json", exclude=code_only) for c in snapshot.cards])
+    return json.dumps([c.model_dump(mode="json", exclude=set(CODE_ONLY)) for c in snapshot.cards])
 
 
 def run_tool_loop[T: BaseModel](

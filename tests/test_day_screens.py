@@ -26,6 +26,7 @@ from atelier.models import (
     ProductionOrder,
     PunchKind,
     Skill,
+    Variant,
     Worker,
 )
 from atelier.orders import create_order
@@ -136,8 +137,8 @@ def test_from_an_empty_database_to_a_validated_plan_without_the_menu(
         return str(client.get("/journee").headers["location"])
 
     home = client.get("/").text
-    assert 'href="/journee"' in home.split("<main", 1)[1]
-    assert says(home, "day.step.team")
+    assert 'href="/journee/equipe"' in home.split("<main", 1)[1]
+    assert says(home, "home.hero.team.act")
 
     assert next_step() == "/journee/equipe"
     page = client.get("/journee/equipe").text
@@ -152,8 +153,14 @@ def test_from_an_empty_database_to_a_validated_plan_without_the_menu(
     assert next_step() == "/journee/commandes"
     assert 'action="/journee/articles"' in client.get("/journee/commandes").text
     article = add_article(client)
-    assert f'action="{article}/commande"' in client.get(article).text
-    assert order(client, article).headers["location"] == "/journee/commandes"
+    assert f'href="{article}"' in client.get("/journee/nouvelle-commande").text
+    assert f'action="{article}/pieces"' in client.get(article).text
+    due = go(client, f"{article}/pieces", ("sku", "H-S"), ("quantity", 10))
+    assert due == f"{article}/date?sku=H-S&quantity=10&due_date="
+    assert f'action="{article}/commande"' in client.get(due).text
+    launched = order(client, article).headers["location"]
+    assert launched == "/a-faire?commande=1"
+    assert says(client.get(launched).text, "todo.launched", order=1)
 
     assert next_step() == "/journee/soucis"
     assert 'action="/journee/soucis/aucun"' in client.get("/journee/soucis").text
@@ -175,7 +182,7 @@ def test_from_an_empty_database_to_a_validated_plan_without_the_menu(
     assert says(page, "day.plan.done")
     with client.factory() as s:  # type: ignore[attr-defined]
         assert s.query(Plan).one().status is PlanStatus.VALIDATED
-    assert says(client.get("/").text, "day.ready")
+    assert says(client.get("/").text, "home.hero.ready")
     assert next_step() == "/journee/plan"
 
 
@@ -261,10 +268,10 @@ def test_article_without_a_sheet_asks_for_its_steps_first(client: TestClient) ->
         s.add(Article(name="Veste"))
         s.commit()
     page = client.get("/journee/articles/1").text
-    assert 'action="/journee/articles/1/fiche"' in page and "/1/commande" not in page
+    assert 'action="/journee/articles/1/fiche"' in page and "/1/pieces" not in page
     step = [("operation_id", ""), ("new_operation", "Assemblage"), ("minutes", "1")]
     assert go(client, "/journee/articles/1/fiche", *step) == "/journee/articles/1"
-    assert 'action="/journee/articles/1/commande"' in client.get("/journee/articles/1").text
+    assert 'action="/journee/articles/1/pieces"' in client.get("/journee/articles/1").text
 
 
 def test_order_errors_say_what_to_do_and_keep_the_form(client: TestClient) -> None:
@@ -328,6 +335,28 @@ def test_work_nobody_knows_is_announced(client: TestClient) -> None:
     page = client.get("/journee/commandes").text
     assert says(page, "day.orders.unknown_work", names="Assemblage, Finition")
     assert 'href="/journee/equipe"' in page
+
+
+def test_pieces_are_checked_before_the_date_is_asked(client: TestClient) -> None:
+    url = add_article(client)
+    empty = post(client, f"{url}/pieces", ("sku", ""), ("quantity", ""))
+    assert empty.status_code == 422 and says(empty.text, "form.error.quantity")
+    unknown = post(client, f"{url}/pieces", ("sku", "H-XXL"), ("quantity", 5))
+    assert unknown.status_code == 422 and 'value="H-XXL"' in unknown.text
+    assert client.get(f"{url}/date").headers["location"] == url  # sans pièces, on recommence
+    with client.factory() as s:  # type: ignore[attr-defined]
+        assert s.query(Variant).count() == 0  # rien n'est enregistré avant la fin
+
+
+def test_another_date_is_written_by_hand(client: TestClient) -> None:
+    url = add_article(client)
+    pieces = [("sku", "H-S"), ("quantity", 5), ("due_date", "autre")]
+    past = post(client, f"{url}/commande", *pieces, ("other_date", "2027-01-03"))
+    assert past.status_code == 422 and says(past.text, "form.error.past_due")
+    assert 'value="2027-01-03"' in past.text and 'name="sku" value="H-S"' in past.text
+    assert go(client, f"{url}/commande", *pieces, ("other_date", "2027-01-13"))
+    with client.factory() as s:  # type: ignore[attr-defined]
+        assert s.query(ProductionOrder).one().due_date == date(2027, 1, 13)
 
 
 # Soucis --------------------------------------------------------------------------------

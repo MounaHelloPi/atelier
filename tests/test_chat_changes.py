@@ -34,6 +34,7 @@ from atelier.models import (
     Worker,
 )
 from atelier.orders import StepInput, create_article, create_order, launch_order, save_tech_sheet
+from atelier.picks import chosen_lots, place, put_back
 from atelier.planning.service import current_plan, replay_decision, set_skills
 from atelier.punching import create_worker, current_card, is_available, punch
 from atelier.shop import FakeShop
@@ -348,7 +349,7 @@ def test_stale_lot_is_recomputed_not_applied(client: TestClient, script: Script)
         assert second.status is ChatCardStatus.PENDING
         assert first.payload["changes"] == second.payload["changes"]
         assert first.payload["result"] != second.payload["result"]
-    assert html("chat.changes.renewed") in client.get("/").text
+    assert html("chat.changes.renewed") in client.get("/assistant").text
     confirm(client, 2)
     with db(client) as s:
         assert s.get_one(ProductionOrder, 1).urgent is True
@@ -373,7 +374,7 @@ def test_change_already_made_by_form_closes_the_card(client: TestClient, script:
     with db(client) as s:
         assert s.get_one(ChatCard, 1).status is ChatCardStatus.INVALID
         assert s.query(Punch).filter_by(kind=PunchKind.DEPARTURE).count() == 1
-    assert html("punch.error.not_present") in client.get("/").text
+    assert html("punch.error.not_present") in client.get("/assistant").text
 
 
 # Annuler en bloc ---------------------------------
@@ -390,6 +391,54 @@ def test_undo_restores_urgency_and_blockages(client: TestClient, script: Script)
     with db(client) as s:
         assert [(b.operation_id, b.cause.value) for b in open_blockages(s)] == [(1, "machine")]
         assert s.get_one(ProductionOrder, 1).urgent is False
+
+
+def choose_jacket(client: TestClient) -> list[str]:
+    with db(client) as s:
+        place(s, T0.date(), 1, actor="owner")
+        s.commit()
+        return chosen_lots(s, T0.date())
+
+
+def test_urgent_order_joins_the_work_chosen_for_the_day(client: TestClient, script: Script) -> None:
+    before = choose_jacket(client)
+    result = propose(client, script, wide_order())
+    assert translate("fr", "chat.changes.effect.chosen") in result["content"]
+    with db(client) as s:
+        assert chosen_lots(s, T0.date()) == before  # une proposition n'enregistre rien
+    confirm(client)
+    with db(client) as s:
+        cuts = {c.id for c in s.query(Card).filter_by(order_id=2)}
+        assert len(chosen_lots(s, T0.date())) == len(before) + len(cuts)
+        assert chosen_lots(s, T0.date())[0].startswith("2:")
+    assert cuts <= set(followed(client)[1])
+    undo(client)
+    with db(client) as s:
+        assert chosen_lots(s, T0.date()) == before
+
+
+def test_ordinary_order_waits_to_be_chosen(client: TestClient, script: Script) -> None:
+    before = choose_jacket(client)
+    result = propose(client, script, {**wide_order(), "urgent": False})
+    assert translate("fr", "chat.changes.effect.not_chosen") in result["content"]
+    confirm(client)
+    with db(client) as s:
+        assert chosen_lots(s, T0.date()) == before
+        assert not {c.id for c in s.query(Card).filter_by(order_id=2)} & set(followed(client)[1])
+
+
+def test_undo_keeps_a_choice_the_owner_made_since(client: TestClient, script: Script) -> None:
+    choose_jacket(client)
+    propose(client, script, wide_order())
+    confirm(client)
+    with db(client) as s:
+        put_back(s, T0.date(), 2, actor="owner")
+        place(s, T0.date(), 1, 0, actor="owner")
+        s.commit()
+        chosen = chosen_lots(s, T0.date())
+    undo(client)
+    with db(client) as s:
+        assert chosen_lots(s, T0.date()) == chosen
 
 
 def test_undo_a_return_from_an_exit(client: TestClient, script: Script) -> None:
@@ -428,7 +477,7 @@ def test_undo_is_refused_after_a_newer_plan(client: TestClient, script: Script) 
     with db(client) as s:
         newer = s.query(Plan).filter_by(status=PlanStatus.PROPOSED).one().id
     client.post(f"/plan/{newer}/valider")
-    assert html("chat.changes.undo") not in client.get("/").text
+    assert html("chat.changes.undo") not in client.get("/assistant").text
     assert html("chat.changes.error.undo_plan") in undo(client).text
 
 
@@ -447,16 +496,17 @@ def test_undo_proposes_a_plan_when_the_old_one_no_longer_fits(
         assert s.get_one(ProductionOrder, 1).urgent is False
         assert s.query(Plan).filter_by(status=PlanStatus.VALIDATED).count() == 0
         assert s.query(Plan).filter_by(status=PlanStatus.PROPOSED).count() == 1
-    assert 'action="/chat/cartes/2/confirmer"' in client.get("/").text
+    assert 'action="/chat/cartes/2/confirmer"' in client.get("/assistant").text
 
 
 def test_cancelled_order_is_no_longer_offered(client: TestClient, script: Script) -> None:
     propose(client, script, wide_order())
     confirm(client)
     undo(client)
-    for path in ("/", "/journee/commandes", "/blocages", "/journee/soucis", "/envois", "/plan"):
+    paths = ("/", "/a-faire", "/planifier", "/journee/urgence", "/journee/commandes", "/plan")
+    for path in (*paths, "/blocages", "/journee/soucis", "/envois"):
         page = client.get(path).text.split('id="chat"')[0]
-        assert "Pantalon large, ordre" not in page and WIDE[0] not in page, path
+        assert "Pantalon large, " not in page and WIDE[0] not in page, path
     assert html("order_status.cancelled") in client.get("/ordres").text
     assert client.get("/ordres/2").status_code == 200
 

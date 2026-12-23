@@ -1,7 +1,8 @@
-"""Tableau « À faire » (tâche 4.6) : à décider, en cours, fait aujourd'hui. Lecture seule.
+"""« À faire » (tâches 4.6 et 8.2) : à décider, commandes en cours et leurs lots, fait
+aujourd'hui. Lecture seule.
 
-Rien n'est enregistré ici : les colonnes se lisent dans l'état des ordres et des cartes. Le
-travail est regroupé par ordre et par opération, jamais par ouvrière (ADR 0024).
+Rien n'est enregistré ici : tout se lit dans l'état des ordres et des cartes. Le travail fini
+est regroupé par ordre et par opération, jamais par ouvrière (ADR 0024).
 """
 
 from collections.abc import Iterable
@@ -13,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from atelier.clock import from_local, workshop_day
 from atelier.home import Decision, build_decisions
+from atelier.lots import OrderWork, orders_with_lots
 from atelier.models import (
     Card,
     CardStatus,
@@ -43,7 +45,7 @@ class Sent:
 @dataclass(frozen=True)
 class Todo:
     decisions: list[Decision]
-    running: list[Work]
+    orders: list[OrderWork]
     finished: list[Work]
     sent: list[Sent]
 
@@ -65,7 +67,6 @@ def build_todo(session: Session, at: datetime) -> Todo:
     day = workshop_day(at)
     start = from_local(datetime.combine(day, time()))
     end = from_local(datetime.combine(day + timedelta(days=1), time()))
-    begun = select(Card).where(Card.status.in_([CardStatus.IN_PROGRESS, CardStatus.PAUSED]))
     ended_today = (
         valid_punches(session)
         .filter(Punch.kind == PunchKind.CARD_END, Punch.at >= start, Punch.at < end)
@@ -79,7 +80,7 @@ def build_todo(session: Session, at: datetime) -> Todo:
     )
     return Todo(
         decisions=build_decisions(session),
-        running=_grouped(session.scalars(begun.order_by(Card.order_id, Card.id))),
+        orders=orders_with_lots(session),
         finished=_grouped(session.scalars(done.order_by(Card.order_id, Card.id))),
         sent=[
             Sent(s.order_id, s.order.article.name, sum(line.quantity for line in s.lines))

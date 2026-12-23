@@ -14,7 +14,7 @@
 <h2>{{ t("day.orders.which") }}</h2>
 <ul class="day-articles">{% for a in articles %}<li><a class="action" href="/journee/articles/{{ a.id }}">{{ a.name }}</a></li>{% endfor %}</ul>
 {% endif %}
-<details class="fallback"{% if not articles or new_article %} open{% endif %}>
+<details class="fallback" id="nouvel-article"{% if not articles or new_article %} open{% endif %}>
   <summary>{{ t("day.orders.new_article") }}</summary>
   <form method="post" action="/journee/articles">
     <label>{{ t("articles.name") }} <input name="name" required maxlength="200" value="{{ name }}"></label>

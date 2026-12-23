@@ -50,12 +50,24 @@ class CardView(_Frozen):
     # Lot dont l'étape précédente est finie : code de celle qui l'a faite, pour le critère
     # facultatif « même ouvrière » du planificateur (ADR 0041).
     previous_worker: str | None = None
+    # Rang dans le travail choisi pour la journée (ADR 0042) ; None : pas choisie.
+    choice: int | None = None
+
+
+# Champs d'une carte qui ne servent qu'au code : l'agent ne les reçoit pas.
+CODE_ONLY = frozenset({"next", "previous_worker", "choice"})
 
 
 class Snapshot(_Frozen):
     at: datetime
     workers: list[WorkerView]
     cards: list[CardView]
+    # La propriétaire a choisi le travail du jour : le reste attend. Faux : tout se planifie.
+    chosen: bool = False
+
+    def set_aside(self, card: CardView) -> bool:
+        """Carte que la propriétaire n'a pas choisie pour aujourd'hui."""
+        return self.chosen and card.choice is None
 
 
 class PlannedCard(_Frozen):
@@ -67,6 +79,8 @@ class PlannedCard(_Frozen):
 class UnassignedCard(_Frozen):
     card_id: int
     reason: str = Field(max_length=500)
+    # Laissée en attente par la propriétaire (ADR 0042) ; seul le code pose cette marque.
+    held: bool = False
 
 
 class PlanProposal(_Frozen):
