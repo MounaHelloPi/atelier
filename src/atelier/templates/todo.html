@@ -2,7 +2,8 @@
 {% from "_garment.html" import garment %}
 {% macro done(w, text) %}<li><a href="/ordres/{{ w.order_id }}">{{ t("order.name", article=w.article, order=w.order_id) }}</a> <span class="soft">{{ text }}</span></li>{% endmacro %}
 {% block content %}
-<div class="page-head"><h1>{{ t("todo.title") }}</h1><a class="action quiet" href="/journee/commandes">{{ t("home.new_order") }}</a></div>
+<div class="page-head"><h1>{{ t("todo.title") }}</h1><a class="action quiet" href="/journee/nouvelle-commande">{{ t("home.new_order") }}</a></div>
+{% if launched %}<p role="status">{{ t("todo.launched", order=launched) }}</p>{% endif %}
 {# Seul ce bloc se met à jour seul : les commandes ouvertes par la propriétaire le restent. #}
 <section id="todo-decide" aria-labelledby="todo-decide-title" hx-get="/a-faire" hx-select="#todo-decide" hx-swap="outerHTML" hx-trigger="every 30s">
   <h2 id="todo-decide-title">{{ t("home.decisions") }}</h2>

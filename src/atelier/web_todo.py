@@ -25,7 +25,9 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
     templates.env.globals["lot_state_key"] = lambda lot: f"lot.state.{lot.state.value}"
 
     @app.get("/a-faire", response_class=HTMLResponse)
-    def show_todo(request: Request) -> Response:
+    def show_todo(request: Request, commande: int | None = None) -> Response:
         with factory() as session:
             todo = build_todo(session, clock())
-        return templates.TemplateResponse(request, "todo.html", {"todo": todo})
+        launched = commande if any(o.id == commande for o in todo.orders) else None
+        ctx = {"todo": todo, "launched": launched}
+        return templates.TemplateResponse(request, "todo.html", ctx)

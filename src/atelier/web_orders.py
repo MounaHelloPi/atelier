@@ -41,6 +41,7 @@ from atelier.orders import (
     launch_order,
     save_tech_sheet,
     update_order_steps,
+    verify_quantities,
 )
 from atelier.punching import operation_time
 from atelier.quality import (
@@ -151,8 +152,23 @@ def order_from_form(
     if due < today:
         raise FormError("form.error.past_due")
     quantities, urgent = _quantities(form), _one(form, "urgent") == "on"
-    try:
+    with _refusals():
         return create_order(session, shop, article, quantities, due, urgent=urgent, actor=OWNER)
+
+
+def check_pieces(
+    session: Session, shop: ShopGateway, article: Article, form: dict[str, list[str]]
+) -> None:
+    """Mêmes contrôles des pièces qu'à la création, sans rien écrire."""
+    quantities = _quantities(form)
+    with _refusals():
+        verify_quantities(session, shop, article, quantities)
+
+
+@contextmanager
+def _refusals() -> Iterator[None]:
+    try:
+        yield
     except UnknownSkuError as err:
         raise FormError("form.error.unknown_sku", skus=", ".join(err.skus)) from err
     except ShopUnavailableError as err:

@@ -34,7 +34,7 @@ Plan validé par la porteuse du projet le 22 décembre 2026, à démontrer le 15
 Maquette validée par la porteuse du projet le 23 décembre 2026. Ordre : 8.1 → 8.6, une PR chacune, empilées.
 - ☑ **8.1 Accueil et menu court.** *Critères :* cinq entrées de menu ; chaque écran retiré du menu est sous « Plus » ; un seul bouton plein à l'accueil ; trois décisions au plus, puis un lien vers toutes.
 - ☑ **8.2 À faire.** *Critères :* les lots rangés sous leur commande, leur étape visible ; aucune ouvrière nommée.
-- ☐ **8.3 Nouvelle commande et lots.** *Critères :* trois questions, une par écran ; lots montrés avant d'être créés ; contrôles inchangés.
+- ☑ **8.3 Nouvelle commande et lots.** *Critères :* trois questions, une par écran ; lots montrés avant d'être créés ; contrôles inchangés.
 - ☐ **8.4 Choix du travail.** *Critères :* commande entière ou lots, dans l'ordre voulu ; choix respecté par tous les plans du code ; sans choix, plan inchangé.
 - ☐ **8.5 Plan du jour.** *Critères :* colonne « Sans ouvrière » ; glisser à la souris et clic ; lot remis en attente accepté, carte oubliée toujours refusée ; tout marche sans JavaScript.
 - ☐ **8.6 Assistant à droite.** *Critères :* ouvert et fermé depuis chaque écran ; formulaire en cours de saisie gardé.

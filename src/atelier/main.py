@@ -176,7 +176,7 @@ def create_app(
     templates.env.globals["locale"] = locale
     # Adresse différente à chaque changement de style : le navigateur ne garde pas l'ancien.
     templates.env.globals["style_version"] = lambda: int(
-        (STATIC_DIR / "atelier.css").stat().st_mtime
+        max((STATIC_DIR / name).stat().st_mtime for name in ("atelier.css", "atelier.js"))
     )
     templates.env.globals["demo_mode"] = demo_now is not None
     templates.env.globals["auth_disabled"] = settings.auth_disabled
@@ -219,7 +219,9 @@ def create_app(
             shop = FakeShop(dict.fromkeys(settings.demo_skus, "active"))
     register_auth_screens(app, templates)
     register_chat(app, templates, settings, clock, client_factory, shop)
-    register_home_screen(app, templates, clock, min_batches=settings.median_min_batches)
+    register_home_screen(
+        app, templates, clock, min_batches=settings.median_min_batches, locale=locale
+    )
     register_todo_screen(app, templates, clock)
     register_day_screens(app, templates, settings, clock, client_factory, shop)
     register_urgent_screen(app, templates, settings, clock)

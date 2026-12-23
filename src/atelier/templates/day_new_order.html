@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "_garment.html" import garment %}
+{% block content %}
+<div class="ask">
+<a class="text-link" href="/a-faire">{{ t("ask.back") }}</a>
+<h1>{{ t("day.new.which") }}</h1>
+{% if articles %}<ul class="arts">{% for a in articles %}<li><a class="art" href="/journee/articles/{{ a.id }}">{{ garment(garment_of(a.name)) }}<span>{{ a.name }}</span></a></li>{% endfor %}</ul>{% endif %}
+<p><a class="text-link" href="/journee/commandes#nouvel-article">{{ t("day.orders.new_article") }}</a></p>
+</div>
+{% endblock %}
