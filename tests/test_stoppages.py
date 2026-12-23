@@ -127,8 +127,7 @@ def test_screen_shows_absence_without_any_name(client: TestClient) -> None:
         s.commit()
     page = client.get("/blocages").text
     assert _text("blockage.cause.absence") in page and "Finition" in page
-    assert 'href="/ordres/1"' in page
-    assert "/lever" not in page  # une absence ne se lève pas à la main
+    assert _text("issue.solved") not in page  # une absence ne se lève pas à la main
     for secret in ("Autresecret", "B2", "Prénomsecret", "A1"):
         assert secret not in page
 

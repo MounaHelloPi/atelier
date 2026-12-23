@@ -25,7 +25,7 @@ from atelier.planning.service import pending_plan
 from atelier.punching import exit_in_progress, is_present
 from atelier.rework import awaits_result, rework_cards
 from atelier.shipments import defect_totals, pending_shipment, ready_to_ship
-from atelier.stoppages import build_stoppages
+from atelier.stoppages import build_troubles
 
 
 @dataclass(frozen=True)
@@ -111,7 +111,7 @@ def build_more(session: Session, at: datetime) -> More:
             is_present(session, w, at) and exit_in_progress(session, w, at) is None for w in workers
         ),
         workers=len(workers),
-        stopped=len(build_stoppages(session, at).rows),
+        stopped=len(build_troubles(session, at).rows),
         machines=len(known),
         broken=sum(m.down_since is not None for m in known),
         shipments=sum(d.kind in {"ship", "resend"} for d in build_decisions(session)),

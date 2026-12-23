@@ -10,14 +10,12 @@ from typing import Any
 from urllib.parse import urlencode
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from atelier.blockages import BlockageError, close_blockage, open_blockage
 from atelier.clock import workshop_day
 from atelier.config import Settings
 from atelier.corrections import CorrectionError, set_presence
@@ -25,19 +23,12 @@ from atelier.day import (
     URLS,
     build_day,
     ensure_operation,
-    record_no_issue,
     suggested_code,
     unknown_work,
 )
 from atelier.i18n import translate
 from atelier.models import (
     Article,
-    Blockage,
-    BlockageCause,
-    Card,
-    CardStatus,
-    Incident,
-    IncidentStatus,
     Operation,
     OrderStatus,
     ProductionOrder,
@@ -55,14 +46,10 @@ from atelier.orders import (
 )
 from atelier.picks import put_urgent_first
 from atelier.planning.agent import AgentClient
-from atelier.planning.incidents import MAX_TEXT, IncidentError, prepare_reading, report_incident
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, exit_in_progress, is_present
 from atelier.shop import ShopGateway
-from atelier.stoppages import build_stoppages
-from atelier.web_blockages import parse_cause, parse_target
 from atelier.web_forms import FormError, field, read_form, rows, seconds_from_minutes
-from atelier.web_incidents import KNOWN_ERRORS, read_with_agent
 from atelier.web_orders import OWNER, check_pieces, order_from_form
 
 STEP_ROWS = 5
@@ -488,71 +475,3 @@ def register(
                 session.rollback()
                 return orders_page(request, session, FormError("day.error.urgent"))
         return go(URLS["orders"])
-
-    # 3. Un souci ? --------------------------------------------------------------------
-    def issues_page(
-        request: Request, session: Session, error: str | None = None, text: str = ""
-    ) -> Response:
-        unfinished = session.query(Card).filter(Card.status != CardStatus.DONE)
-        incidents = session.query(Incident).filter(Incident.status != IncidentStatus.PLANNED)
-        ctx = {
-            "stopped": build_stoppages(session, clock()),
-            "incidents": incidents.order_by(Incident.id).all(),
-            "statuses": IncidentStatus,
-            "operations": operations(session),
-            "cards": unfinished.order_by(Card.id).all(),
-            "causes": [c.value for c in BlockageCause],
-            "max_text": MAX_TEXT,
-            "text": text,
-            "error": error,
-        }
-        return render(request, "day_issues.html", ctx)
-
-    @app.get("/journee/soucis", response_class=HTMLResponse)
-    def show_issues(request: Request, erreur: str | None = None) -> Response:
-        with factory() as session:
-            return issues_page(request, session, erreur if erreur in KNOWN_ERRORS else None)
-
-    @app.post("/journee/soucis/aucun")
-    def post_no_issue() -> Response:
-        with factory() as session:
-            record_no_issue(session, clock(), actor=OWNER)
-            session.commit()
-        return go("/journee")
-
-    @app.post("/journee/soucis/blocage")
-    async def post_blockage(request: Request) -> Response:
-        form = await read_form(request)
-        with factory() as session:
-            try:
-                target = parse_target(field(form, "target"))
-                cause = parse_cause(field(form, "cause"))
-                open_blockage(session, cause, at=clock(), actor=OWNER, **target)
-                session.commit()
-            except BlockageError as err:
-                session.rollback()
-                return issues_page(request, session, err.key)
-        return go(URLS["issues"])
-
-    @app.post("/journee/soucis/blocages/{blockage_id}/lever")
-    def post_close(blockage_id: int) -> Response:
-        with factory() as session:
-            close_blockage(session, get(session, Blockage, blockage_id), at=clock(), actor=OWNER)
-            session.commit()
-        return go(URLS["issues"])
-
-    @app.post("/journee/soucis/imprevu")
-    async def post_incident(request: Request) -> Response:
-        text = field(await read_form(request), "text")
-        with factory() as session:
-            try:
-                incident = report_incident(
-                    session, text, at=clock(), day_incomplete=False, actor=OWNER
-                )
-                reading = prepare_reading(session, incident, at=clock(), min_batches=min_batches)
-                session.commit()
-            except IncidentError as err:
-                session.rollback()
-                return issues_page(request, session, err.key, text)
-        await run_in_threadpool(read_with_agent, factory, settings, agent_client, reading)
-        return go(URLS["issues"])

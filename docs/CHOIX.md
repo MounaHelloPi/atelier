@@ -581,5 +581,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Une machine sert à une seule opération, ou à la coupe.
 - La démo a neuf machines ; pendant la semaine passée, les deux surjeteuses sont en panne deux heures.
 
+## 63. Soucis (23 décembre 2026, **décidé par Claude**, maquette validée par la porteuse du projet)
+- « Qu'est-ce qui bloque ? », puis « Quelle machine ? » ou « Quelle commande attend ? » : une question par écran. Le même écran sert au menu et à « Préparer ma journée ».
+- « Toute la commande » déclare un blocage par lot en cours : le modèle de l'ADR 0026 ne change pas. « C'est réglé » les lève ensemble.
+- Aucun numéro de carte à l'écran : la commande et ses lots.
+- Une machine en panne reste dans « En ce moment » même si une autre fait son travail : sinon elle serait oubliée.
+- Un travail entier (fil manquant pour tout le surjet, par exemple) reste possible, replié en bas.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

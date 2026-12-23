@@ -7,13 +7,16 @@ montré, jamais qui est absente : `Stoppage` ne porte ni code ni prénom. Une ca
 que sous une cause.
 """
 
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy.orm import Session
 
 from atelier.blockages import current_stops
-from atelier.models import BlockageCause, Card, Operation
+from atelier.lots import Lot, orders_with_lots
+from atelier.machines import machines
+from atelier.models import BlockageCause, Card, Operation, ProductionOrder
 from atelier.planning.schemas import CardView
 from atelier.planning.service import build_snapshot
 from atelier.planning.verifier import competent
@@ -111,3 +114,75 @@ def build_stoppages(session: Session, at: datetime) -> Stoppages:
         for (cause, operation), held in sorted(waiting.items(), key=lambda item: item[0][1])
     ]
     return Stoppages(rows=rows, nobody_present=not present)
+
+
+@dataclass(frozen=True)
+class Trouble:
+    """Une ligne de « En ce moment ». Les lots d'une même commande arrêtés pour la même cause
+    vont ensemble ; une machine en panne y figure même si une autre fait son travail."""
+
+    cause: str
+    cards: int
+    orders: tuple[int, ...]
+    operation: str | None = None
+    article: str | None = None
+    lots: tuple[Lot, ...] = ()
+    blockages: tuple[int, ...] = ()
+    machine: str | None = None
+    machine_id: int | None = None
+    stopped: bool = True  # faux : une autre machine fait ce travail
+
+
+@dataclass(frozen=True)
+class Troubles:
+    rows: list[Trouble]
+    nobody_present: bool
+
+
+def build_troubles(session: Session, at: datetime) -> Troubles:
+    view = build_stoppages(session, at)
+    rows, by_order = [], defaultdict(list)
+    broken_work: dict[str | None, Stoppage] = {}
+    for s in view.rows:
+        if s.card_id is not None:
+            card = session.get_one(Card, s.card_id)
+            by_order[(card.order_id, s.cause)].append(s)
+        elif s.cause == BlockageCause.MACHINE and s.blockage_id is None:
+            broken_work[s.operation] = s  # dit par la machine elle-même
+        else:
+            blockages = (s.blockage_id,) if s.blockage_id is not None else ()
+            rows.append(Trouble(s.cause, s.cards, s.orders, s.operation, blockages=blockages))
+    declared = []
+    if by_order:
+        lots_of = {o.id: o.lots for o in orders_with_lots(session)}
+        for (order_id, cause), held in by_order.items():
+            ids = {s.card_id for s in held}
+            lots = tuple(lot for lot in lots_of.get(order_id, ()) if lot.card_id in ids)
+            declared.append(
+                Trouble(
+                    cause,
+                    len(held),
+                    (order_id,),
+                    article=session.get_one(ProductionOrder, order_id).article.name,
+                    lots=lots,
+                    blockages=tuple(s.blockage_id for s in held if s.blockage_id is not None),
+                )
+            )
+    down = []
+    for m in machines(session):
+        if m.down_since is None:
+            continue
+        operation = m.operation.name if m.operation else None
+        stop = broken_work.get(operation)
+        down.append(
+            Trouble(
+                BlockageCause.MACHINE.value,
+                stop.cards if stop else 0,
+                stop.orders if stop else (),
+                operation,
+                machine=m.name,
+                machine_id=m.id,
+                stopped=stop is not None,
+            )
+        )
+    return Troubles(rows=down + declared + rows, nobody_present=view.nobody_present)

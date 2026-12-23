@@ -362,14 +362,14 @@ def test_another_date_is_written_by_hand(client: TestClient) -> None:
 # Soucis --------------------------------------------------------------------------------
 def test_blockage_is_declared_then_lifted_from_the_guide(client: TestClient) -> None:
     ready_for_plan(client)
-    url = "/journee/soucis/blocage"
+    url = "/journee/soucis"
     fields = [("target", "operation:1"), ("cause", "machine")]
     assert go(client, url, *fields) == "/journee/soucis"
     page = client.get("/journee/soucis").text
-    assert 'action="/journee/soucis/blocages/1/lever"' in page
+    assert 'action="/journee/soucis/regler"' in page and 'name="blockage" value="1"' in page
     again = post(client, url, *fields)
     assert again.status_code == 422 and says(again.text, "blockage.error.already")
-    assert go(client, "/journee/soucis/blocages/1/lever") == "/journee/soucis"
+    assert go(client, "/journee/soucis/regler", ("blockage", "1")) == "/journee/soucis"
     with client.factory() as s:  # type: ignore[attr-defined]
         assert s.query(Blockage).one().closed_at == NOW
 
@@ -465,7 +465,6 @@ def test_unknown_ids_are_not_found(client: TestClient) -> None:
         "/journee/equipe/99",
         "/journee/articles/99/commande",
         "/journee/ordres/99/lancer",
-        "/journee/soucis/blocages/99/lever",
     ):
         assert post(client, url).status_code == 404
 

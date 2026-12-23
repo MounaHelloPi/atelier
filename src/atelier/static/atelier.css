@@ -633,3 +633,15 @@ td { font-variant-numeric: tabular-nums; }
 }
 fieldset.chips { margin: 0; padding: 0; border: 0; }
 .chips legend { padding: 0 0 0.5rem; font-weight: 600; }
+.owner button.tile { width: 100%; margin: 0; color: var(--ink); font-weight: 400; text-align: left; }
+.owner .row form { margin: 0; }
+.row .lots summary { display: flex; align-items: center; min-height: 2.75rem; color: var(--accent); font-weight: 600; cursor: pointer; }
+.row .lot button { margin-left: auto; }
+.owner .issues > form, .owner .issues .rows > .row > form { display: block; max-width: none; }
+.owner .issues > form.new-worker { display: grid; }
+.issues .new-worker label, .issues .new-worker textarea { width: 100%; }
+@media (max-width: 40rem) {
+  .issues .line { flex-wrap: wrap; }
+  .issues .line .grow { flex: 1 1 10rem; }
+}
+.row.incident { padding: 1rem 1.125rem; }

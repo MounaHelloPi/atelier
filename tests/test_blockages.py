@@ -250,18 +250,23 @@ def _text(key: str) -> str:
     return str(escape(translate("fr", key)))
 
 
+def _solve(client: TestClient, body: str) -> int:
+    return client.post("/blocages/regler", content=body, headers=FORM).status_code
+
+
 def test_screen_declares_and_lifts(client: TestClient) -> None:
     ids = client.app_state.ids  # type: ignore[attr-defined]
     body = f"target=operation:{ids['FIN']}&cause=machine"
     assert client.post("/blocages", content=body, headers=FORM).status_code == 303
     page = client.get("/blocages").text
-    assert "/lever" in page and _text("blockage.replan_note") in page
+    assert "/blocages/regler" in page and _text("issue.solved") in page
     assert _text("blockage.open") in client.get("/plan").text
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
         blockage_id = s.query(Blockage).one().id
-    assert client.post(f"/blocages/{blockage_id}/lever").status_code == 303
-    assert _text("blockage.none") in client.get("/blocages").text
-    assert client.post("/blocages/999/lever").status_code == 404
+    assert _solve(client, f"blockage={blockage_id}") == 303
+    assert _text("more.no_issue") in client.get("/blocages").text
+    assert _solve(client, "blockage=999") == 404
+    assert _solve(client, "machine=abc") == 404
 
 
 @pytest.mark.parametrize(

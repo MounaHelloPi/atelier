@@ -40,7 +40,6 @@ from atelier.planning.auto import replan_after_exits
 from atelier.shop import FakeShop, HttpShop, ShopGateway
 from atelier.web_auth import REQUIRED_REASON
 from atelier.web_auth import register as register_auth_screens
-from atelier.web_blockages import register as register_blockage_screens
 from atelier.web_board import register as register_board_screen
 from atelier.web_chat import register as register_chat
 from atelier.web_corrections import register as register_correction_screens
@@ -48,6 +47,7 @@ from atelier.web_cutting import register as register_cutting_screens
 from atelier.web_day import register as register_day_screens
 from atelier.web_home import register as register_home_screen
 from atelier.web_incidents import register as register_incident_screens
+from atelier.web_issues import register as register_issue_screens
 from atelier.web_machines import register as register_machine_screens
 from atelier.web_orders import register as register_order_screens
 from atelier.web_picks import register as register_picks_screen
@@ -237,7 +237,7 @@ def create_app(
     register_board_screen(app, templates, clock)
     register_correction_screens(app, templates, clock)
     register_machine_screens(app, templates, clock)
-    register_blockage_screens(app, templates, clock)
+    register_issue_screens(app, templates, settings, clock, client_factory)
     register_incident_screens(app, templates, settings, clock, client_factory)
 
     return app

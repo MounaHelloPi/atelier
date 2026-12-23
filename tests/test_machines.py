@@ -162,7 +162,7 @@ def test_screen_adds_breaks_and_repairs_a_machine(client: TestClient) -> None:
     page = client.get("/machines").text
     assert text("machine.stopped", work="Finition") in page
     assert text("more.broken", count=1) in client.get("/plus").text
-    assert 'href="/machines"' in client.get("/blocages").text
+    assert text("issue.machine_down", name="Surfileuse") in client.get("/blocages").text
 
     assert _post(client, "/machines/1/marche") == 200
     assert text("machine.stopped", work="Finition") not in client.get("/machines").text

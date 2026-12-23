@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_icon.html" import icon %}
+{% from "_garment.html" import garment %}
+{% macro ask(value, name) %}<li><a class="tile" href="{{ base }}?souci={{ value }}"><span class="tile-icon">{{ icon(name) }}</span><b>{{ t(ask_key(value)) }}</b></a></li>{% endmacro %}
+{% macro pick(target, text, label=none, cls="quiet") %}<button type="submit" name="target" value="{{ target }}" class="{{ cls }}"{% if label %} aria-label="{{ label }}"{% endif %}>{{ text }}</button>{% endmacro %}
+{% macro lot_name(lot) %}{{ t(lot_name_key(lot), number=lot.number) }}{% endmacro %}
+{% block content %}
+{# Le même écran sert au menu et à « Préparer ma journée » (`guided`), qui montre ses étapes. #}
+{% if guided %}{% with current = "issues" %}{% include "_day_steps.html" %}{% endwith %}{% endif %}
+<div class="stack issues">
+{% if cause %}
+<div class="page-head"><div><a class="text-link" href="{{ base }}">{{ t("issue.back") }}</a><h1>{{ t("issue.which_machine" if cause == "machine" else "issue.tell" if cause == "other" else "issue.which_order") }}</h1></div></div>
+{% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+{% if cause == "other" %}
+<form method="post" action="{{ base }}/imprevu" class="row new-worker">
+  <label>{{ t("day.issues.write") }} <textarea name="text" rows="4" required maxlength="{{ max_text }}">{{ text }}</textarea></label>
+  <p class="soft">{{ t("incident.reminder") }}</p>
+  <button type="submit">{{ t("incident.submit") }}</button>
+</form>
+{% endif %}
+{% if machines and cause == "machine" %}
+<form method="post" action="{{ base }}"><input type="hidden" name="cause" value="machine">
+  <ul class="tiles">
+  {% for m in machines %}<li><button type="submit" name="target" value="machine:{{ m.id }}" class="tile"><span class="tile-icon">{{ icon("machines") }}</span><span><b>{{ m.name }}</b><span class="soft">{{ m.operation.name if m.operation else t("plan.cutting") }}</span></span></button></li>
+  {% endfor %}
+  </ul>
+</form>
+{% endif %}
+{% if cause != "machine" %}
+<section aria-labelledby="issue-orders">
+  <h2 id="issue-orders"{% if cause != "other" %} class="visually-hidden"{% endif %}>{{ t("issue.stop_order") }}</h2>
+  <ul class="rows">
+  {% for o in orders %}{% set name = t("order.name", article=o.article, order=o.id) %}
+  <li class="row"><form method="post" action="{{ base }}"><input type="hidden" name="cause" value="{{ cause }}">
+    <div class="line">{{ garment(garment_of(o.article)) }}<div class="grow"><h3>{{ name }}</h3><p class="soft">{{ t("choose.lots", count=o.lots|length) if o.lots|length > 1 else lot_name(o.lots[0]) }}</p></div>
+    {{ pick("order:" ~ o.id, t("issue.whole_order" if o.lots|length > 1 else "issue.stop"), t("issue.stop_what", what=name)) }}</div>
+    {% if o.lots|length > 1 %}<details class="lots"><summary>{{ t("issue.some_lots") }}</summary>
+    {% for lot in o.lots %}<div class="lot"><span class="lot-name"><b>{{ lot_name(lot) }}</b> {{ t("lot.pieces", count=lot.pieces) }}</span>{{ pick("card:" ~ lot.card_id, t("issue.stop"), t("issue.stop_what", what=lot_name(lot) ~ ", " ~ name)) }}</div>{% endfor %}</details>{% endif %}
+  </form></li>
+  {% else %}<li class="soft">{{ t("issue.no_order") }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if operations %}<details class="fallback"{% if cause == "machine" and not machines %} open{% endif %}>
+  <summary>{{ t("issue.whole_work") }}</summary>
+  <form method="post" action="{{ base }}"><input type="hidden" name="cause" value="{{ cause }}"><p class="chips">{% for op in operations %}{{ pick("operation:" ~ op.id, op.name, t("issue.stop_what", what=op.name)) }} {% endfor %}</p></form>
+</details>{% endif %}
+{% else %}
+<div class="page-head"><div><h1>{{ t("day.issues.title" if guided else "blockage.title") }}</h1></div></div>
+{% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+{% include "_review_plan.html" %}
+{% if guided %}<form method="post" action="{{ base }}/aucun" class="day-main"><button type="submit">{{ t("day.issues.that_is_all" if troubles.rows or incidents else "day.issues.none") }}</button></form>{% endif %}
+<section aria-labelledby="issue-what">
+  <h2 id="issue-what">{{ t("issue.what") }}</h2>
+  <ul class="tiles">
+    {{ ask("machine", "machines") }}
+    {{ ask("material", "articles") }}
+    {{ ask("instruction", "orders") }}
+    <li><a class="tile" href="{{ "/journee/equipe" if guided else "/ouvrieres" }}"><span class="tile-icon">{{ icon("workers") }}</span><b>{{ t("issue.ask.absence") }}</b></a></li>
+    {{ ask("other", "issues") }}
+  </ul>
+</section>
+<section aria-labelledby="issue-now">
+  <h2 id="issue-now">{{ t("issue.now") }}</h2>
+  {% if troubles.nobody_present %}<p role="status">{{ t("blockage.nobody_present") }}</p>{% endif %}
+  <ul class="rows">
+  {% for s in troubles.rows %}
+  <li class="row"><div class="line">
+    <div class="grow"><h3>{% if s.machine %}{{ t("issue.machine_down", name=s.machine) }}{% elif s.article %}{{ t("order.name", article=s.article, order=s.orders[0]) }}{% else %}{{ s.operation or t("plan.cutting") }}{% endif %}</h3>
+      <p class="soft">{% if s.lots %}{% for lot in s.lots %}{{ lot_name(lot) ~ ("" if loop.last else ", ") }}{% endfor %}{% elif s.machine and not s.stopped %}{{ t("issue.other_machine", work=s.operation or t("plan.cutting")) }}{% elif s.cards %}{{ t("issue.waiting", count=s.cards) }}{% else %}{{ t("issue.nothing_waits") }}{% endif %}{% if not s.blockages and not s.machine_id %} {{ t(hint_key(s.cause)) }}{% endif %}</p></div>
+    <span class="tag">{{ t(cause_key(s.cause)) }}</span>
+    {% if s.blockages or s.machine_id %}<form method="post" action="{{ base }}/regler">{% for b in s.blockages %}<input type="hidden" name="blockage" value="{{ b }}">{% endfor %}{% if s.machine_id %}<input type="hidden" name="machine" value="{{ s.machine_id }}">{% endif %}<button type="submit" class="quiet">{{ t("issue.solved") }}</button></form>{% endif %}
+  </div></li>
+  {% endfor %}
+  {% for i in incidents %}
+  <li class="row incident"><p>{{ i.reformulation or i.text }}</p>
+    {% if i.status == statuses.REPORTED %}
+    <p class="alert">{{ t("incident.not_read") }}</p>
+    <form method="post" action="/imprevus/{{ i.id }}/lecture?journee=1"><button type="submit" class="quiet">{{ t("incident.read_again") }}</button></form>
+    {% else %}
+    {% if i.questions %}<p><strong>{{ t("incident.questions") }}</strong></p><ul>{% for q in i.questions %}<li>{{ q }}</li>{% endfor %}</ul>{% endif %}
+    <form method="post" action="/imprevus/{{ i.id }}/plan?journee=1">
+      {% if i.questions %}<label>{{ t("incident.answer") }} <textarea name="answer" rows="3" required></textarea></label>
+      <p class="soft">{{ t("incident.one_answer") }} {{ t("incident.reminder") }}</p>{% endif %}
+      <button type="submit">{{ t("incident.plan") }}</button>
+    </form>
+    {% endif %}</li>
+  {% endfor %}
+  </ul>
+  {% if not troubles.rows and not incidents and not troubles.nobody_present %}<p>{{ t("more.no_issue") }}</p>{% endif %}
+</section>
+{% if not guided %}<p><a class="text-link" href="/imprevus">{{ t("incident.list") }}</a></p>{% endif %}
+{% endif %}
+</div>
+{% endblock %}
