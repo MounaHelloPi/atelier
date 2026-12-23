@@ -679,3 +679,6 @@ fieldset.chips { margin: 0; padding: 0; border: 0; }
   .shipment .line .send { flex: 1 1 100%; }
   .shipment .line .send button { width: 100%; }
 }
+.setting h2 { margin: 0; font-size: 1.125rem; }
+.setting > p, .setting > .fallback { margin: 0; padding: 0 1.125rem 0.75rem; }
+.setting .fallback form { margin: 0.625rem 0; }

@@ -148,7 +148,7 @@ def _log_refusal(request: Request, kind: str, extra: dict[str, str] | None = Non
         return
     if suppressed:
         payload["suppressed"] = suppressed
-    with request.app.state.session_factory() as db:
+    with request.app.state.auth_sessions() as db:
         record_event(db, kind=kind, entity="owner", entity_id=0, actor=ANONYMOUS, payload=payload)
         db.commit()
 
@@ -192,7 +192,7 @@ def require_owner(request: Request) -> None:
     if key in ALWAYS_OPEN or request.app.state.auth_disabled:
         # Plan B du mode démo (ADR 0034 point 7) : le contrôle d'origine reste actif.
         return
-    with request.app.state.session_factory() as db:
+    with request.app.state.auth_sessions() as db:
         try:
             defined = owner_password_hash(db) is not None
         except PasswordError as exc:

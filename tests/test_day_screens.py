@@ -138,7 +138,7 @@ def test_from_an_empty_database_to_a_validated_plan_without_the_menu(
 
     home = client.get("/").text
     assert 'href="/journee/equipe"' in home.split("<main", 1)[1]
-    assert says(home, "home.hero.team.act")
+    assert says(home, "setup.title")
 
     assert next_step() == "/journee/equipe"
     page = client.get("/journee/equipe").text

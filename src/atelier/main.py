@@ -6,8 +6,15 @@ Pas d'application créée à l'import : aucune base n'est ouverte par un simple 
 import asyncio
 import logging
 import time
-from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager, suppress
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import (
+    AbstractAsyncContextManager,
+    AbstractContextManager,
+    asynccontextmanager,
+    contextmanager,
+    suppress,
+)
+from dataclasses import replace
 from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -22,9 +29,10 @@ from sqlalchemy import Engine, func, inspect, select
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
-from atelier.clock import from_local, set_workshop_timezone, simulate, utc_now
-from atelier.config import load_settings
+from atelier.clock import from_local, running_at, set_workshop_timezone, simulate, utc_now
+from atelier.config import DEMO_SKUS, DEMO_START, Settings, load_settings
 from atelier.db import make_engine, make_session_factory
+from atelier.demo_mode import DemoMode, DemoSwitch, demo_path
 from atelier.events import record_event
 from atelier.guards import (
     NoPasswordError,
@@ -54,6 +62,7 @@ from atelier.web_picks import register as register_picks_screen
 from atelier.web_plan import default_agent_client
 from atelier.web_plan import register as register_plan_screens
 from atelier.web_punching import register as register_punching_screens
+from atelier.web_settings import register as register_settings_screen
 from atelier.web_todo import register as register_todo_screen
 from atelier.web_urgent import register as register_urgent_screen
 
@@ -120,21 +129,59 @@ def create_app(
     sortie sans retour (tâche 2.2) ; None la désactive."""
     settings = load_settings()
     set_workshop_timezone(settings.timezone)
-    locale = settings.locale
-    engine = make_engine(database_url or settings.database_url)
+    url = database_url or settings.database_url
+    engine = make_engine(url)
     session_factory = make_session_factory(engine)
     demo_now = settings.demo_now
     simulate(demo_clock(from_local(demo_now), session_factory) if demo_now else None)
     client_factory = agent_client or default_agent_client
 
-    def check_exits() -> None:
-        replan_after_exits(
-            session_factory,
-            at=clock(),
-            minutes=settings.exit_replan_minutes,
-            min_batches=settings.median_min_batches,
-            locale=locale,
+    @contextmanager
+    def real_sessions() -> Iterator[Session]:
+        """Connexion et refus d'accès : toujours la base réelle, à l'heure réelle (ADR 0044)."""
+        with running_at(None), session_factory() as session:
+            yield session
+
+    def build_demo(demo_url: str) -> tuple[FastAPI, Callable[[], datetime]]:
+        """Boutique en mémoire : un envoi de démo n'arrive jamais à la vraie."""
+        demo_engine = make_engine(demo_url)
+        now = demo_clock(from_local(DEMO_START), make_session_factory(demo_engine))
+        app = _build_app(
+            replace(settings, demo_now=DEMO_START, demo_skus=DEMO_SKUS),
+            demo_engine,
+            FakeShop(dict.fromkeys(DEMO_SKUS, "active")),
+            utc_now,
+            client_factory,
+            auth_sessions=real_sessions,
+            demo=demo,
         )
+        return app, now
+
+    # Le mode fixé au démarrage (`ATELIER_DEMO_NOW`) ne se change pas à l'écran.
+    path = demo_path(url) if demo_now is None else None
+    demo = DemoMode(path, DEMO_START, session_factory, build_demo) if path else None
+    if shop is None:
+        if settings.shop_url and settings.shop_api_key:
+            shop = HttpShop.connect(settings.shop_url, settings.shop_api_key)
+        else:
+            shop = FakeShop(dict.fromkeys(settings.demo_skus, "active"))
+
+    def check_exits() -> None:
+        def check(sessions: Callable[[], Session], at: datetime) -> None:
+            replan_after_exits(
+                sessions,
+                at=at,
+                minutes=settings.exit_replan_minutes,
+                min_batches=settings.median_min_batches,
+                locale=settings.locale,
+            )
+
+        check(session_factory, clock())
+        running = demo.current() if demo else None
+        if running is not None:
+            demo_app, now = running
+            with running_at(now):
+                check(demo_app.state.session_factory, now())
 
     async def watch_exits(interval: float) -> None:
         while True:
@@ -156,6 +203,35 @@ def create_app(
             with suppress(asyncio.CancelledError):
                 await task
 
+    app = _build_app(
+        settings,
+        engine,
+        shop,
+        clock,
+        client_factory,
+        auth_sessions=session_factory,
+        demo=demo,
+        lifespan=lifespan,
+    )
+    if demo is not None:
+        app.add_middleware(DemoSwitch, demo=demo)
+    return app
+
+
+def _build_app(
+    settings: Settings,
+    engine: Engine,
+    shop: ShopGateway,
+    clock: Callable[[], datetime],
+    client_factory: Callable[[], AgentClient],
+    *,
+    auth_sessions: Callable[[], AbstractContextManager[Session]],
+    demo: DemoMode | None,
+    lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None,
+) -> FastAPI:
+    """Une application complète sur une base. `auth_sessions` : base de la connexion."""
+    locale = settings.locale
+    session_factory = make_session_factory(engine)
     # Garde par défaut sur toutes les routes, documentation automatique coupée (ADR 0034).
     app = FastAPI(
         title="atelier",
@@ -167,6 +243,7 @@ def create_app(
     )
     app.state.engine = engine
     app.state.session_factory = session_factory
+    app.state.auth_sessions = auth_sessions
     app.state.refusal_limiter = RefusalLimiter(utc_now)
     app.state.auth_disabled = settings.auth_disabled
     if settings.auth_disabled:
@@ -180,7 +257,7 @@ def create_app(
     templates.env.globals["style_version"] = lambda: int(
         max((STATIC_DIR / name).stat().st_mtime for name in ("atelier.css", "atelier.js"))
     )
-    templates.env.globals["demo_mode"] = demo_now is not None
+    templates.env.globals["demo_mode"] = settings.demo_now is not None
     templates.env.globals["auth_disabled"] = settings.auth_disabled
 
     @app.exception_handler(HTTPException)
@@ -214,11 +291,6 @@ def create_app(
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
-    if shop is None:
-        if settings.shop_url and settings.shop_api_key:
-            shop = HttpShop.connect(settings.shop_url, settings.shop_api_key)
-        else:
-            shop = FakeShop(dict.fromkeys(settings.demo_skus, "active"))
     register_auth_screens(app, templates)
     register_chat(app, templates, settings, clock, client_factory, shop)
     register_home_screen(
@@ -239,5 +311,6 @@ def create_app(
     register_machine_screens(app, templates, clock)
     register_issue_screens(app, templates, settings, clock, client_factory)
     register_incident_screens(app, templates, settings, clock, client_factory)
+    register_settings_screen(app, templates, demo)
 
     return app

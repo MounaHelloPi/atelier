@@ -4,10 +4,13 @@ En base, toute date-heure est en UTC sans fuseau (`DateTime` naïf). La conversi
 l'heure de l'atelier ne se fait qu'à l'affichage et pour trouver le jour de l'atelier
 (présence du jour). Le fuseau vient de `ATELIER_TIMEZONE`, jamais de l'horloge du poste.
 
-En mode démo seulement (ADR 0030), une horloge simulée remplace celle du poste partout.
+En mode démo seulement (ADR 0030), une horloge simulée remplace celle du poste partout. Quand le
+mode se choisit à l'écran (ADR 0044), elle ne vaut que pour les requêtes de la démo.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
@@ -15,6 +18,10 @@ DEFAULT_TIMEZONE = "Africa/Tunis"
 
 _workshop_tz = ZoneInfo(DEFAULT_TIMEZONE)
 _simulated: Callable[[], datetime] | None = None
+# Horloge de la requête en cours, si elle en a une à elle : (horloge simulée ou None,).
+_own_clock: ContextVar[tuple[Callable[[], datetime] | None] | None] = ContextVar(
+    "own_clock", default=None
+)
 
 
 def set_workshop_timezone(name: str) -> None:
@@ -29,15 +36,25 @@ def simulate(now: Callable[[], datetime] | None) -> None:
     _simulated = now
 
 
+@contextmanager
+def running_at(now: Callable[[], datetime] | None) -> Iterator[None]:
+    """Ce bloc, et lui seul, suit cette horloge simulée ; None : l'heure réelle."""
+    token = _own_clock.set((now,))
+    try:
+        yield
+    finally:
+        _own_clock.reset(token)
+
+
 def simulated() -> datetime | None:
-    return _simulated() if _simulated is not None else None
+    own = _own_clock.get()
+    now = _simulated if own is None else own[0]
+    return now() if now is not None else None
 
 
 def utc_now() -> datetime:
     """Maintenant, en UTC sans fuseau, à la seconde près : la forme stockée en base."""
-    if _simulated is not None:
-        return _simulated()
-    return datetime.now(UTC).replace(tzinfo=None, microsecond=0)
+    return simulated() or datetime.now(UTC).replace(tzinfo=None, microsecond=0)
 
 
 def to_local(at: datetime) -> datetime:

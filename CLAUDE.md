@@ -42,6 +42,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
   - Écrans, critère n° 1 : une personne peu habituée à l'informatique s'en sort seule ; n° 2 : la propriétaire est une femme de terrain, donc clair au premier regard et peu d'étapes. Un état ne ressemble jamais à un bouton.
 - **Décision du 23 décembre 2026** : la propriétaire peut toujours voir les lots dans une liste de tâches ; la commande regroupe ses lots, comme un « epic » dans Jira. Aucune ouvrière nommée dans cette liste.
 - **Machines (23 décembre 2026, ADR 0043)** : l'atelier note ses machines ; une panne arrête une opération seulement si aucune autre machine ne la fait.
+- **Mode démo (23 décembre 2026, ADR 0044)** : activé et coupé dans « Paramètres », avec deux bases séparées ; changer de mode n'efface rien. L'atelier réel demande toujours le mot de passe.
 
 ## Règles de travail
 1. Une seule étape à la fois. Une idée hors étape va dans `docs/planification.md` (section « Idées »), pas dans le code.

@@ -46,6 +46,7 @@ MORE = [
     "/operations",
     "/ouvrieres",
     "/machines",
+    "/parametres",
     "/grand-ecran",
     "/pointage",
 ]
