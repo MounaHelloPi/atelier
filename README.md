@@ -85,7 +85,7 @@ Sans clé API, seul le texte libre du chat est coupé : les formulaires et « Re
 
 ## État du projet
 
-- Étapes 1 à 4 terminées. Étape en cours : 7, planification autonome ([docs/planification.md](docs/planification.md)).
+- Étapes 1 à 4 terminées. Étape en cours : 7, planification autonome. Priorités : [docs/FEUILLE-DE-ROUTE.md](docs/FEUILLE-DE-ROUTE.md).
 - Fait : planificateur en code, « Replanifier » sans agent, formulaires.
 - Encore confié à l'agent : le plan demandé après un imprévu décrit en texte libre.
 - À venir : proposition de plusieurs changements à la fois par l'agent (en attente de l'eval avec le vrai modèle), démo revue, répétition dans Docker.
@@ -116,15 +116,17 @@ tools/eval/         eval des consignes de l'agent
 tools/apprentissage/  rapport des écarts et règles proposées
 tools/boutique-mock/  serveur factice de la boutique
 tools/docker/       script de démarrage Windows
-docs/               installation, démo, planification, glossaire, choix
+docs/               feuille de route, installation, démo, planification, glossaire, choix
 docs/adr/           décisions d'architecture
 docs/annexes/       copie du contrat de la boutique
+docs/archive/       documents remplacés
 site/               simulation de planification en ligne (GitHub Pages)
 ```
 
 ## Pour aller plus loin
 
 - [SPEC.md](SPEC.md) : périmètre, rôles, parcours.
+- [docs/FEUILLE-DE-ROUTE.md](docs/FEUILLE-DE-ROUTE.md) : priorités avant et après la démo.
 - [docs/](docs/) : installation, démo, planification, glossaire.
 - [docs/adr/](docs/adr/README.md) : décisions d'architecture.
 - [CLAUDE.md](CLAUDE.md) : règles de travail avec Claude Code.
