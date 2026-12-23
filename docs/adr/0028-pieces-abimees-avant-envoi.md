@@ -1,6 +1,6 @@
 # ADR 0028 : Pièces abîmées notées avant l'envoi
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-12
 - **Complète :** ADR 0016 (ordres et cartes), ADR 0018 (envois), ADR 0024 (un seul type de défaut)
 
