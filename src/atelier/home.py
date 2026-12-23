@@ -18,10 +18,13 @@ from atelier.models import (
     IncidentStatus,
     OrderStatus,
     ProductionOrder,
+    Worker,
 )
 from atelier.planning.service import pending_plan
+from atelier.punching import exit_in_progress, is_present
 from atelier.rework import awaits_result, rework_cards
 from atelier.shipments import defect_totals, pending_shipment, ready_to_ship
+from atelier.stoppages import build_stoppages
 
 
 @dataclass(frozen=True)
@@ -85,3 +88,25 @@ def build_decisions(session: Session) -> list[Decision]:
 
 def build_home(session: Session, at: datetime) -> Home:
     return Home(decisions=build_decisions(session), team=build_board(session, at))
+
+
+@dataclass(frozen=True)
+class More:
+    """Ce que chaque tuile de « Plus » dit de l'atelier, avant même d'être ouverte."""
+
+    present: int
+    workers: int
+    stopped: int
+    shipments: int
+
+
+def build_more(session: Session, at: datetime) -> More:
+    workers = session.query(Worker).filter_by(active=True).all()
+    return More(
+        present=sum(
+            is_present(session, w, at) and exit_in_progress(session, w, at) is None for w in workers
+        ),
+        workers=len(workers),
+        stopped=len(build_stoppages(session, at).rows),
+        shipments=sum(d.kind in {"ship", "resend"} for d in build_decisions(session)),
+    )

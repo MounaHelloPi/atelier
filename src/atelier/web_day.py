@@ -69,6 +69,7 @@ STEP_ROWS = 5
 NEW_VARIANT_ROWS = 3
 DUE_IN_WEEKS = (1, 2, 3)  # échéances proposées ; toute autre date reste possible
 OTHER_DATE = "autre"
+WORKERS = "/ouvrieres"
 Form = dict[str, list[str]]
 # Passé d'une question à la suivante dans l'adresse : le retour arrière garde tout.
 KEPT = ("sku", "quantity", "due_date", "urgent")
@@ -147,9 +148,15 @@ def register(
         return RedirectResponse(step.url if step else URLS["plan"], status_code=303)
 
     # 1. Équipe ------------------------------------------------------------------------
+    # Le même écran sous deux adresses : dans la démarche guidée, et « Ouvrières » sous « Plus ».
     def team_page(
-        request: Request, session: Session, error: str | None = None, typed: Form | None = None
+        request: Request,
+        session: Session,
+        error: str | None = None,
+        typed: Form | None = None,
+        opened: int | None = None,
     ) -> Response:
+        base = team_url(request)
         now = clock()
         workers = session.query(Worker).filter_by(active=True).order_by(Worker.first_name).all()
         skills: dict[int, set[int]] = {}
@@ -170,8 +177,14 @@ def register(
             "code": suggested_code(session),
             "typed": typed or {},
             "error": error,
+            "base": base,
+            "guided": base == URLS["team"],
+            "opened": opened,  # ouvrière dont le savoir-faire est déplié
         }
-        return render(request, "day_team.html", ctx)
+        return render(request, "team.html", ctx)
+
+    def team_url(request: Request) -> str:
+        return URLS["team"] if request.url.path.startswith(URLS["team"]) else WORKERS
 
     def save_skills(session: Session, worker: Worker, form: Form) -> None:
         known = {int(value) for value in form.get("operation_id", [])}
@@ -180,11 +193,13 @@ def register(
         set_skills(session, worker, known, can_cut=field(form, "can_cut") == "on", actor=OWNER)
 
     @app.get("/journee/equipe", response_class=HTMLResponse)
+    @app.get("/ouvrieres", response_class=HTMLResponse)
     def show_team(request: Request) -> Response:
         with factory() as session:
             return team_page(request, session)
 
     @app.post("/journee/equipe")
+    @app.post("/ouvrieres")
     async def post_worker(request: Request) -> Response:
         form = await read_form(request)
         with factory() as session:
@@ -197,9 +212,10 @@ def register(
             except (ValueError, IntegrityError):
                 session.rollback()
                 return team_page(request, session, "workers.error", form)
-        return go(URLS["team"])
+        return go(team_url(request))
 
     @app.post("/journee/equipe/{worker_id}")
+    @app.post("/ouvrieres/{worker_id}")
     async def post_worker_skills(request: Request, worker_id: int) -> Response:
         form = await read_form(request)
         with factory() as session:
@@ -209,10 +225,11 @@ def register(
                 session.commit()
             except (ValueError, IntegrityError):
                 session.rollback()
-                return team_page(request, session, "skills.error")
-        return go(URLS["team"])
+                return team_page(request, session, "skills.error", opened=worker_id)
+        return go(team_url(request))
 
     @app.post("/journee/equipe/{worker_id}/presence")
+    @app.post("/ouvrieres/{worker_id}/presence")
     async def post_presence(request: Request, worker_id: int) -> Response:
         """Présence corrigée en un clic, à l'heure actuelle."""
         choice = field(await read_form(request), "present")
@@ -233,7 +250,7 @@ def register(
             except CorrectionError as err:
                 session.rollback()
                 return team_page(request, session, err.key)
-        return go(URLS["team"])
+        return go(team_url(request))
 
     # 2. Commandes ---------------------------------------------------------------------
     def typed_steps(form: Form | None) -> list[tuple[str, ...]]:

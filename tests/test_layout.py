@@ -22,7 +22,6 @@ OWNER_PAGES = [
     "/",
     "/a-faire",
     "/envois",
-    "/journee/equipe",
     "/journee/nouvelle-commande",
     "/journee/plan",
     "/operations",
@@ -40,8 +39,6 @@ MENU = ["/", "/a-faire", "/planifier", "/assistant", "/plus"]
 # Tout ce que le menu ne montre plus reste à un clic, sous « Plus ».
 MORE = [
     "/journee",
-    "/journee/equipe",
-    "/journee/urgence",
     "/blocages",
     "/ordres",
     "/envois",

@@ -20,6 +20,7 @@ from atelier.models import (
     Incident,
     Operation,
     OrderStatus,
+    Plan,
     ProductionOrder,
     Skill,
     Worker,
@@ -56,18 +57,16 @@ class Day:
     steps: list[DayStep]
     anyone_present: bool
     open_cards: int
+    plan_outdated: bool  # un plan existe, suivi ou à valider, mais l'atelier a changé depuis
 
     @property
     def next_step(self) -> DayStep | None:
         return next((step for step in self.steps if not step.done), None)
 
 
-def plan_still_holds(session: Session, snapshot: Snapshot) -> bool:
-    """Le plan suivi, sans ses cartes finies, passe encore la vérification du code : personne
-    d'affecté n'est absent et aucune carte faisable n'est oubliée."""
-    plan = current_plan(session)
-    if plan is None or pending_plan(session) is not None:
-        return False
+def _holds(plan: Plan, snapshot: Snapshot) -> bool:
+    """Le plan, sans ses cartes finies, passe encore la vérification du code : personne d'affecté
+    n'est absent et aucune carte faisable n'est oubliée."""
     still_open = {card.id for card in snapshot.cards}
     proposal = plan_as_proposal(plan)
     rest = PlanProposal(
@@ -75,6 +74,12 @@ def plan_still_holds(session: Session, snapshot: Snapshot) -> bool:
         unassigned=[u for u in proposal.unassigned if u.card_id in still_open],
     )
     return not any(v.code in _OUTDATED for v in verify(snapshot, rest))
+
+
+def plan_still_holds(session: Session, snapshot: Snapshot) -> bool:
+    """Un plan est suivi, il tient encore et aucun autre n'attend."""
+    plan = current_plan(session)
+    return plan is not None and pending_plan(session) is None and _holds(plan, snapshot)
 
 
 def _issues_answered(session: Session, at: datetime) -> bool:
@@ -103,6 +108,7 @@ def build_day(session: Session, at: datetime, *, min_batches: int) -> Day:
     running = session.query(ProductionOrder).filter(
         ProductionOrder.status.not_in([OrderStatus.DRAFT, OrderStatus.DONE])
     )
+    plan = pending_plan(session) or current_plan(session)
     return Day(
         steps=[
             DayStep("team", present),
@@ -112,6 +118,10 @@ def build_day(session: Session, at: datetime, *, min_batches: int) -> Day:
         ],
         anyone_present=present,
         open_cards=len(snapshot.cards),
+        plan_outdated=plan is not None
+        and present
+        and bool(snapshot.cards)
+        and not _holds(plan, snapshot),
     )
 
 

@@ -20,7 +20,22 @@ class Board:
         for a in sorted(proposal.assignments, key=lambda a: a.position):
             if a.card_id in self.cards:
                 self.queues.setdefault(a.worker_code, []).append(a.card_id)
+        self._drop_impossible()
         self._put_started_work_first()
+
+    def _drop_impossible(self) -> None:
+        """Une ouvrière partie, un savoir-faire retiré ou un blocage : la carte et la suite de son
+        lot redeviennent « Sans ouvrière »."""
+        workers = {w.code: w for w in self.snapshot.workers}
+        for code, queue in list(self.queues.items()):
+            worker = workers.get(code)
+            for card_id in list(queue):
+                card = self.cards[card_id]
+                if worker is not None and worker.current_card_id == card_id and worker.present:
+                    continue
+                able = worker is not None and worker.present and competent(worker, card)
+                if not able or card.blocked is not None:
+                    self.put_aside(card_id)
 
     def _put_started_work_first(self) -> None:
         """L'atelier a pu avancer depuis le plan : un travail commencé reste à celle qui l'a

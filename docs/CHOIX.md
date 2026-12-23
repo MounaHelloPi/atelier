@@ -569,5 +569,11 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Il reste ouvert d'une page à l'autre sur ordinateur. Sur téléphone il couvre l'écran, donc il se referme au changement de page.
 - Panneau natif du navigateur (attribut `popover`), sans bibliothèque. Sans JavaScript, le lien ouvre la page « Assistant ».
 
+## 61. « Plus » et les ouvrières (23 décembre 2026, **décidé par Claude**, maquette validée par la porteuse du projet)
+- « Plus » montre des tuiles qui disent déjà l'essentiel : présentes, soucis, envois en attente. « Préparer ma journée », la liste de toutes les commandes et les opérations restent en liens, en bas.
+- Présence, savoir-faire et correction des pointages d'une ouvrière sont au même endroit. Le même écran sert à « Préparer ma journée ».
+- La tuile s'appelle « Ouvrières », pas « L'équipe » comme dans la maquette : la consigne de l'agent cite ce nom, et la changer demande une nouvelle eval.
+- « Revoir le plan » apparaît quand le plan ne tient plus. Il ouvre le plan sans ce qui n'est plus possible, au lieu de le refuser ou de tout refaire.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

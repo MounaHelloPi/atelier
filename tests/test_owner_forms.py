@@ -29,7 +29,7 @@ from atelier.models import (
     Worker,
 )
 from atelier.orders import StepInput, create_article, create_order, launch_order, save_tech_sheet
-from atelier.planning.service import set_skills
+from atelier.planning.service import pending_plan, set_skills
 from atelier.punching import create_worker, current_card, is_available, punch
 from atelier.shop import FakeShop
 from tests.owner import login_owner
@@ -206,7 +206,6 @@ def test_urgent_refusals(client: TestClient) -> None:
 # Parcours --------------------------------------------------------------------------------
 def test_urgency_absence_and_new_plan_without_the_agent(client: TestClient) -> None:
     presence(client, "C01", "oui")
-    assert translate("fr", "plan.replan") in client.get("/journee/equipe").text
     presence(client, "C02", "oui")
     client.post("/plan/proposer")
     before = validated(client)
@@ -215,7 +214,17 @@ def test_urgency_absence_and_new_plan_without_the_agent(client: TestClient) -> N
     post(client, "/journee/ordres/2/urgence", urgent="oui")
     label = str(escape(translate("fr", "day.orders.not_urgent")))
     assert label in client.get("/journee/commandes").text
+    review = str(escape(translate("fr", "plan.review")))
+    assert review not in client.get("/ouvrieres").text
     presence(client, "C02", "non")
+    # Le plan suivi n'est plus possible : un bouton l'ouvre, sans le travail de celle qui part.
+    for url in ("/ouvrieres", "/journee/equipe"):
+        assert review in client.get(url).text
+    client.post("/plan/changer")
+    with db(client) as s:
+        draft = pending_plan(s)
+        assert draft is not None and {a.worker.code for a in draft.assignments} == {"C01"}
+        assert draft.unassigned
     client.post("/plan/proposer")
     after = validated(client)
     with db(client) as s:
