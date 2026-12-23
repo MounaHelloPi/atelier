@@ -1,31 +1,37 @@
 {% extends "base.html" %}
+{% from "_stepper.html" import stepper %}
 {% block content %}
-<h1>{{ t("cut.title", number=order.id, article=order.article.name) }}</h1>
-<p>{{ t("cut.help", size=default_batch_size) }}</p>
+<div class="ask">
+<a class="text-link" href="/a-faire">{{ t("ask.back") }}</a>
+<div><h1>{{ t("cut.title") }}</h1><p class="soft">{{ t("order.name", article=order.article.name, order=order.id) }}</p></div>
 {% for row in rows %}{% set card = row.card %}
-<section>
-  <h2>{{ t("cut.variant", sku=card.variant.sku, card=card.id) }}</h2>
-  <p class="meta"><span>{{ t("cut.ordered", quantity=card.quantity) }}</span> <span>{{ t(card_status_key(card.status)) }}</span>{% if card.cut_quantity is not none %} <span>{{ t("cut.cut_value", quantity=card.cut_quantity) }}</span>{% endif %}</p>
+<section class="cut" aria-labelledby="coupe-{{ card.id }}">
+  <h2 id="coupe-{{ card.id }}">{{ card.variant.sku }}</h2>
   {% if row.error %}<p role="alert" class="error">{{ t(row.error) }}</p>{% endif %}
-  {% if row.finished %}
-  <form method="post" action="/ordres/{{ order.id }}/coupe/{{ card.id }}">
-    <label>{{ t("cut.cut_quantity") }} <input name="cut_quantity" type="number" min="0" required value="{{ card.cut_quantity if card.cut_quantity is not none else card.quantity }}"></label>
-    <label>{{ t("cut.batch_sizes") }} <input name="batch_sizes" value="{{ row.proposal }}"></label>
-    <button type="submit">{{ t("cut.save") }}</button>
-  </form>
+  {% if created == card.id and row.lots %}<p role="status">{{ t("cut.created", count=row.lots|length) }}</p>{% endif %}
+  {% if not row.finished %}<p class="soft">{{ t("cut.wait_end") }}</p>
   {% else %}
-  <p>{{ t("cut.wait_end") }}</p>
+  {% if row.lots %}{% with lots = row.lots, article = order.article.name, gap = card.cut_quantity - card.quantity %}{% include "_lots_preview.html" %}{% endwith %}{% endif %}
+  {% if not row.locked %}
+  <details class="{{ "fallback" if row.lots else "always-open" }}"{% if not row.lots or row.error %} open{% endif %}>
+  <summary>{{ t("cut.again") }}</summary>
+  <form method="post" action="/ordres/{{ order.id }}/coupe/{{ card.id }}" class="ask-form">
+    <div class="row">
+      <div class="size"><b>{{ t("cut.cut_quantity") }}</b>{{ stepper("cut_quantity", row.quantity, t("cut.cut_quantity"), min=1, required=true) }}</div>
+      <div class="size"><b>{{ t("cut.per_lot") }}</b><div class="chips" role="radiogroup" aria-label="{{ t("cut.per_lot") }}">
+      {% for size in row.offered %}<label class="chip"><input type="radio" name="batch_size" value="{{ size }}"{% if row.choice == size %} checked{% endif %}>{{ size }}</label>{% endfor %}
+      <label class="chip"><input type="radio" name="batch_size" value="autre"{% if row.choice == "autre" %} checked{% endif %}>{{ t("cut.other_sizes") }}</label></div></div>
+      <label class="size if-other">{{ t("cut.batch_sizes") }} <input name="batch_sizes" value="{{ row.other }}" placeholder="12 12 10"></label>
+    </div>
+    {# Sans JavaScript, l'aperçu montre la proposition de départ ; le contrôle se fait à l'envoi. #}
+    <div class="preview" aria-live="polite" hx-get="/ordres/{{ order.id }}/coupe/{{ card.id }}/apercu" hx-trigger="input from:closest form delay:200ms" hx-include="closest form">
+    {% with lots = row.preview, article = order.article.name, gap = 0 %}{% if not row.lots %}{% include "_lots_preview.html" %}{% endif %}{% endwith %}</div>
+    <div class="foot"><p>{{ t("cut.can_redo") }}</p><button type="submit" class="big">{{ t("cut.save") }}</button></div>
+  </form>
+  </details>
   {% endif %}
-  {% if row.batches %}
-  <table>
-    <thead><tr><th>{{ t("cut.card") }}</th><th>{{ t("cut.batch") }}</th><th>{{ t("steps.operation") }}</th><th>{{ t("orders.quantity") }}</th><th>{{ t("orders.status") }}</th></tr></thead>
-    <tbody>
-    {% for b in row.batches %}
-    <tr><td>{{ b.id }}</td><td>{{ b.batch_number }}</td><td>{{ b.operation.code }}</td><td>{{ b.quantity }}</td><td>{{ t(card_status_key(b.status)) }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
   {% endif %}
 </section>
 {% endfor %}
+</div>
 {% endblock %}

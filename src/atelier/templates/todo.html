@@ -1,29 +1,40 @@
 {% extends "base.html" %}
-{% macro work(w) %}
-<li class="todo-card"><a href="/ordres/{{ w.order_id }}">{{ t("todo.order", article=w.article, order=w.order_id) }}</a>
-<span class="soft">{{ t("board.card_work", operation=w.operation or t("plan.cutting"), quantity=w.pieces) }}</span></li>
-{% endmacro %}
+{% from "_garment.html" import garment %}
+{% macro done(w, text) %}<li><a href="/ordres/{{ w.order_id }}">{{ t("order.name", article=w.article, order=w.order_id) }}</a> <span class="soft">{{ text }}</span></li>{% endmacro %}
 {% block content %}
-<h1>{{ t("todo.title") }}</h1>
-<div id="todo" class="todo" hx-get="/a-faire" hx-select="#todo" hx-swap="outerHTML" hx-trigger="every 30s">
-  <section class="todo-column" aria-labelledby="todo-decide">
-    <h2 id="todo-decide">{{ t("home.decisions") }} <span class="count">{{ todo.decisions|length }}</span></h2>
-    {% if todo.decisions %}<ul>
-    {% for d in todo.decisions %}<li class="todo-card decide"><a href="{{ d.url }}">{{ t(decision_key(d), **d.params) }}</a></li>{% endfor %}
-    </ul>{% else %}<p>{{ t("home.no_decision") }}</p>{% endif %}
-  </section>
-  <section class="todo-column" aria-labelledby="todo-running">
-    <h2 id="todo-running">{{ t("todo.running") }} <span class="count">{{ todo.running|length }}</span></h2>
-    {% if todo.running %}<ul>{% for w in todo.running %}{{ work(w) }}{% endfor %}</ul>
-    {% else %}<p>{{ t("todo.no_running") }}</p>{% endif %}
-  </section>
-  <section class="todo-column" aria-labelledby="todo-done">
-    <h2 id="todo-done">{{ t("todo.done") }} <span class="count">{{ todo.finished|length + todo.sent|length }}</span></h2>
-    {% if todo.finished or todo.sent %}<ul>
-    {% for s in todo.sent %}<li class="todo-card"><a href="/ordres/{{ s.order_id }}">{{ t("todo.order", article=s.article, order=s.order_id) }}</a>
-    <span class="soft">{{ t("todo.sent", quantity=s.pieces) }}</span></li>{% endfor %}
-    {% for w in todo.finished %}{{ work(w) }}{% endfor %}
-    </ul>{% else %}<p>{{ t("todo.no_done") }}</p>{% endif %}
-  </section>
-</div>
+<div class="page-head"><h1>{{ t("todo.title") }}</h1><a class="action quiet" href="/journee/nouvelle-commande">{{ t("home.new_order") }}</a></div>
+{% if launched %}<p role="status">{{ t("todo.launched", order=launched) }} <a class="text-link" href="/planifier">{{ t("home.hero.choose.act") }}</a></p>{% endif %}
+{# Seul ce bloc se met à jour seul : les commandes ouvertes par la propriétaire le restent. #}
+<section id="todo-decide" aria-labelledby="todo-decide-title" hx-get="/a-faire" hx-select="#todo-decide" hx-swap="outerHTML" hx-trigger="every 30s">
+  <h2 id="todo-decide-title">{{ t("home.decisions") }}</h2>
+  {% if todo.decisions %}{% with decisions = todo.decisions %}{% include "_decisions.html" %}{% endwith %}
+  {% else %}<p class="all-good">{{ t("home.no_decision") }}</p>{% endif %}
+</section>
+<section aria-labelledby="todo-orders">
+  <h2 id="todo-orders">{{ t("todo.orders") }}</h2>
+  {% if todo.orders %}<div class="rows">
+  {% for o in todo.orders %}{% set due = o.due_date.strftime("%d/%m/%Y") %}
+  <article class="row order" id="commande-{{ o.id }}">
+    <details>
+      <summary class="line">{{ garment(garment_of(o.article)) }}
+        <span class="grow"><strong>{{ t("order.name", article=o.article, order=o.id) }}</strong>{% if o.urgent %} <span class="tag">{{ t("orders.urgent") }}</span>{% endif %}
+        <span class="soft">{{ t("todo.progress", date=due, ready=o.ready, total=o.total) }}</span>
+        <progress max="100" value="{{ o.percent }}" aria-hidden="true"></progress></span>
+        <span class="more-label"><span class="when-closed">{{ t("todo.see_lots") }}</span><span class="when-open">{{ t("todo.hide_lots") }}</span></span>
+      </summary>
+      <div class="lots">{% for lot in o.lots %}{% include "_lot.html" %}{% endfor %}
+      <a class="text-link" href="/ordres/{{ o.id }}">{{ t("todo.see_order") }}</a></div>
+    </details>
+  </article>
+  {% endfor %}
+  </div>{% else %}<p>{{ t("todo.no_order") }}</p>{% endif %}
+</section>
+{% if todo.finished or todo.sent %}
+<details class="fallback"><summary>{{ t("todo.done") }}</summary>
+  <ul class="done-list">
+  {% for s in todo.sent %}{{ done(s, t("todo.sent", quantity=s.pieces)) }}{% endfor %}
+  {% for w in todo.finished %}{{ done(w, t("board.card_work", operation=w.operation or t("plan.cutting"), quantity=w.pieces)) }}{% endfor %}
+  </ul>
+</details>
+{% endif %}
 {% endblock %}

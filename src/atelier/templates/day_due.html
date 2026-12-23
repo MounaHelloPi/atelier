@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="ask">
+<a class="text-link" href="/journee/articles/{{ article.id }}?{{ back }}">{{ t("ask.back") }}</a>
+<h1>{{ t("day.due.title") }}</h1>
+{% include "_error.html" %}
+<form method="post" action="/journee/articles/{{ article.id }}/commande" class="ask-form">
+  {% for sku, quantity in lines %}<input type="hidden" name="sku" value="{{ sku }}"><input type="hidden" name="quantity" value="{{ quantity }}">{% endfor %}
+  <div class="chips" role="radiogroup" aria-label="{{ t("day.due.title") }}">
+  {% for weeks, day in dates %}<label class="chip"><input type="radio" name="due_date" value="{{ day.isoformat() }}" required{% if due_date == day.isoformat() %} checked{% endif %}>{{ long_date(day) }}</label>{% endfor %}
+  <label class="chip"><input type="radio" name="due_date" value="autre" required{% if due_date == "autre" %} checked{% endif %}>{{ t("day.due.other") }}</label>
+  </div>
+  <label class="if-other">{{ t("day.due.which") }} <input name="other_date" type="date" value="{{ other_date }}"></label>
+  <label><input name="urgent" type="checkbox"{% if urgent %} checked{% endif %}> {{ t("day.due.urgent") }}</label>
+  <dl class="row recap"><div><dt>{{ t("orders.article") }}</dt><dd>{{ article.name }}</dd></div>{% for sku, quantity in lines %}<div><dt>{{ t("day.due.pieces") }}</dt><dd>{{ quantity }} <span class="soft">{{ sku }}</span></dd></div>{% endfor %}</dl>
+  <div class="foot"><button type="submit" class="big">{{ t("day.due.launch") }}</button></div>
+</form>
+</div>
+{% endblock %}

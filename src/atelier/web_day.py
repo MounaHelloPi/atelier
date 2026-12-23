@@ -5,8 +5,9 @@ donc avec les mêmes contrôles. L'écran du plan guidé est dans `web_plan`, av
 """
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -52,6 +53,7 @@ from atelier.orders import (
     save_tech_sheet,
     set_urgent,
 )
+from atelier.picks import put_urgent_first
 from atelier.planning.agent import AgentClient
 from atelier.planning.incidents import MAX_TEXT, IncidentError, prepare_reading, report_incident
 from atelier.planning.service import set_skills
@@ -61,11 +63,15 @@ from atelier.stoppages import build_stoppages
 from atelier.web_blockages import parse_cause, parse_target
 from atelier.web_forms import FormError, field, read_form, rows, seconds_from_minutes
 from atelier.web_incidents import KNOWN_ERRORS, read_with_agent
-from atelier.web_orders import OWNER, order_from_form
+from atelier.web_orders import OWNER, check_pieces, order_from_form
 
 STEP_ROWS = 5
 NEW_VARIANT_ROWS = 3
+DUE_IN_WEEKS = (1, 2, 3)  # échéances proposées ; toute autre date reste possible
+OTHER_DATE = "autre"
 Form = dict[str, list[str]]
+# Passé d'une question à la suivante dans l'adresse : le retour arrière garde tout.
+KEPT = ("sku", "quantity", "due_date", "urgent")
 
 
 def _steps(session: Session, form: Form) -> list[StepInput]:
@@ -268,21 +274,73 @@ def register(
         sheet = get_tech_sheet(session, article)
         known = session.query(Variant).filter_by(article_id=article.id).order_by(Variant.sku).all()
         form = typed or {}
-        lines = list(zip(form.get("sku", []), form.get("quantity", []), strict=False))
-        if not lines:
-            lines = [(v.sku, "") for v in known] + [("", "")] * NEW_VARIANT_ROWS
+        typed_lines = zip(form.get("sku", []), form.get("quantity", []), strict=False)
+        asked = {sku.strip(): quantity for sku, quantity in typed_lines if sku.strip()}
+        known_skus = [v.sku for v in known]
+        new = [(sku, quantity) for sku, quantity in asked.items() if sku not in known_skus]
         ctx = {
             "article": article,
             "has_steps": sheet is not None and bool(sheet.steps),
             "operations": operations(session),
             "step_rows": typed_steps(typed),
-            "lines": lines,
-            "known": {v.sku for v in known},
+            "lines": [(sku, asked.get(sku, "")) for sku in known_skus],
+            "new_lines": new + [("", "")] * (NEW_VARIANT_ROWS - len(new)),
+            "new_open": bool(new) or not known_skus,
             "due_date": field(form, "due_date"),
             "urgent": field(form, "urgent") == "on",
             "error": error,
         }
         return render(request, "day_article.html", ctx)
+
+    def due_page(
+        request: Request,
+        article: Article,
+        form: Form,
+        error: FormError | None = None,
+    ) -> Response:
+        """Dernière question : pour quand ? Les pièces choisies sont rappelées et renvoyées."""
+        today = workshop_day(clock())
+        dates = [today + timedelta(weeks=weeks) for weeks in DUE_IN_WEEKS]
+        due = field(form, "due_date")
+        proposed = {d.isoformat() for d in dates}
+        ctx = {
+            "article": article,
+            "lines": list(zip(form.get("sku", []), form.get("quantity", []), strict=False)),
+            "dates": list(zip(DUE_IN_WEEKS, dates, strict=True)),
+            "due_date": due if due in proposed or not due else OTHER_DATE,
+            "other_date": field(form, "other_date") or (due if due != OTHER_DATE else ""),
+            "urgent": field(form, "urgent") == "on",
+            "back": urlencode({k: v for k, v in form.items() if k in KEPT}, doseq=True),
+            "error": error,
+        }
+        return render(request, "day_due.html", ctx)
+
+    def ordered(session: Session, article: Article, form: Form) -> Form:
+        """Le formulaire sans les variantes connues laissées à zéro : elles ne sont pas
+        commandées. « Une autre date » est remplacée par la date écrite à côté."""
+        known = {v.sku for v in session.query(Variant).filter_by(article_id=article.id)}
+        lines = [
+            (sku.strip(), quantity.strip())
+            for sku, quantity in rows(form, "sku", "quantity")
+            if quantity.strip() not in {"", "0"} or sku.strip() not in known | {""}
+        ]
+        due = field(form, "due_date")
+        return {
+            **form,
+            "sku": [sku for sku, _ in lines],
+            "quantity": [quantity for _, quantity in lines],
+            "due_date": [field(form, "other_date") if due == OTHER_DATE else due],
+        }
+
+    def order_step(request: Request) -> Form:
+        """Ce que l'écran précédent a passé dans l'adresse."""
+        return {name: request.query_params.getlist(name) for name in KEPT}
+
+    @app.get("/journee/nouvelle-commande", response_class=HTMLResponse)
+    def choose_article(request: Request) -> Response:
+        with factory() as session:
+            articles = session.query(Article).order_by(Article.name).all()
+            return render(request, "day_new_order.html", {"articles": articles})
 
     @app.get("/journee/commandes", response_class=HTMLResponse)
     def show_orders(request: Request) -> Response:
@@ -322,7 +380,8 @@ def register(
     @app.get("/journee/articles/{article_id}", response_class=HTMLResponse)
     def show_article(request: Request, article_id: int) -> Response:
         with factory() as session:
-            return article_page(request, session, get(session, Article, article_id))
+            article = get(session, Article, article_id)
+            return article_page(request, session, article, typed=order_step(request))
 
     @app.post("/journee/articles/{article_id}/fiche")
     async def post_steps(request: Request, article_id: int) -> Response:
@@ -337,35 +396,52 @@ def register(
                 return article_page(request, session, article, err, form)
         return go(f"/journee/articles/{article_id}")
 
+    @app.post("/journee/articles/{article_id}/pieces")
+    async def post_pieces(request: Request, article_id: int) -> Response:
+        """Contrôle les pièces avant de demander la date ; rien n'est encore enregistré."""
+        form = await read_form(request)
+        with factory() as session:
+            article = get(session, Article, article_id)
+            try:
+                kept = ordered(session, article, form)
+                check_pieces(session, shop, article, kept)
+            except FormError as err:
+                return article_page(request, session, article, err, form)
+        query = urlencode({name: kept.get(name, []) for name in KEPT}, doseq=True)
+        return go(f"/journee/articles/{article_id}/date?{query}")
+
+    @app.get("/journee/articles/{article_id}/date", response_class=HTMLResponse)
+    def show_due(request: Request, article_id: int) -> Response:
+        form = order_step(request)
+        with factory() as session:
+            article = get(session, Article, article_id)
+            if not form["sku"]:
+                return go(f"/journee/articles/{article_id}")
+            return due_page(request, article, form)
+
     @app.post("/journee/articles/{article_id}/commande")
     async def post_order(request: Request, article_id: int) -> Response:
         """Crée l'ordre et le lance d'un seul geste : tout ou rien."""
         form = await read_form(request)
         with factory() as session:
             article = get(session, Article, article_id)
-            known = {v.sku for v in session.query(Variant).filter_by(article_id=article.id)}
             try:
-                # Une variante connue laissée sans quantité n'est pas commandée.
-                lines = [
-                    line
-                    for line in rows(form, "sku", "quantity")
-                    if line[1].strip() or line[0].strip() not in known
-                ]
-                kept = {
-                    **form,
-                    "sku": [sku for sku, _ in lines],
-                    "quantity": [quantity for _, quantity in lines],
-                }
+                kept = ordered(session, article, form)
                 order = order_from_form(session, shop, article, kept, workshop_day(clock()))
                 try:
                     launch_order(session, order, actor=OWNER)
                 except ValueError as exc:
                     raise FormError("form.error.launch") from exc
                 session.commit()
+                if order.urgent:
+                    put_urgent_first(session, workshop_day(clock()), order.id, actor=OWNER)
+                number = order.id
             except FormError as err:
                 session.rollback()
+                if err.key in {"form.error.due_date", "form.error.past_due"}:
+                    return due_page(request, article, kept, err)
                 return article_page(request, session, article, err, form)
-        return go(URLS["orders"])
+        return go(f"/a-faire?commande={number}")
 
     @app.post("/journee/ordres/{order_id}/lancer")
     def post_launch(request: Request, order_id: int) -> Response:
@@ -373,6 +449,8 @@ def register(
             order = get(session, ProductionOrder, order_id)
             try:
                 launch_order(session, order, actor=OWNER)
+                if order.urgent:
+                    put_urgent_first(session, workshop_day(clock()), order.id, actor=OWNER)
                 session.commit()
             except ValueError:
                 session.rollback()
@@ -388,6 +466,8 @@ def register(
                 if choice not in {"oui", "non"}:
                     raise ValueError(choice)
                 set_urgent(session, order, choice == "oui", actor=OWNER)
+                if order.urgent:
+                    put_urgent_first(session, workshop_day(clock()), order.id, actor=OWNER)
                 session.commit()
             except ValueError:
                 session.rollback()

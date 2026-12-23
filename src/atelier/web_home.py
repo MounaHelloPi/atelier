@@ -4,7 +4,7 @@ le bloc `#today`, sans route dédiée. « Plus » range les écrans qui ne serve
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, Response
@@ -15,6 +15,7 @@ from atelier.clock import workshop_day
 from atelier.day import URLS, Day, build_day
 from atelier.garments import garment
 from atelier.home import build_home
+from atelier.i18n import translate
 
 DECISIONS_SHOWN = 3
 
@@ -36,16 +37,32 @@ def hero_of(day: Day, *, plan_waits: bool) -> Hero:
         return Hero("home.hero.order", URLS["orders"])
     if next(step for step in day.steps if step.key == "plan").done:
         return Hero("home.hero.ready", "/plan")
-    return Hero("home.hero.choose", URLS["plan"])
+    return Hero("home.hero.choose", "/planifier")
 
 
 def register(
-    app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datetime], *, min_batches: int
+    app: FastAPI,
+    templates: Jinja2Templates,
+    clock: Callable[[], datetime],
+    *,
+    min_batches: int,
+    locale: str,
 ) -> None:
     factory: Callable[[], Session] = app.state.session_factory
-    templates.env.globals["decision_key"] = lambda d: f"home.decision.{d.kind}"
+
+    def long_date(day: date) -> str:
+        """« vendredi 15 janvier », « lundi 1er février »."""
+        return translate(
+            locale,
+            "home.date",
+            weekday=translate(locale, f"date.weekday.{day.weekday()}"),
+            day="1er" if day.day == 1 else day.day,
+            month=translate(locale, f"date.month.{day.month}"),
+        )
+
     templates.env.globals["decision_label"] = lambda part, d: f"decision.{part}.{d.kind}"
     templates.env.globals["garment_of"] = garment
+    templates.env.globals["long_date"] = long_date
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request) -> Response:
@@ -58,9 +75,7 @@ def register(
             "home": view,
             "hero": hero_of(day, plan_waits=any(d.kind == "plan" for d in view.decisions)),
             "shown": DECISIONS_SHOWN,
-            "weekday_key": f"date.weekday.{today.weekday()}",
-            "month_key": f"date.month.{today.month}",
-            "day": today.day,
+            "today": today,
         }
         return templates.TemplateResponse(request, "home.html", ctx)
 

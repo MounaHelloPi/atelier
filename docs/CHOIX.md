@@ -494,6 +494,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - L'agent ne prépare plus de carte « imprévu » : un fait se représente (présence, urgence, arrêt) ou se refuse clairement. L'écran Soucis garde les imprévus en texte libre, encore planifiés par l'agent ; les anciennes cartes restent lisibles.
 - Les faits récents envoyés à l'agent couvrent toute la conversation transmise, pas seulement le dernier message : sinon une panne racontée plus haut reparaîtrait. Quinze au plus.
 - La liste des cartes envoyée au chat ne contient plus le travail après la coupe, qui ne sert qu'au code.
+- Travail du jour déjà choisi (§58) : une commande que le lot rend urgente passe en tête du choix, comme par formulaire, et l'effet est annoncé. L'annulation remet l'ancien choix, sauf si la propriétaire l'a refait depuis. Une commande ordinaire attend d'être choisie, et la carte le dit.
 - Eval : 31 cas. Un départ prévu plus tard ne donne plus de carte ; trois cas ajoutés (plusieurs changements, commande ambiguë, machine en panne).
 
 ## 47. Session close après inactivité (22 décembre 2026, **décidé par Claude**, ADR 0040, demande de la porteuse du projet)
@@ -539,7 +540,44 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - L'équipe et l'avancement des commandes quittent l'accueil : ils sont dans le plan et dans « À faire ».
 - Un message écrit à l'accueil s'ouvre sur l'écran « Assistant ». La consigne de l'agent ne change pas.
 - Dessin d'un article choisi d'après les mots de son nom (veste, hoodie, pantalon, sinon un haut) ; il décore, le nom est toujours écrit.
-- Numéros 51 à 54 : réservés aux PR 112, 113, 118 et 119.
+
+## 56. « À faire » : les lots sous leur commande (23 décembre 2026, **décidé par Claude**, ADR 0042)
+- Une ligne par commande, fermée au départ ; ouverte, elle montre ses lots, un point par étape (la coupe comprise) et l'état en toutes lettres. Aucune ouvrière nommée.
+- Tant que la coupe n'est pas notée, la variante est une seule ligne « Coupe » : les lots n'existent pas encore.
+- Seules les décisions se mettent à jour seules : rafraîchir la liste refermerait les commandes ouvertes.
+- Les brouillons ne sont pas dans la liste : ils attendent une décision, au-dessus.
+
+## 57. Nouvelle commande et lots, une question par écran (23 décembre 2026, **décidé par Claude**, ADR 0042)
+- Article, puis pièces, puis date. Les réponses passent dans l'adresse : le bouton « Retour » les garde. Rien n'est enregistré avant « Lancer la commande », qui crée et lance d'un seul geste, avec les contrôles déjà en place.
+- La date se choisit toujours : trois propositions (une, deux ou trois semaines) ou une autre ; aucune n'est cochée d'avance.
+- Les variantes s'affichent par leur SKU : l'atelier ne connaît ni la taille ni la couleur autrement.
+- Lots : 5, 10, 15 ou 20 pièces (et la taille du réglage), ou « Autres tailles ». L'aperçu vient du code du serveur, sans rien enregistrer. L'écart avec la commande est annoncé avant la création.
+- Quantité coupée limitée à 10 000 à la saisie : au-delà, c'est une faute de frappe.
+- L'ancien écran « article et commande » en tableau est remplacé ; « Un nouvel article » reste dans « Préparer ma journée ».
+
+## 58. Travail choisi pour la journée (23 décembre 2026, **décidé par Claude**, ADR 0042)
+- Le choix est une liste de lots pour un jour ; ajouter une commande ajoute ses lots. Une coupe choisie vaut pour les lots qu'elle donne. Sans choix, le plan prend tout, comme avant.
+- L'ordre choisi passe avant les règles. Un travail déjà commencé, ou gardé par une ouvrière présente, reste dans le plan même s'il n'est pas choisi.
+- Une commande qui devient urgente passe devant le choix du jour. Sans choix, les règles la mettent déjà en tête.
+- L'agent ne reçoit ni le choix ni les cartes écartées ; le code les ajoute à son plan, marquées « en attente ». Sa consigne et ses outils ne changent pas, donc pas de nouvelle eval.
+- Un lot bloqué ne s'ajoute pas : il reste à gauche avec sa cause.
+- « Planifier » ouvre cet écran ; le plan suivi ou à valider est à un clic, en haut.
+- Au doigt, pas de glisser : il gênerait le défilement. « Ajouter », la flèche et « Retirer » font la même chose.
+
+## 59. Plan du jour (23 décembre 2026, **décidé par Claude**, ADR 0042)
+- Un seul plan à l'écran : celui à valider s'il existe, sinon le plan suivi. L'autre, les règles et les actions rares sont sous « Autres actions ».
+- Le même écran sert au menu et à « Préparer ma journée ».
+- « Changer le plan » ouvre une copie du plan validé, qui reste suivi jusqu'à la validation de la copie. Un travail commencé y revient à celle qui l'a commencé.
+- Remettre un lot sans ouvrière y remet aussi la suite du lot, sinon le vérificateur refuserait l'ordre des opérations.
+- « Tout répartir » donne ce qui reste sans déplacer le reste, à celle qui sait faire et a le moins de travail. Cette comparaison reste dans le code et ne s'affiche jamais (ADR 0024).
+- Pendant le glisser, seules les colonnes des ouvrières qui savent faire l'opération restent actives. Au clic, seules elles sont proposées. Le vérificateur tranche toujours.
+- Un lot sans ouvrière est une seule carte, « Puis Finition », pas une carte par étape. Quatre cartes visibles par colonne, les autres repliées.
+- Le motif du changement (ADR 0035) reste possible au clic, pas au glisser.
+
+## 60. Assistant à droite (23 décembre 2026, **décidé par Claude**, ADR 0042)
+- L'assistant est fermé au départ : la page garde toute la largeur. « Assistant », dans le menu, l'ouvre à droite sans quitter la page ni perdre une saisie.
+- Il reste ouvert d'une page à l'autre sur ordinateur. Sur téléphone il couvre l'écran, donc il se referme au changement de page.
+- Panneau natif du navigateur (attribut `popover`), sans bibliothèque. Sans JavaScript, le lien ouvre la page « Assistant ».
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
