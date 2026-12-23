@@ -6,7 +6,8 @@ et en tête de sa file (sauf si elle est absente :
 il peut alors être réaffecté), lot en pause laissé à sa titulaire présente (absente : il
 attend ou est repris par une autre, ADR 0021). Une carte peut rester non affectée seulement
 si aucune ouvrière présente n'a la compétence, ou si l'étape précédente du lot reste
-elle-même non affectée, ou si la propriétaire l'a déclarée bloquée (ADR 0026). Une carte
+elle-même non affectée, ou si la propriétaire l'a déclarée bloquée (ADR 0026)
+ou laissée en attente (`held`, ADR 0042). Une carte
 bloquée n'est jamais affectée, sauf si une ouvrière présente l'a déjà en cours. Une retouche
 demande la compétence de son opération et ne suit aucune étape (ADR 0029).
 """
@@ -118,6 +119,7 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
             add("paused_moved", card.id, a.worker_code)
 
     unassigned_ids = {u.card_id for u in proposal.unassigned}
+    put_aside = {u.card_id for u in proposal.unassigned if u.held}
     for card in cards.values():
         previous = _previous_step(cards, card)
         a = assigned.get(card.id)
@@ -130,7 +132,7 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
                 continue  # traité plus haut (ADR 0019)
             nobody = not any(w.present and competent(w, card) for w in workers.values())
             waiting = previous is not None and previous.id not in assigned
-            allowed = nobody or waiting or card.id in held_back
+            allowed = nobody or waiting or card.id in held_back or card.id in put_aside
             if card.id not in unassigned_ids or not allowed:
                 add("forgotten", card.id)
     return violations

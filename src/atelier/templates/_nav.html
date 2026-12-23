@@ -5,8 +5,8 @@
    sous-page « true ». Un écran d'aucune rubrique se trouve sous « Plus ». #}
 {% set sections = [
   ("/", "nav.home", "home", ()),
-  ("/a-faire", "todo.title", "todo", ("/ordres", "/journee/commandes", "/journee/articles", "/journee/urgence")),
-  ("/plan", "nav.plan_work", "plan", ("/journee/plan",)),
+  ("/a-faire", "todo.title", "todo", ("/ordres", "/journee/commandes", "/journee/nouvelle-commande", "/journee/articles", "/journee/urgence")),
+  ("/planifier", "nav.plan_work", "plan", ("/plan", "/journee/plan")),
   ("/assistant", "nav.assistant", "assistant", ("/chat",)),
 ] %}
 {% set here = namespace(url="/plus") %}
@@ -14,7 +14,7 @@
 <nav id="menu" aria-label="{{ t("nav.label") }}">
   <ul>
   {% for url, label, name, also in sections + [("/plus", "nav.more", "more", ())] %}
-    <li><a href="{{ url }}"{% if url == here.url %} aria-current="{{ "page" if path == url else "true" }}"{% endif %}>{{ icon(name) }}<span>{{ t(label) }}</span>{% if name == "todo" and counts["all"] %}<span class="count"><span aria-hidden="true">{{ counts["all"] }}</span><span class="visually-hidden">{{ t("nav.waiting", count=counts["all"]) }}</span></span>{% endif %}</a></li>
+    <li><a href="{{ url }}"{% if url == here.url %} aria-current="{{ "page" if path == url else "true" }}"{% endif %}{% if name == "assistant" %} data-opens="assistant"{% endif %}>{{ icon(name) }}<span>{{ t(label) }}</span>{% if name == "todo" and counts["all"] %}<span class="count"><span aria-hidden="true">{{ counts["all"] }}</span><span class="visually-hidden">{{ t("nav.waiting", count=counts["all"]) }}</span></span>{% endif %}</a></li>
   {% endfor %}
   </ul>
 </nav>

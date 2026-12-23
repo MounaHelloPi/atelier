@@ -1,48 +1,63 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="page-head">
-  <h1>{{ t("plan.title") }}</h1>
-  <div class="page-actions">
-    <form method="post" action="/plan/proposer"><button type="submit">{{ t("plan.replan" if current else "plan.propose") }}</button></form>
-    <a href="/journee/urgence">{{ t("plan.urgent_link") }}</a>
-    <a href="/journee/equipe">{{ t("plan.presence_link") }}</a>
-    <a href="/plan/manuel">{{ t("plan.manual_link") }}</a>
-  </div>
+{% set day = day_view().day %}
+{% set possible = day.anyone_present and day.open_cards %}
+{# Le même écran sert au menu et à « Préparer ma journée », qui montre ses étapes au-dessus. #}
+{% if guided %}{% with current = "plan" %}{% include "_day_steps.html" %}{% endwith %}{% endif %}
+<div id="plan" class="stack" hx-boost="true" hx-target="#plan" hx-select="#plan" hx-swap="outerHTML show:none" hx-push-url="false">
+<div class="page-head"><div><h1>{{ t("home.hero.validate" if pending else "plan.title") }}</h1>
+  {% if pending %}<p class="soft">{{ t("plan.pending_help") }}</p>{% endif %}</div>
+  {% if board and not pending and possible %}<form method="post" action="/plan/changer{{ query }}"><button type="submit" class="quiet">{{ t("plan.reopen") }}</button></form>{% endif %}
 </div>
+{% if urgent_order %}<p role="status">{{ t("day.urgent.noted", article=urgent_order.article.name, order=urgent_order.id) }}{% if pending and urgent_planned %} {{ t("day.urgent.validate") }}{% endif %}</p>{% endif %}
 {% include "_violations.html" %}
 {% include "_rules_problems.html" %}
-{% if error %}<p role="alert" class="error">{{ t(plan_error_key(error)) }} <a href="/plan/manuel">{{ t("plan.manual_link") }}</a></p>{% endif %}
+{% if error %}<p role="alert" class="error">{{ t(plan_error_key(error)) }} <a href="/plan/manuel{{ query }}" hx-boost="false">{{ t("plan.manual_link") }}</a></p>{% endif %}
+{% if auto_minutes %}<p role="status">{{ t("plan.auto_note", minutes=auto_minutes) }}</p>{% endif %}
+{% if pending %}{% for alert in pending.alerts %}<p class="alert">{{ alert }}</p>{% endfor %}{% endif %}
+{% if not day.anyone_present %}<p class="alert">{{ t("day.plan.nobody") }} <a href="/journee/equipe" hx-boost="false">{{ t("day.step.team") }}</a></p>
+{% elif not day.open_cards %}<p class="alert">{{ t("day.plan.no_card") }} <a href="/journee/commandes" hx-boost="false">{{ t("day.step.orders") }}</a></p>
+{% elif not pending %}{% if day.steps[-1].done %}<p class="all-good">{{ t("day.plan.done") }}</p>{% elif board %}<p class="alert">{{ t("day.plan.again") }}</p>{% else %}<p>{{ t("plan.none") }}</p>{% endif %}{% endif %}
 
-{% if blockages %}
-<section class="plan-blockages" aria-labelledby="plan-blockages-title">
-  <h2 id="plan-blockages-title">{{ t("blockage.open") }}</h2>
-  <ul>{% for b in blockages %}<li>{% include "_blockage_target.html" %} <strong class="tag">{{ t(cause_key(b.cause.value)) }}</strong></li>{% endfor %}</ul>
-  <a href="/blocages">{{ t("blockage.manage") }}</a>
-</section>
+{% if board %}
+{% with plan_id = pending.id if pending else none %}{% include "_plan_board.html" %}{% endwith %}
 {% endif %}
 
-{% if pending %}
-<section>
-  <h2>{{ t("plan.pending") }}</h2>
-  <p role="status">{{ t("plan.pending_alert") }}</p>
-  {% if auto_minutes %}<p role="status">{{ t("plan.auto_note", minutes=auto_minutes) }}</p>{% endif %}
-  {% for alert in pending.alerts %}<p class="alert">{{ alert }}</p>{% endfor %}
-  {% if current %}<p>{{ t("plan.changes" if pending_columns.has_changes else "plan.no_change") }}</p>{% endif %}
-  {% with board = pending_columns, plan_id = pending.id %}{% include "_plan_columns.html" %}{% endwith %}
-  <div class="decision-bar">
-    <form method="post" action="/plan/{{ pending.id }}/valider"><button type="submit">{{ t("plan.validate") }}</button></form>
-    <form method="post" action="/plan/{{ pending.id }}/refuser"><button type="submit" class="quiet">{{ t("plan.reject") }}</button></form>
+{% if pending and selected %}
+<form method="post" action="/plan/{{ pending.id }}/affectation{{ query }}" class="foot give" id="donner">
+  <input type="hidden" name="card_id" value="{{ selected.id }}">
+  <p><b>{{ t("plan.card.name", operation=selected.operation or t("plan.cutting"), article=selected.article) }}</b> <span class="soft">{{ t("plan.card.pieces", sku=selected.sku, quantity=selected.quantity) }} {{ t("board.card_number", card=selected.id) }}</span></p>
+  <details class="fallback"><summary>{{ t("plan.card.why") }}</summary><label>{{ t("plan.card.reason") }} <input type="text" name="reason" maxlength="{{ reason_max_length }}" autocomplete="off"></label></details>
+  <div class="give-to" role="group" aria-label="{{ t("plan.card.give_to") }}"><span>{{ t("plan.card.give_to") }}</span>
+  {% for code, name in givers %}<button type="submit" name="vers" value="{{ code }}">{{ name }}</button>{% endfor %}
+  {% if holder and earlier is not none %}<button type="submit" class="quiet" name="place" value="{{ holder }}:{{ earlier }}">{{ t("plan.card.earlier") }}</button>{% endif %}
+  {% if holder and later is not none %}<button type="submit" class="quiet" name="place" value="{{ holder }}:{{ later }}">{{ t("plan.card.later") }}</button>{% endif %}
+  {% if holder %}<button type="submit" class="quiet" name="vers" value="personne">{{ t("plan.card.put_aside") }}</button>{% endif %}
+  <a class="text-link" href="{{ request.url.path }}#carte-{{ selected.id }}">{{ t("plan.card.cancel") }}</a></div>
+</form>
+{% elif pending %}
+<form method="post" action="/plan/{{ pending.id }}/affectation{{ query }}" hidden data-drop-form><input type="hidden" name="card_id" data-fill="what"><input type="hidden" name="vers" data-fill="where"><input type="hidden" name="rang" data-fill="rank"></form>
+<div class="foot"><p><a class="text-link" href="/planifier" hx-boost="false">{{ t("plan.back_to_choice") }}</a></p>
+  <form method="post" action="/plan/{{ pending.id }}/valider{{ query }}"><button type="submit" class="big">{{ t("plan.validate") }}</button></form></div>
+{% elif not board or not day.steps[-1].done %}
+{% if possible %}<p><a class="action big" href="/planifier" hx-boost="false">{{ t("home.hero.choose.act") }}</a></p>{% endif %}
+{% endif %}
+
+<details class="fallback more-actions"><summary>{{ t("plan.other_actions") }}</summary>
+  {% if pending and followed_board %}<p>{{ t("plan.changes" if board.has_changes else "plan.no_change") }}</p>{% endif %}
+  <div class="page-actions">
+    {% if possible %}<form method="post" action="/plan/proposer{{ query }}"><button type="submit" class="quiet">{{ t("plan.replan" if followed else "plan.propose") }}</button></form>{% endif %}
+    {% if pending %}<form method="post" action="/plan/{{ pending.id }}/refuser{{ query }}"><button type="submit" class="quiet">{{ t("plan.reject") }}</button></form>{% endif %}
+    <a href="/journee/urgence" hx-boost="false">{{ t("plan.urgent_link") }}</a>
+    <a href="/journee/equipe" hx-boost="false">{{ t("plan.presence_link") }}</a>
+    <a href="/plan/manuel{{ query }}" hx-boost="false">{{ t("plan.manual_link") }}</a>
   </div>
-</section>
-{% endif %}
-
-<section>
-  <h2>{{ t("plan.current") }}</h2>
-  {% if current %}{% with board = current, plan_id = none %}{% include "_plan_columns.html" %}{% endwith %}{% else %}<p>{{ t("plan.none") }}</p>{% endif %}
-</section>
-
-<details class="plan-rules">
-  <summary>{{ t("plan.rules", version=rules.version) }}</summary>
+  {% if blockages %}<div class="plan-blockages"><h2>{{ t("blockage.open") }}</h2>
+  <ul>{% for b in blockages %}<li>{% include "_blockage_target.html" %} <strong class="tag">{{ t(cause_key(b.cause.value)) }}</strong></li>{% endfor %}</ul>
+  <a href="/blocages" hx-boost="false">{{ t("blockage.manage") }}</a></div>{% endif %}
+  {% if followed_board %}<h2>{{ t("plan.current") }}</h2>{% with board = followed_board, plan_id = none, selected = none %}{% include "_plan_board.html" %}{% endwith %}{% endif %}
+  <h2>{{ t("plan.rules", version=rules.version) }}</h2>
   <pre>{{ rules.text }}</pre>
 </details>
+</div>
 {% endblock %}

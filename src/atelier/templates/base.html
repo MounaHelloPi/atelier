@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/static/atelier.css?v={{ style_version() }}">
   <meta name="htmx-config" content='{"allowEval":false,"selfRequestsOnly":true,"includeIndicatorStyles":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
   <script src="/static/htmx-2.0.11.min.js" defer></script>
+  <script src="/static/atelier.js?v={{ style_version() }}" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body class="{% block layout %}{{ "owner" }}{% endblock %}">
@@ -25,6 +26,6 @@
   <main>
   {% block content %}{% endblock %}
   </main>
-  {% block chat %}{% if self.layout() == "owner" %}<aside class="chat-side">{% include "_chat.html" %}</aside>{% endif %}{% endblock %}
+  {% block chat %}{% if self.layout() == "owner" %}<aside id="assistant" class="chat-side" popover="manual" aria-label="{{ t("nav.assistant") }}"><button type="button" class="quiet chat-close" popovertarget="assistant" popovertargetaction="hide">{{ t("chat.close") }}</button>{% include "_chat.html" %}</aside>{% endif %}{% endblock %}
 </body>
 </html>

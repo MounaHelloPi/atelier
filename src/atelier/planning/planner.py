@@ -7,6 +7,9 @@ dans le calcul. Même entrée, même plan : une décision se rejoue sans rien ap
 
 Critère facultatif (ADR 0041) : l'étape suivante d'un lot reste à la même ouvrière, sauf si la
 carte finirait alors après l'échéance ; elle va dans ce cas à celle qui la finit le plus tôt.
+
+Travail choisi pour la journée (ADR 0042) : les cartes choisies passent dans l'ordre voulu par la
+propriétaire, avant l'ordre des règles ; les autres attendent, sauf celles déjà commencées.
 """
 
 import math
@@ -52,7 +55,8 @@ def build_plan(snapshot: Snapshot, rules: Rules, *, locale: str = "fr") -> PlanP
         }
         # À priorité égale, la coupe d'abord : elle donne du travail aux autres.
         work = (card.kind != "cutting", card.order_id, card.batch_number or 0, card.variant)
-        return (state, *(keys[c] for c in rules.ranking), *work, card.step or 0, card.id)
+        chosen = math.inf if card.choice is None else card.choice
+        return (state, chosen, *(keys[c] for c in rules.ranking), *work, card.step or 0, card.id)
 
     assigned: list[PlannedCard] = []
     unassigned: list[UnassignedCard] = []
@@ -67,7 +71,8 @@ def build_plan(snapshot: Snapshot, rules: Rules, *, locale: str = "fr") -> PlanP
         blocked = card.blocked is not None and card.id not in runner
         waiting = is_batch and lot in stuck
         worker = kept_by(card)
-        if blocked or (waiting and card.id not in runner):
+        held = worker is None and not blocked and snapshot.set_aside(card)
+        if held or blocked or (waiting and card.id not in runner):
             worker = None
         elif worker is None and able:
             worker = min(able, key=lambda code: (busy[code], code))
@@ -80,13 +85,15 @@ def build_plan(snapshot: Snapshot, rules: Rules, *, locale: str = "fr") -> PlanP
             if blocked:
                 cause = translate(locale, f"blockage.cause.{card.blocked}")
                 reason = translate(locale, "plan.reason.blocked", cause=cause)
+            elif held:
+                reason = translate(locale, "plan.reason.not_chosen")
             elif waiting and able:
                 reason = translate(locale, "plan.reason.waiting")
             else:
                 reason = translate(locale, "plan.reason.nobody")
             if is_batch:
                 stuck.add(lot)
-            unassigned.append(UnassignedCard(card_id=card.id, reason=reason))
+            unassigned.append(UnassignedCard(card_id=card.id, reason=reason, held=held))
             continue
         start = max(busy[worker], lot_ready.get(lot, 0) if is_batch else 0)
         ends[card.id] = busy[worker] = start + card_minutes(card)

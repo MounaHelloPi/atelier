@@ -107,7 +107,7 @@ def test_finished_card_is_marked_in_the_plan(client: TestClient, url: str) -> No
     presence(client, "C01", "oui")
     client.post("/plan/proposer")
     validated(client)
-    badge = text("plan.card.done")
+    badge = f'<small class="note">{text("plan.card.done")}</small>'
     assert badge not in client.get(url).text
     with db(client) as s:
         card = s.query(Card).order_by(Card.id).first()

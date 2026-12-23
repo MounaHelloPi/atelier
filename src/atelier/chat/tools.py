@@ -38,6 +38,7 @@ from atelier.models import (
 from atelier.names import contains_worker_name
 from atelier.orders import StepInput, get_tech_sheet, verify_quantities
 from atelier.planning.incidents import IncidentError, check_text
+from atelier.planning.schemas import CODE_ONLY
 from atelier.planning.service import build_snapshot, current_plan, pending_plan
 from atelier.shipments import (
     ShipmentChoice,
@@ -478,8 +479,11 @@ class ChatToolbox:
     def _snapshot(self, session: Session) -> dict[str, Any]:
         snapshot = build_snapshot(session, self._at, min_batches=self._min_batches)
         # Ces champs ne servent qu'au planificateur en code : des tokens pour rien ici.
-        code_only = {"next", "previous_worker"}
-        return snapshot.model_dump(mode="json", exclude={"cards": {"__all__": code_only}})
+        code_only = {
+            "cards": {"__all__": set(CODE_ONLY)},
+            "chosen": True,
+        }
+        return snapshot.model_dump(mode="json", exclude=code_only)
 
     def _articles(self, session: Session) -> list[dict[str, Any]]:
         rows = []

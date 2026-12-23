@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% macro order_link(order) %}<a href="/ordres/{{ order.id }}">{{ t("todo.order", article=order.article.name, order=order.id) }}</a>{% endmacro %}
+{% macro order_link(order) %}<a href="/ordres/{{ order.id }}">{{ t("order.name", article=order.article.name, order=order.id) }}</a>{% endmacro %}
 {% block content %}
 <h1>{{ t("shipment.title") }}</h1>
 {% include "_error.html" %}

@@ -36,6 +36,7 @@ from atelier.models import (
     Worker,
 )
 from atelier.orders import StepInput, create_article, create_order, launch_order, save_tech_sheet
+from atelier.picks import chosen_lots, place, put_back
 from atelier.planning.service import current_plan, replay_decision, set_skills
 from atelier.punching import create_worker, current_card, is_available, punch
 from atelier.shop import FakeShop
@@ -392,6 +393,54 @@ def test_undo_restores_urgency_and_blockages(client: TestClient, script: Script)
     with db(client) as s:
         assert [(b.operation_id, b.cause.value) for b in open_blockages(s)] == [(1, "machine")]
         assert s.get_one(ProductionOrder, 1).urgent is False
+
+
+def choose_jacket(client: TestClient) -> list[str]:
+    with db(client) as s:
+        place(s, T0.date(), 1, actor="owner")
+        s.commit()
+        return chosen_lots(s, T0.date())
+
+
+def test_urgent_order_joins_the_work_chosen_for_the_day(client: TestClient, script: Script) -> None:
+    before = choose_jacket(client)
+    result = propose(client, script, wide_order())
+    assert translate("fr", "chat.changes.effect.chosen") in result["content"]
+    with db(client) as s:
+        assert chosen_lots(s, T0.date()) == before  # une proposition n'enregistre rien
+    confirm(client)
+    with db(client) as s:
+        cuts = {c.id for c in s.query(Card).filter_by(order_id=2)}
+        assert len(chosen_lots(s, T0.date())) == len(before) + len(cuts)
+        assert chosen_lots(s, T0.date())[0].startswith("2:")
+    assert cuts <= set(followed(client)[1])
+    undo(client)
+    with db(client) as s:
+        assert chosen_lots(s, T0.date()) == before
+
+
+def test_ordinary_order_waits_to_be_chosen(client: TestClient, script: Script) -> None:
+    before = choose_jacket(client)
+    result = propose(client, script, {**wide_order(), "urgent": False})
+    assert translate("fr", "chat.changes.effect.not_chosen") in result["content"]
+    confirm(client)
+    with db(client) as s:
+        assert chosen_lots(s, T0.date()) == before
+        assert not {c.id for c in s.query(Card).filter_by(order_id=2)} & set(followed(client)[1])
+
+
+def test_undo_keeps_a_choice_the_owner_made_since(client: TestClient, script: Script) -> None:
+    choose_jacket(client)
+    propose(client, script, wide_order())
+    confirm(client)
+    with db(client) as s:
+        put_back(s, T0.date(), 2, actor="owner")
+        place(s, T0.date(), 1, 0, actor="owner")
+        s.commit()
+        chosen = chosen_lots(s, T0.date())
+    undo(client)
+    with db(client) as s:
+        assert chosen_lots(s, T0.date()) == chosen
 
 
 def test_undo_a_return_from_an_exit(client: TestClient, script: Script) -> None:

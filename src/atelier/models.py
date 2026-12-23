@@ -327,6 +327,21 @@ class Assignment(Base):
     card: Mapped[Card] = relationship()
 
 
+class DayPick(Base):
+    """Lot choisi par la propriétaire pour une journée (ADR 0042), dans son ordre. Une coupe
+    choisie vaut pour les lots qu'elle donne. Jamais d'ouvrière."""
+
+    __tablename__ = "day_pick"
+    __table_args__ = (UniqueConstraint("day", "position", name="uq_day_pick_position"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date)
+    position: Mapped[int] = mapped_column(Integer)
+    order_id: Mapped[int] = mapped_column(ForeignKey("production_order.id"))
+    kind: Mapped[CardKind] = mapped_column(_enum(CardKind))
+    variant_id: Mapped[int | None] = mapped_column(ForeignKey("variant.id"))
+    batch_number: Mapped[int | None] = mapped_column(Integer)
+
+
 class ShipmentStatus(StrEnum):
     PENDING = "pending"
     SENT = "sent"
