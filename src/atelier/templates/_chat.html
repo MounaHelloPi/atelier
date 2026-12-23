@@ -7,7 +7,7 @@
 <section id="chat" class="chat" aria-labelledby="chat-title">
   <h2 id="chat-title">{{ t("chat.title") }}</h2>
   <div class="chat-scroll" role="log" aria-label="{{ t("chat.history") }}" tabindex="0">
-    <div id="chat-log"{% if chat.waiting %} hx-get="{{ screen }}" hx-select="#chat-log" hx-target="#chat-log" hx-swap="outerHTML" hx-trigger="every 5s"{% endif %}>
+    <div id="chat-log"{% if chat.waiting %} hx-get="/assistant" hx-select="#chat-log" hx-target="#chat-log" hx-swap="outerHTML" hx-trigger="every 5s"{% endif %}>
     {% if not chat.messages %}<p class="soft">{{ t("chat.welcome") }}</p>{% endif %}
     {% for m in chat.messages %}
       {% if m.text %}<p class="bubble from-{{ m.author }}"><span class="visually-hidden">{{ t(chat_key("from", m.author)) }}</span>{{ m.text }}</p>{% endif %}

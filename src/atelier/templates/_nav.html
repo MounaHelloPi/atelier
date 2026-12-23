@@ -1,35 +1,20 @@
 {% from "_icon.html" import icon %}
 {% set path = request.url.path %}
 {% set counts = waiting_decisions() %}
-{# `also` : autres adresses de la même rubrique. La page ouverte est « page », une sous-page « true ». #}
-{% macro item(url, label, name, also=(), waiting=0) %}
-    <li><a href="{{ url }}"{% if path == url %} aria-current="page"{% else %}{% for start in (url,) + also if (path ~ "/").startswith(start ~ "/") %}{% if loop.first %} aria-current="true"{% endif %}{% endfor %}{% endif %}>{{ icon(name) }}{{ t(label) }}{% if waiting %}<span class="count"><span aria-hidden="true">{{ waiting }}</span><span class="visually-hidden">{{ t("nav.waiting", count=waiting) }}</span></span>{% endif %}</a></li>
-{%- endmacro %}
-<nav id="menu" popover aria-label="{{ t("nav.label") }}">
+{# Cinq entrées. `also` : autres adresses de la même rubrique ; la page ouverte est « page », une
+   sous-page « true ». Un écran d'aucune rubrique se trouve sous « Plus ». #}
+{% set sections = [
+  ("/", "nav.home", "home", ()),
+  ("/a-faire", "todo.title", "todo", ("/ordres", "/journee/commandes", "/journee/articles", "/journee/urgence")),
+  ("/plan", "nav.plan_work", "plan", ("/journee/plan",)),
+  ("/assistant", "nav.assistant", "assistant", ("/chat",)),
+] %}
+{% set here = namespace(url="/plus") %}
+{% for url, label, name, also in sections %}{% for start in (url,) + also if path == start or (start != "/" and (path ~ "/").startswith(start ~ "/")) %}{% set here.url = url %}{% endfor %}{% endfor %}
+<nav id="menu" aria-label="{{ t("nav.label") }}">
   <ul>
-    {{- item("/", "nav.home", "home", ("/journee",)) }}
-    {{- item("/a-faire", "todo.title", "todo", waiting=counts["all"]) }}
-    {{- item("/plan", "nav.day_plan", "plan") }}
-    {{- item("/blocages", "nav.issues", "issues", ("/imprevus",)) }}
+  {% for url, label, name, also in sections + [("/plus", "nav.more", "more", ())] %}
+    <li><a href="{{ url }}"{% if url == here.url %} aria-current="{{ "page" if path == url else "true" }}"{% endif %}>{{ icon(name) }}<span>{{ t(label) }}</span>{% if name == "todo" and counts["all"] %}<span class="count"><span aria-hidden="true">{{ counts["all"] }}</span><span class="visually-hidden">{{ t("nav.waiting", count=counts["all"]) }}</span></span>{% endif %}</a></li>
+  {% endfor %}
   </ul>
-  <h2 id="menu-orders">{{ t("nav.group.orders") }}</h2>
-  <ul aria-labelledby="menu-orders">
-    {{- item("/ordres", "nav.orders", "orders") }}
-    {{- item("/articles", "nav.sheets", "articles") }}
-    {{- item("/operations", "nav.operations", "operations") }}
-  </ul>
-  <h2 id="menu-team">{{ t("nav.group.team") }}</h2>
-  <ul aria-labelledby="menu-team">
-    {{- item("/ouvrieres", "nav.workers", "workers") }}
-  </ul>
-  <h2 id="menu-shop">{{ t("nav.group.shop") }}</h2>
-  <ul aria-labelledby="menu-shop">
-    {{- item("/envois", "nav.shipments", "shipments", waiting=counts["shipments"]) }}
-  </ul>
-  <h2 id="menu-screens">{{ t("nav.group.screens") }}</h2>
-  <ul aria-labelledby="menu-screens">
-    {{- item("/grand-ecran", "nav.board", "board") }}
-    {{- item("/pointage", "nav.punch", "punch") }}
-  </ul>
-  <form method="post" action="/deconnexion" class="logout"><button type="submit" class="quiet">{{ t("nav.logout") }}</button></form>
 </nav>

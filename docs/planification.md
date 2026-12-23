@@ -109,6 +109,15 @@ Plan validé par la porteuse du projet le 22 décembre 2026, à démontrer le 15
 - ☐ **7.5 Agent.** Outils « proposer », lot simulé, validation, annulation, proposition périmée recalculée, faits récents transmis. *Critères :* aucune écriture avant validation ; exemple de la brodeuse partie avec une commande urgente joué de bout en bout ; eval réelle acceptée avant fusion (crédit API).
 - ☐ **7.6 Apprentissage et démo.** Plans du code dans le rapport des écarts, règles proposées lisibles par le code, `docs/demo.md` et mesure des tokens. *Critères :* règle inconnue refusée avant la PR ; démo rejouée. *Apprentissage fait (ADR 0041) :* règles proposées par critères, vérifiées par le planificateur, `python -m tools.apprentissage demonstration` avec un agent simulé. *Reste pour l'apprentissage :* un essai avec le vrai modèle.
 
+## Étape 8 : écrans épurés (ADR 0042)
+Maquette validée par la porteuse du projet le 23 décembre 2026. Ordre : 8.1 → 8.6, une PR chacune, empilées.
+- ◐ **8.1 Accueil et menu court.** *Critères :* cinq entrées de menu ; chaque écran retiré du menu est sous « Plus » ; un seul bouton plein à l'accueil ; trois décisions au plus, puis un lien vers toutes.
+- ☐ **8.2 À faire.** *Critères :* les lots rangés sous leur commande, leur étape visible ; aucune ouvrière nommée.
+- ☐ **8.3 Nouvelle commande et lots.** *Critères :* trois questions, une par écran ; lots montrés avant d'être créés ; contrôles inchangés.
+- ☐ **8.4 Choix du travail.** *Critères :* commande entière ou lots, dans l'ordre voulu ; choix respecté par tous les plans du code ; sans choix, plan inchangé.
+- ☐ **8.5 Plan du jour.** *Critères :* colonne « Sans ouvrière » ; glisser à la souris et clic ; lot remis en attente accepté, carte oubliée toujours refusée ; tout marche sans JavaScript.
+- ☐ **8.6 Assistant à droite.** *Critères :* ouvert et fermé depuis chaque écran ; formulaire en cours de saisie gardé.
+
 ## Auto-apprentissage de l'agent de planification (ADR 0035)
 Lancé par la porteuse du projet le 21 décembre 2026, à côté de l'étape 6. Garde-fous : les règles ne changent que dans le dépôt, après l'eval, jamais automatiquement ; aucun profil d'ouvrière. Tests et eval sans appel au vrai modèle tant que le crédit API est épuisé.
 - ☑ **A.1 Rapport hebdomadaire des écarts.** Le code compare plan proposé et plan validé, regroupe par type et par opération ; motif facultatif d'un changement d'affectation ; `python -m tools.apprentissage --semaine 2026-W51`. *Critères :* chaque issue d'une décision comptée (validé tel quel ou après changements, refusé, invalide, sans suite, refusé par le vérificateur, panne) ; chaque type de changement reconnu ; aucun code ni prénom d'ouvrière dans le rapport ; motif qui désigne une ouvrière refusé sans rien enregistrer ; aucun appel au modèle. *Fait :* code, tests, ADR 0035, PR 102 fusionnée le 21 décembre 2026.

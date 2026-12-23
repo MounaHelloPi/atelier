@@ -46,3 +46,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0039 | L'agent propose un lot de changements, simulé puis appliqué après validation | Proposé |
 | 0040 | Session de la propriétaire close après 15 minutes sans action | Proposé |
 | 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Proposé |
+| 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Proposé |
