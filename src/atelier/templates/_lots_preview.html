@@ -1,0 +1,6 @@
+{# Les lots, un par vignette. `gap` : écart avec la commande, montré avant de valider. #}
+{% from "_garment.html" import garment %}
+{% if refused %}<p class="alert">{{ t(refused) }}</p>{% else %}
+{% if gap %}<p class="alert">{{ t("cut.gap_less" if gap < 0 else "cut.gap_more", count=gap|abs) }}</p>{% endif %}
+<ul class="batches">{% for size in lots %}<li>{{ garment(garment_of(article)) }}<span><b>{{ t("lot.batch", number=loop.index) }}</b> <span class="soft">{{ t("lot.pieces", count=size) }}</span></span></li>{% endfor %}</ul>
+{% endif %}

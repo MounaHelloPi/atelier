@@ -1,3 +1,4 @@
+import re
 from collections.abc import Iterator
 from datetime import datetime, timedelta
 
@@ -8,7 +9,7 @@ from markupsafe import escape
 from atelier.db import create_all
 from atelier.i18n import translate
 from atelier.main import create_app
-from atelier.models import Card, CardKind, OrderStatus, ProductionOrder
+from atelier.models import Card, CardKind, CardStatus, OrderStatus, ProductionOrder
 from atelier.shop import FakeShop
 from tests.owner import login_owner
 
@@ -43,6 +44,11 @@ def _post(client: TestClient, url: str, body: str) -> int:
     return client.post(url, content=body, headers=FORM).status_code
 
 
+def _lots(page: str) -> list[int]:
+    """Pièces de chaque lot montré à l'écran."""
+    return [int(n) for n in re.findall(r"<b>Lot \d+</b> <span class=\"soft\">(\d+) pièces", page)]
+
+
 def _launched_order_with_cutting_card(client: TestClient, clock: Clock) -> int:
     assert _post(client, "/operations", "code=ASM&name=Assemblage") == 303
     assert _post(client, "/operations", "code=FIN&name=Finition") == 303
@@ -74,7 +80,7 @@ def test_cut_with_default_then_adjusted_batches(client: TestClient, clock: Clock
     assert _post(client, "/pointage", f"code=C01&action=card_end&card={card_id}") == 200
 
     page = client.get("/ordres/1/coupe").text
-    assert 'value="10 10 5"' in page
+    assert _lots(page) == [10, 10, 5]
 
     assert _post(client, f"/ordres/1/coupe/{card_id}", "cut_quantity=24&batch_sizes=") == 303
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
@@ -88,7 +94,41 @@ def test_cut_with_default_then_adjusted_batches(client: TestClient, clock: Clock
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
         sizes = sorted(b.quantity for b in s.query(Card).filter_by(kind=CardKind.BATCH))
         assert sizes == [12, 12, 12, 12]
-    assert 'value="12 12"' in client.get("/ordres/1/coupe").text
+    page = client.get(f"/ordres/1/coupe?prets={card_id}").text
+    assert _lots(page) == [12, 12]
+    assert escape(translate("fr", "cut.created", count=2)) in page
+
+
+def test_lots_are_shown_before_being_made(client: TestClient, clock: Clock) -> None:
+    card_id = _launched_order_with_cutting_card(client, clock)
+    clock.now += timedelta(minutes=40)
+    _post(client, "/pointage", f"code=C01&action=card_end&card={card_id}")
+    url = f"/ordres/1/coupe/{card_id}/apercu"
+    page = client.get(f"{url}?cut_quantity=23&batch_size=15&batch_sizes=").text
+    assert _lots(page) == [15, 8]
+    assert escape(translate("fr", "cut.gap_less", count=2)) in page  # 25 commandées
+    page = client.get(f"{url}?cut_quantity=25&batch_size=autre&batch_sizes=20+5").text
+    assert _lots(page) == [20, 5] and 'class="alert"' not in page
+    for wrong in ("cut_quantity=25&batch_size=autre&batch_sizes=20", "cut_quantity=99999999"):
+        page = client.get(f"{url}?{wrong}").text
+        assert _lots(page) == [] and 'class="alert"' in page
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        assert s.query(Card).filter_by(kind=CardKind.BATCH).count() == 0  # rien n'est créé
+
+    assert _post(client, f"/ordres/1/coupe/{card_id}", "cut_quantity=23&batch_size=15") == 303
+    assert _lots(client.get("/ordres/1/coupe").text) == [15, 8]
+
+
+def test_started_lots_cannot_be_made_again(client: TestClient, clock: Clock) -> None:
+    card_id = _launched_order_with_cutting_card(client, clock)
+    clock.now += timedelta(minutes=40)
+    _post(client, "/pointage", f"code=C01&action=card_end&card={card_id}")
+    _post(client, f"/ordres/1/coupe/{card_id}", "cut_quantity=25&batch_size=10")
+    assert f'action="/ordres/1/coupe/{card_id}"' in client.get("/ordres/1/coupe").text
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        s.query(Card).filter_by(kind=CardKind.BATCH).first().status = CardStatus.IN_PROGRESS
+        s.commit()
+    assert f'action="/ordres/1/coupe/{card_id}"' not in client.get("/ordres/1/coupe").text
 
 
 @pytest.mark.parametrize(
@@ -143,4 +183,4 @@ def test_default_batch_size_from_environment_is_used_on_screen(
         card_id = _launched_order_with_cutting_card(c, clock)
         clock.now += timedelta(minutes=40)
         _post(c, "/pointage", f"code=C01&action=card_end&card={card_id}")
-        assert 'value="8 8 8 1"' in c.get("/ordres/1/coupe").text
+        assert _lots(c.get("/ordres/1/coupe").text) == [8, 8, 8, 1]

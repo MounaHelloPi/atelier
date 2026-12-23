@@ -1,30 +1,30 @@
 {% extends "base.html" %}
+{% from "_stepper.html" import stepper %}
 {% block content %}
-{% with current = "orders" %}{% include "_day_steps.html" %}{% endwith %}
-<p><a href="/journee/commandes">{{ t("day.article.back") }}</a></p>
-<h1>{{ t("day.article.title", article=article.name) }}</h1>
-{% include "_error.html" %}
+<div class="ask">
+<a class="text-link" href="/journee/nouvelle-commande">{{ t("ask.back") }}</a>
 {% if not has_steps %}
-<h2>{{ t("day.article.steps") }}</h2>
+<div><h1>{{ t("day.article.steps") }}</h1><p class="soft">{{ article.name }}</p></div>
+{% include "_error.html" %}
 <form method="post" action="/journee/articles/{{ article.id }}/fiche">
   {% include "_day_operations.html" %}
   <button type="submit">{{ t("day.article.save_steps") }}</button>
 </form>
 {% else %}
-<h2>{{ t("day.article.how_many") }}</h2>
-<p class="soft">{{ t("day.orders.sku_help") }}</p>
-<form method="post" action="/journee/articles/{{ article.id }}/commande" class="day-main">
-  <table>
-    <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
-    <tbody>
-    {% for sku, quantity in lines %}
-    <tr><td><input name="sku" maxlength="64" aria-label="{{ t("orders.sku") }}" value="{{ sku }}"{% if sku in known %} readonly{% endif %}></td><td><input name="quantity" type="number" min="1" aria-label="{{ t("orders.quantity") }}" value="{{ quantity }}"></td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  <label>{{ t("orders.due_date") }} <input name="due_date" type="date" required value="{{ due_date }}"></label>
-  <label><input name="urgent" type="checkbox"{% if urgent %} checked{% endif %}> {{ t("orders.urgent") }}</label>
-  <button type="submit">{{ t("day.article.submit") }}</button>
+<div><h1>{{ t("day.article.how_many") }}</h1><p class="soft">{{ article.name }}</p></div>
+{% include "_error.html" %}
+<form method="post" action="/journee/articles/{{ article.id }}/pieces" class="ask-form">
+  <input type="hidden" name="due_date" value="{{ due_date }}">{% if urgent %}<input type="hidden" name="urgent" value="on">{% endif %}
+  {% if lines %}<div class="row">
+  {% for sku, quantity in lines %}<div class="size"><b>{{ sku }}</b><input type="hidden" name="sku" value="{{ sku }}">{{ stepper("quantity", quantity, t("day.article.pieces_of", sku=sku)) }}</div>{% endfor %}
+  </div>{% endif %}
+  <details class="fallback"{% if new_open %} open{% endif %}>
+    <summary>{{ t("day.article.other_sku") }}</summary>
+    <p class="soft">{{ t("day.orders.sku_help") }}</p>
+    {% for sku, quantity in new_lines %}<div class="size"><input name="sku" maxlength="64" aria-label="{{ t("orders.sku") }}" placeholder="{{ t("day.article.sku") }}" value="{{ sku }}">{{ stepper("quantity", quantity, t("orders.quantity")) }}</div>{% endfor %}
+  </details>
+  <div class="foot"><button type="submit" class="big">{{ t("ask.next") }}</button></div>
 </form>
 {% endif %}
+</div>
 {% endblock %}

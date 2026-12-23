@@ -23,6 +23,7 @@ OWNER_PAGES = [
     "/a-faire",
     "/envois",
     "/journee/equipe",
+    "/journee/nouvelle-commande",
     "/journee/plan",
     "/operations",
     "/articles",

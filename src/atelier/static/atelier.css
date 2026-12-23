@@ -252,6 +252,66 @@ progress::-moz-progress-bar { background: var(--done); }
 .count { min-width: 1.5rem; padding: 0 0.4rem; border-radius: var(--pill); background: var(--accent); color: var(--accent-ink); font-size: 0.8125rem; font-weight: 600; line-height: 1.5rem; text-align: center; }
 @media (min-width: 761px) { #menu .count { margin-left: auto; } }
 
+/* Une question par écran : nouvelle commande, préparation des lots. ------------------------ */
+.ask { display: grid; gap: 1.25rem; max-width: 42.5rem; margin: 0 auto; }
+.ask > * { margin: 0; }
+.ask h1, .ask p { margin: 0; }
+.owner .ask h1 { font-size: 1.75rem; }
+.ask > .text-link { justify-self: start; }
+.owner form.ask-form { display: grid; gap: 1.25rem; margin: 0; }
+.ask-form > *, .ask-form label { margin: 0; }
+.arts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.875rem; padding: 0; list-style: none; }
+.art { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; height: 100%; padding: 1.375rem 0.625rem 1.125rem; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); color: inherit; font-weight: 600; text-align: center; text-decoration: none; }
+.art:hover { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.art .garment { width: 6rem; height: 6rem; }
+.size { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 1rem; padding: 0.75rem 1.125rem; }
+.row > .size + .size { border-top: 1px solid var(--hairline); }
+.size > b { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+.size > input { flex: 1 1 10rem; min-width: 0; }
+.fallback .size { padding: 0.375rem 0; }
+.stepper { display: inline-flex; align-items: center; gap: 0.5rem; }
+.stepper input { width: 5rem; font-size: 1.125rem; font-weight: 600; text-align: center; appearance: textfield; }
+.stepper input::-webkit-inner-spin-button { appearance: none; }
+.owner .step { width: 2.75rem; margin: 0; padding: 0; background: var(--lilac-bg); color: var(--lilac-ink); font-size: 1.375rem; line-height: 1; }
+.owner .step:hover { background: var(--accent); color: var(--accent-ink); }
+.step::before { content: "\2212" / ""; }
+.step[data-step="1"]::before { content: "+" / ""; }
+.needs-js { display: none; }
+.js .needs-js { display: inline-block; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.625rem; }
+.chip { position: relative; display: inline-flex; flex-direction: row; align-items: center; justify-content: center; min-width: 3.25rem; min-height: 2.75rem; margin: 0; padding: 0.5rem 1.125rem; border-radius: var(--pill); background: var(--card); box-shadow: inset 0 0 0 1px var(--accent); color: var(--lilac-ink); font-weight: 600; cursor: pointer; }
+.chip:hover { background: var(--muted); }
+.chip input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.chip:has(:checked) { background: var(--accent); color: var(--accent-ink); }
+.chip:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Champ utile seulement avec « Autre » : caché tant que ce choix n'est pas fait. */
+form:has([value="autre"]:not(:checked)) .if-other { display: none; }
+.recap { padding: 0.375rem 1.25rem; }
+.recap div { display: flex; gap: 1rem; padding: 0.75rem 0; }
+.recap div + div { border-top: 1px solid var(--hairline); }
+.recap dt { flex: 0 0 5.5rem; color: var(--soft-ink); }
+.recap dd { margin: 0; overflow-wrap: anywhere; }
+.foot { position: sticky; bottom: 0.5rem; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.625rem 1.125rem; padding: 0.875rem 1.125rem; border-radius: 16px; background: var(--card); box-shadow: 0 -2px 20px rgb(56 47 94 / 14%); }
+/* Sans quoi la barre se colle au bas de `main`, pas à celui de la fenêtre. */
+main:has(.foot) { overflow: visible; }
+.foot p { flex: 1 1 14rem; margin: 0; }
+.foot button { margin: 0; }
+.cut { display: grid; gap: 1rem; }
+.owner .cut h2 { margin: 0; font-size: 1.0625rem; }
+.always-open > summary { display: none; }
+.batches { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.625rem; margin: 0; padding: 0; list-style: none; }
+.batches li { display: flex; align-items: center; gap: 0.625rem; padding: 0.75rem 0.875rem; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); }
+.batches .garment { width: 1.75rem; height: 1.75rem; }
+.batches .soft { display: block; }
+.preview .alert { margin: 0 0 0.75rem; }
+@media (max-width: 760px) {
+  .arts { grid-template-columns: minmax(0, 1fr); }
+  .art { flex-direction: row; padding: 0.75rem 1.125rem; font-size: 1.125rem; }
+  .art .garment { width: 3.5rem; height: 3.5rem; }
+  .foot { bottom: 4.75rem; }
+  .foot button { flex: 1 1 100%; }
+}
+
 /* Plan en colonnes (tâche 3.9) : une colonne par ouvrière, à la ligne quand la place manque. */
 .plan-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; align-items: start; margin: 1rem 0; }
 .plan-column { margin: 0; padding: 0.75rem; background: var(--muted); border-radius: var(--radius); }

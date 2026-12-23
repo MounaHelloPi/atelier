@@ -530,5 +530,13 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Seules les décisions se mettent à jour seules : rafraîchir la liste refermerait les commandes ouvertes.
 - Les brouillons ne sont pas dans la liste : ils attendent une décision, au-dessus.
 
+## 57. Nouvelle commande et lots, une question par écran (23 décembre 2026, **décidé par Claude**, ADR 0042)
+- Article, puis pièces, puis date. Les réponses passent dans l'adresse : le bouton « Retour » les garde. Rien n'est enregistré avant « Lancer la commande », qui crée et lance d'un seul geste, avec les contrôles déjà en place.
+- La date se choisit toujours : trois propositions (une, deux ou trois semaines) ou une autre ; aucune n'est cochée d'avance.
+- Les variantes s'affichent par leur SKU : l'atelier ne connaît ni la taille ni la couleur autrement.
+- Lots : 5, 10, 15 ou 20 pièces (et la taille du réglage), ou « Autres tailles ». L'aperçu vient du code du serveur, sans rien enregistrer. L'écart avec la commande est annoncé avant la création.
+- Quantité coupée limitée à 10 000 à la saisie : au-delà, c'est une faute de frappe.
+- L'ancien écran « article et commande » en tableau est remplacé ; « Un nouvel article » reste dans « Préparer ma journée ».
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
