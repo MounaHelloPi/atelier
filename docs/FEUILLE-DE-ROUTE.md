@@ -10,7 +10,7 @@ La seule liste de priorités du projet, à jour le 23 décembre 2026. Critères 
 | 1 | Eval réelle acceptée sur les 31 cas (tâche 7.5) | porteuse du projet | 30 sur 31 le 22 décembre ; correctif dans la PR 118, à relancer |
 | 2 | Fusionner les PR 118, 112 puis 113 | Claude, après le verdict « accepté » | attend le n° 1 |
 | 3 | Imprévus de l'écran Soucis : dernier plan encore construit par l'agent (ADR 0038) | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
-| 4 | Tableau « À faire » : les lots rangés sous leur commande (tâche 4.8) | Claude, après validation du plan | décidé le 23 décembre, pas codé |
+| 4 | Tableau « À faire » : les lots rangés sous leur commande (tâche 4.8) | porteuse du projet : fusionner | codé, en PR 121 (après la PR 120) |
 | 5 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
 | 6 | Premier essai réel de l'auto-apprentissage (A.2, A.3) | porteuse du projet, avec Claude | jamais fait ; possible depuis le retour du crédit API |
 | 7 | Démo : rejouer les étapes 7 à 9 de `docs/demo.md`, relever les tokens réels (tâche 7.6) | Claude | attend le n° 2 |
