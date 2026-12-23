@@ -60,7 +60,7 @@ def test_importing_main_creates_no_app() -> None:
 def test_home_page_is_french_from_catalog(client: TestClient) -> None:
     response = client.get("/")
     assert response.status_code == 200
-    assert str(escape(translate("fr", "home.title"))) in response.text
+    assert str(escape(translate("fr", "home.hero.team"))) in response.text
 
 
 def test_missing_key_is_an_error() -> None:

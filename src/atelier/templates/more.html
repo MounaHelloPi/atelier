@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_icon.html" import icon %}
+{% macro go(url, label, name, waiting=0) %}<li><a class="row line" href="{{ url }}">{{ icon(name) }}<span class="grow">{{ t(label) }}</span>{% if waiting %}<span class="count"><span aria-hidden="true">{{ waiting }}</span><span class="visually-hidden">{{ t("nav.waiting", count=waiting) }}</span></span>{% endif %}</a></li>{% endmacro %}
+{% block content %}
+<h1>{{ t("more.title") }}</h1>
+<div class="more">
+  <section aria-labelledby="more-day">
+    <h2 id="more-day">{{ t("more.day") }}</h2>
+    <ul class="rows">
+      {{- go("/journee/equipe", "more.team_today", "workers") }}
+      {{- go("/blocages", "nav.issues", "issues") }}
+      {{- go("/journee", "day.title", "todo") }}
+      {{- go("/journee/urgence", "home.urgent", "issues") }}
+    </ul>
+  </section>
+  <section aria-labelledby="more-orders">
+    <h2 id="more-orders">{{ t("nav.group.orders") }}</h2>
+    <ul class="rows">
+      {{- go("/ordres", "nav.orders", "orders") }}
+      {{- go("/envois", "nav.shipments", "shipments", waiting_decisions()["shipments"]) }}
+      {{- go("/articles", "nav.sheets", "articles") }}
+      {{- go("/operations", "nav.operations", "operations") }}
+    </ul>
+  </section>
+  <section aria-labelledby="more-screens">
+    <h2 id="more-screens">{{ t("more.workshop") }}</h2>
+    <ul class="rows">
+      {{- go("/ouvrieres", "nav.workers", "workers") }}
+      {{- go("/grand-ecran", "nav.board", "board") }}
+      {{- go("/pointage", "nav.punch", "punch") }}
+    </ul>
+  </section>
+</div>
+<form method="post" action="/deconnexion" class="logout"><button type="submit" class="quiet">{{ t("nav.logout") }}</button></form>
+{% endblock %}

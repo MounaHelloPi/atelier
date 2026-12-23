@@ -25,19 +25,19 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0018 | Deux échanges avec la boutique derrière une interface | Accepté |
 | 0019 | Départ avec un lot en cours, le lot passe en pause | Accepté |
 | 0020 | Heures stockées en UTC, affichées dans le fuseau de l'atelier | Accepté |
-| 0021 | Reprise d'un lot en pause par une autre ouvrière, sortie en cours de journée | Accepté |
+| 0021 | Reprise d'un lot en pause par une autre ouvrière, sortie en cours de journée | Accepté ; plan après 30 minutes fait par le code (0038) |
 | 0022 | Imprévus en texte libre envoyés au modèle, prénoms refusés avant l'envoi | Accepté |
 | 0023 | Correction des pointages par ajout ou annulation, jamais par modification | Accepté ; partiellement remplacé par 0039 |
 | 0024 | Périmètre de la démo : pas d'évaluation individuelle, règles fixes, boutique suspendue | Accepté |
 | 0025 | Chat avec l'agent comme accueil, formulaires en mode secours | Accepté ; partiellement remplacé par 0038 |
-| 0026 | Un blocage déclaré par la propriétaire retient les cartes dans le plan | Proposé ; partiellement remplacé par 0038 |
-| 0027 | Interface chaleureuse, pages du serveur et htmx | Proposé |
-| 0028 | Pièces abîmées notées avant l'envoi | Proposé |
-| 0029 | La retouche est une carte du plan, l'ordre peut être partiellement livré | Proposé |
-| 0030 | Le mode démo joue une semaine fictive et simule la date | Proposé |
-| 0031 | Une démarche guidée « Préparer ma journée », en plus du chat | Proposé |
-| 0032 | Style clair et violet (remplace les couleurs de l'ADR 0027) | Proposé |
-| 0033 | L'atelier retrouve la clé de l'agent dans le compte Windows | Proposé |
+| 0026 | Un blocage déclaré par la propriétaire retient les cartes dans le plan | Accepté ; partiellement remplacé par 0038 |
+| 0027 | Interface chaleureuse, pages du serveur et htmx | Accepté ; couleurs remplacées par 0032 |
+| 0028 | Pièces abîmées notées avant l'envoi | Accepté |
+| 0029 | La retouche est une carte du plan, l'ordre peut être partiellement livré | Accepté |
+| 0030 | Le mode démo joue une semaine fictive et simule la date | Accepté |
+| 0031 | Une démarche guidée « Préparer ma journée », en plus du chat | Accepté |
+| 0032 | Style clair et violet (remplace les couleurs de l'ADR 0027) | Accepté |
+| 0033 | L'atelier retrouve la clé de l'agent dans le compte Windows | Accepté |
 | 0034 | Rôles et gardes de routes (version allégée avant la démo) | Accepté ; durée de session remplacée par 0040 |
 | 0035 | L'agent apprend des écarts entre plan proposé et plan validé, par PR seulement | Accepté |
 | 0036 | L'agent propose une règle et un cas d'eval, la PR et l'eval décident | Accepté |
@@ -46,3 +46,6 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0039 | L'agent propose un lot de changements, simulé puis appliqué après validation | Accepté |
 | 0040 | Session de la propriétaire close après 15 minutes sans action | Proposé |
 | 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Proposé |
+| 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Proposé |
+
+**Acceptés aussi, PR fusionnées :** 0037 (PR 105), 0038 et 0039 (PR 107), 0040 (PR 111), 0041 (PR 116). Le statut en tête de chaque ADR fait foi ; leurs lignes du tableau seront corrigées après la fusion de la PR 113, qui modifie les mêmes lignes.
