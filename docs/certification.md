@@ -9,7 +9,8 @@ Couverture : **couvert** (une tâche le traite) · **partiel** · **non couvert*
 ## 1. Architecture agentique et orchestration (27 %)
 | Thème | Couverture | Où |
 |---|---|---|
-| Agent unique avec appel d'outils (SDK direct) | couvert | Étape 1, tâche 1.6 ; ADR 0013 |
+| Agent unique avec appel d'outils (SDK direct) | couvert | Tâches 1.6 et 3.4 ; ADR 0013 |
+| Partage entre code déterministe et agent : le code planifie, l'agent traduit | couvert | Étape 7 ; ADR 0038 et 0039 |
 | L'agent propose, l'humain décide | couvert | CLAUDE.md (invariants), ADR 0013 |
 | Sortie du modèle vérifiée par du code avant affichage | couvert | Tâche 1.6 (vérificateur du plan) |
 | Escalade et questions quand l'information manque | couvert | Tâche 2.3 (imprévus) |
@@ -52,7 +53,7 @@ Couverture : **couvert** (une tâche le traite) · **partiel** · **non couvert*
 | Thème | Couverture | Où |
 |---|---|---|
 | Validation humaine, ancien plan suivi en attente | couvert | Tâche 1.6 |
-| Repli quand le modèle est en panne | couvert | Tâche 1.6 (réaffectation à la main), tâche 3.4 (mode secours) |
+| Repli quand le modèle est en panne | couvert | Étape 7 (plan et formulaires sans agent), tâche 3.4 (mode secours) |
 | Trace complète, journal en ajout seul, décisions rejouables | couvert | Tâches 1.1, 1.6 ; ADR 0016 |
 | Idempotence et rejeu | couvert | Tâches 1.2, 1.8 ; ADR 0018 |
 | Suivi des tokens, limite d'étapes | couvert | Tâche 1.6, ADR 0013 |

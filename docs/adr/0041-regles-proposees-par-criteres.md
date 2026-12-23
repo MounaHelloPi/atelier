@@ -1,6 +1,6 @@
 # ADR 0041 : L'agent propose des critères que le planificateur connaît, le code écrit la règle
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-22
 - **Remplace en partie :** ADR 0036 (texte libre des règles et bonne réponse du cas écrits par l'agent)
 - **Complète :** ADR 0035, 0037 et 0038

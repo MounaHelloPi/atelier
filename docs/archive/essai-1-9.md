@@ -1,3 +1,5 @@
+> Archivé le 23 décembre 2026. Scénario joué et validé le 12 décembre 2026, avant la planification par le code (ADR 0038) et la connexion (ADR 0034) : les étapes « Demander un plan à l'agent » et l'accès sans mot de passe ne correspondent plus à l'atelier. Pour répéter aujourd'hui : `docs/demo.md`.
+
 # Scénario d'essai de la tâche 1.9 : parcours simple sur le poste de la propriétaire
 
 But : vérifier, sur le poste de la propriétaire et avec Docker, que le parcours simple fonctionne de bout en bout, de l'ordre de fabrication à l'entrée en stock à la boutique (critère de la tâche 1.9, repère du 20 décembre 2026). Durée : environ 60 minutes. Données fictives uniquement.
