@@ -1,6 +1,6 @@
 # ADR 0040 : Session de la propriétaire close après 15 minutes sans action
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-22
 - **Remplace en partie :** ADR 0034 point 4 (durée fixe de 12 heures, sans prolongation)
 

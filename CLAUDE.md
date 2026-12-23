@@ -4,24 +4,26 @@ Système qui pilote un atelier de confection de 12 personnes au maximum, de l'or
 
 ## Sources de vérité (à lire avant toute tâche)
 - `SPEC.md` : périmètre, rôles, parcours, ordre de construction.
+- `docs/FEUILLE-DE-ROUTE.md` : la seule liste de priorités, avant et après la démo.
 - `docs/adr/` : décisions d'architecture. Une décision acceptée ne se contredit pas sans nouvel ADR.
 - `docs/planification.md` : tâches de l'étape en cours, avec critères d'acceptation.
 - `docs/annexes/openapi-atelier.yaml` : copie du contrat de la boutique (mise à jour seulement quand un ticket l'annonce).
+- `docs/archive/` : documents remplacés ; ne pas s'en servir comme spécification.
 - `docs/glossaire.md` : vocabulaire. Le respecter dans le code, les routes et les écrans.
 
 Les décisions de la section « Décisions de la propriétaire » priment sur `SPEC.md`, les ADR et la planification tant qu'elles n'y sont pas reportées. Signaler tout écart trouvé.
 
 ## État
-Données fictives. Étape en cours : **7, planification autonome** (`docs/planification.md`), à démontrer le 15 janvier 2027 (étapes 1 à 4 terminées ; étape 6 en cours : code fait, reste la répétition connectée dans Docker et le plan B rejoué (6.4) ; 6 bis après la démo ; 3.6 acceptée le 13 décembre 2026 ; 3.10 à faire essayer par une personne qui ne connaît pas l'outil ; essai 1.9 validé le 12 décembre 2026). Démo le 15 janvier 2027. Mettre à jour cette ligne à chaque changement d'étape.
+Données fictives. Étape en cours : **7, planification autonome** (`docs/planification.md`), à démontrer le 15 janvier 2027. Étapes 1 à 4 terminées, sauf l'essai de la 3.10 par une personne qui ne connaît pas l'outil ; étape 6 codée, reste la répétition connectée dans Docker et le plan B (6.4) ; 6 bis après la démo. Mettre à jour cette ligne à chaque changement d'étape, et `docs/FEUILLE-DE-ROUTE.md` à chaque changement de priorité.
 
 ## Décisions de la propriétaire (11 décembre 2026)
 - **Pas d'évaluation individuelle** : ni évaluation à 30 jours, ni rendement, retard ou classement par ouvrière. L'étape 4 montre les blocages et leur cause (machine, matière, consigne, absence…). « Machine » reste une simple cause, sans table des machines.
 - **Pas de coefficient de rendement pour les débutantes** : même temps estimé pour toutes, puis la médiane après 5 lots.
 - **Hors périmètre de la démo** : pause sur consigne, première pièce bloquante gérée par l'outil, classes et seuils de défauts (un seul type de défaut, puis retouche ou rebut), écran d'édition des règles avec bouton « Tester ».
-- **Réduits** : l'eval est un script d'une dizaine de cas ; le mode démo contient une semaine de données fictives.
+- **Réduits** : l'eval est un script simple, hors CI (28 cas, 31 avec la PR 112) ; le mode démo contient une semaine de données fictives.
 - **Boutique suspendue jusqu'à la démo** (pas arrêtée) : garder ce qui est fusionné, ne pas y ajouter de travail. La démo doit pouvoir tourner sans elle (serveur factice ou réglage).
 - **SQLite jusqu'à la démo** : pas de migration PostgreSQL avant.
-- **Chat d'abord (12 décembre 2026, ADR 0025)** : la propriétaire gère l'atelier par le chat avec l'agent ; l'agent délègue au code ce qui est déterministe. Les formulaires servent en cas de panne de l'agent.
+- **Chat (12 décembre 2026, ADR 0025)** : une seule conversation, à l'accueil et sur tous les écrans de la propriétaire. Le principe « formulaires en cas de panne » est remplacé le 22 décembre (ADR 0038) : tout se fait aussi par formulaire, sans agent.
 - **Authentification avant la démo (21 décembre 2026, ADR 0034, remplace la décision du 5 décembre 2026 « pas d'authentification avant la démo locale »)** : version allégée codée (étape 6, à vérifier en répétition Docker) : connexion de la propriétaire par mot de passe, pointage et grand écran publics, contrôle d'origine des POST. `ATELIER_AUTH=desactivee` seulement en mode démo, comme plan B. Le reste (jeton CSRF, délai progressif, plusieurs comptes…) à l'étape 6 bis, obligatoire avant tout hébergement.
 - **Décisions du 13 décembre 2026** :
   - Pointage sur le poste seul jusqu'à l'authentification (ports liés à `127.0.0.1`).
@@ -34,6 +36,11 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
   - Le code construit le plan ; tout se fait par formulaire, sans agent ; l'agent sert au texte libre et passe par le même code. Remplace « formulaires en cas de panne » du 12 décembre.
   - L'agent propose un lot (faits, plan, effets de bord), simulé ; rien n'est enregistré avant la validation ; le lot est annulable.
   - L'agent peut proposer un départ ou une arrivée à l'heure actuelle, jamais une heure passée.
+  - Règle « même ouvrière pour tout le lot » : gardée disponible, non activée (ADR 0041).
+  - Session de la propriétaire close après inactivité ; un pointage ne la ferme pas (ADR 0040).
+  - Page GitHub Pages : une simulation de planification sans connexion, ni documentation ni vitrine.
+  - Écrans, critère n° 1 : une personne peu habituée à l'informatique s'en sort seule ; n° 2 : la propriétaire est une femme de terrain, donc clair au premier regard et peu d'étapes. Un état ne ressemble jamais à un bouton.
+- **Décision du 23 décembre 2026** : la propriétaire peut toujours voir les lots dans une liste de tâches ; la commande regroupe ses lots, comme un « epic » dans Jira. Aucune ouvrière nommée dans cette liste.
 
 ## Règles de travail
 1. Une seule étape à la fois. Une idée hors étape va dans `docs/planification.md` (section « Idées »), pas dans le code.
@@ -64,7 +71,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
 
 **Accès bloqué :** ne pas contourner ; le signaler dans le rapport.
 
-**Priorité :** parcours ordre → plan validé → lot → entrée de stock, fonctionnel en local au 20 décembre 2026, sans dépendre de la boutique.
+**Priorité :** l'ordre de `docs/FEUILLE-DE-ROUTE.md`. La démo du 15 janvier 2027 passe avant tout le reste, et doit tourner sans la boutique.
 
 ## Compte rendu de fin de session
 Lectrice : tech lead Java, qui découvre Python et la construction d'un agent.

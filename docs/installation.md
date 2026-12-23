@@ -10,7 +10,7 @@ Les deux ne s'ouvrent **que sur ce poste** : ni tablette ni autre ordinateur ne 
 
 1. Installer **Docker Desktop** (https://www.docker.com/products/docker-desktop/), version récente (Docker Compose 2.24 ou plus : `docker compose version` l'affiche), et le lancer. Attendre que la baleine, en bas de l'écran, indique « Engine running ».
 2. Récupérer le dossier du projet (copie fournie, ou `git clone`).
-3. *Facultatif :* pour que l'agent propose les plans, créer dans le dossier du projet un fichier nommé `.env` contenant une seule ligne :
+3. *Facultatif :* pour écrire à l'agent en texte libre, créer dans le dossier du projet un fichier nommé `.env` contenant une seule ligne :
 
        ANTHROPIC_API_KEY=la-clé-fournie
 
@@ -18,7 +18,7 @@ Les deux ne s'ouvrent **que sur ce poste** : ni tablette ni autre ordinateur ne 
 
    Autre possibilité, la plus simple : enregistrer la clé dans les variables d'environnement du compte Windows, sous le nom `ANTHROPIC_API_KEY`. Il n'y a alors aucun fichier à créer : l'atelier la retrouve seul, et pour Docker, démarrer avec `tools/docker/demarrer.ps1` (étape 2).
 
-   Ce fichier reste sur le poste : il n'est jamais envoyé dans le dépôt ni dans l'image. Sans lui, tout fonctionne sauf le bouton « Demander un plan à l'agent » : utiliser alors « Faire le plan à la main ».
+   Ce fichier reste sur le poste : il n'est jamais envoyé dans le dépôt ni dans l'image. Sans lui, tout fonctionne par formulaire, plan compris ; seul le texte libre (chat, imprévus) demande l'agent.
 
 ## 2. Démarrer
 
@@ -40,22 +40,20 @@ La base de l'atelier est gardée entre deux démarrages (volume Docker `atelier-
 
 Le plus simple : sur l'accueil, **Préparer ma journée** guide de l'équipe jusqu'au plan validé, une question par écran. Les étapes ci-dessous passent par le menu et vont jusqu'à l'entrée en stock.
 
-Chaque écran est aussi dans le menu en haut de page.
+Chaque écran est aussi dans le menu, à gauche de la page (derrière un bouton sur un écran étroit).
 
 1. **Opérations** (http://localhost:8000/operations) : ajouter par exemple `ASSEMB` « Assemblage » et `FINIT` « Finition ».
 2. **Articles** (http://localhost:8000/articles) : ajouter « Hoodie oversize » (le nom est libre : seul le SKU de l'ordre est vérifié auprès de la boutique), puis ouvrir sa fiche technique et y mettre les deux opérations dans l'ordre, avec un temps estimé par pièce.
 3. **Ouvrières** (http://localhost:8000/ouvrieres) : ajouter deux ou trois ouvrières fictives (code et prénom), puis leurs **compétences** : au moins une sait couper, chaque opération a au moins une ouvrière.
 4. **Ordre** (http://localhost:8000/ordres) : créer un ordre pour l'article, avec un SKU de la boutique factice et une quantité, par exemple `HOOD-MOL-BLEU-48`, 25 pièces. Autres SKU connus : `PANT-CRE-NOIR-40`, `VEST-MOL-NUIT-50`. Un autre SKU est refusé : c'est la vérification de la référence. Ouvrir l'ordre, puis **Lancer l'ordre**.
 5. **Pointage** (http://localhost:8000/pointage), dans un autre onglet : chaque ouvrière tape son code, **Continuer**, puis **J'arrive**.
-6. **Plan** (http://localhost:8000/plan) : **Demander un plan à l'agent** (ou **Faire le plan à la main**), regarder « Ce qui change », puis **Valider ce plan**. Le plan affecte la carte de coupe ; son numéro est dans le plan, et sur l'ordre, dans **Coupe et lots** (« carte de coupe … »).
+6. **Plan** (http://localhost:8000/plan) : **Proposer un plan** (construit par le code, sans agent ; ou **Faire le plan à la main**), regarder « Ce qui change », puis **Valider ce plan**. Le plan affecte la carte de coupe ; son numéro est dans le plan, et sur l'ordre, dans **Coupe et lots** (« carte de coupe … »).
 7. **Coupe** : au pointage, la coupeuse tape son code : l'écran propose la carte de coupe. **Je commence**, puis, une fois la coupe faite, son code et **J'ai fini ce lot**. Sur l'ordre, ouvrir **Coupe et lots**, saisir la quantité coupée, ajuster si besoin les tailles des lots, puis **Enregistrer la coupe et créer les lots**.
-8. **Plan** : demander un nouveau plan pour les lots, le valider.
+8. **Plan** : **Replanifier** pour placer les lots, puis valider.
 9. **Grand écran** (http://localhost:8000/grand-ecran), dans un autre onglet : chaque ouvrière présente, son lot en cours et son lot suivant.
 10. **Production** : au pointage, pour chaque lot et chaque opération, le code puis **Je commence**, ensuite le code puis **J'ai fini ce lot**. L'écran propose le bon lot ; **Commencer un autre lot** accepte un numéro de carte.
 11. **Envoi** : sur l'ordre, les pièces prêtes apparaissent ; **Valider l'envoi**. Quand toutes les pièces coupées sont envoyées, l'ordre passe à « terminé ».
 12. **Stock à la boutique** : vérifier ce que la boutique factice a reçu, par exemple http://localhost:8081/_mock/stock/HOOD-MOL-BLEU-48. À faire **juste après l'envoi, sans redémarrer** : après un redémarrage, la boutique factice affiche 0 même si l'envoi a bien eu lieu. Un SKU mal tapé affiche « SKU inconnu ».
-
-Pour l'essai de la tâche 1.9, suivre plutôt le scénario détaillé `docs/essai-1-9.md` : il reprend ces étapes avec le résultat attendu, des essais de refus et une grille d'écarts.
 
 Pour noter ce qui ne va pas : l'écran, ce qui a été fait, ce qui était attendu. Pas de nom réel dans les notes.
 
@@ -131,7 +129,7 @@ Changer le mot de passe : refaire l'une ou l'autre. Mot de passe oublié : refai
 | `env_file` ou `required` refusé au démarrage | Docker Compose trop ancien : mettre à jour Docker Desktop. |
 | Le stock de la boutique factice affiche 0 alors que l'ordre est « terminé » | Normal après un redémarrage : la boutique factice a tout oublié, l'envoi a bien eu lieu. Refaire un ordre pour revoir l'entrée en stock. |
 | La page ne s'ouvre pas juste après le démarrage | Attendre quelques secondes ; `docker compose ps` doit montrer l'atelier `healthy`. |
-| « L'agent ne répond pas. » | Clé absente ou invalide dans `.env`, ou pas d'internet : faire le plan à la main. Après avoir corrigé `.env` : `docker compose up -d`. |
+| « L'agent ne répond pas. » | Clé absente ou invalide dans `.env`, ou pas d'internet : utiliser les formulaires et **Replanifier**, qui marchent sans agent. Après avoir corrigé `.env` : `docker compose up -d`. |
 | « La boutique ne répond pas » | `docker compose ps` : la boutique doit être `running`. Sinon `docker compose up -d`. |
 | « Aucun mot de passe de la propriétaire n'est défini » | Définir le mot de passe (§4 ter), puis recharger la page. |
 | « Connexion refusée » à la connexion | Mot de passe faux (la réponse prend exprès 2 secondes). Mot de passe perdu : le redéfinir (§4 ter). |
