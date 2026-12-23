@@ -1,8 +1,9 @@
-"""Plan en colonnes (tâche 3.9, ADR 0027) : une colonne par ouvrière, ses cartes dans l'ordre.
+"""Plan en colonnes (tâches 3.9 et 8.5, ADR 0027 et 0042) : une colonne par ouvrière, ses cartes
+dans l'ordre, et une colonne « Sans ouvrière ».
 
 Ni total, ni durée, ni charge par ouvrière (ADR 0024) : les champs ci-dessous sont la liste
-blanche de ce qui s'affiche. Les places proposées évitent les refus évidents (absente, sans la
-compétence) ; c'est toujours le vérificateur qui tranche quand la propriétaire change une carte.
+blanche de ce qui s'affiche. Les ouvrières proposées pour une carte évitent les refus évidents
+(absente, sans la compétence) ; c'est toujours le vérificateur qui tranche.
 """
 
 from dataclasses import dataclass, field
@@ -13,21 +14,10 @@ from atelier.planning.verifier import competent
 
 
 @dataclass(frozen=True)
-class Place:
-    value: str  # « code:rang », relu par `parse_place`
-    after: int | None  # carte qui précède ; None : en premier
-
-
-@dataclass(frozen=True)
-class PlaceGroup:
-    worker: str
-    places: list[Place]
-
-
-@dataclass(frozen=True)
 class PlanCard:
     id: int
     article: str
+    order: int
     operation: str | None  # None : coupe
     batch: int | None
     rework: bool
@@ -39,11 +29,13 @@ class PlanCard:
     moved_from: str | None = None  # ouvrière dans le plan suivi, si elle change
     is_new: bool = False  # absente du plan suivi
     reason: str | None = None  # pourquoi elle est sans ouvrière
-    places: list[PlaceGroup] = field(default_factory=list)
+    can: list[str] = field(default_factory=list)  # codes de celles à qui on peut la donner
+    then: list[str] = field(default_factory=list)  # suite du lot, sans ouvrière elle aussi
 
 
 @dataclass(frozen=True)
 class Column:
+    code: str
     worker: str
     cards: list[PlanCard]
     reordered: bool  # mêmes cartes, autre ordre que dans le plan suivi
@@ -53,20 +45,17 @@ class Column:
 class PlanColumns:
     columns: list[Column]
     unassigned: list[PlanCard]
+    not_chosen: list[PlanCard]  # pas choisies pour aujourd'hui : repliées
     has_changes: bool
+
+    @property
+    def cards(self) -> list[PlanCard]:
+        placed = [card for column in self.columns for card in column.cards]
+        return [*self.unassigned, *self.not_chosen, *placed]
 
 
 def label(worker: Worker) -> str:
     return f"{worker.first_name} ({worker.code})"
-
-
-def parse_place(value: str) -> tuple[str, int]:
-    """`ValueError` si le texte n'est pas « code:rang »."""
-    code, _, rank = value.rpartition(":")
-    position = int(rank)
-    if not code or position < 0:
-        raise ValueError(value)
-    return code, position
 
 
 def _queues(plan: Plan | None) -> dict[str, list[int]]:
@@ -76,46 +65,42 @@ def _queues(plan: Plan | None) -> dict[str, list[int]]:
     return queues
 
 
+def _step(card: Card) -> int:
+    return next((s.position for s in card.order.steps if s.operation_id == card.operation_id), 0)
+
+
 def build_columns(
     plan: Plan,
     cards: dict[int, Card],
     workers: dict[str, Worker],
+    snapshot: Snapshot,
     *,
     followed: Plan | None = None,
-    snapshot: Snapshot | None = None,
+    editable: bool = False,
 ) -> PlanColumns:
-    """`followed` : plan suivi, pour montrer ce qui change. `snapshot` : état de l'atelier, pour
-    proposer d'autres places ; sans lui, les cartes sont en lecture seule."""
+    """`followed` : plan suivi, pour montrer ce qui change. `editable` : plan proposé, dont les
+    cartes se donnent ; chaque ouvrière présente a alors sa colonne, même vide."""
     queues, before = _queues(plan), _queues(followed)
     holder_before = {card_id: code for code, queue in before.items() for card_id in queue}
-    views = {c.id: c for c in snapshot.cards} if snapshot else {}
+    views = {c.id: c for c in snapshot.cards}
+    present = [w for w in snapshot.workers if w.present]
+    here = {w.code for w in present}
 
-    def places(view: CardView | None, code: str | None) -> list[PlaceGroup]:
-        if snapshot is None or view is None or view.status == "in_progress" or view.blocked:
+    def can(view: CardView | None) -> list[str]:
+        if not editable or view is None or view.status == "in_progress" or view.blocked:
             return []
-        groups = []
-        for w in snapshot.workers:
-            if not w.present or not competent(w, view):
-                continue
-            queue = queues.get(w.code, [])
-            here = queue.index(view.id) if w.code == code else None
-            # Rien ne passe avant une carte en cours : la place serait toujours refusée.
-            first = 1 if w.current_card_id in queue else 0
-            others = [None, *(card_id for card_id in queue if card_id != view.id)]
-            options = [
-                Place(value=f"{w.code}:{rank}", after=after)
-                for rank, after in enumerate(others)
-                if rank != here and rank >= first
-            ]
-            if options:
-                groups.append(PlaceGroup(worker=label(workers[w.code]), places=options))
-        return groups
+        if view.status == "paused" and view.held_by in here:
+            return []  # elle reste à celle qui l'a commencée (ADR 0019)
+        return [w.code for w in present if competent(w, view)]
 
-    def view(card_id: int, code: str | None, reason: str | None = None) -> PlanCard:
+    def show(
+        card_id: int, code: str | None, reason: str | None = None, then: list[int] | None = None
+    ) -> PlanCard:
         card, old = cards[card_id], holder_before.get(card_id)
         return PlanCard(
             id=card.id,
             article=card.order.article.name,
+            order=card.order_id,
             operation=card.operation.name if card.operation else None,
             batch=card.batch_number,
             rework=card.kind is CardKind.REWORK,
@@ -127,20 +112,38 @@ def build_columns(
             moved_from=label(workers[old]) if old is not None and old != code else None,
             is_new=followed is not None and old is None and code is not None,
             reason=reason,
-            places=places(views.get(card_id), code),
+            can=can(views.get(card_id)),
+            then=[op.name for i in then or [] if (op := cards[i].operation) is not None],
         )
 
     columns = []
-    for code in sorted(queues):
-        kept = [c for c in queues[code] if holder_before.get(c) == code]
+    for code in sorted(queues.keys() | (here if editable else set())):
+        queue = queues.get(code, [])
+        kept = [c for c in queue if holder_before.get(c) == code]
         columns.append(
             Column(
+                code=code,
                 worker=label(workers[code]),
-                cards=[view(card_id, code) for card_id in queues[code]],
+                cards=[show(card_id, code) for card_id in queue],
                 reordered=kept != [c for c in before.get(code, []) if c in kept],
             )
         )
-    unassigned = [view(u["card_id"], None, u["reason"]) for u in plan.unassigned]
-    shown = [*unassigned, *(c for column in columns for c in column.cards)]
-    changed = any(c.moved_from or c.is_new for c in shown) or any(c.reordered for c in columns)
-    return PlanColumns(columns=columns, unassigned=unassigned, has_changes=changed)
+    # Un lot sans ouvrière : une seule carte, sa première étape, puis le nom des suivantes.
+    reasons = {u["card_id"]: u["reason"] for u in plan.unassigned}
+    lots: dict[tuple[object, ...], list[int]] = {}
+    for card_id in reasons:
+        card = cards[card_id]
+        alone = card.id if card.kind is not CardKind.BATCH else 0
+        key = (card.order_id, card.variant_id, card.batch_number, alone)
+        lots.setdefault(key, []).append(card_id)
+    unassigned, not_chosen = [], []
+    for ids in lots.values():
+        first, *rest = sorted(ids, key=lambda i: _step(cards[i]))
+        shown = show(first, None, reasons[first], rest)
+        view = views.get(first)
+        aside = view is not None and snapshot.set_aside(view) and not view.blocked
+        (not_chosen if aside else unassigned).append(shown)
+    placed = [c for column in columns for c in column.cards]
+    changed = any(c.moved_from or c.is_new for c in [*placed, *unassigned, *not_chosen])
+    changed = changed or any(c.reordered for c in columns)
+    return PlanColumns(columns, unassigned, not_chosen, changed)

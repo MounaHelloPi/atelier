@@ -14,7 +14,8 @@ document.addEventListener("click", (event) => {
 });
 
 // Glisser-déposer à la souris. `data-drag` : ce qu'on prend ; `data-drop` : où on le pose ;
-// `data-ranked` : l'ordre compte. Au lâcher, le formulaire `data-drop-form` part, comme au clic.
+// `data-ranked` : l'ordre compte ; `data-item` : ce qui compte dans l'ordre ; `data-can` : les seuls
+// endroits permis. Au lâcher, le formulaire `data-drop-form` part, comme au clic.
 // Au doigt, on garde le défilement de la page et les boutons.
 let drag = null;
 
@@ -23,7 +24,10 @@ function endDrag() {
   if (drag.ghost) drag.ghost.remove();
   drag.item.classList.remove("dragged");
   document.documentElement.classList.remove("dragging");
-  document.querySelectorAll(".over").forEach((zone) => zone.classList.remove("over"));
+  document.querySelectorAll("[data-drop]").forEach((zone) => {
+    zone.classList.remove("over");
+    zone.removeAttribute("data-closed");
+  });
   drag = null;
 }
 
@@ -36,7 +40,8 @@ function zoneAt(event) {
 document.addEventListener("pointerdown", (event) => {
   if (event.pointerType === "touch" || event.button !== 0) return;
   const item = event.target.closest("[data-drag]");
-  if (!item || event.target.closest("a, button, input, select, summary")) return;
+  const control = event.target.closest("a, button, input, select, summary");
+  if (!item || (control && control !== item)) return;
   drag = { item, x: event.clientX, y: event.clientY, ghost: null };
 });
 
@@ -50,7 +55,10 @@ document.addEventListener("pointermove", (event) => {
     document.body.append(drag.ghost);
     drag.item.classList.add("dragged");
     document.documentElement.classList.add("dragging");
-    document.dispatchEvent(new CustomEvent("atelier:drag", { detail: drag.item }));
+    const allowed = drag.item.dataset.can?.split(" ");
+    document.querySelectorAll("[data-drop]").forEach((zone) => {
+      zone.toggleAttribute("data-closed", Boolean(allowed) && !allowed.includes(zone.dataset.drop));
+    });
   }
   event.preventDefault();
   drag.ghost.style.translate = `${event.clientX}px ${event.clientY}px`;
@@ -63,13 +71,22 @@ document.addEventListener("pointerup", (event) => {
   const { item, ghost } = drag;
   const zone = ghost && zoneAt(event);
   endDrag();
+  // Une carte du plan est aussi un lien : la lâcher n'est pas cliquer dessus.
+  if (ghost) {
+    const stop = (click) => click.preventDefault() || click.stopPropagation();
+    document.addEventListener("click", stop, { capture: true, once: true });
+    setTimeout(() => document.removeEventListener("click", stop, { capture: true }));
+  }
   const form = document.querySelector("[data-drop-form]");
   if (!zone || !form) return;
   const ranked = zone.hasAttribute("data-ranked");
   if (!ranked && zone.contains(item)) return;
-  const others = [...zone.querySelectorAll("[data-drag]")].filter((other) => other !== item);
-  const middle = (box) => box.top + box.height / 2;
-  const before = others.filter((o) => middle(o.getBoundingClientRect()) < event.clientY);
+  const others = [...zone.querySelectorAll("[data-item]")].filter((other) => other !== item);
+  // Une carte repliée n'a pas de hauteur : elle reste après l'endroit du lâcher.
+  const before = others.filter((other) => {
+    const box = other.getBoundingClientRect();
+    return box.height > 0 && box.top + box.height / 2 < event.clientY;
+  });
   const fill = (name, value) => {
     const input = form.querySelector(`[data-fill="${name}"]`);
     if (input) input.value = value;
@@ -81,6 +98,9 @@ document.addEventListener("pointerup", (event) => {
 });
 
 document.addEventListener("pointercancel", endDrag);
+document.addEventListener("dragstart", (event) => {
+  if (event.target.closest("[data-drag]")) event.preventDefault();
+});
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") endDrag();
 });
