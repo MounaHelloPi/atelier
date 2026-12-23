@@ -1,4 +1,4 @@
-"""Tableau « À faire » (tâche 4.6) : colonnes calculées, aucune ouvrière nommée."""
+"""« À faire » (tâches 4.6 et 8.2) : décisions, lots sous leur commande, aucune ouvrière nommée."""
 
 from collections.abc import Iterator
 from datetime import date, datetime, timedelta
@@ -8,12 +8,23 @@ from fastapi.testclient import TestClient
 from markupsafe import escape
 from sqlalchemy.orm import Session
 
+from atelier.blockages import open_blockage
 from atelier.cutting import cutting_cards, record_cut
 from atelier.db import create_all
 from atelier.home import build_home
 from atelier.i18n import translate
+from atelier.lots import LotState, Stage, orders_with_lots
 from atelier.main import create_app
-from atelier.models import Article, Card, CardKind, Operation, ProductionOrder, PunchKind
+from atelier.models import (
+    Article,
+    BlockageCause,
+    Card,
+    CardKind,
+    CardStatus,
+    Operation,
+    ProductionOrder,
+    PunchKind,
+)
 from atelier.orders import StepInput, create_order, launch_order, save_tech_sheet
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, punch
@@ -63,7 +74,7 @@ def _end(session: Session, card: Card, minute: int) -> None:
 
 def test_empty_workshop(session: Session) -> None:
     todo = build_todo(session, NOW)
-    assert (todo.decisions, todo.running, todo.finished, todo.sent) == ([], [], [], [])
+    assert (todo.decisions, todo.orders, todo.finished, todo.sent) == ([], [], [], [])
 
 
 def test_columns_follow_the_work(session: Session) -> None:
@@ -71,17 +82,53 @@ def test_columns_follow_the_work(session: Session) -> None:
     todo = build_todo(session, NOW)
     assert todo.decisions == build_home(session, NOW).decisions
     assert [d.kind for d in todo.decisions] == ["ship"]
-    assert todo.running == [Work(order.id, "Hoodie", "Assemblage", 10)]
+    (work,) = todo.orders
+    assert (work.id, work.article, work.ready, work.total) == (order.id, "Hoodie", 10, 20)
+    assert [(lot.number, lot.pieces, lot.state, lot.operation) for lot in work.lots] == [
+        (1, 10, LotState.READY, None),
+        (2, 10, LotState.RUNNING, "Assemblage"),
+    ]
+    assert [lot.stages for lot in work.lots] == [
+        (Stage.DONE, Stage.DONE),
+        (Stage.DONE, Stage.NOW),
+    ]
     assert todo.finished == [
         Work(order.id, "Hoodie", None, 20),
         Work(order.id, "Hoodie", "Assemblage", 10),
     ]
 
 
+def test_lot_before_and_after_the_cut(session: Session) -> None:
+    """La coupe est une seule ligne ; une fois finie, elle attend les lots."""
+    order = _running_order(session)
+    other = create_order(
+        session,
+        FakeShop({"H-S": "active"}),
+        order.article,
+        {"H-S": 5},
+        date(2027, 1, 5),
+        actor="owner",
+    )
+    assert [w.id for w in orders_with_lots(session)] == [order.id]  # brouillon : pas encore là
+    launch_order(session, other, actor="owner")
+    first, _ = orders_with_lots(session)  # échéance la plus proche d'abord
+    (lot,) = first.lots
+    assert (first.id, lot.state, lot.number) == (other.id, LotState.TODO, None)
+    assert lot.stages == (Stage.NOW, Stage.LATER)
+    (cut,) = cutting_cards(session, other)
+    open_blockage(session, BlockageCause.MATERIAL, card_id=cut.id, at=NOW, actor="owner")
+    (lot,) = orders_with_lots(session)[0].lots
+    assert (lot.state, lot.cause) == (LotState.BLOCKED, BlockageCause.MATERIAL)
+    cut.status = CardStatus.DONE
+    session.flush()
+    (lot,) = orders_with_lots(session)[0].lots
+    assert lot.state is LotState.TO_SPLIT
+
+
 def test_yesterday_is_not_done_today(session: Session) -> None:
     _running_order(session)
     todo = build_todo(session, NOW + timedelta(days=1))
-    assert todo.finished == [] and len(todo.running) == 1
+    assert todo.finished == [] and len(todo.orders) == 1
 
 
 def test_shipment_received_today(session: Session) -> None:
@@ -110,9 +157,12 @@ def client() -> Iterator[TestClient]:
 def test_page_never_names_a_worker(client: TestClient) -> None:
     page = client.get("/a-faire").text
     main = page.split("<main", 1)[1].split("</main>", 1)[0]
-    ship = translate("fr", "home.decision.ship", order=1, article="Hoodie")
+    ship = translate("fr", "decision.what.ship")
     assert str(escape(ship)) in main
     assert "Assemblage" in main
+    lots = main.split('id="commande-1"', 1)[1].split("</article>", 1)[0]
+    assert "Lot 1" in lots and "Lot 2" in lots  # les lots sont rangés sous leur commande
+    assert str(escape(translate("fr", "lot.state.running", operation="Assemblage"))) in lots
     assert "Amel" not in main and "A1" not in main
     assert "<form" not in main  # lecture seule
 

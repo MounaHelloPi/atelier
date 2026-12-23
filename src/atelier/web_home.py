@@ -43,7 +43,6 @@ def register(
     app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datetime], *, min_batches: int
 ) -> None:
     factory: Callable[[], Session] = app.state.session_factory
-    templates.env.globals["decision_key"] = lambda d: f"home.decision.{d.kind}"
     templates.env.globals["decision_label"] = lambda part, d: f"decision.{part}.{d.kind}"
     templates.env.globals["garment_of"] = garment
 
