@@ -189,7 +189,7 @@ def test_home_shows_three_decisions_then_a_link_to_all(client: TestClient) -> No
 
 def test_message_from_home_opens_the_conversation(client: TestClient) -> None:
     page = client.get("/").text
-    assert 'name="screen" value="/assistant"' in page and 'id="chat"' not in page
+    assert 'name="screen" value="/assistant"' in page
     for screen in ("/assistant", "/"):
         answer = client.post(
             "/chat", data={"screen": screen, "text": "Bonjour"}, follow_redirects=False

@@ -185,3 +185,18 @@ def test_punch_screen_uses_large_touch_targets(client: TestClient) -> None:
 def test_stylesheet_is_packaged() -> None:
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert '"static/*"' in pyproject
+
+
+@pytest.mark.parametrize("url", ["/", "/a-faire", "/planifier", "/plan", "/ouvrieres"])
+def test_assistant_opens_from_every_screen(client: TestClient, url: str) -> None:
+    """Tâche 8.6 : fermé au départ (`popover`), ouvert par le menu ; sans script, le lien mène à
+    la page de l'assistant."""
+    page = client.get(url).text
+    assert '<aside id="assistant" class="chat-side" popover="manual"' in page
+    assert re.search(r'<a href="/assistant"[^>]* data-opens="assistant"', page)
+    assert page.count('id="chat"') == 1
+
+
+@pytest.mark.parametrize("url", ["/assistant", "/pointage", "/grand-ecran"])
+def test_no_panel_where_it_makes_no_sense(client: TestClient, url: str) -> None:
+    assert 'id="assistant"' not in client.get(url).text

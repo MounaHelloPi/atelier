@@ -104,3 +104,32 @@ document.addEventListener("dragstart", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") endDrag();
 });
+
+// Assistant : le menu l'ouvre à droite sans quitter la page, ni perdre un formulaire en cours. Il
+// reste ouvert d'une page à l'autre. Sans ce script, le lien ouvre la page de l'assistant.
+const assistant = document.getElementById("assistant");
+if (assistant?.showPopover) {
+  const memory = { key: "assistant", open: "ouvert" };
+  const link = document.querySelector('[data-opens="assistant"]');
+  link?.setAttribute("aria-expanded", "false");
+  assistant.addEventListener("toggle", (event) => {
+    const open = event.newState === "open";
+    link?.setAttribute("aria-expanded", String(open));
+    if (open) sessionStorage.setItem(memory.key, memory.open);
+    else sessionStorage.removeItem(memory.key);
+  });
+  link?.addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    assistant.togglePopover();
+    if (assistant.matches(":popover-open")) assistant.querySelector("textarea")?.focus();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !assistant.contains(document.activeElement)) return;
+    assistant.hidePopover();
+    link?.focus();
+  });
+  // Sur téléphone il couvre tout : on ne le rouvre pas par-dessus la page demandée.
+  const wide = window.matchMedia("(min-width: 1100px)").matches;
+  if (wide && sessionStorage.getItem(memory.key) === memory.open) assistant.showPopover();
+}

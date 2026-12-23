@@ -477,6 +477,7 @@
   "board.empty": "Personne n'a encore pointé son arrivée.",
   "chat.title": "Discuter avec l'agent",
   "chat.history": "Conversation",
+  "chat.close": "Fermer",
   "chat.welcome": "Bonjour ! Demandez où en sont les commandes, décrivez un ordre à préparer ou un imprévu, ou demandez un plan.",
   "chat.from.owner": "Vous : ",
   "chat.from.agent": "Agent : ",
