@@ -353,22 +353,42 @@ main:has(.foot) { overflow: visible; }
   .today { order: -1; min-height: 0; }
 }
 
-/* Plan en colonnes (tâche 3.9) : une colonne par ouvrière, à la ligne quand la place manque. */
-.plan-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; align-items: start; margin: 1rem 0; }
-.plan-column { margin: 0; padding: 0.75rem; background: var(--muted); border-radius: var(--radius); }
-.plan-column.waiting { background: none; border: 2px dashed var(--line); }
-.plan-column h3 { margin: 0 0 0.75rem; }
-.plan-column ol, .plan-column ul { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
-.plan-card { padding: 0.75rem; background: var(--card); border: 2px solid transparent; border-radius: var(--radius); box-shadow: var(--shadow); overflow-wrap: anywhere; }
-.plan-card.changed { border: 2px solid var(--warn); }
-.plan-card:target { outline: 3px solid var(--focus); outline-offset: 2px; }
-.plan-card p, .plan-column > p { margin: 0 0 0.25rem; }
-.plan-work { font-weight: 700; }
-.plan-change { padding: 0.25rem 0.5rem; border-radius: 0.5rem; background: var(--warn-bg); color: var(--warn); font-weight: 600; }
-.plan-card summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--accent); font-weight: 600; }
-.plan-card summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.plan-card label { display: flex; margin: 0 0 0.75rem; width: 100%; }
-.plan-card select { width: 100%; }
+/* Plan en colonnes (tâches 3.9 et 8.5) : « Sans ouvrière » à gauche, puis une par ouvrière. */
+.plan { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.team { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 0.75rem; align-items: start; }
+.who { display: grid; gap: 0.625rem; margin: 0; padding: 0.625rem; border-radius: 16px; background: var(--muted); transition: opacity 0.15s, background 0.15s; }
+.who h3 { display: flex; align-items: center; gap: 0.625rem; min-height: 2.125rem; margin: 0; font-size: 1.0625rem; }
+.who > p, .who form { margin: 0; }
+.who.none { background: var(--card); outline: 2px dashed var(--accent); outline-offset: -2px; align-content: start; min-height: 14rem; }
+.who.over { background: var(--lilac-bg); outline: 2px dashed var(--accent); outline-offset: -2px; }
+.who[data-closed] { opacity: 0.45; }
+.ini { display: grid; flex: none; place-items: center; width: 2.125rem; height: 2.125rem; border-radius: 50%; background: var(--card); color: var(--lilac-ink); font-weight: 700; }
+.jobs { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.job { display: flex; align-items: center; gap: 0.625rem; padding: 0.5rem 0.625rem; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); color: var(--ink); overflow-wrap: anywhere; text-decoration: none; }
+.job .garment { width: 1.75rem; height: 1.75rem; }
+.job b { font-weight: 600; }
+.job small { display: block; color: var(--soft-ink); font-size: 0.875rem; line-height: 1.35; }
+.job .note { font-weight: 600; }
+.job.live { background: var(--ok-bg); box-shadow: none; }
+.job.live .note { color: var(--ok); }
+.job.done { opacity: 0.7; }
+.job .plan-change { color: var(--lilac-ink); }
+a.job:hover { box-shadow: 0 0 0 2px var(--accent); }
+a.job:focus-visible, .job:target { outline: 3px solid var(--focus); outline-offset: 2px; }
+.job.sel { box-shadow: 0 0 0 3px var(--accent); }
+.who .fallback { margin: 0; }
+.who .fallback summary { padding: 0.25rem 0; }
+.owner form.give { margin: 0; align-items: center; }
+.give p { flex: 1 1 14rem; }
+.give .fallback { margin: 0; }
+.give-to { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.owner .give button { margin: 0; }
+.more-actions .plan { margin-top: 0.75rem; }
+@media (max-width: 760px) {
+  .plan { grid-template-columns: minmax(0, 1fr); }
+  .team { grid-template-columns: minmax(0, 1fr); }
+  .who.none { min-height: 0; }
+}
 
 /* Écrans de poste (pointage, grand écran) : lisibles de loin, sans menu. --------------- */
 .kiosk { font-size: 1.5rem; }
@@ -563,17 +583,6 @@ td select { min-width: 8rem; }
 .plan-blockages { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; padding: 0.75rem 1rem; border-left: 0.5rem solid var(--warn); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
 .plan-blockages h2 { margin: 0; font-size: 1rem; }
 .plan-blockages ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none; }
-/* Cartes du plan plus serrées ; le travail sans ouvrière s'étale sur toute la largeur. */
-.plan-card { padding: 0.6rem 0.75rem; }
-.plan-card p { font-size: 0.9375rem; }
-.plan-card .plan-work { font-size: 1rem; }
-.plan-card .card-no::before { content: " · "; }
-.plan-column h3 { font-size: 1rem; }
-.plan-columns { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
-.plan-column.waiting { grid-column: 1 / -1; }
-.plan-column.waiting > ul { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); align-items: start; }
-.badge-live { padding: 0.05rem 0.5rem; border-radius: var(--pill); background: var(--ok-bg); color: var(--ok); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
-.badge-done { padding: 0.05rem 0.5rem; border-radius: var(--pill); background: var(--muted); color: inherit; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
 .plan-rules { margin: 2rem 0 0; }
 .plan-rules summary { min-height: 2.75rem; padding: 0.5rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }
 .plan-rules pre { margin: 0.25rem 0 0; }

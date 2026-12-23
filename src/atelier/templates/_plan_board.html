@@ -1,0 +1,41 @@
+{# Le plan : « Sans ouvrière » à gauche, une colonne par ouvrière. `board` vient de `columns.py` ;
+   `plan_id` : plan proposé, dont les cartes se donnent. `selected` : carte choisie d'un clic. #}
+{% from "_garment.html" import garment %}
+{% macro inside(c) %}{{ garment(garment_of(c.article)) }}<span><b>{{ c.operation or t("plan.cutting") }}{% if c.rework %} {{ t("punch.rework") }}{% endif %}</b>{% if c.urgent %} <strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}
+  <small>{{ t("plan.card.lot" if c.batch else "plan.card.order", article=c.article, order=c.order, batch=c.batch) }}</small>{% if c.sku %}
+  <small>{{ c.sku }}</small>{% endif %}
+  {% if c.then %}<small>{{ t("plan.card.then", operations=c.then|join(", ")) }}</small>{% endif %}
+  {% if c.done %}<small class="note">{{ t("plan.card.done") }}</small>{% elif c.in_progress %}<small class="note">{{ t("plan.card.in_progress") }}</small>{% endif %}
+  {% if c.moved_from %}<small class="note plan-change">{{ t("plan.card.moved", worker=c.moved_from) }}</small>{% elif c.is_new %}<small class="note plan-change">{{ t("plan.card.new") }}</small>{% endif %}
+  {% if c.reason %}<small class="note">{{ c.reason }}</small>{% endif %}</span>{% endmacro %}
+{% macro job(c, worker=none) %}
+{% set css = "job" ~ (" live" if c.in_progress) ~ (" done" if c.done) ~ (" changed" if c.moved_from or c.is_new) ~ (" sel" if selected and selected.id == c.id) %}
+<li>{% if plan_id and c.can %}<a class="{{ css }}" id="carte-{{ c.id }}" data-item draggable="false" href="{{ request.url.path }}?carte={{ c.id }}#carte-{{ c.id }}" data-drag="{{ c.id }}" data-name="{{ t("plan.card.name", operation=c.operation or t("plan.cutting"), article=c.article) }}" data-can="{{ c.can|join(" ") }} personne"{% if selected and selected.id == c.id %} aria-current="true"{% endif %}>{{ inside(c) }}</a>
+{% else %}<div class="{{ css }}"{% if plan_id %} id="carte-{{ c.id }}"{% endif %} data-item>{{ inside(c) }}</div>{% endif %}</li>
+{% endmacro %}
+{% macro jobs(cards) %}{% if cards %}<ol class="jobs">{% for c in cards %}{{ job(c) }}{% endfor %}</ol>{% endif %}{% endmacro %}
+<div class="plan">
+  <section class="who none plan-column" aria-label="{{ t("plan.unassigned") }}"{% if plan_id %} data-drop="personne"{% endif %}>
+    <h3>{{ t("plan.unassigned") }}</h3>
+    {# D'abord ce qui peut être donné, puis ce qui attend (bloqué, personne ne sait faire). #}
+    {% set waiting = board.unassigned|selectattr("can")|list + board.unassigned|rejectattr("can")|list %}{% set more = waiting[shown_jobs:] %}
+    {{ jobs(waiting[:shown_jobs]) }}
+    {% if more %}<details class="fallback"{% if selected and selected in more %} open{% endif %}><summary>{{ t("plan.more", count=more|length) }}</summary>{{ jobs(more) }}</details>{% endif %}
+    {% if not board.unassigned %}<p class="soft">{{ t("plan.all_given") }}</p>{% endif %}
+    {% if plan_id and board.unassigned|selectattr("can")|list %}<form method="post" action="/plan/{{ plan_id }}/repartir{{ query }}"><button type="submit" class="plain">{{ t("plan.fill") }}</button></form>{% endif %}
+    {% if board.not_chosen %}<details class="fallback"{% if selected and selected in board.not_chosen %} open{% endif %}><summary>{{ t("plan.not_chosen", count=board.not_chosen|length) }}</summary>{{ jobs(board.not_chosen) }}</details>{% endif %}
+  </section>
+  <div class="team">
+  {% for column in board.columns %}
+  {% set finished = column.cards|selectattr("done")|list %}{% set open = column.cards|rejectattr("done")|list %}{% set more = open[shown_jobs:] %}
+  <section class="who plan-column" aria-label="{{ column.worker }}"{% if plan_id %} data-drop="{{ column.code }}" data-ranked{% endif %}>
+    <h3><span class="ini" aria-hidden="true">{{ column.worker[:1] }}</span>{{ column.worker }}</h3>
+    {% if column.reordered %}<p class="plan-change">{{ t("plan.card.reordered") }}</p>{% endif %}
+    {{ jobs(open[:shown_jobs]) }}
+    {% if more %}<details class="fallback"{% if selected and selected in more %} open{% endif %}><summary>{{ t("plan.more", count=more|length) }}</summary>{{ jobs(more) }}</details>{% endif %}
+    {% if finished %}<details class="fallback"><summary>{{ t("plan.finished", count=finished|length) }}</summary>{{ jobs(finished) }}</details>{% endif %}
+    {% if not column.cards %}<p class="soft">{{ t("plan.nothing_yet") }}</p>{% endif %}
+  </section>
+  {% endfor %}
+  </div>
+</div>

@@ -29,7 +29,7 @@
   <section class="zone today" aria-labelledby="choose-today" data-drop="" data-ranked>
     <h2 id="choose-today">{{ t("choose.today") }}</h2>
     {% for o, lot in work.picked %}{% set name = t("order.name", article=o.article, order=o.id) %}
-    <div class="row line picked" data-drag="{{ lot_key(o, lot) }}" data-name="{{ name }}">
+    <div class="row line picked" data-item data-drag="{{ lot_key(o, lot) }}" data-name="{{ name }}">
       <span class="rank">{{ loop.index }}</span>
       <div class="grow"><h3>{{ name }}</h3><p class="soft">{{ t("choose.picked", lot=lot_name(lot), count=lot.pieces, state=lot_state(lot)) }}</p></div>
       {% if not loop.first and pickable(lot) %}{{ move(lot_key(o, lot), t("choose.up_label", what=lot_name(lot) ~ ", " ~ name), "", rank=loop.index0 - 1, cls="up") }}{% endif %}

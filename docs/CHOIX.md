@@ -547,5 +547,15 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - « Planifier » ouvre cet écran ; le plan suivi ou à valider est à un clic, en haut.
 - Au doigt, pas de glisser : il gênerait le défilement. « Ajouter », la flèche et « Retirer » font la même chose.
 
+## 59. Plan du jour (23 décembre 2026, **décidé par Claude**, ADR 0042)
+- Un seul plan à l'écran : celui à valider s'il existe, sinon le plan suivi. L'autre, les règles et les actions rares sont sous « Autres actions ».
+- Le même écran sert au menu et à « Préparer ma journée ».
+- « Changer le plan » ouvre une copie du plan validé, qui reste suivi jusqu'à la validation de la copie. Un travail commencé y revient à celle qui l'a commencé.
+- Remettre un lot sans ouvrière y remet aussi la suite du lot, sinon le vérificateur refuserait l'ordre des opérations.
+- « Tout répartir » donne ce qui reste sans déplacer le reste, à celle qui sait faire et a le moins de travail. Cette comparaison reste dans le code et ne s'affiche jamais (ADR 0024).
+- Pendant le glisser, seules les colonnes des ouvrières qui savent faire l'opération restent actives. Au clic, seules elles sont proposées. Le vérificateur tranche toujours.
+- Un lot sans ouvrière est une seule carte, « Puis Finition », pas une carte par étape. Quatre cartes visibles par colonne, les autres repliées.
+- Le motif du changement (ADR 0035) reste possible au clic, pas au glisser.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
