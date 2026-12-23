@@ -7,6 +7,7 @@
 <ul class="tiles">
   {{- go("/ouvrieres", "nav.workers", "workers", t("more.present", here=more.present, total=more.workers)) }}
   {{- go("/blocages", "nav.issues", "issues", t("more.issues", count=more.stopped) if more.stopped else t("more.no_issue"), more.stopped) }}
+  {{- go("/machines", "nav.machines", "machines", t("more.broken", count=more.broken) if more.broken else t("more.all_running" if more.machines else "more.no_machine"), more.broken) }}
   {{- go("/articles", "nav.sheets", "articles", t("more.articles")) }}
   {{- go("/envois", "nav.shipments", "shipments", t("more.shipments", count=more.shipments) if more.shipments else t("more.no_shipment"), more.shipments) }}
 </ul>

@@ -40,7 +40,7 @@ Maquette validée par la porteuse du projet le 23 décembre 2026. Ordre : 8.1 �
 - ☑ **8.6 Assistant à droite.** *Critères :* ouvert et fermé depuis chaque écran ; formulaire en cours de saisie gardé.
 Suite, maquette validée par la porteuse du projet le même jour (écrans sous « Plus ») :
 - ☑ **8.7 « Plus » et ouvrières.** *Critères :* chaque tuile dit l'état de son écran ; présence et savoir-faire au même endroit ; plan dépassé signalé, avec un bouton pour le revoir.
-- ☐ **8.8 Machines** (ADR 0043). *Critères :* nom, opération, en marche ou en panne ; une panne arrête l'opération seulement si aucune autre machine ne la fait ; sans machine notée, rien ne change.
+- ☑ **8.8 Machines** (ADR 0043). *Critères :* nom, opération, en marche ou en panne ; une panne arrête l'opération seulement si aucune autre machine ne la fait ; sans machine notée, rien ne change.
 - ☐ **8.9 Soucis.** *Critères :* une question par écran ; aucun numéro de carte à taper ou à lire ; ce qui bloque se lève d'un clic.
 - ☐ **8.10 Articles et envois.** *Critères :* fiche lisible d'un coup d'œil ; envoi et pièces abîmées sur la même ligne ; contrôles inchangés.
 - ☐ **8.11 Grand écran et pointage.** *Critères :* lisible de loin ; code au pavé tactile ; aucune cause de blocage au mur.

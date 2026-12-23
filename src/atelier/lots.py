@@ -13,9 +13,8 @@ from enum import StrEnum
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from atelier.blockages import cause_of, open_blockages
+from atelier.blockages import Stops, cause_of, current_stops
 from atelier.models import (
-    Blockage,
     BlockageCause,
     Card,
     CardKind,
@@ -76,12 +75,12 @@ _RUNNING = {
 }
 
 
-def _lot(cards: list[Card], later: int, blockages: list[Blockage]) -> Lot:
+def _lot(cards: list[Card], later: int, stops: Stops) -> Lot:
     """`cards` : les cartes du lot, dans l'ordre des opérations ; `later` : opérations à venir
     qui n'ont pas encore de carte (la coupe n'est pas notée)."""
     first = cards[0]
     current = next((c for c in cards if c.status is not CardStatus.DONE), None)
-    cause = cause_of(blockages, current) if current is not None else None
+    cause = cause_of(stops, current) if current is not None else None
     if current is None:
         to_split = first.kind is CardKind.CUTTING and first.cut_quantity is None
         state = LotState.TO_SPLIT if to_split else LotState.READY
@@ -109,7 +108,7 @@ def _lot(cards: list[Card], later: int, blockages: list[Blockage]) -> Lot:
     )
 
 
-def _lots(order: ProductionOrder, cards: Iterable[Card], blockages: list[Blockage]) -> list[Lot]:
+def _lots(order: ProductionOrder, cards: Iterable[Card], stops: Stops) -> list[Lot]:
     position = {step.operation_id: step.position for step in order.steps}
     cuts: list[Card] = []
     reworks: list[Card] = []
@@ -121,11 +120,11 @@ def _lots(order: ProductionOrder, cards: Iterable[Card], blockages: list[Blockag
             reworks.append(card)
         else:
             batches[(card.variant_id, card.batch_number)].append(card)
-    lots = [_lot([c], len(position), blockages) for c in cuts if c.cut_quantity is None]
+    lots = [_lot([c], len(position), stops) for c in cuts if c.cut_quantity is None]
     for group in batches.values():
         group.sort(key=lambda c: position.get(c.operation_id or 0, 0))
-        lots.append(_lot(group, 0, blockages))
-    return lots + [_lot([c], 0, blockages) for c in reworks]
+        lots.append(_lot(group, 0, stops))
+    return lots + [_lot([c], 0, stops) for c in reworks]
 
 
 def orders_with_lots(session: Session) -> list[OrderWork]:
@@ -142,7 +141,7 @@ def orders_with_lots(session: Session) -> list[OrderWork]:
         .order_by(Card.variant_id, Card.batch_number, Card.id)
     ):
         cards[card.order_id].append(card)
-    blockages = open_blockages(session)
+    stops = current_stops(session)
     return [
         OrderWork(
             id=order.id,
@@ -151,7 +150,7 @@ def orders_with_lots(session: Session) -> list[OrderWork]:
             urgent=order.urgent,
             ready=sum(good_pieces(session, order).values()),
             total=sum(line.quantity for line in order.lines),
-            lots=tuple(_lots(order, cards[order.id], blockages)),
+            lots=tuple(_lots(order, cards[order.id], stops)),
         )
         for order in orders
     ]

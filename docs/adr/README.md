@@ -47,5 +47,6 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0040 | Session de la propriétaire close après 15 minutes sans action | Proposé |
 | 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Proposé |
 | 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Proposé |
+| 0043 | Table des machines, une panne arrête un travail si aucune autre machine ne le fait | Proposé |
 
 **Acceptés aussi, PR fusionnées :** 0037 (PR 105), 0038 et 0039 (PR 107), 0040 (PR 111), 0041 (PR 116). Le statut en tête de chaque ADR fait foi ; leurs lignes du tableau seront corrigées après la fusion de la PR 113, qui modifie les mêmes lignes.

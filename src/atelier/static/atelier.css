@@ -631,3 +631,5 @@ td { font-variant-numeric: tabular-nums; }
   thead th { font-size: 0.8125rem; }
   td { overflow-wrap: break-word; hyphens: auto; }
 }
+fieldset.chips { margin: 0; padding: 0; border: 0; }
+.chips legend { padding: 0 0 0.5rem; font-weight: 600; }

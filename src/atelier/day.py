@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from atelier.clock import workshop_day
 from atelier.events import record_event
+from atelier.machines import machines
 from atelier.models import (
     Blockage,
     Event,
@@ -90,6 +91,8 @@ def _issues_answered(session: Session, at: datetime) -> bool:
         .first()
     )
     if said_none is not None or session.query(Incident).filter_by(day=today).first() is not None:
+        return True
+    if any(m.down_since and workshop_day(m.down_since) == today for m in machines(session)):
         return True
     last = session.query(Blockage).order_by(Blockage.opened_at.desc()).first()
     return last is not None and workshop_day(last.opened_at) == today
