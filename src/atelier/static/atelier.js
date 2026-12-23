@@ -9,7 +9,8 @@ document.addEventListener("click", (event) => {
   if (!button) return;
   const input = button.parentElement.querySelector("input");
   const min = Number(input.min) || 0;
-  input.value = Math.max(min, (Number(input.value) || 0) + Number(button.dataset.step));
+  const value = Number(input.value.replace(",", ".")) || 0;
+  input.value = String(Math.max(min, value + Number(button.dataset.step))).replace(".", ",");
   input.dispatchEvent(new Event("input", { bubbles: true }));
 });
 

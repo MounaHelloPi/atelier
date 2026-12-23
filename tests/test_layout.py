@@ -82,7 +82,7 @@ def test_font_is_served_from_the_repository(client: TestClient) -> None:
 
 def test_stylesheet_address_changes_with_the_file(client: TestClient) -> None:
     # Sinon le navigateur garde l'ancien style en mémoire après une mise à jour.
-    version = int((STATIC / "atelier.css").stat().st_mtime)
+    version = int(max((STATIC / name).stat().st_mtime for name in ("atelier.css", "atelier.js")))
     assert f"{STYLESHEET}{version}" in client.get("/").text
 
 

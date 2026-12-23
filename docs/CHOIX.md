@@ -588,5 +588,10 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Une machine en panne reste dans « En ce moment » même si une autre fait son travail : sinon elle serait oubliée.
 - Un travail entier (fil manquant pour tout le surjet, par exemple) reste possible, replié en bas.
 
+## 64. Articles et envois (23 décembre 2026, **décidé par Claude**, maquette validée par la porteuse du projet)
+- Fiche : une ligne par étape, dans l'ordre, avec − et + pour les minutes ; le total est celui de la fiche enregistrée. Vider une ligne retire l'étape.
+- Envois : le bouton dit combien de pièces partent. Les pièces abîmées se comptent sur la même ligne, « à retoucher » et « à jeter » séparés (la maquette n'avait qu'un nombre) : la suite n'est pas la même.
+- Le bouton d'envoi disparaît pendant ce compte, comme sur la page de la commande : des pièces comptées mais pas notées seraient parties.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
