@@ -37,7 +37,7 @@ def hero_of(day: Day, *, plan_waits: bool) -> Hero:
         return Hero("home.hero.order", URLS["orders"])
     if next(step for step in day.steps if step.key == "plan").done:
         return Hero("home.hero.ready", "/plan")
-    return Hero("home.hero.choose", URLS["plan"])
+    return Hero("home.hero.choose", "/planifier")
 
 
 def register(
@@ -51,12 +51,12 @@ def register(
     factory: Callable[[], Session] = app.state.session_factory
 
     def long_date(day: date) -> str:
-        """« vendredi 15 janvier »."""
+        """« vendredi 15 janvier », « lundi 1er février »."""
         return translate(
             locale,
             "home.date",
             weekday=translate(locale, f"date.weekday.{day.weekday()}"),
-            day=day.day,
+            day="1er" if day.day == 1 else day.day,
             month=translate(locale, f"date.month.{day.month}"),
         )
 

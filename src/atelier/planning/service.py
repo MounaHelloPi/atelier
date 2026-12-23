@@ -16,7 +16,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.blockages import cause_of, open_blockages
+from atelier.clock import workshop_day
 from atelier.events import record_event
+from atelier.i18n import translate
 from atelier.models import (
     PRODUCING,
     Assignment,
@@ -37,6 +39,7 @@ from atelier.models import (
     Skill,
     Worker,
 )
+from atelier.picks import card_ranks
 from atelier.planning.agent import AgentClient, AgentResult, run_agent
 from atelier.planning.learning import clean_reason
 from atelier.planning.planner import build_plan
@@ -179,6 +182,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
         if p.card_id is not None:
             holders[p.card_id] = codes[p.worker_id]
     blockages = open_blockages(session)
+    rank_of = card_ranks(session, workshop_day(at))
     done = {
         (c.order_id, c.variant_id, c.batch_number, c.operation_id): c.id
         for c in session.query(Card).filter_by(kind=CardKind.BATCH, status=CardStatus.DONE)
@@ -247,9 +251,36 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
                 blocked=cause.value if cause else None,
                 next=coming,
                 previous_worker=previous_worker(card),
+                choice=rank_of(card) if rank_of else None,
             )
         )
-    return Snapshot(at=at, workers=workers, cards=cards)
+    return Snapshot(at=at, workers=workers, cards=cards, chosen=rank_of is not None)
+
+
+def _agent_view(snapshot: Snapshot) -> Snapshot:
+    """La photo sans les cartes que la propriétaire n'a pas choisies : l'agent ne planifie que le
+    reste. Une carte commencée, ou gardée par une ouvrière présente, y figure toujours."""
+    present = {w.code for w in snapshot.workers if w.present}
+    cards = [
+        c
+        for c in snapshot.cards
+        if not snapshot.set_aside(c) or c.status == "in_progress" or c.held_by in present
+    ]
+    return snapshot.model_copy(update={"cards": cards})
+
+
+def _complete(snapshot: Snapshot, proposal: PlanProposal, locale: str) -> PlanProposal:
+    """Ajoute au plan de l'agent les cartes qu'il n'a pas vues, marquées en attente. L'agent ne
+    pose jamais cette marque lui-même (ADR 0042)."""
+    seen = {c.id for c in _agent_view(snapshot).cards}
+    reason = translate(locale, "plan.reason.not_chosen")
+    kept = [UnassignedCard(card_id=u.card_id, reason=u.reason) for u in proposal.unassigned]
+    kept += [
+        UnassignedCard(card_id=c.id, reason=reason, held=True)
+        for c in snapshot.cards
+        if c.id not in seen
+    ]
+    return proposal.model_copy(update={"unassigned": kept})
 
 
 # Plans ----------------------------------------------------------------------------
@@ -360,7 +391,7 @@ def ask_agent(
         client,
         model=model,
         rules=planning.rules_text,
-        snapshot=planning.snapshot,
+        snapshot=_agent_view(planning.snapshot),
         max_steps=max_steps,
         context=context,
     )
@@ -375,11 +406,13 @@ def record_decision(
     max_steps: int,
     actor: str,
     extra: dict[str, Any] | None = None,
+    locale: str = "fr",
 ) -> Decision:
     """Trace la décision de l'agent (rejouable) et enregistre le plan s'il passe la vérification.
     `extra` : champs ajoutés à la trace (imprévu à l'origine de la demande, tâche 2.3)."""
-    violations = verify(planning.snapshot, result.proposal) if result.proposal else []
-    accepted = result.proposal is not None and not violations
+    proposal = _complete(planning.snapshot, result.proposal, locale) if result.proposal else None
+    violations = verify(planning.snapshot, proposal) if proposal else []
+    accepted = proposal is not None and not violations
     event = record_event(
         session,
         kind="plan.decision",
@@ -394,7 +427,7 @@ def record_decision(
             **result.tokens(),
             "error": result.error,
             "snapshot": planning.snapshot.model_dump(mode="json"),
-            "proposal": result.proposal.model_dump(mode="json") if result.proposal else None,
+            "proposal": proposal.model_dump(mode="json") if proposal else None,
             "violations": [v.model_dump(mode="json") for v in violations],
             "accepted": accepted,
             "transcript": result.transcript,
@@ -403,10 +436,10 @@ def record_decision(
     )
     session.flush()
     plan = None
-    if accepted and result.proposal is not None:
+    if accepted and proposal is not None:
         plan = _store_plan(
             session,
-            result.proposal,
+            proposal,
             source=PlanSource.AGENT,
             decision_event_id=event.id,
             actor=actor,

@@ -545,5 +545,14 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Quantité coupée limitée à 10 000 à la saisie : au-delà, c'est une faute de frappe.
 - L'ancien écran « article et commande » en tableau est remplacé ; « Un nouvel article » reste dans « Préparer ma journée ».
 
+## 58. Travail choisi pour la journée (23 décembre 2026, **décidé par Claude**, ADR 0042)
+- Le choix est une liste de lots pour un jour ; ajouter une commande ajoute ses lots. Une coupe choisie vaut pour les lots qu'elle donne. Sans choix, le plan prend tout, comme avant.
+- L'ordre choisi passe avant les règles. Un travail déjà commencé, ou gardé par une ouvrière présente, reste dans le plan même s'il n'est pas choisi.
+- Une commande qui devient urgente passe devant le choix du jour. Sans choix, les règles la mettent déjà en tête.
+- L'agent ne reçoit ni le choix ni les cartes écartées ; le code les ajoute à son plan, marquées « en attente ». Sa consigne et ses outils ne changent pas, donc pas de nouvelle eval.
+- Un lot bloqué ne s'ajoute pas : il reste à gauche avec sa cause.
+- « Planifier » ouvre cet écran ; le plan suivi ou à valider est à un clic, en haut.
+- Au doigt, pas de glisser : il gênerait le défilement. « Ajouter », la flèche et « Retirer » font la même chose.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

@@ -43,6 +43,7 @@ from atelier.orders import (
     update_order_steps,
     verify_quantities,
 )
+from atelier.picks import put_urgent_first
 from atelier.punching import operation_time
 from atelier.quality import (
     DefectCount,
@@ -464,6 +465,8 @@ def register(
             order = _get(session, ProductionOrder, order_id)
             try:
                 launch_order(session, order, actor=OWNER)
+                if order.urgent:
+                    put_urgent_first(session, workshop_day(clock()), order.id, actor=OWNER)
             except ValueError:
                 session.rollback()
                 return order_page(request, session, order, FormError("form.error.launch"))

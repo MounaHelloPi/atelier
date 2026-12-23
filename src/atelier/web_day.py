@@ -53,6 +53,7 @@ from atelier.orders import (
     save_tech_sheet,
     set_urgent,
 )
+from atelier.picks import put_urgent_first
 from atelier.planning.agent import AgentClient
 from atelier.planning.incidents import MAX_TEXT, IncidentError, prepare_reading, report_incident
 from atelier.planning.service import set_skills
@@ -430,6 +431,8 @@ def register(
                 except ValueError as exc:
                     raise FormError("form.error.launch") from exc
                 session.commit()
+                if order.urgent:
+                    put_urgent_first(session, workshop_day(clock()), order.id, actor=OWNER)
                 number = order.id
             except FormError as err:
                 session.rollback()
@@ -444,6 +447,8 @@ def register(
             order = get(session, ProductionOrder, order_id)
             try:
                 launch_order(session, order, actor=OWNER)
+                if order.urgent:
+                    put_urgent_first(session, workshop_day(clock()), order.id, actor=OWNER)
                 session.commit()
             except ValueError:
                 session.rollback()
@@ -459,6 +464,8 @@ def register(
                 if choice not in {"oui", "non"}:
                     raise ValueError(choice)
                 set_urgent(session, order, choice == "oui", actor=OWNER)
+                if order.urgent:
+                    put_urgent_first(session, workshop_day(clock()), order.id, actor=OWNER)
                 session.commit()
             except ValueError:
                 session.rollback()
