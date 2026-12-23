@@ -1,6 +1,6 @@
 # ADR 0038 : Le code construit le plan, l'agent traduit le texte libre
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-22
 - **Remplace en partie :** ADR 0013 (construction du plan par l'agent), ADR 0025 (formulaires réservés aux pannes), ADR 0026 (pas de nouveau plan automatique, par économie)
 - **Complète :** ADR 0036 et 0037 (règles et apprentissage), ADR 0039 (propositions de l'agent)

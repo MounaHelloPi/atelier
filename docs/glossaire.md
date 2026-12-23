@@ -9,7 +9,7 @@
 | Variante | Article + taille + couleur, identifiée par un SKU | |
 | Fiche technique | Dossier technique d'un article : opérations ordonnées, consigne, temps estimés | gamme |
 | Opération | Étape de fabrication choisie dans la liste gérée par la propriétaire | |
-| Ordre | Ordre de fabrication : quantités par variante, échéance, urgence, copie figée de la fiche | commande de fabrication |
+| Ordre | Ordre de fabrication : quantités par variante, échéance, urgence, copie figée de la fiche ; regroupe ses lots, comme un « epic » dans Jira. À l'écran de la propriétaire : « commande » | commande de fabrication, epic (à l'écran) |
 | Lot | Groupe de pièces coupées suivi ensemble ; taille par défaut réglable | paquet |
 | Carte | Carte de travail du plan : coupe, lot sur une opération ou retouche | tâche, ticket |
 | Plan | Affectation des cartes aux ouvrières, construite et vérifiée par le code, validée par la propriétaire | planning |
@@ -17,7 +17,7 @@
 | Lot de changements | Demande en texte libre traduite par l'agent : faits, nouveau plan et effets de bord, validés ou annulés ensemble | lot (réservé aux pièces) |
 | Chat | Conversation unique de la propriétaire avec l'agent, présente sur tous ses écrans | assistant, bot |
 | Carte de confirmation | Modification préparée par l'agent, vérifiée par le code, enregistrée seulement si la propriétaire confirme | |
-| Mode secours | Formulaires affichés quand l'agent est en panne | mode dégradé |
+| Mode secours | Bandeau qui dit pourquoi l'agent est en panne, avec les formulaires ; ceux-ci servent aussi en temps normal | mode dégradé |
 | Connexion | Entrée de la propriétaire par son mot de passe, écran `/connexion` ; les ouvrières ne se connectent pas | login, authentification (à l'écran) |
 | Session | Période après la connexion, close après 15 minutes sans action, au bout de 8 heures ou par « Se déconnecter » | |
 | Pointage | Arrivée, sortie, retour, départ, début et fin de lot, par code | |
