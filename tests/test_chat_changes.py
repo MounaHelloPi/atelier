@@ -503,9 +503,10 @@ def test_cancelled_order_is_no_longer_offered(client: TestClient, script: Script
     propose(client, script, wide_order())
     confirm(client)
     undo(client)
-    for path in ("/", "/journee/commandes", "/blocages", "/journee/soucis", "/envois", "/plan"):
+    paths = ("/", "/a-faire", "/planifier", "/journee/urgence", "/journee/commandes", "/plan")
+    for path in (*paths, "/blocages", "/journee/soucis", "/envois"):
         page = client.get(path).text.split('id="chat"')[0]
-        assert "Pantalon large, ordre" not in page and WIDE[0] not in page, path
+        assert "Pantalon large, " not in page and WIDE[0] not in page, path
     assert html("order_status.cancelled") in client.get("/ordres").text
     assert client.get("/ordres/2").status_code == 200
 

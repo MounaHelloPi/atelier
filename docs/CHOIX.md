@@ -495,6 +495,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Les faits récents envoyés à l'agent couvrent toute la conversation transmise, pas seulement le dernier message : sinon une panne racontée plus haut reparaîtrait. Quinze au plus.
 - La liste des cartes envoyée au chat ne contient plus le travail après la coupe, qui ne sert qu'au code.
 - Travail du jour déjà choisi (§58) : une commande que le lot rend urgente passe en tête du choix, comme par formulaire, et l'effet est annoncé. L'annulation remet l'ancien choix, sauf si la propriétaire l'a refait depuis. Une commande ordinaire attend d'être choisie, et la carte le dit.
+- Une commande annulée par « Tout annuler » disparaît de « À faire », de « Planifier » et de « Commande urgente » ; elle reste dans « Ordres », marquée « Annulé ».
 - Eval : 31 cas. Un départ prévu plus tard ne donne plus de carte ; trois cas ajoutés (plusieurs changements, commande ambiguë, machine en panne).
 
 ## 47. Session close après inactivité (22 décembre 2026, **décidé par Claude**, ADR 0040, demande de la porteuse du projet)
