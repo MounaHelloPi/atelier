@@ -524,5 +524,13 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Numéros 45, 46 et 51 à 53 : réservés aux PR 112, 113 et 118, encore ouvertes.
 - Le résumé ci-dessous dit encore « coût par appel non calculé » : l'eval le calcule depuis la PR 99. Ligne laissée telle quelle pour ne pas gêner la fusion de la PR 118.
 
+## 55. Accueil et menu court (23 décembre 2026, **décidé par Claude**, ADR 0042, demande de la porteuse du projet)
+- La question de l'accueil suit l'état de la journée : personne d'arrivé, plan à valider, aucun travail, travail à choisir, plan validé. Un seul bouton plein à la fois.
+- « Commande urgente » reste à l'accueil, à côté de « Nouvelle commande » : absente de la maquette, mais demandée la veille (§50).
+- L'équipe et l'avancement des commandes quittent l'accueil : ils sont dans le plan et dans « À faire ».
+- Un message écrit à l'accueil s'ouvre sur l'écran « Assistant ». La consigne de l'agent ne change pas.
+- Dessin d'un article choisi d'après les mots de son nom (veste, hoodie, pantalon, sinon un haut) ; il décore, le nom est toujours écrit.
+- Numéros 51 à 54 : réservés aux PR 112, 113, 118 et 119.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

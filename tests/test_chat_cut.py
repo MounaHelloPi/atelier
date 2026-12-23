@@ -78,7 +78,7 @@ def test_cuts_are_listed_for_the_agent(client: TestClient, script: Script) -> No
 def test_nothing_is_cut_before_confirmation(client: TestClient, script: Script) -> None:
     propose(client, script)
     assert batches(client) == []
-    page = client.get("/").text
+    page = client.get("/assistant").text
     assert escape(translate("fr", "chat.card.cut", order=1, sku="H-S")) in page
     assert escape(translate("fr", "chat.card.cut_quantity", quantity=24, ordered=25)) in page
     assert escape(translate("fr", "chat.card.cut_batches", sizes="10, 10, 4")) in page
@@ -91,7 +91,7 @@ def test_confirmation_creates_the_batches(client: TestClient, script: Script) ->
     assert batches(client) == [12, 12]  # une opération, deux lots ; double clic sans effet
     with db(client) as s:
         assert s.get(Card, 1).cut_quantity == 24
-    assert 'href="/ordres/1/coupe"' in client.get("/").text
+    assert 'href="/ordres/1/coupe"' in client.get("/assistant").text
 
 
 @pytest.mark.parametrize(

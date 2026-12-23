@@ -1,61 +1,32 @@
 {% extends "base.html" %}
+{% from "_garment.html" import rail %}
 {% block chat %}{% endblock %}
 {% block content %}
-<h1>{{ t("home.title") }}</h1>
-<p id="home-date" class="soft">{{ t("home.date", weekday=t(weekday_key), day=day, month=t(month_key)) }}</p>
-<section id="home-guide" class="panel guide day-strip" aria-labelledby="guide-title">
-  <div class="day-strip-head">
-    <h2 id="guide-title">{{ t("day.title") }}</h2>
-    {% if guide.next_step %}<p>{{ t("day.next") }} <strong>{{ t(day_step_key(guide.next_step)) }}</strong></p>
-    {% else %}<p>{{ t("day.ready") }}</p>{% endif %}
-    <p><a class="action" href="/journee">{{ t("day.resume" if guide.next_step else "day.see") }}</a>
-    <a class="action quiet" href="/journee/urgence">{{ t("day.urgent.button") }}</a></p>
+<div id="today" class="stack" hx-get="/" hx-select="#today" hx-swap="outerHTML" hx-trigger="every 30s">
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-text">
+    <p id="home-date">{{ t("home.date", weekday=t(weekday_key), day=day, month=t(month_key)) | capitalize }}</p>
+    <h1 id="hero-title">{{ t(hero.key) }}</h1>
+    <p>{{ t(hero.key ~ ".text", count=home.team|length) }}</p>
+    <a class="action big" href="{{ hero.url }}">{{ t(hero.key ~ ".act") }}</a>
+    <p class="hero-links"><a href="/journee/commandes">{{ t("home.new_order") }}</a> <a href="/journee/urgence">{{ t("home.urgent") }}</a></p>
   </div>
-  {% with current = none %}{% include "_day_steps.html" %}{% endwith %}
+  {{ rail() }}
 </section>
-<div class="home">
-{% include "_chat.html" %}
-<div id="today" hx-get="/" hx-select="#today" hx-select-oob="#home-date,#home-guide" hx-swap="outerHTML" hx-trigger="every 30s">
-  <div class="home-grid">
-    <section class="panel" aria-labelledby="decisions-title">
-      <h2 id="decisions-title">{{ t("home.decisions") }}</h2>
-      {% if home.decisions %}
-      <ul class="decisions">
-      {% for d in home.decisions %}
-        <li><a id="decision-{{ d.kind }}-{{ loop.index }}" href="{{ d.url }}">{{ t(decision_key(d), **d.params) }}</a></li>
-      {% endfor %}
-      </ul>
-      {% else %}<p>{{ t("home.no_decision") }}</p>{% endif %}
-    </section>
-    <section class="panel" aria-labelledby="team-title">
-      <h2 id="team-title">{{ t("home.team") }}</h2>
-      {% if home.team %}
-      <ul class="team">
-      {% for row in home.team %}
-        <li><span class="initial tint-{{ loop.index0 % 3 }}" aria-hidden="true">{{ row.first_name[0] }}</span><span><strong>{{ row.first_name }}</strong>
-        {% if row.current %}<span class="soft">{{ t("home.now", work=row.current.operation or t("plan.cutting"), quantity=row.current.quantity) }}</span>
-        {% elif row.next %}<span class="soft">{{ t("home.next", work=row.next.operation or t("plan.cutting"), quantity=row.next.quantity) }}</span>
-        {% else %}<span class="soft">{{ t("home.free") }}</span>{% endif %}</span></li>
-      {% endfor %}
-      </ul>
-      {% else %}<p>{{ t("home.nobody") }}</p>{% endif %}
-    </section>
-    <section class="panel" aria-labelledby="orders-title">
-      <h2 id="orders-title">{{ t("home.orders") }}</h2>
-      {% if home.orders %}
-      <ul class="progress-list">
-      {% for o in home.orders %}
-        <li>
-          <a id="order-{{ o.id }}" href="/ordres/{{ o.id }}">{{ o.article }}</a>{% if o.urgent %} <strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}
-          <span class="soft">{{ t("home.due", date=o.due_date.strftime("%d/%m/%Y")) }}</span>{% if due_today(o.due_date) %} <strong class="tag">{{ t("orders.due_today") }}</strong>{% endif %}
-          <progress max="100" value="{{ o.percent }}" aria-label="{{ t("home.ready", ready=o.ready, total=o.total) }}"></progress>
-          <span>{{ t("home.ready", ready=o.ready, total=o.total) }}</span>
-        </li>
-      {% endfor %}
-      </ul>
-      {% else %}<p>{{ t("home.no_order") }} <a href="/ordres">{{ t("orders.new") }}</a></p>{% endif %}
-    </section>
-  </div>
+<section aria-labelledby="decisions-title">
+  <h2 id="decisions-title">{{ t("home.decisions") }}</h2>
+  {% if home.decisions %}
+  {% with decisions = home.decisions[:shown] %}{% include "_decisions.html" %}{% endwith %}
+  {% if home.decisions|length > shown %}<p><a class="text-link" href="/a-faire">{{ t("home.all_decisions", count=home.decisions|length) }}</a></p>{% endif %}
+  {% else %}<p class="all-good">{{ t("home.no_decision") }}</p>{% endif %}
+</section>
 </div><!-- /today -->
-</div>
+<section aria-labelledby="say-title">
+  <h2 id="say-title">{{ t("home.say") }}</h2>
+  <form method="post" action="/chat" class="say">
+    <input type="hidden" name="screen" value="/assistant">
+    <input name="text" required maxlength="{{ chat_max_text }}" autocomplete="off" aria-labelledby="say-title" placeholder="{{ t("home.say_help") }}">
+    <button type="submit" class="quiet">{{ t("home.ask") }}</button>
+  </form>
+</section>
 {% endblock %}

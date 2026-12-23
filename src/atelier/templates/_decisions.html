@@ -1,0 +1,10 @@
+{# Ce qui attend la propriétaire : une ligne, un seul bouton. `decisions` vient de `home.py`. #}
+{% from "_garment.html" import garment %}
+<ul class="rows">
+{% for d in decisions %}
+  <li class="row line decision">{% if d.params.article %}{{ garment(garment_of(d.params.article)) }}{% endif %}
+    <div class="grow"><h3>{{ t(decision_label("what", d), **d.params) }}</h3>{% if d.params.article %}<p class="soft">{{ t("order.name", **d.params) }}</p>{% endif %}</div>
+    <a class="action quiet" id="decision-{{ d.kind }}-{{ loop.index }}" href="{{ d.url }}">{{ t(decision_label("act", d)) }}</a>
+  </li>
+{% endfor %}
+</ul>

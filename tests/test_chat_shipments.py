@@ -58,7 +58,7 @@ def test_nothing_leaves_before_confirmation(
 ) -> None:
     propose(client, script)
     assert shop.stock == {} and count(client, Shipment) == 0
-    page = client.get("/").text
+    page = client.get("/assistant").text
     assert escape(translate("fr", "chat.card.shipment", order=1, article="Robe")) in page
     assert escape(translate("fr", "chat.card.line", sku=M, quantity=12)) in page
     assert escape(translate("fr", "chat.card.shipment_note")) in page
@@ -74,7 +74,7 @@ def test_confirmation_sends_to_the_shop_once(
     with db(client) as s:
         assert s.get(ProductionOrder, 1).status is OrderStatus.PARTIALLY_DELIVERED
         assert s.get(ChatCard, 1).status is ChatCardStatus.CONFIRMED
-    assert 'href="/ordres/1"' in client.get("/").text
+    assert 'href="/ordres/1"' in client.get("/assistant").text
 
 
 def test_shop_down_keeps_the_shipment_waiting(

@@ -75,7 +75,7 @@ def tool_result(script: Script) -> dict[str, Any]:
 def test_nothing_changes_before_confirmation(client: TestClient, script: Script) -> None:
     propose(client, script)
     assert skills(client) == ({"ASM"}, False)
-    page = client.get("/").text
+    page = client.get("/assistant").text
     assert escape(translate("fr", "chat.card.skills", worker="A1 Amel")) in page
     assert escape(translate("fr", "chat.card.skills_added", operations="Finition")) in page
     assert escape(translate("fr", "chat.card.confirm.skills")) in page
@@ -89,7 +89,7 @@ def test_confirmation_saves_like_the_skills_screen(client: TestClient, script: S
         assert s.get(ChatCard, 1).status is ChatCardStatus.CONFIRMED
         event = s.query(Event).filter_by(kind="worker.skills_set").order_by(Event.id).all()[-1]
         assert (event.actor, event.payload["can_cut"]) == ("owner", True)
-    page = client.get("/").text
+    page = client.get("/assistant").text
     assert 'href="/ouvrieres/1/competences"' in page
 
 
@@ -103,7 +103,7 @@ def test_confirming_twice_saves_once(client: TestClient, script: Script) -> None
 
 def test_removing_a_skill(client: TestClient, script: Script) -> None:
     propose(client, script, add_operations=[], remove_operations=["ASM"], can_cut=True)
-    page = client.get("/").text
+    page = client.get("/assistant").text
     assert escape(translate("fr", "chat.card.skills_removed", operations="Assemblage")) in page
     act(client, "/chat/cartes/1/confirmer")
     assert skills(client) == (set(), True)
