@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from atelier.home import build_home
+from atelier.lots import orders_with_lots
 from atelier.models import Defect, Event, OrderStatus, ProductionOrder
 from atelier.quality import DefectCount, DefectRefusedError, record_defects
 from atelier.shipments import (
@@ -140,7 +140,7 @@ def test_order_is_not_done_while_pieces_wait_for_rework(ws: Workshop) -> None:
 def test_progress_counts_only_good_pieces(ws: Workshop) -> None:
     note(ws, M, rework=2, scrap=1)
     assert good_pieces(ws.s, ws.order) == {ws.variants[M]: 9}
-    assert build_home(ws.s, ws.at).orders[0].ready == 9
+    assert orders_with_lots(ws.s)[0].ready == 9
 
 
 def test_note_is_traced_without_any_worker(ws: Workshop) -> None:

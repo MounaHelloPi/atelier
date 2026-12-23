@@ -16,6 +16,7 @@ from atelier.db import create_all
 from atelier.garments import garment
 from atelier.home import Decision, build_home
 from atelier.i18n import translate
+from atelier.lots import orders_with_lots
 from atelier.main import create_app
 from atelier.models import (
     Article,
@@ -74,7 +75,7 @@ def _decisions(session: Session) -> list[str]:
 
 def test_empty_workshop(session: Session) -> None:
     home = build_home(session, NOW)
-    assert home.team == [] and home.orders == [] and home.decisions == []
+    assert home.team == [] and home.decisions == []
 
 
 def test_decisions_follow_the_order_until_the_shipment(session: Session) -> None:
@@ -97,7 +98,8 @@ def test_decisions_follow_the_order_until_the_shipment(session: Session) -> None
     _work(session, first, 10)
     view = build_home(session, NOW)
     assert [d.kind for d in view.decisions] == ["ship"]
-    assert (view.orders[0].ready, view.orders[0].total, view.orders[0].percent) == (10, 20, 50)
+    (work,) = orders_with_lots(session)
+    assert (work.ready, work.total, work.percent) == (10, 20, 50)
 
     validate_shipment(session, order, actor="owner")  # gardé en attente, pas encore envoyé
     assert _decisions(session) == ["resend"]

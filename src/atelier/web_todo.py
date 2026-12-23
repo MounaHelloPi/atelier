@@ -21,6 +21,8 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
         return {"all": len(kinds), "shipments": sum(k in {"ship", "resend"} for k in kinds)}
 
     templates.env.globals["waiting_decisions"] = waiting
+    templates.env.globals["lot_name_key"] = lambda lot: f"lot.{lot.kind.value}"
+    templates.env.globals["lot_state_key"] = lambda lot: f"lot.state.{lot.state.value}"
 
     @app.get("/a-faire", response_class=HTMLResponse)
     def show_todo(request: Request) -> Response:

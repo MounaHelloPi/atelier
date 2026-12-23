@@ -1,11 +1,11 @@
 """Accueil de la propriétaire (tâche 3.7, ADR 0027) : l'atelier du jour, en lecture seule.
 
-Trois réponses : ce qui attend une décision, qui est là, où en sont les commandes.
-L'avancement est celui de la commande : aucun chiffre par ouvrière (ADR 0024).
+Deux réponses : ce qui attend une décision et qui est là. L'avancement des commandes est dans
+« À faire » (`lots.py`).
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import datetime
 
 from sqlalchemy.orm import Session
 
@@ -21,37 +21,22 @@ from atelier.models import (
 )
 from atelier.planning.service import pending_plan
 from atelier.rework import awaits_result, rework_cards
-from atelier.shipments import defect_totals, good_pieces, pending_shipment, ready_to_ship
+from atelier.shipments import defect_totals, pending_shipment, ready_to_ship
 
 
 @dataclass(frozen=True)
 class Decision:
     """Ce qui attend la propriétaire ; `kind` donne la phrase du catalogue."""
 
-    kind: str  # home.decision.<kind>
+    kind: str  # decision.what.<kind> et decision.act.<kind>
     url: str
     params: dict[str, object]
-
-
-@dataclass(frozen=True)
-class OrderProgress:
-    id: int
-    article: str
-    due_date: date
-    urgent: bool
-    ready: int
-    total: int
-
-    @property
-    def percent(self) -> int:
-        return min(100, self.ready * 100 // self.total) if self.total else 0
 
 
 @dataclass(frozen=True)
 class Home:
     decisions: list[Decision]
     team: list[BoardRow]
-    orders: list[OrderProgress]
 
 
 def order_decision(session: Session, order: ProductionOrder) -> Decision | None:
@@ -99,17 +84,4 @@ def build_decisions(session: Session) -> list[Decision]:
 
 
 def build_home(session: Session, at: datetime) -> Home:
-    progress = []
-    for order in _open_orders(session):
-        if order.status is not OrderStatus.DRAFT:
-            progress.append(
-                OrderProgress(
-                    id=order.id,
-                    article=order.article.name,
-                    due_date=order.due_date,
-                    urgent=order.urgent,
-                    ready=sum(good_pieces(session, order).values()),
-                    total=sum(line.quantity for line in order.lines),
-                )
-            )
-    return Home(decisions=build_decisions(session), team=build_board(session, at), orders=progress)
+    return Home(decisions=build_decisions(session), team=build_board(session, at))

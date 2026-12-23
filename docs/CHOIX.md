@@ -530,7 +530,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - L'équipe et l'avancement des commandes quittent l'accueil : ils sont dans le plan et dans « À faire ».
 - Un message écrit à l'accueil s'ouvre sur l'écran « Assistant ». La consigne de l'agent ne change pas.
 - Dessin d'un article choisi d'après les mots de son nom (veste, hoodie, pantalon, sinon un haut) ; il décore, le nom est toujours écrit.
-- Numéros 51 à 54 : réservés aux PR 112, 113, 118 et 119.
+
+## 56. « À faire » : les lots sous leur commande (23 décembre 2026, **décidé par Claude**, ADR 0042)
+- Une ligne par commande, fermée au départ ; ouverte, elle montre ses lots, un point par étape (la coupe comprise) et l'état en toutes lettres. Aucune ouvrière nommée.
+- Tant que la coupe n'est pas notée, la variante est une seule ligne « Coupe » : les lots n'existent pas encore.
+- Seules les décisions se mettent à jour seules : rafraîchir la liste refermerait les commandes ouvertes.
+- Les brouillons ne sont pas dans la liste : ils attendent une décision, au-dessus.
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
