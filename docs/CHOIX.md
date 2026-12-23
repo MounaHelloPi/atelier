@@ -291,7 +291,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Décision (avant → après) | Alternative écartée | Raison | Fichier |
 |---|---|---|---|
 | Trois colonnes rangées par le code : à décider, en cours, fait aujourd'hui | cartes déplacées à la main | maquette validée par la porteuse du projet ; l'état vient des ordres et des pointages | `src/atelier/todo.py` |
-| Travail regroupé par ordre et opération (**décidé par Claude**) | une carte par lot | moins de cartes, et rien qui désigne une ouvrière (ADR 0024) | `src/atelier/todo.py` |
+| Travail regroupé par ordre et opération (**décidé par Claude**) | une carte par lot | moins de cartes, et rien qui désigne une ouvrière (ADR 0024). **À remplacer** : la porteuse du projet veut voir les lots, rangés par commande (23 décembre 2026, tâche 4.8) | `src/atelier/todo.py` |
 | Un lot en pause reste « en cours » (**décidé par Claude**) | quatrième colonne | il est commencé et pas fini | `src/atelier/todo.py` |
 | Nombre de décisions dans le menu (**décidé par Claude**) | aucun rappel | visible depuis chaque écran | `templates/_nav.html` |
 

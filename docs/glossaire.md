@@ -9,7 +9,7 @@
 | Variante | Article + taille + couleur, identifiée par un SKU | |
 | Fiche technique | Dossier technique d'un article : opérations ordonnées, consigne, temps estimés | gamme |
 | Opération | Étape de fabrication choisie dans la liste gérée par la propriétaire | |
-| Ordre | Ordre de fabrication : quantités par variante, échéance, urgence, copie figée de la fiche | commande de fabrication |
+| Ordre | Ordre de fabrication : quantités par variante, échéance, urgence, copie figée de la fiche ; regroupe ses lots, comme un « epic » dans Jira. À l'écran de la propriétaire : « commande » | commande de fabrication, epic (à l'écran) |
 | Lot | Groupe de pièces coupées suivi ensemble ; taille par défaut réglable | paquet |
 | Carte | Carte de travail du plan : coupe, lot sur une opération ou retouche | tâche, ticket |
 | Plan | Affectation des cartes aux ouvrières, construite et vérifiée par le code, validée par la propriétaire | planning |

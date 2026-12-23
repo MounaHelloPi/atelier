@@ -52,7 +52,8 @@ Construit par le code (ADR 0038), sans agent ni clé API :
 ### Suivi
 - Chaque ouvrière tape son code : arrivée, début et fin de lot, départ (ADR 0015).
 - Durée réelle à la place de l'estimation après 5 lots de la même opération (réglable), en médiane ; l'estimation reste visible.
-- Tableau « À faire » : ce qui attend une décision, ce qui est en cours, ce qui est fini aujourd'hui. Rangé par le code, par ordre et opération, jamais par ouvrière.
+- Tableau « À faire » : ce qui attend une décision, ce qui est en cours, ce qui est fini aujourd'hui. Rangé par le code, jamais par ouvrière.
+- **Lots par commande** (décision du 23 décembre 2026, à coder) : la propriétaire peut à tout moment voir les lots dans une liste de tâches. La commande regroupe ses lots, comme un « epic » regroupe ses tickets dans Jira : on voit l'avancement de la commande, puis chaque lot et son état (à faire, en cours, bloqué, terminé). L'état vient des pointages, rien n'est déplacé à la main, et aucune ouvrière n'est nommée. Aujourd'hui, le tableau « À faire » additionne les pièces par opération et ne montre ni les lots un par un, ni ceux qui restent à commencer.
 - Grand écran : prénom, lot en cours, lot suivant. Jamais de motif, de retard ni de note.
 - Imprévus en texte libre : l'agent reformule et demande ce qui manque, puis un plan est proposé. Rappel à l'écran de ne pas écrire de nom. Journée « à compléter » marquée sur l'imprévu, sans effet en démo (ADR 0024).
 - Sortie en cours de journée : code à la sortie et au retour ; durée seule, jamais le motif ; temps déduit du lot en cours. Le lot peut être repris par une autre. Un nouveau plan est proposé après 30 minutes sans retour (réglable) ; bouton « replanifier » disponible avant.
@@ -69,7 +70,7 @@ Construit par le code (ADR 0038), sans agent ni clé API :
 
 ## 5. Ambiance et blocages (ADR 0024)
 - Principe : l'ambiance de l'atelier doit être douce et efficace.
-- Deux critères pour chaque écran, dans cet ordre : une personne peu habituée à l'informatique s'en sort seule ; la propriétaire, femme de terrain, comprend au premier regard et finit en peu d'étapes. Une question par écran ; un état ne ressemble jamais à un bouton, un bouton dit son action.
+- Deux critères pour chaque écran, dans cet ordre : une personne peu habituée à l'informatique s'en sort seule ; la propriétaire, femme de terrain, comprend au premier regard et finit en peu d'étapes. Une question par écran ; un état ne ressemble jamais à un bouton, un bouton dit son action. Les lots se retrouvent toujours au même endroit, rangés sous leur commande.
 - Interface chaleureuse (ADR 0027, couleurs de l'ADR 0032) : prénom d'abord, mots de tous les jours, avancement de la commande et jamais par ouvrière, blocage montré par sa cause.
 - Aucune évaluation individuelle : ni à 30 jours, ni note, ni classement, ni rendement, ni seuil, ni horaire ou tolérance.
 - L'écran montre les blocages et leur cause (absence, machine, matière, consigne, etc.). « Machine » est une simple cause, sans table des machines. Affiché à la propriétaire seulement, pas au grand écran.

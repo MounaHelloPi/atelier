@@ -10,16 +10,17 @@ La seule liste de priorités du projet, à jour le 23 décembre 2026. Critères 
 | 1 | Eval réelle acceptée sur les 31 cas (tâche 7.5) | porteuse du projet | 30 sur 31 le 22 décembre ; correctif dans la PR 118, à relancer |
 | 2 | Fusionner les PR 118, 112 puis 113 | Claude, après le verdict « accepté » | attend le n° 1 |
 | 3 | Imprévus de l'écran Soucis : dernier plan encore construit par l'agent (ADR 0038) | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
-| 4 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
-| 5 | Premier essai réel de l'auto-apprentissage (A.2, A.3) | porteuse du projet, avec Claude | jamais fait ; possible depuis le retour du crédit API |
-| 6 | Démo : rejouer les étapes 7 à 9 de `docs/demo.md`, relever les tokens réels (tâche 7.6) | Claude | attend le n° 2 |
-| 7 | Faire essayer « Préparer ma journée » et le pointage à une personne qui ne connaît pas l'outil (tâche 3.10) | porteuse du projet | en retard : prévu vers le 20 décembre |
-| 8 | Répétition complète dans Docker, connectée, puis plan B (tâches 6.4 et 6.5) | porteuse du projet | jamais fait avec la connexion ; dernier essai Docker le 12 décembre |
-| 9 | Vidéo de secours, pendant une répétition réussie | porteuse du projet | attend le n° 8 ; prévue du 11 au 14 janvier |
+| 4 | Tableau « À faire » : les lots rangés sous leur commande (tâche 4.8) | Claude, après validation du plan | décidé le 23 décembre, pas codé |
+| 5 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
+| 6 | Premier essai réel de l'auto-apprentissage (A.2, A.3) | porteuse du projet, avec Claude | jamais fait ; possible depuis le retour du crédit API |
+| 7 | Démo : rejouer les étapes 7 à 9 de `docs/demo.md`, relever les tokens réels (tâche 7.6) | Claude | attend le n° 2 |
+| 8 | Faire essayer « Préparer ma journée » et le pointage à une personne qui ne connaît pas l'outil (tâche 3.10) | porteuse du projet | en retard : prévu vers le 20 décembre |
+| 9 | Répétition complète dans Docker, connectée, puis plan B (tâches 6.4 et 6.5) | porteuse du projet | jamais fait avec la connexion ; dernier essai Docker le 12 décembre |
+| 10 | Vidéo de secours, pendant une répétition réussie | porteuse du projet | attend le n° 9 ; prévue du 11 au 14 janvier |
 
-Si le temps manque, réduire d'abord les n° 4 et 5. Les n° 1, 2, 8 et 9 ne se sautent pas.
+Si le temps manque, réduire d'abord les n° 4 à 6. Les n° 1, 2, 9 et 10 ne se sautent pas.
 
-### À vérifier à la répétition (n° 8)
+### À vérifier à la répétition (n° 9)
 - Mot de passe de démo posé dans `.env`, sous forme de haché (`docs/installation.md` §4 ter).
 - Session close après 15 minutes, vue dans un vrai navigateur.
 - Pointage ouvert dans un autre profil du navigateur, sinon une ouvrière atteint les écrans de la propriétaire tant que sa session est ouverte (ADR 0040).
@@ -37,6 +38,7 @@ Si le temps manque, réduire d'abord les n° 4 et 5. Les n° 1, 2, 8 et 9 ne se 
 8. Le reste : « Après la démo » et « Idées » dans `docs/planification.md`.
 
 ## Décidé, à ne pas rouvrir sans raison nouvelle
+- La commande regroupe ses lots, dans une liste de tâches toujours accessible (23 décembre 2026).
 - Le code construit le plan, l'agent n'est pas nécessaire (ADR 0038).
 - Règle « même ouvrière pour tout le lot » : disponible, non activée (ADR 0041).
 - Réutiliser tel quel un ancien plan validé : écarté, aucune situation ne s'est répétée sur 16 plans de démo.
