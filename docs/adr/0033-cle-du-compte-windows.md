@@ -1,6 +1,6 @@
 # ADR 0033 : L'atelier retrouve la clé de l'agent dans le compte Windows
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-13
 - **Complète :** ADR 0017 (démo locale), règle « Données et secrets » de `CLAUDE.md`
 

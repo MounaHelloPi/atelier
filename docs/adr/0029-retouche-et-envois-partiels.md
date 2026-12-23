@@ -1,6 +1,6 @@
 # ADR 0029 : La retouche est une carte du plan, l'ordre peut être partiellement livré
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-12
 - **Complète :** ADR 0013 (vérification du plan), ADR 0016 (ordres et cartes), ADR 0024 (pas d'évaluation), ADR 0028 (pièces abîmées)
 
