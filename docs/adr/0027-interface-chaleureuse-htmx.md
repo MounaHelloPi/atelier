@@ -1,6 +1,6 @@
 # ADR 0027 : Interface chaleureuse, pages du serveur et htmx
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-12
 - **Complète :** ADR 0014 (textes), ADR 0015 (pointage), ADR 0024 (ambiance), ADR 0025 (chat)
 
