@@ -1,6 +1,6 @@
 # Choix du projet
 
-Relevé à partir du code réel (branche `feat/e1-6-plan`, 5 décembre 2026), pas seulement des ADR.
+Commencé le 5 décembre 2026 à partir du code réel, complété à chaque choix. Une section plus récente l'emporte sur une plus ancienne : la section 8, qui décrit l'agent comme planificateur, est remplacée par les sections 42 et 43 (ADR 0038).
 Marques : **absent** (rien dans le code), **par défaut** (valeur ou comportement non choisi explicitement), **écart** (le code diffère des specs ou des ADR), **décidé par Claude** (choix réversible pris seul).
 Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 
@@ -61,7 +61,7 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 ## 6. Interface
 | Choix | Alternative écartée | Raison | Fichier |
 |---|---|---|---|
-| Pages serveur Jinja, formulaires HTML classiques | application JavaScript | ADR 0014 ; **écart** : HTMX prévu par l'ADR est **absent** des gabarits | `src/atelier/templates/` |
+| Pages serveur Jinja, formulaires HTML classiques | application JavaScript | ADR 0014 ; htmx ajouté depuis (ADR 0027, plus bas) | `src/atelier/templates/` |
 | Textes dans un catalogue JSON, fonction `t(clé)`, clé absente = erreur | Babel / gettext | ADR 0014 : pas de compilation pour deux langues | `src/atelier/i18n.py`, `src/atelier/locales/fr.json` |
 | Grand écran (`/grand-ecran`) rechargé par une balise `meta refresh` toutes les 30 s, valeur en dur (**décidé par Claude**) | HTMX qui interroge le serveur, WebSocket | aucune dépendance ni JavaScript ; HTMX absent du dépôt | `src/atelier/web_board.py` |
 | Grand écran : les champs affichables sont une **liste blanche** (`BoardRow`, `BoardCard`) ; un test casse si un champ est ajouté (**décidé par Claude**) | filtrer dans le gabarit | « ni motif, ni retard, ni note » garanti par la structure, pas par la vigilance | `src/atelier/board.py`, `tests/test_board.py` |
@@ -95,8 +95,8 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 | Ports liés à `127.0.0.1` : atelier et boutique factice joignables depuis le poste seul | ouverts au réseau local (tablette) | aucune authentification ; `/_mock/*` pilote la boutique factice ; l'ADR 0017 ne prévoit aucune URL publique (**validé par la porteuse du projet** le 9 décembre 2026, option A, en attendant le choix de la propriétaire) | `compose.yaml` |
 | Image de la boutique factice sans outils de test (`requirements.txt` pour l'exécution, `requirements-dev.txt` pour les tests) | un seul fichier | image plus petite, rien d'inutile à l'exécution (**décidé par Claude**) | `tools/boutique-mock/` |
 | Noms de service et de volume en français (`atelier`, `boutique`, `atelier-donnees`) | noms anglais | termes du métier lus par la propriétaire dans `docker compose ps`, pas des identifiants de code (**décidé par Claude**) | `compose.yaml` |
-| Essai de la tâche 1.9 : scénario écrit, une ligne par action avec l'attendu, essais de refus et grille d'écarts ; base vide au départ, boutique arrêtée puis relancée pour essayer le renvoi sans doublon | essai libre avec le seul guide | chaque critère de l'étape 1 a sa vérification à l'écran ; écarts notés de la même façon ; rejoué dans Docker le 12 décembre 2026 en soumettant les formulaires des pages (sans navigateur), sur les ports 18000 et 18081 par un fichier de surcharge hors dépôt, le port 8000 étant pris par un serveur lancé à la main (**décidé par Claude**) | `docs/essai-1-9.md` |
-| Tâche 1.9 validée sur un essai joué par Claude. Avant : essai par la propriétaire exigé. Après : essai et décision délégués par la porteuse du projet (**décidé par Claude** : validée) | attendre un essai humain | toutes les étapes conformes, refus compris ; formulaires des pages soumis par script, lot 1 pointé au navigateur ; l'avis d'usage reste à recueillir | `docs/essai-1-9.md` |
+| Essai de la tâche 1.9 : scénario écrit, une ligne par action avec l'attendu, essais de refus et grille d'écarts ; base vide au départ, boutique arrêtée puis relancée pour essayer le renvoi sans doublon | essai libre avec le seul guide | chaque critère de l'étape 1 a sa vérification à l'écran ; écarts notés de la même façon ; rejoué dans Docker le 12 décembre 2026 en soumettant les formulaires des pages (sans navigateur), sur les ports 18000 et 18081 par un fichier de surcharge hors dépôt, le port 8000 étant pris par un serveur lancé à la main (**décidé par Claude**) | `docs/archive/essai-1-9.md` |
+| Tâche 1.9 validée sur un essai joué par Claude. Avant : essai par la propriétaire exigé. Après : essai et décision délégués par la porteuse du projet (**décidé par Claude** : validée) | attendre un essai humain | toutes les étapes conformes, refus compris ; formulaires des pages soumis par script, lot 1 pointé au navigateur ; l'avis d'usage reste à recueillir | `docs/archive/essai-1-9.md` |
 | CI GitHub Actions : `ruff`, `pytest`, recherche de secrets gitleaks | contrôle local seul | ADR 0011 | `.github/workflows/ci.yml` |
 | Sauvegardes, journaux applicatifs, supervision : **absents** | — | après la démo | — |
 
@@ -114,7 +114,7 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 | Appel au modèle **hors transaction** : photo lue, transaction fermée, appel, puis trace dans une nouvelle transaction | tout dans une transaction | la base n'est pas bloquée pendant l'appel | `src/atelier/planning/service.py` |
 | Vérificateur en code : absente, compétence, ordre des opérations, oublié, double, lot en cours ou en pause déplacé ; plan refusé jamais enregistré | confiance dans le modèle | invariant de `CLAUDE.md` | `src/atelier/planning/verifier.py` |
 | Revérification à chaque modification et à la validation ; plan devenu faux = invalidé | vérifier une seule fois | l'atelier bouge entre proposition et validation | `src/atelier/planning/service.py` |
-| Trace de chaque décision dans le journal : modèle, version des règles, tokens, photo, proposition, violations, transcription ; rejouable par `replay_decision` | journaux texte | invariant « tracé et rejouable » ; **écart** : tokens relevés, **coût non calculé** | `src/atelier/planning/service.py` |
+| Trace de chaque décision dans le journal : modèle, version des règles, tokens, photo, proposition, violations, transcription ; rejouable par `replay_decision` | journaux texte | invariant « tracé et rejouable » ; tokens relevés ; coût calculé par l'eval (PR 99) | `src/atelier/planning/service.py` |
 | Repli manuel si le modèle ne répond pas, avec la même vérification | pas de repli | démo sans réseau | `src/atelier/planning/service.py` (`manual_plan`) |
 | Surveillance des sorties : tâche `asyncio` lancée au démarrage de l'application (`lifespan`), toutes les 60 s **par défaut** (paramètre `replan_check_seconds` de `create_app`, None la coupe) ; vérification dans un fil à part (`asyncio.to_thread`), une erreur est journalisée et la boucle continue (**décidé par Claude**) | `apscheduler`, tâche externe (cron) | aucune dépendance ; **effet** : avec plusieurs processus du serveur, chacun surveillerait (un seul processus en démo) | `src/atelier/main.py` |
 | Plan demandé après 30 min de sortie **par défaut** (`ATELIER_EXIT_REPLAN_MINUTES`) ; une demande au plus par sortie, notée `plan.auto_requested` avant l'appel au modèle, même si l'agent ne répond pas ou si le plan est refusé ; aucune demande tant qu'un plan attend (**décidé par Claude**) | redemander à chaque passage | borne le coût : pas un appel par minute quand le modèle est en panne | `src/atelier/planning/auto.py` |
@@ -153,7 +153,7 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 | Motif de correction : 500 caractères au plus, sans prénom (même contrôle que les imprévus) (**décidé par Claude**) | motif libre | le journal ne garde que des codes | `src/atelier/corrections.py`, `src/atelier/names.py` |
 | Heure de correction saisie dans le fuseau de l'atelier (`from_local`), stockée en UTC | saisie en UTC | la propriétaire lit l'heure de l'atelier | `src/atelier/clock.py`, `src/atelier/web_corrections.py` |
 | Grand écran : une ouvrière sortie reste affichée (sinon son absence se verrait) ; son lot en pause redevient son lot suivant (**décidé par Claude**) | `src/atelier/board.py` |
-| Quantité coupée saisie seulement sur une carte de coupe terminée ; 0 refusé ; supérieure à la commande acceptée, aucun contrôle (à confirmer avec la propriétaire) | `src/atelier/cutting.py` |
+| Quantité coupée saisie seulement sur une carte de coupe terminée ; 0 refusé ; supérieure à la commande acceptée ; choix à l'envoi (§26) | `src/atelier/cutting.py` |
 | Lots proposés : lots pleins de 10 **par défaut** (`ATELIER_DEFAULT_BATCH_SIZE`) plus un lot pour le reste ; tailles ajustables, chacune ≥ 1, somme = quantité coupée | `src/atelier/cutting.py` |
 | Mêmes lots, avec le même numéro, créés sur chaque opération de l'ordre | `src/atelier/cutting.py` |
 | Lots d'une variante refaits (anciennes cartes **supprimées**, suppression tracée `card.deleted`) seulement si aucun n'a commencé ni n'est dans un plan | `src/atelier/cutting.py` |
@@ -174,7 +174,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Évaluation individuelle à J30 retirée de la démo. Avant : note sur ponctualité et défauts, seuils, correction avec motif (SPEC §5). Après : blocages et leur cause, sans note ni classement | évaluation réduite | décision de la propriétaire ; ambiance douce et efficace | `SPEC.md` §5, `docs/adr/0024-perimetre-demo-etape-4.md` |
 | Causes de blocage : absence, machine, matière, consigne, autre. Avant : rien. Après : une cause en texte par blocage ; « machine » sans table des machines | table des machines | décision de la propriétaire | `docs/planification.md` 4.3 |
 | Blocage et plan. Avant : une carte faisable par une présente devait être affectée, même machine en panne. Après : la propriétaire déclare le blocage, le plan retient les cartes | l'agent retient une carte de lui-même ; replanification automatique | le code distingue une panne d'un oubli ; pas d'appel payant sans demande (**décidé par Claude**) | `docs/adr/0026-blocage-declare-et-plan.md` |
-| Blocages affichés à la propriétaire ; grand écran : à confirmer. Avant : rien. Après : écran de la propriétaire seulement (**décidé par Claude**, à confirmer) | grand écran dès maintenant | le grand écran ne montre ni motif ni retard ; ouvert à la question dans `docs/A-FAIRE.md` | `docs/A-FAIRE.md` |
+| Blocages affichés à la propriétaire. Avant : rien. Après : écran de la propriétaire seulement (confirmé par la propriétaire le 13 décembre 2026) | grand écran dès maintenant | le grand écran ne montre ni motif ni retard | `CLAUDE.md` |
 | Horaires par jour et tolérance retirés. Avant : prévus (tâche 4.3, SPEC §5). Après : absents (**décidé par Claude**) | les garder sans évaluation | ils ne servaient qu'à l'évaluation | `SPEC.md` §5 |
 | Pièces abîmées. Avant : toute pièce finie partait en stock. Après : la propriétaire note avant l'envoi combien sont à retoucher ou à jeter ; sans saisie, tout est bon ; une pièce jetée n'est pas refabriquée | contrôle obligatoire ; refabrication automatique | règles validées par la porteuse du projet le 12 décembre 2026 | `src/atelier/quality.py`, `docs/adr/0028-pieces-abimees-avant-envoi.md` |
 | Saisie des pièces abîmées refusée si le nombre de pièces prêtes affiché a changé (**décidé par Claude**) | bouton désactivé en JavaScript | un double clic ne compte pas deux fois, même sans JavaScript | `src/atelier/quality.py` |
@@ -291,7 +291,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 | Décision (avant → après) | Alternative écartée | Raison | Fichier |
 |---|---|---|---|
 | Trois colonnes rangées par le code : à décider, en cours, fait aujourd'hui | cartes déplacées à la main | maquette validée par la porteuse du projet ; l'état vient des ordres et des pointages | `src/atelier/todo.py` |
-| Travail regroupé par ordre et opération (**décidé par Claude**) | une carte par lot | moins de cartes, et rien qui désigne une ouvrière (ADR 0024) | `src/atelier/todo.py` |
+| Travail regroupé par ordre et opération (**décidé par Claude**) | une carte par lot | moins de cartes, et rien qui désigne une ouvrière (ADR 0024). **À remplacer** : la porteuse du projet veut voir les lots, rangés par commande (23 décembre 2026, tâche 4.8) | `src/atelier/todo.py` |
 | Un lot en pause reste « en cours » (**décidé par Claude**) | quatrième colonne | il est commencé et pas fini | `src/atelier/todo.py` |
 | Nombre de décisions dans le menu (**décidé par Claude**) | aucun rappel | visible depuis chaque écran | `templates/_nav.html` |
 
@@ -524,6 +524,22 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Seules les commandes lancées et non finies sont proposées ; un lien mène à l'écran Commandes pour les autres.
 - Un lot fini depuis la validation reste dans le plan suivi, marqué « Terminé ». Écarté : le retirer, car le plan affiché ne serait plus celui qui a été validé.
 - Deux écrans ouverts à la fois sur une base neuve créaient deux fois la même version des règles (erreur 500) : le second lit maintenant celle du premier.
+
+## 54. Documentation réorganisée (23 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
+- Une seule liste de priorités, `docs/FEUILLE-DE-ROUTE.md`. Avant : quatre listes (`CLAUDE.md`, `SPEC.md` §8, `docs/planification.md`, `docs/A-FAIRE.md`) qui se contredisaient.
+- `docs/A-FAIRE.md` ne garde que les actions et décisions de la porteuse du projet, et les écarts connus ; `docs/planification.md`, que les tâches ouvertes.
+- Rien n'est supprimé : documents remplacés dans `docs/archive/`, ancienne numérotation comprise. Écarté : archiver les anciens rapports d'eval, car l'eval s'y compare.
+- ADR 0026 à 0033, 0037 à 0041 passés à « Accepté » : leurs PR sont fusionnées. Seule la ligne de statut change.
+- Numéros 45, 46 et 51 à 53 : réservés aux PR 112, 113 et 118, encore ouvertes.
+- Le résumé ci-dessous dit encore « coût par appel non calculé » : l'eval le calcule depuis la PR 99. Ligne laissée telle quelle pour ne pas gêner la fusion de la PR 118.
+
+## 55. Accueil et menu court (23 décembre 2026, **décidé par Claude**, ADR 0042, demande de la porteuse du projet)
+- La question de l'accueil suit l'état de la journée : personne d'arrivé, plan à valider, aucun travail, travail à choisir, plan validé. Un seul bouton plein à la fois.
+- « Commande urgente » reste à l'accueil, à côté de « Nouvelle commande » : absente de la maquette, mais demandée la veille (§50).
+- L'équipe et l'avancement des commandes quittent l'accueil : ils sont dans le plan et dans « À faire ».
+- Un message écrit à l'accueil s'ouvre sur l'écran « Assistant ». La consigne de l'agent ne change pas.
+- Dessin d'un article choisi d'après les mots de son nom (veste, hoodie, pantalon, sinon un haut) ; il décore, le nom est toujours écrit.
+- Numéros 51 à 54 : réservés aux PR 112, 113, 118 et 119.
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

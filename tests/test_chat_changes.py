@@ -348,7 +348,7 @@ def test_stale_lot_is_recomputed_not_applied(client: TestClient, script: Script)
         assert second.status is ChatCardStatus.PENDING
         assert first.payload["changes"] == second.payload["changes"]
         assert first.payload["result"] != second.payload["result"]
-    assert html("chat.changes.renewed") in client.get("/").text
+    assert html("chat.changes.renewed") in client.get("/assistant").text
     confirm(client, 2)
     with db(client) as s:
         assert s.get_one(ProductionOrder, 1).urgent is True
@@ -373,7 +373,7 @@ def test_change_already_made_by_form_closes_the_card(client: TestClient, script:
     with db(client) as s:
         assert s.get_one(ChatCard, 1).status is ChatCardStatus.INVALID
         assert s.query(Punch).filter_by(kind=PunchKind.DEPARTURE).count() == 1
-    assert html("punch.error.not_present") in client.get("/").text
+    assert html("punch.error.not_present") in client.get("/assistant").text
 
 
 # Annuler en bloc ---------------------------------
@@ -428,7 +428,7 @@ def test_undo_is_refused_after_a_newer_plan(client: TestClient, script: Script) 
     with db(client) as s:
         newer = s.query(Plan).filter_by(status=PlanStatus.PROPOSED).one().id
     client.post(f"/plan/{newer}/valider")
-    assert html("chat.changes.undo") not in client.get("/").text
+    assert html("chat.changes.undo") not in client.get("/assistant").text
     assert html("chat.changes.error.undo_plan") in undo(client).text
 
 
@@ -447,7 +447,7 @@ def test_undo_proposes_a_plan_when_the_old_one_no_longer_fits(
         assert s.get_one(ProductionOrder, 1).urgent is False
         assert s.query(Plan).filter_by(status=PlanStatus.VALIDATED).count() == 0
         assert s.query(Plan).filter_by(status=PlanStatus.PROPOSED).count() == 1
-    assert 'action="/chat/cartes/2/confirmer"' in client.get("/").text
+    assert 'action="/chat/cartes/2/confirmer"' in client.get("/assistant").text
 
 
 def test_cancelled_order_is_no_longer_offered(client: TestClient, script: Script) -> None:

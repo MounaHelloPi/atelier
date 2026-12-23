@@ -136,8 +136,8 @@ def test_from_an_empty_database_to_a_validated_plan_without_the_menu(
         return str(client.get("/journee").headers["location"])
 
     home = client.get("/").text
-    assert 'href="/journee"' in home.split("<main", 1)[1]
-    assert says(home, "day.step.team")
+    assert 'href="/journee/equipe"' in home.split("<main", 1)[1]
+    assert says(home, "home.hero.team.act")
 
     assert next_step() == "/journee/equipe"
     page = client.get("/journee/equipe").text
@@ -175,7 +175,7 @@ def test_from_an_empty_database_to_a_validated_plan_without_the_menu(
     assert says(page, "day.plan.done")
     with client.factory() as s:  # type: ignore[attr-defined]
         assert s.query(Plan).one().status is PlanStatus.VALIDATED
-    assert says(client.get("/").text, "day.ready")
+    assert says(client.get("/").text, "home.hero.ready")
     assert next_step() == "/journee/plan"
 
 

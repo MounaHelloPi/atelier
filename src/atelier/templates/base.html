@@ -17,9 +17,7 @@
   {% block header %}
   <div class="sidebar">
   <header class="site-header">
-    <button type="button" class="menu-button quiet" popovertarget="menu">{% from "_icon.html" import icon %}{{ icon("menu") }}{{ t("nav.open") }}</button>
     <a class="brand" href="/">{{ t("app.name") }}</a>
-    <a class="to-chat" href="#chat">{{ t("chat.title") }}</a>
   </header>
   {% include "_nav.html" %}
   </div>

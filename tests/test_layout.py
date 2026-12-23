@@ -30,18 +30,24 @@ OWNER_PAGES = [
     "/ouvrieres",
     "/plan",
     "/plan/manuel",
+    "/assistant",
+    "/plus",
 ]
 KIOSK_PAGES = ["/pointage", "/grand-ecran"]
-MENU = [
-    "/a-faire",
-    "/envois",
-    "/operations",
-    "/articles",
+MENU = ["/", "/a-faire", "/plan", "/assistant", "/plus"]
+# Tout ce que le menu ne montre plus reste à un clic, sous « Plus ».
+MORE = [
+    "/journee",
+    "/journee/equipe",
+    "/journee/urgence",
+    "/blocages",
     "/ordres",
+    "/envois",
+    "/articles",
+    "/operations",
     "/ouvrieres",
-    "/pointage",
-    "/plan",
     "/grand-ecran",
+    "/pointage",
 ]
 
 
@@ -101,10 +107,15 @@ def test_owner_pages_have_header_menu_and_stylesheet(client: TestClient, path: s
     ("path", "link", "state"),
     [
         ("/", "/", "page"),
-        ("/journee/equipe", "/", "true"),
-        ("/ordres", "/ordres", "page"),
+        ("/a-faire", "/a-faire", "page"),
+        ("/ordres", "/a-faire", "true"),
+        ("/journee/commandes", "/a-faire", "true"),
         ("/plan/manuel", "/plan", "true"),
-        ("/imprevus", "/blocages", "true"),
+        ("/journee/plan", "/plan", "true"),
+        ("/assistant", "/assistant", "page"),
+        ("/plus", "/plus", "page"),
+        ("/imprevus", "/plus", "true"),
+        ("/journee/equipe", "/plus", "true"),
     ],
 )
 def test_menu_shows_where_we_are(client: TestClient, path: str, link: str, state: str) -> None:
@@ -113,20 +124,15 @@ def test_menu_shows_where_we_are(client: TestClient, path: str, link: str, state
     assert current == [(link, state)]
 
 
-def test_menu_separates_orders_from_the_team(client: TestClient) -> None:
+def test_menu_has_five_entries(client: TestClient) -> None:
     menu = client.get("/").text.split("<nav", 1)[1].split("</nav>", 1)[0]
-    _, orders, team, shop, screens = menu.split("<h2")
-    assert [re.findall(r'href="([^"]*)"', part) for part in (orders, team, shop, screens)] == [
-        ["/ordres", "/articles", "/operations"],
-        ["/ouvrieres"],
-        ["/envois"],
-        ["/grand-ecran", "/pointage"],
-    ]
+    assert re.findall(r'href="([^"]*)"', menu) == MENU
 
 
-def test_menu_opens_with_a_button_on_a_narrow_screen(client: TestClient) -> None:
-    page = client.get("/").text
-    assert 'popovertarget="menu"' in page and '<nav id="menu" popover' in page
+def test_more_lists_every_other_screen(client: TestClient) -> None:
+    main = client.get("/plus").text.split("<main", 1)[1].split("</main>", 1)[0]
+    assert sorted(re.findall(r'href="([^"]*)"', main)) == sorted(MORE)
+    assert 'action="/deconnexion"' in main
 
 
 @pytest.mark.parametrize("path", KIOSK_PAGES)

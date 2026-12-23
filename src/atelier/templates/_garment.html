@@ -1,0 +1,11 @@
+{# Vêtements dessinés pour l'atelier (`garments.py`). Décoratifs : le texte à côté dit tout. #}
+{% macro paths(shape) -%}
+{%- if shape == "jacket" %}<path d="M24 8L12 13L5 40L13 43L17 29V56H47V29L51 43L59 40L52 13L40 8L32 16Z"/><path class="seam" d="M24 8L32 17L40 8M32 17V56M37 30h6M40 27v6"/>
+{%- elif shape == "hoodie" %}<path d="M23 12C23 4 41 4 41 12L52 17L59 42L51 45L47 31V56H17V31L13 45L5 42L12 17Z"/><path class="seam" d="M23 12C25 20 39 20 41 12M24 40H40L44 51H20Z"/>
+{%- elif shape == "trousers" %}<path d="M18 6H46L51 58H37L32 26L27 58H13Z"/><path class="seam" d="M18 13H46M32 13V26"/>
+{%- else %}<path d="M23 9L11 14L5 29L14 33L17 27V56H47V27L50 33L59 29L53 14L41 9C38 15 26 15 23 9Z"/><path class="seam" d="M17 50H47M23 9C26 15 38 15 41 9"/>
+{%- endif %}{% endmacro %}
+{% macro garment(shape) %}<svg class="garment {{ shape }}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">{{ paths(shape) }}</svg>{% endmacro %}
+{# Trois vêtements sur leur tringle, pour l'accueil. #}
+{% macro rail() %}<svg class="rail" viewBox="0 0 440 290" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path class="floor" d="M0 236H440V290H0Z"/><path class="bar" d="M24 48H416"/>
+{%- for shape, x in (("jacket", 32), ("hoodie", 164), ("trousers", 296)) %}<g class="{{ shape }}" transform="translate({{ x }} 68) scale(1.8)"><path class="hook" d="M32 -8c0-6 7-5 6 0c-1 4-6 4-6 9M12 14L32 1L52 14"/>{{ paths(shape) }}</g>{% endfor %}</svg>{% endmacro %}

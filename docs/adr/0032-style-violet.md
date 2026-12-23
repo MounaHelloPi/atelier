@@ -1,6 +1,6 @@
 # ADR 0032 : Style clair et violet
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-12
 - **Remplace en partie :** ADR 0027 (seulement les couleurs crème, terracotta et vert sauge)
 

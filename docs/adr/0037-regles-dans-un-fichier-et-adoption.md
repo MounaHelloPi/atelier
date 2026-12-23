@@ -1,6 +1,6 @@
 # ADR 0037 : Les règles vivent dans un fichier du dépôt ; une règle proposée n'est adoptée qu'avec une eval réelle acceptée
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-21
 - **Complète :** ADR 0036 (proposition de règle par l'agent), ADR 0024 (règles modifiées dans le dépôt, eval avant fusion)
 
