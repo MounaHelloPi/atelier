@@ -63,7 +63,7 @@ def tool_result(script: Script) -> dict[str, Any]:
 
 
 def shown(client: TestClient, key: str, **params: Any) -> bool:
-    return str(escape(translate("fr", key, **params))) in client.get("/").text
+    return str(escape(translate("fr", key, **params))) in client.get("/assistant").text
 
 
 # Opérations ---------------------------------------------------------------------------------
@@ -75,7 +75,7 @@ def test_operation_waits_for_confirmation(client: TestClient, script: Script) ->
     with db(client) as s:
         assert s.query(Operation).filter_by(code="REP").one().name == "Repassage"
         assert s.query(Event).filter_by(kind="operation.created", actor="owner").count() == 1
-    assert 'href="/operations"' in client.get("/").text
+    assert 'href="/operations"' in client.get("/assistant").text
 
 
 @pytest.mark.parametrize(
@@ -142,7 +142,7 @@ def test_sheet_replaces_the_steps_and_keeps_the_instructions(
             ("FIN", 120),
         ]
         assert sheet.instructions == "Voir avec Amel"
-    assert 'href="/articles/1/fiche"' in client.get("/").text
+    assert 'href="/articles/1/fiche"' in client.get("/assistant").text
 
 
 def test_new_sheet_with_instructions(client: TestClient, script: Script) -> None:

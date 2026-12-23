@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from atelier.cutting import cutting_cards, record_cut
 from atelier.db import create_all
+from atelier.garments import garment
 from atelier.home import Decision, build_home
 from atelier.i18n import translate
 from atelier.main import create_app
@@ -137,19 +138,80 @@ def client() -> Iterator[TestClient]:
         yield c
 
 
-def test_home_page(client: TestClient) -> None:
+def test_home_asks_one_question_then_shows_the_decisions(client: TestClient) -> None:
+    main = client.get("/").text.split("<main", 1)[1].split("</main>", 1)[0]
+    assert "Lundi 4 janvier" in main
+    # Un seul bouton plein : le brouillon n'est pas encore du travail à répartir.
+    assert main.count('class="action big"') == 1
+    assert str(escape(translate("fr", "home.hero.order"))) in main
+    assert "Hoodie, commande 1" in main and translate("fr", "decision.act.launch") in main
+    assert 'href="/ordres/1"' in main
+    # Ni prénom ni code : l'accueil parle du travail.
+    assert "Amel" not in main and "A1" not in main
+
+
+def test_home_question_follows_the_day(client: TestClient) -> None:
+    def question() -> str:
+        page = client.get("/").text
+        keys = ("team", "order", "choose", "validate", "ready")
+        shown = [k for k in keys if str(escape(translate("fr", f"home.hero.{k}.act"))) in page]
+        (key,) = shown
+        return key
+
+    factory = client.app.state.session_factory  # type: ignore[attr-defined]
+    assert question() == "order"
+    with factory() as s:
+        launch_order(s, s.get_one(ProductionOrder, 1), actor="owner")
+        s.commit()
+    assert question() == "choose"
+    client.post("/plan/proposer")
+    assert question() == "validate"
+    client.post("/plan/1/valider")
+    assert question() == "ready"
+    with factory() as s:
+        punch(s, "A1", PunchKind.DEPARTURE, at=NOW)
+        s.commit()
+    assert question() == "team"
+
+
+def test_home_shows_three_decisions_then_a_link_to_all(client: TestClient) -> None:
+    factory = client.app.state.session_factory  # type: ignore[attr-defined]
+    with factory() as s:
+        for number in range(3):
+            s.add(ProductionOrder(article_id=1, due_date=date(2027, 1, 11 + number)))
+        s.commit()
+    main = client.get("/").text.split("<main", 1)[1]
+    assert main.count("row line decision") == 3
+    assert str(escape(translate("fr", "home.all_decisions", count=4))) in main
+
+
+def test_message_from_home_opens_the_conversation(client: TestClient) -> None:
     page = client.get("/").text
-    for text in ("Amel", "Hoodie", "lundi 4 janvier"):
-        assert text in page
-    assert str(escape(translate("fr", "home.decision.launch", order=1, article="Hoodie"))) in page
-    assert "Absente" not in page
-    main = page.split("<main", 1)[1]
-    assert "A1" not in main  # le code sert à pointer
+    assert 'name="screen" value="/assistant"' in page and 'id="chat"' not in page
+    for screen in ("/assistant", "/"):
+        answer = client.post(
+            "/chat", data={"screen": screen, "text": "Bonjour"}, follow_redirects=False
+        )
+        assert answer.headers["location"] == "/assistant#chat"
+    assert "Bonjour" in client.get("/assistant").text
+
+
+@pytest.mark.parametrize(
+    ("name", "shape"),
+    [
+        ("Veste brodée", "jacket"),
+        ("Hoodie molleton", "hoodie"),
+        ("PANTALON large", "trousers"),
+        ("Écharpe", "shirt"),
+    ],
+)
+def test_garment_drawing_follows_the_name(name: str, shape: str) -> None:
+    assert garment(name) == shape
 
 
 def test_home_refreshes_itself_without_a_dedicated_route(client: TestClient) -> None:
     page = client.get("/").text
-    assert 'id="today" hx-get="/" hx-select="#today"' in page
+    assert 'hx-get="/" hx-select="#today"' in page
 
 
 def test_htmx_is_the_checked_file_from_the_repository(client: TestClient) -> None:

@@ -164,7 +164,7 @@ def test_refused_plan_is_never_shown(client: TestClient, script: Scripts) -> Non
     report(client, script)
     script.plans = [submit([(1, "ZZ", 0)], alerts=["Secret du plan refusé"])]
     act(client, "/chat/cartes/1/confirmer")
-    for path in ("/", "/plan", "/ordres"):
+    for path in ("/assistant", "/plan", "/ordres"):
         page = client.get(path).text
         assert "Secret du plan refusé" not in page, path
         assert html("plan.violation.unknown_worker", card=1, worker="ZZ") in page
@@ -180,7 +180,7 @@ def test_plan_is_checked_again_when_confirmed(client: TestClient, script: Script
         punch(s, "A1", PunchKind.DEPARTURE, at=T0 + timedelta(hours=1))
         s.commit()
     act(client, "/chat/cartes/1/confirmer")
-    page = client.get("/").text
+    page = client.get("/assistant").text
     assert html("plan.violation.absent", card=1, worker="A1") in page
     assert ALERT not in page and "/chat/cartes/1/confirmer" not in page
     with db(client) as s:
@@ -193,7 +193,7 @@ def test_refusing_the_card_refuses_the_plan(client: TestClient, script: Scripts)
     act(client, "/chat/cartes/1/refuser")
     with db(client) as s:
         assert s.get(Plan, 1).status is PlanStatus.REJECTED
-    assert ALERT not in client.get("/").text
+    assert ALERT not in client.get("/assistant").text
 
 
 @pytest.mark.parametrize("card_action", ["confirmer", "refuser"])
@@ -205,7 +205,7 @@ def test_plan_decided_on_its_screen_is_not_decided_again(
 ) -> None:
     plan_with_alert(client, script)
     client.post(f"/plan/1/{action}")
-    page = client.get("/").text
+    page = client.get("/assistant").text
     assert "/chat/cartes/1/confirmer" not in page and ALERT not in page
     act(client, f"/chat/cartes/1/{card_action}")
     with db(client) as s:
@@ -268,7 +268,7 @@ def test_incident_is_saved_only_once_confirmed_then_planned(
 ) -> None:
     report(client, script)
     assert count(client, Incident) == 0
-    assert str(escape(TEXT)) in client.get("/").text
+    assert str(escape(TEXT)) in client.get("/assistant").text
     script.plans = [submit(GOOD)]
     act(client, "/chat/cartes/1/confirmer")
     assert TEXT in script.last.messages.sent_text()  # l'agent du plan connaît l'imprévu
@@ -278,7 +278,7 @@ def test_incident_is_saved_only_once_confirmed_then_planned(
         assert s.get(Event, incident.plan_event_id).payload["incident_id"] == incident.id
         assert s.get(ChatCard, 1).incident_id == incident.id
         assert s.get(Plan, 1).status is PlanStatus.PROPOSED
-    page = client.get("/").text
+    page = client.get("/assistant").text
     assert 'action="/chat/cartes/2/confirmer"' in page and 'href="/imprevus/1"' in page
 
 

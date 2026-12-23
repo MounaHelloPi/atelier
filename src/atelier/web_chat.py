@@ -9,7 +9,7 @@ from datetime import datetime
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -49,6 +49,7 @@ from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER, choice_of
 
 # Écrans rechargés quand le plan change : ils le montrent.
+ASSISTANT = "/assistant"
 PLAN_SCREENS = {"/", "/plan", "/journee/plan"}
 
 
@@ -90,7 +91,9 @@ def register(
     ) -> Response:
         htmx = request.headers.get("HX-Request") == "true"
         if not htmx and error is None:
-            return RedirectResponse(f"{screen}#chat", status_code=303)
+            # L'accueil n'a pas de conversation : elle s'ouvre sur l'écran de l'assistant.
+            shown = ASSISTANT if screen == "/" else screen
+            return RedirectResponse(f"{shown}#chat", status_code=303)
         ctx = {
             "chat_screen": screen,
             "chat_error": (error.key, getattr(error, "params", {})) if error else None,
@@ -184,6 +187,10 @@ def register(
             session.commit()
         make_plan(job)
         return True
+
+    @app.get(ASSISTANT, response_class=HTMLResponse)
+    def show_assistant(request: Request) -> Response:
+        return templates.TemplateResponse(request, "assistant.html", {})
 
     @app.post("/chat")
     async def post_message(request: Request) -> Response:

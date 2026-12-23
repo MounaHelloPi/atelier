@@ -182,7 +182,7 @@ def test_shipments_list_offers_both_choices(client: TestClient) -> None:
 def test_chat_card_offers_both_choices(client: TestClient, script: Script) -> None:
     script.next = [use("propose_shipment", {"order_id": 1}), say("Vérifiez la carte.")]
     send(client, "Envoie les pièces prêtes en stock")
-    _choices(client.get("/").text)
+    _choices(client.get("/assistant").text)
     client.post("/chat/cartes/1/confirmer", content="screen=/&choix=commande", headers=FORM)
     assert client.shop.stock == {M: 12}  # type: ignore[attr-defined]
     assert count(client, KeptPiece) == 1
