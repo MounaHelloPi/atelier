@@ -1,0 +1,6 @@
+{# Un lot sous sa commande : son nom, ses étapes en points, son état en toutes lettres. #}
+<div class="lot">
+  <span class="lot-name"><b>{{ t(lot_name_key(lot), number=lot.number) }}</b> {{ t("lot.pieces", count=lot.pieces) }} <span class="soft">{{ lot.sku }}</span></span>
+  <span class="dots" aria-hidden="true">{% for stage in lot.stages %}<i class="{{ stage.value }}"></i>{% endfor %}</span>
+  <span class="lot-state{% if lot.cause %} blocked{% endif %}">{{ t(lot_state_key(lot), operation=lot.operation or t(lot_name_key(lot)), cause=t(cause_key(lot.cause.value)) | lower if lot.cause else "") }}</span>
+</div>
