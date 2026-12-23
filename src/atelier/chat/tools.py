@@ -501,8 +501,9 @@ class ChatToolbox:
 
     def _snapshot(self, session: Session) -> dict[str, Any]:
         snapshot = build_snapshot(session, self._at, min_batches=self._min_batches)
-        # `previous_worker` ne sert qu'au planificateur en code.
-        return snapshot.model_dump(mode="json", exclude={"cards": {"__all__": {"previous_worker"}}})
+        # Ces champs ne servent qu'au planificateur en code.
+        code_only = {"cards": {"__all__": {"previous_worker", "choice"}}, "chosen": True}
+        return snapshot.model_dump(mode="json", exclude=code_only)
 
     def _articles(self, session: Session) -> list[dict[str, Any]]:
         rows = []

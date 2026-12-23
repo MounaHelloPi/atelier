@@ -385,13 +385,19 @@ def register(
                 planned: list[PlannedCard] = []
                 unassigned: list[UnassignedCard] = []
                 blank: list[tuple[int, str]] = []
+                snapshot = build_snapshot(session, clock(), min_batches=min_batches)
+                aside = {c.id for c in snapshot.cards if snapshot.set_aside(c)}
                 for card, worker_code, position in rows(form, "card_id", "worker_code", "position"):
                     if card.strip().isdigit():
                         typed[int(card)] = ManualEntry(worker_code.strip(), position.strip())
                     code = worker_code.strip()
                     if not code:
                         unassigned.append(
-                            UnassignedCard(card_id=int(card), reason="plan manuel : sans ouvrière")
+                            UnassignedCard(
+                                card_id=int(card),
+                                reason="plan manuel : sans ouvrière",
+                                held=int(card) in aside,
+                            )
                         )
                     elif position.strip():
                         rank = int(position)

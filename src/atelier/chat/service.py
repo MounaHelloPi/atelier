@@ -67,6 +67,7 @@ from atelier.orders import (
     launch_order,
     save_tech_sheet,
 )
+from atelier.picks import put_urgent_first
 from atelier.planning.incidents import report_described_incident
 from atelier.planning.service import (
     PlanRefusedError,
@@ -383,6 +384,8 @@ def confirm_card(
     elif isinstance(draft, LaunchDraft):
         order = launch_request(session, draft)
         launch_order(session, order, actor=actor)
+        if order.urgent:
+            put_urgent_first(session, workshop_day(at), order.id, actor=actor)
         order_id = order.id
     elif isinstance(draft, IncidentDraft):
         text = incident_text(session, draft)

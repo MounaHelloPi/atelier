@@ -29,13 +29,14 @@ OWNER_PAGES = [
     "/articles",
     "/ordres",
     "/ouvrieres",
+    "/planifier",
     "/plan",
     "/plan/manuel",
     "/assistant",
     "/plus",
 ]
 KIOSK_PAGES = ["/pointage", "/grand-ecran"]
-MENU = ["/", "/a-faire", "/plan", "/assistant", "/plus"]
+MENU = ["/", "/a-faire", "/planifier", "/assistant", "/plus"]
 # Tout ce que le menu ne montre plus reste à un clic, sous « Plus ».
 MORE = [
     "/journee",
@@ -111,8 +112,9 @@ def test_owner_pages_have_header_menu_and_stylesheet(client: TestClient, path: s
         ("/a-faire", "/a-faire", "page"),
         ("/ordres", "/a-faire", "true"),
         ("/journee/commandes", "/a-faire", "true"),
-        ("/plan/manuel", "/plan", "true"),
-        ("/journee/plan", "/plan", "true"),
+        ("/plan", "/planifier", "true"),
+        ("/plan/manuel", "/planifier", "true"),
+        ("/journee/plan", "/planifier", "true"),
         ("/assistant", "/assistant", "page"),
         ("/plus", "/plus", "page"),
         ("/imprevus", "/plus", "true"),

@@ -6,7 +6,7 @@
 {% set sections = [
   ("/", "nav.home", "home", ()),
   ("/a-faire", "todo.title", "todo", ("/ordres", "/journee/commandes", "/journee/nouvelle-commande", "/journee/articles", "/journee/urgence")),
-  ("/plan", "nav.plan_work", "plan", ("/journee/plan",)),
+  ("/planifier", "nav.plan_work", "plan", ("/plan", "/journee/plan")),
   ("/assistant", "nav.assistant", "assistant", ("/chat",)),
 ] %}
 {% set here = namespace(url="/plus") %}
