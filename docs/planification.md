@@ -55,7 +55,7 @@ Lancé par la porteuse du projet le 21 décembre 2026, à côté de l'étape 6. 
 
 ## Écrans : lots rangés par commande
 Décision de la porteuse du projet (23 décembre 2026). Fait évoluer le tableau « À faire » (tâche 4.6), sans nouvel écran ni nouvelle entrée de menu. Plan à valider avant de coder.
-- ◐ **4.8 Lots par commande.** (couverte par la tâche 8.2, PR 121) *Critères :* chaque commande lancée et non terminée montre son avancement et s'ouvre sur ses lots ; chaque lot montre son opération en cours et son état (à faire, en cours, en pause, bloqué, terminé) ; les lots pas encore commencés sont visibles ; les décisions à prendre restent en tête ; lecture seule, état lu dans les pointages ; aucune ouvrière nommée (ADR 0024) ; lisible sur téléphone et sans JavaScript.
+- ☑ **4.8 Lots par commande** (tâche 8.2, PR 121). *Critères :* chaque commande lancée et non terminée montre son avancement et s'ouvre sur ses lots ; chaque lot montre son opération en cours et son état (à faire, en cours, en pause, bloqué, terminé) ; les lots pas encore commencés sont visibles ; les décisions à prendre restent en tête ; lecture seule, état lu dans les pointages ; aucune ouvrière nommée (ADR 0024) ; lisible sur téléphone et sans JavaScript.
 
 ## Étape 6 bis : après la démo (rôles, obligatoire avant tout hébergement)
 Reporté de l'étape 6 par la porteuse du projet (21 décembre 2026), ADR 0034 point 9. Plan détaillé à proposer après la démo.
