@@ -8,12 +8,14 @@ import pytest
 from fastapi.testclient import TestClient
 from markupsafe import escape
 
+from atelier.blockages import open_blockage
 from atelier.db import create_all
 from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import (
     Article,
     Assignment,
+    BlockageCause,
     Card,
     CardKind,
     Operation,
@@ -26,7 +28,8 @@ from atelier.models import (
     Punch,
     Variant,
 )
-from atelier.punching import create_worker
+from atelier.planning.service import set_skills
+from atelier.punching import create_worker, find_worker
 from tests.owner import define_owner_password
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
@@ -146,7 +149,8 @@ def test_worker_without_a_planned_card_can_start_another(client: TestClient) -> 
     page = _post(client, code="WX4R", action="arrival")
     assert _buttons(page) == ["exit", "departure"]
     assert escape(translate("fr", "punch.no_card")) in page
-    assert "<details" in page
+    assert "<details" in page and f'name="card" value="{third}"' in page
+    assert 'inputmode="numeric"' not in page  # aucun numéro à taper
     _post(client, code="WX4R", action="card_start", card=third)
     assert _proposed(_post(client, code="WX4R")) == str(third)
 
@@ -186,3 +190,35 @@ def test_no_delay_duration_or_due_date_on_screen(client: TestClient, clock: Cloc
     text = _visible(page).lower()
     for word in ("47", "retard", "durée", "échéance", "20/12", "2026-12-20"):
         assert word not in text, word
+
+
+def test_other_lots_are_the_ones_she_knows(client: TestClient) -> None:
+    first, second, third = client.app_state.ids  # type: ignore[attr-defined]
+    page = _post(client, code="ZK7Q", action="arrival")
+    others = re.findall(r'type="submit" name="card" value="(\d+)"', page)
+    assert others == [str(second), str(third)] and _proposed(page) == str(first)
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        broderie = Operation(code="BRO", name="Broderie")
+        s.add(broderie)
+        s.flush()
+        set_skills(s, find_worker(s, "ZK7Q"), {broderie.id}, can_cut=False, actor="owner")
+        s.commit()
+    assert 'type="submit" name="card"' not in _post(client, code="ZK7Q")
+
+
+def test_keypad_has_the_letters_of_the_codes_only_when_few(client: TestClient) -> None:
+    page = client.get("/pointage").text
+    assert re.findall(r'data-key="(\w+)"', page) == [*"123456789", *"KQRWXZ", "0"]
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        create_worker(s, "ABC1", "Lina", actor="owner")
+        s.commit()
+    assert re.findall(r'data-key="(\w+)"', client.get("/pointage").text) == [*"1234567890"]
+
+
+def test_a_blocked_lot_is_not_offered(client: TestClient) -> None:
+    _, second, third = client.app_state.ids  # type: ignore[attr-defined]
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        open_blockage(s, BlockageCause.MATERIAL, at=T0, actor="owner", card_id=third)
+        s.commit()
+    page = _post(client, code="ZK7Q", action="arrival")
+    assert re.findall(r'type="submit" name="card" value="(\d+)"', page) == [str(second)]

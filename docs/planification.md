@@ -43,7 +43,7 @@ Suite, maquette validée par la porteuse du projet le même jour (écrans sous �
 - ☑ **8.8 Machines** (ADR 0043). *Critères :* nom, opération, en marche ou en panne ; une panne arrête l'opération seulement si aucune autre machine ne la fait ; sans machine notée, rien ne change.
 - ☑ **8.9 Soucis.** *Critères :* une question par écran ; aucun numéro de carte à taper ou à lire ; ce qui bloque se lève d'un clic.
 - ☑ **8.10 Articles et envois.** *Critères :* fiche lisible d'un coup d'œil ; envoi et pièces abîmées sur la même ligne ; contrôles inchangés.
-- ☐ **8.11 Grand écran et pointage.** *Critères :* lisible de loin ; code au pavé tactile ; aucune cause de blocage au mur.
+- ☑ **8.11 Grand écran et pointage.** *Critères :* lisible de loin ; code au pavé tactile ; aucune cause de blocage au mur.
 - ☐ **8.12 Paramètres et mode démo** (ADR 0044). *Critères :* deux bases séparées, rien n'est effacé en changeant de mode ; l'atelier réel demande toujours le mot de passe.
 - ☐ **8.13 Compteur de l'assistant**, après la fusion des PR 112 et 118. *Critères :* tokens, taille du contexte et outils appelés, en direct.
 

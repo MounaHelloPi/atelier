@@ -208,6 +208,15 @@ def _card_to_resume(session: Session, exit_punch: Punch, worker: Worker) -> Card
     return card
 
 
+def can_start(session: Session, card: Card, worker: Worker, at: datetime) -> bool:
+    """Carte libre, ou en pause et qu'elle peut reprendre."""
+    if card.order.status not in _ORDER_OPEN:
+        return False
+    if card.status is CardStatus.PAUSED:
+        return can_resume(session, card, worker, at)
+    return card.status is CardStatus.TODO
+
+
 def punch(
     session: Session,
     code: str,

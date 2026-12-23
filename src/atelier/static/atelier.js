@@ -14,6 +14,19 @@ document.addEventListener("click", (event) => {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
+// Pavé tactile du pointage : chaque touche ajoute son signe, la touche vide efface le dernier. Le
+// clavier de la tablette reste fermé quand le pavé a tout ce qu'il faut.
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-key]");
+  if (!button) return;
+  const input = button.form.elements[button.parentElement.dataset.keys];
+  input.value = button.dataset.key ? input.value + button.dataset.key : input.value.slice(0, -1);
+});
+document.addEventListener("DOMContentLoaded", () => {
+  const pad = document.querySelector("[data-keys][data-letters]");
+  if (pad) pad.closest("form").elements[pad.dataset.keys].inputMode = "none";
+});
+
 // Glisser-déposer à la souris. `data-drag` : ce qu'on prend ; `data-drop` : où on le pose ;
 // `data-ranked` : l'ordre compte ; `data-item` : ce qui compte dans l'ordre ; `data-can` : les seuls
 // endroits permis. Au lâcher, le formulaire `data-drop-form` part, comme au clic.

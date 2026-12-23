@@ -44,6 +44,15 @@ _STAYS = frozenset({PunchKind.ARRIVAL, PunchKind.RETURN, PunchKind.CARD_END})
 BACK_SECONDS = 30
 
 Message = tuple[str, dict[str, object]]
+MAX_LETTERS = 6
+
+
+def code_keys(session: Session) -> list[str]:
+    """Touches du pavé : les chiffres, et les lettres des codes s'il y en a peu. Au-delà, le
+    clavier de la tablette suffit : le pavé ne tiendrait plus à l'écran."""
+    codes = session.query(Worker.code).filter_by(active=True)
+    letters = sorted({c for (code,) in codes for c in code if c.isalpha()})
+    return [*"123456789", *(letters if len(letters) <= MAX_LETTERS else []), "0"]
 
 
 def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datetime]) -> None:
@@ -62,7 +71,8 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
         return response
 
     def code_page(request: Request, message: Message | None = None, error: str = "") -> Response:
-        ctx = {"message": message, "error": error}
+        with factory() as session:
+            ctx = {"message": message, "error": error, "keys": code_keys(session)}
         return no_store(render(request, "punch.html", ctx, 422 if error else 200))
 
     def worker_page(
