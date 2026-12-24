@@ -1,4 +1,4 @@
-# Démo locale (tâche 1.9, ADR 0017) : `docker compose up -d --build`, puis http://localhost:8000.
+# L'atelier (tâche 1.9, ADR 0017) : `docker compose up -d --build`, puis http://localhost:8000.
 # Guide : docs/installation.md. Aucune clé réelle ici : la clé du modèle vient de la
 # variable d'environnement du poste, ou du fichier local `.env` (facultatif, jamais commité) ;
 # `dev-key` est la clé publique du serveur factice.
@@ -21,9 +21,6 @@ services:
       PGPASSWORD: ${ATELIER_DB_PASSWORD:-atelier}
       ATELIER_SHOP_URL: http://boutique:8081
       ATELIER_SHOP_API_KEY: dev-key
-    volumes:
-      # Ancienne base SQLite (`atelier.db`), gardée pour la reprise (ADR 0048).
-      - atelier-donnees:/data
     depends_on:
       postgres:
         condition: service_healthy
@@ -34,7 +31,7 @@ services:
       - sh
       - -c
       - >-
-        alembic upgrade head && python -m atelier.demo --si-vide &&
+        alembic upgrade head && python -m atelier.starting_data --si-vide &&
         exec uvicorn --factory atelier.main:create_app --host 0.0.0.0 --port 8000
     restart: unless-stopped
 
@@ -50,7 +47,7 @@ services:
       POSTGRES_DB: atelier
       # Lu à la création du volume seulement : le changer ensuite demande un ALTER ROLE.
       POSTGRES_PASSWORD: ${ATELIER_DB_PASSWORD:-atelier}
-      # Même ordre de tri que SQLite, et que d'une version de l'image à l'autre.
+      # Même ordre de tri d'une version de l'image à l'autre.
       POSTGRES_INITDB_ARGS: --locale=C --encoding=UTF8
     volumes:
       - atelier-postgres:/var/lib/postgresql/data
@@ -71,8 +68,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  # Noms fixés, sans préfixe de projet : ce sont ceux que donne le guide.
+  # Nom fixé, sans préfixe de projet : c'est celui que donne le guide.
   atelier-postgres:
     name: atelier-postgres
-  atelier-donnees:
-    name: atelier-donnees

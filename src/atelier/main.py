@@ -84,7 +84,7 @@ def create_app(
     replan_check_seconds: float | None = 60.0,
 ) -> FastAPI:
     """`shop` : adaptateur boutique. Par défaut : HTTP si `ATELIER_SHOP_URL` est défini,
-    sinon l'adaptateur en mémoire, rempli avec les SKU fictifs de `ATELIER_DEMO_SKUS`.
+    sinon l'adaptateur en mémoire, rempli avec les SKU fictifs de `ATELIER_SHOP_SKUS`.
     `replan_check_seconds` : intervalle de la tâche de fond qui demande un plan après une
     sortie sans retour (tâche 2.2) ; None la désactive."""
     settings = load_settings()
@@ -98,7 +98,7 @@ def create_app(
         if settings.shop_url and settings.shop_api_key:
             shop = HttpShop.connect(settings.shop_url, settings.shop_api_key)
         else:
-            shop = FakeShop(dict.fromkeys(settings.demo_skus, "active"))
+            shop = FakeShop(dict.fromkeys(settings.shop_skus, "active"))
 
     def check_exits() -> None:
         replan_after_exits(
@@ -185,7 +185,7 @@ def _build_app(
 
     @app.exception_handler(DataError)
     async def _refused_by_database(_req: Request, exc: DataError) -> JSONResponse:
-        """PostgreSQL refuse un texte trop long ou un nombre trop grand, que SQLite acceptait.
+        """PostgreSQL refuse un texte trop long ou un nombre trop grand.
         Les formulaires posent déjà ces limites : ceci ne sert qu'à une saisie hors formulaire."""
         logger.warning("value refused by the database: %s", type(exc.orig).__name__)
         return _problem(locale, 422)

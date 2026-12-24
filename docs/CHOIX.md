@@ -693,5 +693,13 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - Motifs déjà notés au journal : laissés, le journal est en ajout seul.
 - ADR remplacés gardés, avec leur statut changé seulement.
 
+## 75. PostgreSQL seul, et une application sans logique de démo (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0054)
+- Avant : deux moteurs, et une commande lancée hors de Docker écrivait dans un fichier à part. Après : un seul moteur, et la base de Docker par défaut. Remplace le §1 et la ligne « Tests » du §70.
+- Commande de reprise d'une ancienne base SQLite retirée : elle ne servait qu'à des données fictives, et gardait SQLite dans le code.
+- Eval et simulation en ligne : base jetable, effacée à la fin (`tools/scratch_database.py`). Écarté : la base de l'atelier, qu'un outil ne doit jamais toucher.
+- Pendant les tests, `DATABASE_URL` désigne le serveur de tests : un test ne peut pas ouvrir la base de l'atelier.
+- `atelier.demo` devient `atelier.starting_data` et `ATELIER_DEMO_SKUS` devient `ATELIER_SHOP_SKUS` : ce sont des données de départ, pas une démo. Une ancienne ligne `ATELIER_DEMO_SKUS` est ignorée.
+- `docs/demo.md` reste : c'est le texte de la présentation, pas du code.
+
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

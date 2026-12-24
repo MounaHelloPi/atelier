@@ -22,6 +22,7 @@ Tâches 6.1 à 6.3 terminées. L'étape 6 bis, après la démo, est plus bas.
 - ◐ **6.5 Session close après inactivité (ADR 0040).** Demande de la porteuse du projet (22 décembre 2026). *Critères :* 15 minutes sans action ferment la session, 8 heures au plus ; un écran qui se recharge seul ne la prolonge pas ; un pointage ne la ferme pas et ne la prolonge pas ; session close, aucun écran de la propriétaire ne s'ouvre ; un envoi refusé ramène à la page du formulaire après connexion. *Fait :* code et tests, PR 111 fusionnée le 22 décembre 2026. *Reste :* le voir dans un vrai navigateur, à la répétition Docker.
 - ☑ **6.6 Premier mot de passe à l'écran (ADR 0051).** Demande de la porteuse du projet (24 décembre 2026). *Critères :* sans mot de passe, toute page mène à la création, sans commande affichée ; mot de passe tapé deux fois, puis accueil ouvert ; jamais proposée ni acceptée une seconde fois, même après un double clic ; refusée hors du poste de l'atelier ; commande gardée en secours. *Fait :* code et tests ; parcours vu dans Docker sous Linux, avec PostgreSQL. Première connexion, connexion et déconnexion essayées sous Windows par la porteuse du projet.
 - ◐ **6.7 Une seule version, sans plan B (ADR 0052).** Demande de la porteuse du projet (24 décembre 2026). *Critères :* un seul fichier compose ; aucun réglage ne coupe la connexion ni ne change la date, même resté dans un ancien `.env` ; plus aucun guide ne propose le plan B. *Fait :* code, tests et guides. *Reste :* `demarrer.ps1` à relancer sous Windows.
+- ◐ **6.8 PostgreSQL seul, sans logique de démo (ADR 0054).** Demande de la porteuse du projet (24 décembre 2026). *Critères :* aucune autre base acceptée ; tests, eval et simulation en ligne sur PostgreSQL ; une commande hors de Docker agit sur la base de l'atelier ; seul le compteur de l'assistant change pendant la démo. *Fait :* code, tests et guides. *Reste :* tests et eval à lancer sous Windows.
 
 ## Étape 7 : planification autonome (ADR 0038 et 0039)
 Plan validé par la porteuse du projet le 22 décembre 2026, à démontrer le 15 janvier 2027. Ordre : 7.1 → 7.6, une PR chacune. La répétition Docker (6.4) se fait après la 7.5, pour ne pas la refaire.
@@ -86,7 +87,7 @@ Interface en React (décision de la porteuse du projet du 12 décembre 2026) : d
 - Une seconde clé API éventuelle pour la comparaison de modèles.
 
 ## Idées (hors étape)
-- CI : vérifier la migration Alembic sur SQLite vide (tâche 1.1). Le test de contrat de l'adaptateur HTTP tourne en CI depuis la tâche 1.8 (`tests/test_shop_http.py`) ; les tests propres au serveur factice (`tools/boutique-mock/tests`) restent hors CI.
+- CI : vérifier la migration Alembic sur une base vide (tâche 1.1). Le test de contrat de l'adaptateur HTTP tourne en CI depuis la tâche 1.8 (`tests/test_shop_http.py`) ; les tests propres au serveur factice (`tools/boutique-mock/tests`) restent hors CI.
 - Envoi : quantités choisies par la propriétaire (aujourd'hui toutes les pièces prêtes partent ensemble) ; nouvel essai automatique après `Retry-After` (aujourd'hui bouton « Renvoyer »).
 - Carte oubliée en cours la veille : corrigée par la propriétaire depuis la tâche 2.4 (départ ajouté). Reste à décider : signaler à la propriétaire, chaque matin, les lots restés en cours la veille ?
 - Seuil de la médiane réglable à l'écran (aujourd'hui variable `ATELIER_MEDIAN_MIN_BATCHES`).

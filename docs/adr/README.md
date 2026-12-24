@@ -52,9 +52,10 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0045 | Pas d'écran Soucis, un souci se note là où il se trouve ou se dit à l'assistant | Accepté |
 | 0046 | La démo lancée par Docker se quitte à l'écran | Remplacé par 0049 |
 | 0047 | Personne n'attend tant qu'un travail est prêt | Proposé |
-| 0048 | PostgreSQL dès maintenant, dans un volume Docker | Accepté ; partiellement remplacé par 0052 |
+| 0048 | PostgreSQL dès maintenant, dans un volume Docker | Accepté ; partiellement remplacé par 0052 et 0054 |
 | 0049 | Une seule base, remplie avec des données de départ | Accepté ; partiellement remplacé par 0052 |
 | 0050 | Refuser un plan dit ce qui ne va pas, et le code en tient compte | Proposé |
 | 0051 | La propriétaire crée son mot de passe à l'écran, à la première connexion | Accepté |
-| 0052 | Une seule version de l'atelier, sans plan B | Accepté |
+| 0052 | Une seule version de l'atelier, sans plan B | Accepté ; partiellement remplacé par 0054 |
 | 0053 | Pas d'auto-apprentissage, les règles se changent à la main | Proposé |
+| 0054 | PostgreSQL est le seul moteur de base | Proposé |

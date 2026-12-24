@@ -1,7 +1,7 @@
 """Données de la simulation en ligne : `python -m tools.site_simulation`.
 
-Écrit `site/donnees.js` à partir de la semaine de démo (`atelier.demo`) : codes d'ouvrières
-seulement, aucun prénom. À relancer quand la semaine de démo ou `regles.txt` change.
+Écrit `site/donnees.js` à partir de la semaine de départ (`atelier.starting_data`) : codes
+d'ouvrières seulement, aucun prénom. À relancer quand cette semaine ou `regles.txt` change.
 """
 
 import json
@@ -10,21 +10,20 @@ from pathlib import Path
 from typing import Any
 
 from atelier.clock import from_local
-from atelier.db import make_engine, make_session_factory
-from atelier.demo import ARTICLES, MIN_BATCHES, OPERATIONS, RULES, TROUSERS, fill
-from atelier.models import Base, Operation
+from atelier.db import make_session_factory
+from atelier.models import Operation
 from atelier.planning.service import build_snapshot
 from atelier.punching import operation_time
+from atelier.starting_data import ARTICLES, MIN_BATCHES, OPERATIONS, RULES, TROUSERS, fill
+from tools.scratch_database import scratch_database
 
-NOW = datetime(2027, 1, 15, 9, 0)  # heure de l'atelier, le jour de la démo
+NOW = datetime(2027, 1, 15, 9, 0)  # heure de l'atelier
 OUTPUT = Path(__file__).resolve().parent.parent / "site" / "donnees.js"
 
 
 def build_data() -> dict[str, Any]:
-    engine = make_engine("sqlite://")
-    Base.metadata.create_all(engine)
     at = from_local(NOW)
-    with make_session_factory(engine)() as session:
+    with scratch_database() as engine, make_session_factory(engine)() as session:
         fill(session, at)
         snapshot = build_snapshot(session, at, min_batches=MIN_BATCHES)
         # Même temps par pièce que l'application : la fiche, puis la médiane après 5 lots.
@@ -40,7 +39,6 @@ def build_data() -> dict[str, Any]:
             }
             for op in session.query(Operation).order_by(Operation.id)
         }
-    engine.dispose()
     articles = {
         name: {"name": name, "steps": list(steps), "skus": [sku]}
         for sku, (name, steps) in ARTICLES.items()

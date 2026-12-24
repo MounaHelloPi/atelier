@@ -263,11 +263,9 @@ def main(argv: list[str] | None = None) -> int:
         del value
         engine.dispose()
     print(translate(locale, "auth.password_set"))
-    # L'adresse dit quelle base a changé : hors Docker, ce n'est pas celle de l'atelier de Docker.
-    url = engine.url
-    print(translate(locale, "auth.password_set_where", database=url.render_as_string()))
-    if url.get_backend_name() == "sqlite":
-        print(translate(locale, "auth.password_set_outside_docker"))
+    # L'adresse dit quelle base a changé, sans son mot de passe.
+    address = engine.url.render_as_string()
+    print(translate(locale, "auth.password_set_where", database=address))
     if (os.environ.get(HASH_ENV) or "").strip():
         print(translate(locale, "auth.env_overrides"))
     return 0

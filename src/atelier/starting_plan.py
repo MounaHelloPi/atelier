@@ -1,10 +1,9 @@
-"""Plan de la semaine déjà passée de la démo, figé.
+"""Plan de la semaine déjà passée des données de départ, figé.
 
-La semaine de démo est un décor : `docs/demo.md` annonce ses numéros de cartes et de commandes.
-Elle garde donc sa propre règle, celle du planificateur d'avant l'ADR 0047 (chaque carte à celle
-qui est libre le plus tôt, dans l'ordre strict des priorités) : améliorer le planificateur ne
-change pas le matin de la démo. Les plans demandés pendant la démo, eux, viennent du vrai
-planificateur (`atelier.planning.planner`).
+Cette semaine garde sa propre règle, celle du planificateur d'avant l'ADR 0047 (chaque carte à celle
+qui est libre le plus tôt, dans l'ordre strict des priorités) : améliorer le planificateur ne change
+pas les données de départ. Les plans demandés dans l'atelier, eux, viennent du vrai planificateur
+(`atelier.planning.planner`).
 """
 
 from atelier.planning.planner import card_minutes

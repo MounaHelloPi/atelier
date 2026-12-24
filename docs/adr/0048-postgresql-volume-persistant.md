@@ -3,7 +3,7 @@
 - **Statut :** Accepté
 - **Date :** 2026-12-24
 - **Remplace :** ADR 0002 (SQLite d'abord) ; ADR 0017 et 0024, seulement pour « SQLite jusqu'à la démo »
-- **Remplacé en partie par :** ADR 0052 (plus de plan B sur SQLite)
+- **Remplacé en partie par :** ADR 0052 (plus de plan B sur SQLite), ADR 0054 (plus de SQLite)
 
 ## Contexte
 La base devait rester SQLite jusqu'au 15 janvier 2027. La porteuse du projet a demandé le 24 décembre 2026 de passer à PostgreSQL avec un volume persistant, sans attendre la démo.

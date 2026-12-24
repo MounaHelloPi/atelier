@@ -1,15 +1,17 @@
-"""Tâche 1.9 : démo locale avec Docker Compose (ADR 0017).
+"""Tâche 1.9 : atelier local avec Docker Compose (ADR 0017).
 
 Ces tests lisent les fichiers de déploiement sans lancer Docker (absent de la CI) :
-ils protègent ce qui casserait la démo en silence (base perdue, secret écrit en dur,
+ils protègent ce qui casserait l'atelier en silence (base perdue, secret écrit en dur,
 migration oubliée, guide qui renvoie vers un écran disparu).
 """
 
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
+from atelier.config import SettingsError, load_settings
 from atelier.main import create_app
 from tests.database import database_url
 
@@ -55,9 +57,19 @@ def test_database_lives_in_a_named_volume() -> None:
     assert postgres["volumes"] == ["atelier-postgres:/var/lib/postgresql/data"]
     assert compose["volumes"]["atelier-postgres"]["name"] == "atelier-postgres"
     assert atelier["depends_on"]["postgres"]["condition"] == "service_healthy"
-    # L'ancienne base SQLite reste lisible pour la reprise (ADR 0048).
-    assert "atelier-donnees:/data" in atelier["volumes"]
-    assert compose["volumes"]["atelier-donnees"]["name"] == "atelier-donnees"
+
+
+def test_commands_outside_docker_use_the_same_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    url = load_settings().database_url
+    assert url == "postgresql+psycopg://atelier:atelier@127.0.0.1:5433/atelier"
+    assert url in (ROOT / "alembic.ini").read_text(encoding="utf-8")
+
+
+def test_another_engine_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///./atelier.db")
+    with pytest.raises(SettingsError, match="postgresql"):
+        load_settings()
 
 
 def test_database_opens_on_the_workstation_only_and_shares_one_password() -> None:

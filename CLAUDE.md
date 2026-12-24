@@ -22,7 +22,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
 - **Hors périmètre de la démo** : pause sur consigne, première pièce bloquante gérée par l'outil, classes et seuils de défauts (un seul type de défaut, puis retouche ou rebut), écran d'édition des règles avec bouton « Tester ».
 - **Réduits** : l'eval est un script simple, hors CI (31 cas) ; le mode démo contient une semaine de données fictives.
 - **Boutique suspendue jusqu'à la démo** (pas arrêtée) : garder ce qui est fusionné, ne pas y ajouter de travail. La démo doit pouvoir tourner sans elle (serveur factice ou réglage).
-- **PostgreSQL dès maintenant (24 décembre 2026, ADR 0048, remplace « SQLite jusqu'à la démo »)** : volume Docker persistant ; SQLite reste pour les tests et l'essai sans Docker.
+- **PostgreSQL dès maintenant (24 décembre 2026, ADR 0048, remplace « SQLite jusqu'à la démo »)** : volume Docker persistant. Seul moteur, tests et outils compris (ADR 0054).
 - **Chat (12 décembre 2026, ADR 0025)** : une seule conversation, à l'accueil et sur tous les écrans de la propriétaire. Le principe « formulaires en cas de panne » est remplacé le 22 décembre (ADR 0038) : tout se fait aussi par formulaire, sans agent.
 - **Authentification avant la démo (21 décembre 2026, ADR 0034, remplace la décision du 5 décembre 2026 « pas d'authentification avant la démo locale »)** : version allégée codée (étape 6, à vérifier en répétition Docker) : connexion de la propriétaire par mot de passe, pointage et grand écran publics, contrôle d'origine des POST. Le reste (jeton CSRF, délai progressif, plusieurs comptes…) à l'étape 6 bis, obligatoire avant tout hébergement.
 - **Décisions du 13 décembre 2026** :
@@ -43,7 +43,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
 - **Décision du 23 décembre 2026** : la propriétaire peut toujours voir les lots dans une liste de tâches ; la commande regroupe ses lots, comme un « epic » dans Jira. Aucune ouvrière nommée dans cette liste.
 - **Machines (23 décembre 2026, ADR 0043)** : l'atelier note ses machines ; une panne arrête une opération seulement si aucune autre machine ne la fait.
 - **Une seule base (24 décembre 2026, ADR 0049, remplace les deux bases de l'ADR 0044)** : l'atelier réel est rempli avec des données de départ ; le mode démo ne change que l'affichage du compteur de l'assistant (contexte, tokens, outils).
-- **Une seule version (24 décembre 2026, ADR 0052)** : pas de plan B ; l'atelier démontré est l'atelier final (PostgreSQL, connexion). Aucun réglage ne coupe la connexion ni ne change la date.
+- **Une seule version (24 décembre 2026, ADR 0052)** : pas de plan B ; l'atelier démontré est l'atelier final (PostgreSQL, connexion). Aucun réglage ne coupe la connexion ni ne change la date. La seule différence pendant la démo : le compteur de l'assistant affiché. Raisonner sur l'application finale, jamais sur un secours pour la démo.
 - **Pas d'auto-apprentissage (24 décembre 2026, ADR 0053)** : ni rapport des écarts, ni règle proposée par l'agent, ni règle « même ouvrière pour tout le lot ». Refuser un plan en disant ce qui ne va pas reste (ADR 0050), « un lot change trop de mains » compris.
 - **Pas d'écran Soucis (24 décembre 2026, ADR 0045)** : un souci se note par le formulaire de l'écran concerné (« Machines », « Ouvrières », « À faire ») ou se dit à l'assistant.
 
@@ -114,12 +114,10 @@ Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par co
 
 ## Commandes
 - `pip install -e ".[dev]"` : installation.
-- `pytest` : tests. `ruff check . && ruff format --check .` : qualité.
+- `pytest` : tests, sur PostgreSQL (`docker compose up -d postgres`, ou un autre serveur dans `ATELIER_TEST_DATABASE_URL`). `ruff check . && ruff format --check .` : qualité.
 - `python -m tools.eval` : eval des consignes, avec le vrai modèle (`tools/eval/README.md`) ; `--a-blanc` pour vérifier les cas sans appel.
 - `uvicorn --factory atelier.main:create_app --reload` : serveur (à partir de la tâche 1.1).
-- `python -m atelier.demo` : données de départ sur une base vide (ADR 0049).
-- `python -m atelier.sqlite_import <fichier>` : reprise d'une ancienne base SQLite (ADR 0048, `docs/installation.md` §4 bis).
-- Tests sur PostgreSQL : `ATELIER_TEST_DATABASE_URL=postgresql+psycopg://… pytest`, sur un serveur où créer des bases.
+- `python -m atelier.starting_data` : données de départ sur une base vide (ADR 0049).
 - Serveur factice de la boutique : voir `tools/boutique-mock/README.md`.
 
 ## Commandes de session

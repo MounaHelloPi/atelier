@@ -102,7 +102,7 @@ def active_rules(session: Session, *, actor: str = "system") -> PlanningRules:
     version = last.version + 1 if last is not None else 1
     try:
         # Point de sauvegarde : si un autre écran vient d'enregistrer cette version, seul cet
-        # ajout est annulé, et on lit la sienne. Aucune lecture dedans (verrou SQLite).
+        # ajout est annulé, et on lit la sienne.
         with session.begin_nested():
             return _add_rules(session, rules, version, text, actor=actor)
     except IntegrityError:

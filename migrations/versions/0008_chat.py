@@ -47,7 +47,6 @@ def upgrade() -> None:
         "chat_card",
         ["status"],
         unique=True,
-        sqlite_where=sa.text("status = 'pending'"),
         postgresql_where=sa.text("status = 'pending'"),
     )
 

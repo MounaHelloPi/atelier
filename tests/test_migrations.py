@@ -43,10 +43,7 @@ def test_migration_installs_append_only_triggers(tmp_path: Path) -> None:
                 "VALUES ('2026-12-01 08:00:00', 'k', 'order', 1, 'owner', '{}')"
             )
         )
-    orders = ["DELETE FROM event", "UPDATE event SET kind = 'x'"]
-    if engine.dialect.name == "postgresql":
-        orders.append("TRUNCATE event CASCADE")
-    for order in orders:
+    for order in ("DELETE FROM event", "UPDATE event SET kind = 'x'", "TRUNCATE event CASCADE"):
         with pytest.raises(DatabaseError, match="append-only"), engine.begin() as conn:
             conn.execute(text(order))
     engine.dispose()
@@ -102,8 +99,6 @@ def test_migration_0011_keeps_cards_already_used(tmp_path: Path) -> None:
             (7, 10, None)
         ]
         assert conn.execute(text("SELECT card_id FROM punch")).scalar_one() == 7
-        if conn.dialect.name == "sqlite":  # PostgreSQL vérifie les clés à chaque écriture
-            assert conn.execute(text("PRAGMA foreign_key_check")).all() == []
     engine.dispose()
 
 
