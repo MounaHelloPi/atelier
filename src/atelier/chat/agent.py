@@ -4,6 +4,7 @@ Différence avec `planning.agent.run_tool_loop` : la sortie est une phrase, pas 
 et la cause d'une panne est gardée pour le mode secours.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -370,6 +371,8 @@ class ChatTurn(TokenCount):
     outage: str | None = None
     outage_detail: str | None = None
     steps: int = 0
+    context_tokens: int = 0  # lus et écrits au dernier appel : la taille de la conversation
+    tools: list[str] = field(default_factory=list)  # outils appelés, dans l'ordre
     transcript: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -380,7 +383,9 @@ def run_chat(
     *,
     model: str,
     max_steps: int,
+    on_step: Callable[[ChatTurn], None] | None = None,
 ) -> ChatTurn:
+    """`on_step` : prévenu après chaque appel au modèle, pour le compteur de l'écran."""
     turn = ChatTurn(transcript=list(messages))
     for _ in range(max_steps):
         turn.steps += 1
@@ -400,8 +405,13 @@ def run_chat(
             turn.outage = outage_cause(error)
             turn.outage_detail = outage_detail(error)
             return turn
+        before = sum(turn.tokens().values())
         turn.add(response.usage)
+        turn.context_tokens = sum(turn.tokens().values()) - before
         content = [_block_dict(b) for b in response.content]
+        turn.tools += [b["name"] for b in content if b.get("type") == "tool_use"]
+        if on_step is not None:
+            on_step(turn)
         turn.transcript.append({"role": "assistant", "content": content})
         if response.stop_reason in {"refusal", "max_tokens"}:
             turn.outage = "refusal" if response.stop_reason == "refusal" else "incomplete"

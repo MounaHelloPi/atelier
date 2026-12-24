@@ -14,8 +14,9 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from atelier.chat.agent import ChatTurn, run_chat
+from atelier.chat.agent import CHAT_TOOLS, ChatTurn, run_chat
 from atelier.chat.changes import StaleChangesError
+from atelier.chat.meter import LiveMeter, Meter, last_meter, meter_on, tokens_today
 from atelier.chat.plans import plan_without_agent, post_decision, post_error
 from atelier.chat.service import (
     MAX_TEXT,
@@ -45,6 +46,7 @@ from atelier.web_orders import OWNER, choice_of
 
 # Écrans rechargés quand le plan change : ils le montrent.
 ASSISTANT = "/assistant"
+TOOL_NAMES = {tool["name"] for tool in CHAT_TOOLS}
 PLAN_SCREENS = {"/", "/plan", "/journee/plan"}
 
 
@@ -75,9 +77,24 @@ def register(
         with factory() as session:
             return current_outage(session)
 
+    live = LiveMeter()
+
+    def chat_meter() -> Meter | None:
+        with factory() as session:
+            if not meter_on(session):
+                return None
+            return live.now or last_meter(session, clock())
+
     # Appelées par les gabarits : le chat est sur tous les écrans de la propriétaire.
     templates.env.globals["chat_view"] = chat_view
     templates.env.globals["chat_outage"] = chat_outage
+    templates.env.globals["chat_meter"] = chat_meter
+    # Un nom d'outil inventé par le modèle est montré tel quel, sous un libellé général.
+    templates.env.globals["tool_key"] = lambda name: (
+        f"meter.tool.{name if name in TOOL_NAMES else 'other'}"
+    )
+    # Milliers séparés par une espace fine insécable.
+    templates.env.filters["thousands"] = lambda n: f"{n:,}".replace(",", "\u202f")
     templates.env.globals["chat_max_text"] = MAX_TEXT
     templates.env.globals["screen_of"] = screen_of
     templates.env.globals["chat_key"] = lambda part, value: f"chat.{part}.{value}"
@@ -126,6 +143,7 @@ def register(
             if message is None or message.id != message_id:
                 return False
             messages = conversation(session, message, at=at, locale=settings.locale)
+            show = live.start(tokens_today(session, at))
         toolbox = ChatToolbox(
             factory,
             shop,
@@ -139,7 +157,11 @@ def register(
         except Exception:  # client impossible à créer : aucune clé configurée
             turn = ChatTurn(outage="no_key", transcript=messages)
         else:
-            turn = run_chat(client, toolbox, messages, model=model, max_steps=max_steps)
+            turn = run_chat(
+                client, toolbox, messages, model=model, max_steps=max_steps, on_step=show
+            )
+        finally:
+            live.stop()
         with factory() as session:
             try:
                 recorded = record_turn(
@@ -162,6 +184,11 @@ def register(
     @app.get(ASSISTANT, response_class=HTMLResponse)
     def show_assistant(request: Request) -> Response:
         return templates.TemplateResponse(request, "assistant.html", {})
+
+    @app.get("/assistant/compteur", response_class=HTMLResponse)
+    def show_meter(request: Request) -> Response:
+        """Le seul compteur, relu chaque seconde pendant une réponse (`atelier.js`)."""
+        return templates.TemplateResponse(request, "_chat_meter.html", {})
 
     @app.post("/chat")
     async def post_message(request: Request) -> Response:

@@ -46,7 +46,7 @@ Suite, maquette validée par la porteuse du projet le même jour (écrans sous �
 - ☑ **8.11 Grand écran et pointage.** *Critères :* lisible de loin ; code au pavé tactile ; aucune cause de blocage au mur.
 - ☑ **8.12 Paramètres et mode démo** (ADR 0044). *Critères :* deux bases séparées, rien n'est effacé en changeant de mode ; l'atelier réel demande toujours le mot de passe.
 - ☐ **8.14 Consigne de l'assistant sans l'écran Soucis.** *Critères :* aucun écran absent n'est cité ; eval réelle acceptée avant la fusion.
-- ☐ **8.13 Compteur de l'assistant**, après la fusion des PR 112 et 118. *Critères :* tokens, taille du contexte et outils appelés, en direct.
+- ☑ **8.13 Compteur de l'assistant.** *Critères :* tokens, taille du contexte et outils appelés, en direct.
 
 ## Auto-apprentissage de l'agent de planification (ADR 0035)
 Lancé par la porteuse du projet le 21 décembre 2026, à côté de l'étape 6. Garde-fous : les règles ne changent que dans le dépôt, après l'eval, jamais automatiquement ; aucun profil d'ouvrière. Le crédit API est revenu le 22 décembre 2026 : l'essai réel est possible.
