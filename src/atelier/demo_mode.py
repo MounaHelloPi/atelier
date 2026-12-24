@@ -3,6 +3,7 @@
 L'atelier réel et la démo sont deux applications complètes dans le même serveur, chacune avec sa
 base et son heure. Une requête va à l'une ou à l'autre selon le mode, gardé dans la base réelle.
 Changer de mode n'efface rien. La connexion reste celle de l'atelier réel, à l'heure réelle.
+`python -m atelier.demo_mode`, avant le serveur, l'ouvre déjà en mode démo (ADR 0046).
 """
 
 import logging
@@ -21,8 +22,11 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from atelier.clock import running_at
+from atelier.clock import from_local, running_at
+from atelier.config import DEMO_START, load_settings
+from atelier.db import make_engine, make_session_factory
 from atelier.events import record_event
+from atelier.i18n import translate
 from atelier.models import Setting
 
 KEY = "demo_mode"
@@ -191,3 +195,31 @@ class DemoSwitch:
         app, now = running
         with running_at(now):
             await app(scope, receive, send)
+
+
+def main() -> int:
+    """Le mode est noté dans la base réelle : le serveur, lancé ensuite, s'ouvre sur la démo."""
+    settings = load_settings()
+    path = demo_path(settings.database_url) if settings.demo_now is None else None
+    if path is None:
+        print(translate(settings.locale, "settings.demo.fixed"), file=sys.stderr)
+        return 1
+    engine = make_engine(settings.database_url)
+    try:
+        # Aucun serveur ici : l'application de démo n'a pas de page à servir.
+        def no_pages(url: str) -> tuple[FastAPI, Callable[[], datetime]]:
+            app = FastAPI()
+            app.state.engine = make_engine(url)
+            return app, lambda: from_local(DEMO_START)
+
+        DemoMode(path, DEMO_START, make_session_factory(engine), no_pages).turn_on()
+    except DemoModeError as err:
+        print(translate(settings.locale, err.key), file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -262,9 +262,20 @@ def test_command_refuses_to_run_without_a_date(
 
 
 # Docker ----------------------------------------------------------------------------------
-def test_docker_demo_has_its_own_database_and_no_shop() -> None:
+def test_docker_demo_opens_the_usual_workshop_so_it_can_be_left() -> None:
+    """Un mode ou une base imposés ici empêcheraient « Revenir à mon atelier » (ADR 0046)."""
     demo = yaml.safe_load((ROOT / "compose.demo.yaml").read_text(encoding="utf-8"))
+    assert list(demo) == ["services"] and list(demo["services"]["atelier"]) == ["command"]
+    command = demo["services"]["atelier"]["command"][-1]
+    order = [command.index(s) for s in ("alembic upgrade", "atelier.demo_mode", "uvicorn")]
+    assert order == sorted(order)
+
+
+def test_docker_fallback_has_its_own_database_and_no_shop() -> None:
+    demo = yaml.safe_load((ROOT / "compose.secours.yaml").read_text(encoding="utf-8"))
     service = demo["services"]["atelier"]
+    assert service["environment"]["ATELIER_AUTH"] == "desactivee"
+    assert service["environment"]["ATELIER_DEMO_NOW"]
     assert service["volumes"] == ["atelier-demo:/data"]
     assert demo["volumes"]["atelier-demo"]["name"] == "atelier-demo"
     assert service["environment"]["ATELIER_SHOP_URL"] == ""
