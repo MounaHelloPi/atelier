@@ -74,13 +74,13 @@ Docker Compose 2.24.4 ou plus. Clé de l'agent facultative, dans un fichier `.en
 docker compose up -d --build
 ```
 
-La première fois, définir le mot de passe de la propriétaire, l'atelier démarré :
+Ouvrir http://localhost:8000. La première fois, l'atelier demande de créer le mot de passe de la propriétaire, puis s'ouvre. En secours, ou si le mot de passe est oublié :
 
 ```bash
 docker compose exec atelier python -m atelier.auth definir-mot-de-passe
 ```
 
-Ouvrir http://localhost:8000. Une boutique factice tourne sur http://localhost:8081. Les deux ne s'ouvrent que sur ce poste.
+Une boutique factice tourne sur http://localhost:8081. Les deux ne s'ouvrent que sur ce poste.
 
 L'atelier s'ouvre avec une semaine de travail fictive, terminée la veille. Les données sont dans PostgreSQL, gardées dans le volume `atelier-postgres`.
 
@@ -110,7 +110,7 @@ python -m atelier.demo
 uvicorn --factory atelier.main:create_app
 ```
 
-Hors Docker aussi, définir le mot de passe avant la première connexion : `python -m atelier.auth definir-mot-de-passe`.
+Hors Docker aussi, le mot de passe se crée à l'écran, à la première connexion. Commande de secours : `python -m atelier.auth definir-mot-de-passe`.
 
 Sans clé API, seul l'assistant est coupé : les formulaires et la planification marchent.
 

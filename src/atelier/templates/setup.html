@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block layout %}{{ "kiosk" }}{% endblock %}
+{% block header %}<header class="site-header"><span class="brand">{{ t("app.name") }}</span></header>{% endblock %}
+{% block content %}
+{% if not local %}
+<h1>{{ t("setup.remote_title") }}</h1>
+<p>{{ t("setup.remote") }}</p>
+{% else %}
+<h1>{{ t("setup.title") }}</h1>
+<p>{{ t("setup.intro") }}</p>
+{% if error %}<p role="alert" class="error">{{ t(error, min=min_length) }}</p>{% endif %}
+<form class="punch-form setup-form" method="post" action="/premiere-connexion">
+  <label>{{ t("setup.password") }} <input type="password" name="password" required maxlength="1024" autocomplete="new-password" aria-describedby="password-hint" autofocus></label>
+  <p id="password-hint">{{ t("setup.password_hint", min=min_length) }}</p>
+  <label>{{ t("setup.confirmation") }} <input type="password" name="confirmation" required maxlength="1024" autocomplete="new-password"></label>
+  <div class="punch-actions">
+  <button type="submit">{{ t("setup.submit") }}</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

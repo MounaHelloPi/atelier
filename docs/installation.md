@@ -130,19 +130,21 @@ Le message « Ancienne base reprise » donne le nombre de lignes copiées et rel
 
 ## 4 ter. Mot de passe de la propriétaire
 
-Le mot de passe fait au moins 10 caractères. Il n'est jamais écrit en clair, ni dans le dépôt ni dans `.env` : seulement son haché. Deux façons de le poser ; la seconde gagne si les deux existent.
+**À la première connexion**, ouvrir http://localhost:8000 sur le poste de l'atelier : l'écran « Bienvenue ! Créez votre mot de passe » demande de le taper deux fois, puis l'atelier s'ouvre. Le faire **dès l'installation** : tant qu'il n'existe pas, la première personne qui ouvre l'atelier sur ce poste le choisit. L'écran ne sert qu'une fois, et seulement à cette adresse.
+
+Le mot de passe fait au moins 10 caractères. Il n'est jamais écrit en clair, ni dans le dépôt ni dans `.env` : seulement son haché. Deux autres façons de le poser, en secours, pour le changer ou s'il est oublié ; la seconde gagne si les deux existent.
 
 **1. Dans la base, par une commande**, l'atelier démarré (saisie masquée, deux fois ; la relancer remplace l'ancien et ferme les sessions ouvertes) :
 
     docker compose exec atelier python -m atelier.auth definir-mot-de-passe
 
-**Avec Docker, ne pas oublier `docker compose exec atelier`** : sans ce début, la commande écrit dans une autre base, sur le poste, et l'atelier demande toujours un mot de passe. La commande affiche la base qu'elle a modifiée : avec Docker, elle commence par `postgresql`.
+**Avec Docker, ne pas oublier `docker compose exec atelier`** : sans ce début, la commande écrit dans une autre base, sur le poste, et rien ne change dans l'atelier. La commande affiche la base qu'elle a modifiée : avec Docker, elle commence par `postgresql`.
 
 Sans Docker, dans le même dossier et avec la même `DATABASE_URL` que le serveur :
 
     python -m atelier.auth definir-mot-de-passe
 
-Effacer la base efface aussi ce mot de passe ; la seconde façon l'évite.
+Effacer la base efface aussi ce mot de passe, et l'écran de création revient ; la seconde façon l'évite.
 
 **2. Dans `.env`** : le mot de passe survit même à un effacement de la base. Produire le haché (saisie masquée, deux fois ; s'affiche sur une ligne qui commence par `scrypt:`) :
 
@@ -152,7 +154,7 @@ puis l'ajouter dans `.env`, à côté de la clé de l'agent, **sans guillemets n
 
     ATELIER_OWNER_PASSWORD_HASH=scrypt:32768:8:1:...
 
-Le haché ne contient jamais `$` : Docker Compose le lit tel quel, sans échappement (vérifié par un test et par `docker compose config`). Après une modification de `.env`, relancer la commande de démarrage (`docker compose up -d`). Un haché mal copié donne, sur chaque page, « ATELIER_OWNER_PASSWORD_HASH n'est pas un haché valable » : le refaire.
+Le haché ne contient jamais `$` : Docker Compose le lit tel quel, sans échappement (vérifié par un test et par `docker compose config`). Après une modification de `.env`, relancer la commande de démarrage (`docker compose up -d`). Un haché mal copié donne, sur chaque page, « Le mot de passe réglé à l'installation est illisible » : le refaire.
 
 **Fin de session :** la session se ferme après 15 minutes sans action de la propriétaire, et au plus tard 8 heures après la connexion ; un formulaire commencé puis laissé plus de 15 minutes est à ressaisir. Un pointage ne la ferme pas. Tant qu'elle est ouverte, **toute personne qui utilise le même navigateur** peut ouvrir les écrans de la propriétaire. Sur un poste partagé : cliquer **Se déconnecter** avant de le laisser, ou ouvrir le pointage dans un autre profil du navigateur (ou un autre navigateur), sans jamais s'y connecter.
 
@@ -160,7 +162,7 @@ Changer le mot de passe : refaire l'une ou l'autre. Mot de passe oublié : refai
 
 **Plan B de la démo, connexion désactivée :** `docker compose -f compose.yaml -f compose.secours.yaml up -d --build atelier` (ou `demarrer.ps1 -Secours`). Une semaine fictive à part s'ouvre, le 15 janvier 2027 à 9 h, dans une base SQLite : ce plan marche même si PostgreSQL ne démarre pas ; pour en sortir, relancer la commande habituelle. Hors Docker : `ATELIER_DEMO_NOW` et `$env:ATELIER_AUTH = "desactivee"` avant `uvicorn`. Chaque écran affiche alors « Connexion désactivée (mode démo) » et s'ouvre sans mot de passe ; le démarrage est noté au journal. Sans `ATELIER_DEMO_NOW`, ou avec une autre valeur que `active` ou `desactivee`, l'atelier **refuse de démarrer** et l'explique dans `docker compose logs atelier`. Ne pas mettre cette ligne dans `.env` : l'atelier réel refuserait de démarrer.
 
-**Toujours lancer l'atelier tel que prévu** (`docker compose`, ou `uvicorn` sans `--host`) : un lancement à la main avec `--host 0.0.0.0` l'ouvrirait au réseau local, ce que l'atelier ne peut pas détecter.
+**Toujours lancer l'atelier tel que prévu** (`docker compose`, ou `uvicorn` sans `--host`) : un lancement à la main avec `--host 0.0.0.0` l'ouvrirait au réseau local, ce que l'atelier ne peut pas détecter. Une personne du réseau, avec un outil adapté, pourrait alors créer le mot de passe avant la propriétaire.
 
 ## 5. En cas de problème
 
@@ -176,7 +178,7 @@ Changer le mot de passe : refaire l'une ou l'autre. Mot de passe oublié : refai
 | La page ne s'ouvre pas juste après le démarrage | Attendre quelques secondes, une à deux minutes la première fois ; `docker compose ps` doit montrer l'atelier `healthy`. |
 | « L'agent est injoignable », « la clé API est refusée » ou « le crédit est épuisé » | Vérifier internet, la clé ou le solde du crédit API, puis « Réessayer l'agent ». En attendant, les formulaires et **Planifier** marchent sans agent. |
 | « La boutique ne répond pas » | `docker compose ps` : la boutique doit être `running`. Sinon `docker compose up -d`. |
-| « Aucun mot de passe de la propriétaire n'est défini » | Définir le mot de passe (§4 ter), puis recharger la page. Si le message revient, la commande a été lancée sans `docker compose exec atelier` : la refaire en entier. |
+| « Mot de passe à créer sur le poste de l'atelier » | La page est ouverte depuis un autre appareil ou une autre adresse : ouvrir http://localhost:8000 sur le poste de l'atelier. |
 | « Connexion refusée » à la connexion | Mot de passe faux (la réponse prend exprès 2 secondes). Mot de passe perdu : le redéfinir (§4 ter). |
 | L'atelier ne démarre pas, `docker compose logs atelier` parle de `ATELIER_AUTH` | Retirer `ATELIER_AUTH=desactivee` de `.env`, ou corriger la valeur (`active` ou `desactivee`, sans accent). |
 | Autre chose | `docker compose logs atelier` et envoyer les dernières lignes à la porteuse du projet. |

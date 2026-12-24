@@ -671,6 +671,13 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - « Refuser ce plan » sort des « Autres actions » et passe à côté de « Valider ce plan » : ce sont les deux réponses possibles.
 - Rien de nouveau en base : la demande est au journal, avec la décision.
 
+## 72. Premier mot de passe à l'écran (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0051)
+- Les deux champs sont sur le même écran : c'est une seule question, et l'erreur « différents » se corrige sur place.
+- Création réservée à `localhost` sur le poste. Écarté : un code d'installation dans `.env`, qui remettrait une étape technique ; à reprendre avant un hébergement.
+- Le pointage et le grand écran y mènent aussi tant que le mot de passe n'existe pas ; aucune commande n'est affichée à l'écran.
+- Double clic : le second envoi connecte, au lieu d'afficher une erreur.
+- La règle « 10 caractères au moins » ne change pas.
+
 ## 74. Retrait de l'auto-apprentissage (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0053)
 - Retirés : `planning/learning.py`, `tools/apprentissage/`, `docs/apprentissage/`, leurs tests, l'option `--cas-en-plus` de l'eval, le champ « Dire pourquoi » du plan et la règle facultative « même ouvrière ».
 - « Un lot change trop de mains » (§71) reste : même calcul, demandé par le refus au lieu d'une règle.

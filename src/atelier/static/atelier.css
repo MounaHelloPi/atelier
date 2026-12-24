@@ -441,6 +441,7 @@ a.job:focus-visible, .job:target { outline: 3px solid var(--focus); outline-offs
 form.punch-form { display: grid; gap: 1rem; max-width: 44rem; margin: 1rem auto; }
 .punch-form label { display: flex; margin: 0; font-size: 1.5rem; }
 .punch-form input { font-size: 2.5rem; min-height: 4.5rem; letter-spacing: 0.1em; width: 100%; text-align: center; }
+.setup-form p { margin: 0; }
 .punch-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
 .punch-actions button { min-height: 5.5rem; font-size: 1.6rem; }
 .punch-actions button:not(.quiet), .punch-actions button:only-child { grid-column: 1 / -1; }

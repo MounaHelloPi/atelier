@@ -55,4 +55,5 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0048 | PostgreSQL dès maintenant, dans un volume Docker | Proposé |
 | 0049 | Une seule base, remplie avec des données de départ | Proposé |
 | 0050 | Refuser un plan dit ce qui ne va pas, et le code en tient compte | Proposé |
+| 0051 | La propriétaire crée son mot de passe à l'écran, à la première connexion | Accepté |
 | 0053 | Pas d'auto-apprentissage, les règles se changent à la main | Proposé |
