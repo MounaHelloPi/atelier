@@ -17,7 +17,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from atelier.blockages import BlockageError, close_blockage, open_blockage
+from atelier.blockages import BlockageError, close_blockage, open_blockage, open_cards
 from atelier.clock import workshop_day
 from atelier.config import Settings
 from atelier.corrections import CorrectionError, set_presence
@@ -31,11 +31,11 @@ from atelier.day import (
 )
 from atelier.i18n import translate
 from atelier.models import (
+    CLOSED_ORDERS,
     Article,
     Blockage,
     BlockageCause,
     Card,
-    CardStatus,
     Incident,
     IncidentStatus,
     Operation,
@@ -264,7 +264,9 @@ def register(
         error: FormError | None = None,
         typed: Form | None = None,
     ) -> Response:
-        waiting = session.query(ProductionOrder).filter(ProductionOrder.status != OrderStatus.DONE)
+        waiting = session.query(ProductionOrder).filter(
+            ProductionOrder.status.not_in(CLOSED_ORDERS)
+        )
         orders = waiting.order_by(ProductionOrder.due_date, ProductionOrder.id).all()
         ctx = {
             "drafts": [o for o in orders if o.status is OrderStatus.DRAFT],
@@ -493,7 +495,7 @@ def register(
     def issues_page(
         request: Request, session: Session, error: str | None = None, text: str = ""
     ) -> Response:
-        unfinished = session.query(Card).filter(Card.status != CardStatus.DONE)
+        unfinished = open_cards(session)
         incidents = session.query(Incident).filter(Incident.status != IncidentStatus.PLANNED)
         ctx = {
             "stopped": build_stoppages(session, clock()),

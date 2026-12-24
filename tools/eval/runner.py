@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from typing import Any
+from typing import Any, Protocol
 
 from pydantic import BaseModel, computed_field
 
@@ -28,6 +28,7 @@ class Run(BaseModel):
     failures: list[str] = []
     forbidden: list[str] = []
     error: str | None = None
+    error_detail: str | None = None  # erreur exacte de l'API, si l'agent est injoignable
     input_tokens: int = 0
     output_tokens: int = 0
     cache_read_tokens: int = 0
@@ -83,6 +84,14 @@ class Report(BaseModel):
         return sum(r.cache_write_tokens for c in self.cases for r in c.runs)
 
 
+class Progress(Protocol):
+    """Suit l'eval essai par essai ; n'influence ni les notes ni le rapport."""
+
+    def started(self, case: Case, attempt: int) -> None: ...
+
+    def finished(self, run: Run, report: Report) -> None: ...
+
+
 def prompts_hash(rules: str = DEFAULT_RULES) -> str:
     """Empreinte des consignes, règles et outils : dit quelle version a été notée."""
     parts = [SYSTEM_TEMPLATE, rules, INCIDENT_SYSTEM, TOOLS, INCIDENT_TOOLS]
@@ -106,6 +115,7 @@ def run_case(
         error = turn.outage
         if error is not None and error not in CHAT_GRADED:
             error = UNAVAILABLE
+        detail = turn.outage_detail
         tokens = turn.tokens()
     elif case.kind == "plan":
         assert case.situation is not None
@@ -113,14 +123,16 @@ def run_case(
             client, model=model, rules=rules, snapshot=case.situation, max_steps=max_steps
         )
         output, error = plan.proposal, plan.error
+        detail = plan.outage_detail
         tokens = plan.tokens()
     else:
         assert case.situation is not None
         reading = ReadingInput(incident_id=0, text=case.text or "", snapshot=case.situation)
         loop = ask_reading(client, reading, model=model, max_steps=max_steps)
         output, error = loop.output, loop.error
+        detail = loop.outage_detail
         tokens = loop.tokens()
-    run = Run(error=error, **tokens)
+    run = Run(error=error, error_detail=detail, **tokens)
     if output is not None:
         grading = grade(case, output)
         run.failures, run.forbidden = grading.failures, grading.forbidden
@@ -135,6 +147,7 @@ def run_eval(
     model: str,
     max_steps: int,
     rules: str | None = None,
+    progress: Progress | None = None,
 ) -> Report:
     used = DEFAULT_RULES if rules is None else rules
     results: list[CaseResult] = []
@@ -148,9 +161,13 @@ def run_eval(
     for case in cases:
         result = CaseResult(id=case.id, rule=case.rule, runs=[])
         report.cases.append(result)
-        for _ in range(case.repetitions):
+        for attempt in range(1, case.repetitions + 1):
+            if progress is not None:
+                progress.started(case, attempt)
             run = run_case(client, case, model=model, max_steps=max_steps, rules=used)
             result.runs.append(run)
+            if progress is not None:
+                progress.finished(run, report)
             if run.error == UNAVAILABLE:
                 return report  # une panne n'est pas une note : inutile de continuer
     return report

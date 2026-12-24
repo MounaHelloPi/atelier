@@ -633,3 +633,7 @@ td { font-variant-numeric: tabular-nums; }
 }
 fieldset.chips { margin: 0; padding: 0; border: 0; }
 .chips legend { padding: 0 0 0.5rem; font-weight: 600; }
+
+.chat-card h4 { margin: 0.75rem 0 0.25rem; }
+.chat-card h4 + ul { margin-top: 0; }
+.chat-card summary { padding: 0.5rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }

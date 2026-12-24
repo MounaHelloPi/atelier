@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from atelier.blockages import open_blockage
 from atelier.board import next_card
 from atelier.clock import from_local, set_workshop_timezone, simulate, to_local
-from atelier.config import DEMO_SKUS, load_settings
+from atelier.config import DEMO_SKUS, WEEK_SKUS, WIDE_SKUS, load_settings
 from atelier.cutting import record_cut
 from atelier.db import make_engine, make_session_factory
 from atelier.i18n import translate
@@ -80,7 +80,7 @@ BATCH_SIZE = 10
 MIN_BATCHES = 5
 RULES = parse_rules(DEFAULT_RULES)
 
-HOODIE, TROUSERS, JACKET = DEMO_SKUS
+HOODIE, TROUSERS, JACKET = WEEK_SKUS
 # Opération : nom, secondes par pièce.
 OPERATIONS = {
     "ASSEMB": ("Assemblage", 900),
@@ -100,6 +100,8 @@ ARTICLES = {
     HOODIE: ("Hoodie molleton", ("ASSEMB", "SURJET", "FINIT")),
     TROUSERS: ("Pantalon droit", ("ASSEMB", "SURJET", "FINIT")),
     JACKET: ("Veste brodée", ("ASSEMB", "BRODE", "FINIT")),
+    # Jamais commandé pendant la semaine : la commande urgente de la démo (tâche 7.6).
+    WIDE_SKUS[0]: ("Pantalon large", ("ASSEMB", "SURJET", "FINIT")),
 }
 # Code : opérations connues, sait couper. C06 est seule à broder et absente le jour de la démo.
 WORKERS = {
