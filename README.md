@@ -13,10 +13,24 @@ Le code prépare et vérifie le plan de travail d'un petit atelier de confection
 L'atelier suit le travail d'un atelier de 12 personnes au plus, de l'ordre de fabrication à l'entrée en stock.
 
 - **Le code construit le plan** à partir des règles de [`regles.txt`](src/atelier/planning/regles.txt), puis le vérifie : absentes, compétences, ordre des opérations, lots oubliés ou en double, lot en cours non déplacé. Un plan refusé n'est jamais affiché.
-- **Tout se fait par formulaire**, sans agent : commande urgente choisie ou ajoutée, présence corrigée en un clic, bouton « Replanifier ».
-- **Un seul agent** comprend le texte libre du chat et appelle les mêmes fonctions que les formulaires.
+- **Tout se fait par formulaire**, sans agent : commande, travail du jour choisi par tickets, présence, machine en panne, matière manquante.
+- **Un seul agent**, l'assistant, traduit le texte libre en appels aux mêmes fonctions que les formulaires. Il montre ce qu'il a compris, les effets et le nouveau plan ; rien n'est enregistré avant la validation, et tout s'annule tant que le travail n'a pas avancé.
 - **La propriétaire valide** chaque plan et chaque mise à jour ; elle peut refuser et demander un autre plan.
 - **Les ouvrières pointent** avec un code, sans nom.
+
+## Les écrans
+
+Le menu a cinq entrées :
+
+| Entrée | Ce qu'on y fait |
+|---|---|
+| **Accueil** | Voir la prochaine chose à faire et les décisions en attente. |
+| **À faire** | Suivre les commandes, chacune avec ses lots, et noter ce qui manque. |
+| **Planifier** | Choisir le travail du jour, par clic ou glisser-déposer, puis valider le plan. |
+| **Assistant** | Écrire en texte libre. Un compteur montre en direct les tokens, le contexte et les outils appelés. |
+| **Plus** | Ouvrières, machines, articles, envois, grand écran, pointage, paramètres. |
+
+Le **mode démo** affiche le compteur de l'assistant (contexte, tokens, outils appelés) ; il se règle dans « Plus », « Paramètres ».
 
 ## Parcours
 
@@ -53,9 +67,21 @@ Docker Compose 2.24.4 ou plus. Clé de l'agent facultative, dans un fichier `.en
 docker compose up -d --build
 ```
 
+La première fois, définir le mot de passe de la propriétaire, l'atelier démarré :
+
+```bash
+docker compose exec atelier python -m atelier.auth definir-mot-de-passe
+```
+
 Ouvrir http://localhost:8000. Une boutique factice tourne sur http://localhost:8081. Les deux ne s'ouvrent que sur ce poste.
 
 L'atelier s'ouvre avec une semaine de travail fictive, terminée la veille. Les données sont dans PostgreSQL, gardées dans le volume `atelier-postgres`.
+
+Sous Windows, si la clé est enregistrée dans les variables du compte, ce script PowerShell la transmet à Docker :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/docker/demarrer.ps1
+```
 
 Détails, arrêt et remise à zéro : [docs/installation.md](docs/installation.md).
 
@@ -77,14 +103,16 @@ python -m atelier.demo
 uvicorn --factory atelier.main:create_app
 ```
 
-Sans clé API, seul le texte libre du chat est coupé : les formulaires et « Replanifier » marchent.
+Hors Docker aussi, définir le mot de passe avant la première connexion : `python -m atelier.auth definir-mot-de-passe`.
+
+Sans clé API, seul l'assistant est coupé : les formulaires et la planification marchent.
 
 ## État du projet
 
 - Étapes 1 à 4 terminées. Étape en cours : 7, planification autonome. Priorités : [docs/FEUILLE-DE-ROUTE.md](docs/FEUILLE-DE-ROUTE.md).
-- Fait : planificateur en code, « Replanifier » sans agent, formulaires.
-- Encore confié à l'agent : le plan demandé après un imprévu décrit en texte libre.
-- À venir : proposition de plusieurs changements à la fois par l'agent (en attente de l'eval avec le vrai modèle), démo revue, répétition dans Docker.
+- Fait : planificateur en code, formulaires, nouveaux écrans, mode démo à l'écran, assistant qui propose plusieurs changements à la fois.
+- Eval réelle acceptée le 24 décembre 2026 : 31 cas sur 31 ([rapport](docs/eval/lot-agent.md)).
+- À venir : répétition complète dans Docker, vidéo de secours.
 - Démo prévue le 15 janvier 2027 (déroulé : [docs/demo.md](docs/demo.md)).
 - Données fictives uniquement. Base PostgreSQL.
 
@@ -96,7 +124,13 @@ ruff check . && ruff format --check .
 python -m tools.eval --a-blanc
 ```
 
-Les tests n'appellent jamais le vrai modèle. `python -m tools.eval` sans option lance l'eval des consignes avec le vrai modèle : voir [tools/eval/README.md](tools/eval/README.md).
+Les tests n'appellent jamais le vrai modèle, `--a-blanc` non plus. L'eval réelle, elle, consomme du crédit API :
+
+```bash
+python -m tools.eval --nom essai --comparer docs/eval/lot-agent.json
+```
+
+Elle compare le résultat à une eval précédente. Détails et verdicts : [tools/eval/README.md](tools/eval/README.md).
 
 ## Arborescence
 

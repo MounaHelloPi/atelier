@@ -27,7 +27,7 @@ Cette semaine, la propriétaire a rendu plusieurs fois l'étape suivante d'un lo
 
 ## Effet calculé par le code sur la semaine
 
-- Changements de la propriétaire que le planificateur retrouve seul : 0 sur 3 avec les règles actuelles, 3 sur 3 avec les règles proposées.
+- Changements de la propriétaire que le planificateur retrouve seul : 0 sur 2 avec les règles actuelles, 2 sur 2 avec les règles proposées.
 - Tous les cas de plan existants passent encore ; le nouveau échoue avec les règles actuelles et passe avec les règles proposées.
 
 ## Cas d'eval `lot-a-la-meme-ouvriere`

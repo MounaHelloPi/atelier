@@ -51,5 +51,6 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0044 | Le mode démo se choisit à l'écran, avec deux bases séparées | Accepté ; remplacé par 0049 à sa fusion |
 | 0045 | Pas d'écran Soucis, un souci se note là où il se trouve ou se dit à l'assistant | Accepté |
 | 0046 | La démo lancée par Docker se quitte à l'écran | Remplacé par 0049 à sa fusion |
+| 0047 | Personne n'attend tant qu'un travail est prêt | Proposé |
 | 0048 | PostgreSQL dès maintenant, dans un volume Docker | Proposé |
 | 0049 | Une seule base, remplie avec des données de départ | Proposé |
