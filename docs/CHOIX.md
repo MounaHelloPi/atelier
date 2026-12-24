@@ -600,3 +600,9 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
+
+## 61. Comparer l'ancienne et la nouvelle démarche (24 décembre 2026, **décidé par Claude**)
+- L'ancienne démarche est rejouée avec son vrai code (commit `7a0f3e5`), pas une imitation : la même journée tourne sur les deux versions, chacune dans son processus.
+- La semaine passée suit le même plan simple dans les deux cas : sinon les deux matins diffèrent (33 cartes ouvertes contre 17).
+- Un numéro ajouté à la consigne fait expirer le cache selon l'heure simulée. Sans lui, une journée rejouée en quelques minutes paraîtrait moins chère qu'une vraie.
+- Dépense plafonnée à 3 $ par défaut ; le relevé est écrit après chaque événement.
