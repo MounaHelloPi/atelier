@@ -22,21 +22,25 @@ from atelier.machines import (
 from atelier.models import Machine, Operation
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
+from atelier.works import operation_of, work_choices
 
 MACHINES = "/machines"
 CUTTING = "coupe"
 
 
-def parse_operation(value: str) -> int | None:
-    """« coupe » ou le numéro d'une opération ; vide ou illisible : refusé."""
+def parse_operation(session: Session, value: str, locale: str) -> int | None:
+    """« coupe » ou un travail de la liste ; vide ou illisible : refusé."""
     if value == CUTTING:
         return None
-    if not value.isdecimal():
-        raise MachineError("machine.error.operation")
-    return int(value)
+    try:
+        return operation_of(session, value, locale, actor=OWNER)
+    except ValueError as exc:
+        raise MachineError("machine.error.operation") from exc
 
 
-def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datetime]) -> None:
+def register(
+    app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datetime], locale: str
+) -> None:
     factory: Callable[[], Session] = app.state.session_factory
 
     def page(
@@ -62,7 +66,7 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
                 for op_id, name in places
                 if op_id in held or any(m.operation_id == op_id for m in known)
             ],
-            "operations": operations,
+            "work_choices": work_choices(session, locale),
             "cutting": CUTTING,
             "max_name": MAX_NAME,
             "error": error,
@@ -82,9 +86,8 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
         typed = {"name": field(form, "name"), "operation": field(form, "operation")}
         with factory() as session:
             try:
-                add_machine(
-                    session, typed["name"], parse_operation(typed["operation"]), actor=OWNER
-                )
+                operation_id = parse_operation(session, typed["operation"], locale)
+                add_machine(session, typed["name"], operation_id, actor=OWNER)
                 session.commit()
             except MachineError as err:
                 session.rollback()

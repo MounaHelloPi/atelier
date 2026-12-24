@@ -4,11 +4,11 @@
 <div class="ask">
 <a class="text-link" href="/journee/nouvelle-commande">{{ t("ask.back") }}</a>
 {% if not has_steps %}
-<div><h1>{{ t("day.article.steps") }}</h1><p class="soft">{{ article.name }}</p></div>
+<div><h1>{{ t("works.title", article=article.name) }}</h1><p class="soft">{{ t("works.help") }}</p></div>
 {% include "_error.html" %}
-<form method="post" action="/journee/articles/{{ article.id }}/fiche">
-  {% include "_day_operations.html" %}
-  <button type="submit">{{ t("day.article.save_steps") }}</button>
+<form method="post" action="/journee/articles/{{ article.id }}/fiche" class="ask-form">
+  {% include "_works.html" %}
+  <div class="foot"><button type="submit" class="big">{{ t("ask.next") }}</button></div>
 </form>
 {% else %}
 <div><h1>{{ t("day.article.how_many") }}</h1><p class="soft">{{ article.name }}</p></div>

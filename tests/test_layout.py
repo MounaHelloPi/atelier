@@ -38,8 +38,6 @@ KIOSK_PAGES = ["/pointage", "/grand-ecran"]
 MENU = ["/", "/a-faire", "/planifier", "/assistant", "/plus"]
 # Tout ce que le menu ne montre plus reste à un clic, sous « Plus ».
 MORE = [
-    "/journee",
-    "/ordres",
     "/envois",
     "/articles",
     "/operations",
@@ -198,3 +196,15 @@ def test_assistant_opens_from_every_screen(client: TestClient, url: str) -> None
 @pytest.mark.parametrize("url", ["/assistant", "/pointage", "/grand-ecran"])
 def test_no_panel_where_it_makes_no_sense(client: TestClient, url: str) -> None:
     assert 'id="assistant"' not in client.get(url).text
+
+
+def test_more_only_leads_to_screens_missing_from_the_menu(client: TestClient) -> None:
+    """Retour d'essai du 24 décembre : aucune rubrique de « Plus » ne double le menu."""
+    page = client.get("/plus").text.split("<main", 1)[1].split("</main>", 1)[0]
+    links = re.findall(r'href="([^"]+)"', page)
+    assert links and len(links) == len(set(links))
+    for url in links:
+        answer = client.get(url)
+        assert answer.url.path == url, url  # ne renvoie pas ailleurs
+        if 'id="menu"' in answer.text:
+            assert re.search(r'href="/plus" aria-current="true"', answer.text), url

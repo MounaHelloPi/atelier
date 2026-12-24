@@ -26,7 +26,7 @@ Ouvrir un terminal (PowerShell sous Windows) dans le dossier du projet, puis :
 
     docker compose up -d --build
 
-Si la clé est enregistrée dans Windows, démarrer plutôt avec ce script, qui la transmet à Docker (ajouter `-Demo` pour la semaine de démo) :
+Si la clé est enregistrée dans Windows, démarrer plutôt avec ce script, qui la transmet à Docker (ajouter `-Demo` pour ouvrir la semaine de démo) :
 
     powershell -ExecutionPolicy Bypass -File tools/docker/demarrer.ps1
 
@@ -67,20 +67,18 @@ Pour noter ce qui ne va pas : l'écran, ce qui a été fait, ce qui était atten
 
 **Depuis l'écran (ADR 0044) :** « Plus », « Paramètres », « Passer en mode démo ». La base de démo est un fichier à part, à côté de la vôtre ; le mot de passe est le même. La première ouverture prend une demi-minute. « Revenir à mon atelier » n'efface rien. « Remettre la démo à zéro » recommence la semaine.
 
-**Au démarrage, en secours :** la commande ci-dessous fixe le mode ; il ne se change plus à l'écran.
-
-Pour montrer l'atelier en pleine activité, sans rien saisir :
+**Ou dès le démarrage :** cette commande ouvre l'atelier directement en mode démo. On en sort de la même façon, par « Revenir à mon atelier ».
 
     docker compose -f compose.yaml -f compose.demo.yaml up -d --build
 
-L'atelier s'ouvre le vendredi 15 janvier 2027 à 9 h, avec une semaine de travail fictive derrière lui : ordres livrés, retouche à prévoir, coupe en attente de matière, brodeuse absente, ordre prêt à lancer. Un bandeau « Mode démo » le rappelle sur chaque écran. Tout fonctionne comme d'habitude ; la boutique est simulée dans l'atelier, donc rien n'apparaît sur http://localhost:8081.
+L'atelier s'ouvre le vendredi 15 janvier 2027 à 9 h, avec une semaine de travail fictive derrière lui : ordres livrés, retouche à prévoir, coupe en attente de matière, brodeuse absente, ordre prêt à lancer. Un bandeau « Mode démo » le rappelle sur chaque écran, avec le lien « Revenir à mon atelier ». Tout fonctionne comme d'habitude ; la boutique est simulée dans l'atelier, donc rien n'apparaît sur http://localhost:8081.
 
 Cette base est à part : la base habituelle n'est pas touchée.
 
 Pour présenter la démo du 15 janvier 2027, la répéter ou en tourner la vidéo de secours : déroulé pas à pas dans `docs/demo.md`.
 
-- **Revenir à la base habituelle :** `docker compose up -d`.
-- **Recommencer la semaine de démo au début :** revenir d'abord à la base habituelle, puis `docker volume rm atelier-demo`, puis relancer la commande ci-dessus. Ne pas utiliser `docker compose down -v` : il efface **la base habituelle**.
+- **Revenir à l'atelier réel :** « Revenir à mon atelier », en haut de l'écran ou dans « Paramètres ». Lancé par la commande ci-dessus, l'atelier se rouvre en mode démo à chaque redémarrage du poste : pour le travail de tous les jours, le lancer par `docker compose up -d`.
+- **Recommencer la semaine de démo au début :** « Paramètres », « Remettre la démo à zéro ». Ne pas utiliser `docker compose down -v` : il efface **la base habituelle**.
 
 Sans Docker, en PowerShell, sur une base neuve :
 
@@ -102,9 +100,9 @@ Dans Docker, la même commande dans le conteneur, l'atelier démarré :
 
     docker compose exec atelier python -m atelier.auth definir-mot-de-passe
 
-En mode démo : `docker compose -f compose.yaml -f compose.demo.yaml exec atelier python -m atelier.auth definir-mot-de-passe`. Attention : `docker volume rm atelier-demo` efface aussi ce mot de passe, il faut le reposer après chaque remise à zéro de la semaine.
+Le mode démo utilise le même mot de passe ; le remettre à zéro ne l'efface pas.
 
-**2. Dans `.env`, recommandé pour la démo** : le mot de passe survit aux remises à zéro de la semaine. Produire le haché (saisie masquée, deux fois ; s'affiche sur une ligne qui commence par `scrypt:`) :
+**2. Dans `.env`** : le mot de passe survit même à un effacement de la base. Produire le haché (saisie masquée, deux fois ; s'affiche sur une ligne qui commence par `scrypt:`) :
 
     python -m atelier.auth hacher
 
@@ -118,7 +116,7 @@ Le haché ne contient jamais `$` : Docker Compose le lit tel quel, sans échappe
 
 Changer le mot de passe : refaire l'une ou l'autre. Mot de passe oublié : refaire la commande, ou remplacer le haché de `.env` puis redémarrer.
 
-**Plan B de la démo, connexion désactivée.** Seulement en mode démo : ajouter `ATELIER_AUTH=desactivee` dans `.env` (ou dans `environment` de `compose.demo.yaml`, sous `ATELIER_DEMO_NOW`), puis relancer `docker compose -f compose.yaml -f compose.demo.yaml up -d`. Hors Docker : `$env:ATELIER_AUTH = "desactivee"` avant `uvicorn`. Chaque écran affiche alors « Connexion désactivée (mode démo) » et s'ouvre sans mot de passe ; le démarrage est noté au journal. Sans `ATELIER_DEMO_NOW`, ou avec une autre valeur que `active` ou `desactivee`, l'atelier **refuse de démarrer** et l'explique dans `docker compose logs atelier`. Retirer la ligne après la démo : `.env` sert aussi à la base habituelle, qui refuserait alors de démarrer.
+**Plan B de la démo, connexion désactivée :** `docker compose -f compose.yaml -f compose.secours.yaml up -d --build` (ou `demarrer.ps1 -Secours`). Une semaine de démo à part s'ouvre, en mode fixe ; pour en sortir, relancer la commande habituelle. Hors Docker : `ATELIER_DEMO_NOW` et `$env:ATELIER_AUTH = "desactivee"` avant `uvicorn`. Chaque écran affiche alors « Connexion désactivée (mode démo) » et s'ouvre sans mot de passe ; le démarrage est noté au journal. Sans `ATELIER_DEMO_NOW`, ou avec une autre valeur que `active` ou `desactivee`, l'atelier **refuse de démarrer** et l'explique dans `docker compose logs atelier`. Ne pas mettre cette ligne dans `.env` : l'atelier réel refuserait de démarrer.
 
 **Toujours lancer l'atelier tel que prévu** (`docker compose`, ou `uvicorn` sans `--host`) : un lancement à la main avec `--host 0.0.0.0` l'ouvrirait au réseau local, ce que l'atelier ne peut pas détecter.
 
