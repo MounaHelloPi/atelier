@@ -52,9 +52,9 @@
     <a href="/journee/equipe" hx-boost="false">{{ t("plan.presence_link") }}</a>
     <a href="/plan/manuel{{ query }}" hx-boost="false">{{ t("plan.manual_link") }}</a>
   </div>
-  {% if blockages %}<div class="plan-blockages"><h2>{{ t("blockage.open") }}</h2>
-  <ul>{% for b in blockages %}<li>{% include "_blockage_target.html" %} <strong class="tag">{{ t(cause_key(b.cause.value)) }}</strong></li>{% endfor %}</ul>
-  <a href="/blocages" hx-boost="false">{{ t("blockage.manage") }}</a></div>{% endif %}
+  {% if blockages or broken %}<div class="plan-blockages"><h2>{{ t("blockage.open") }}</h2>
+  <ul>{% for b in blockages %}<li>{% include "_blockage_target.html" %} <strong class="tag">{{ t(cause_key(b.cause.value)) }}</strong></li>{% endfor %}{% for op in broken %}<li>{{ operation_names[op] if op else t("plan.cutting") }} <strong class="tag">{{ t(cause_key("machine")) }}</strong></li>{% endfor %}</ul>
+  <p>{{ t("blockage.manage") }} <a href="/a-faire" hx-boost="false">{{ t("todo.title") }}</a> <a href="/machines" hx-boost="false">{{ t("nav.machines") }}</a></p></div>{% endif %}
   {% if followed_board %}<h2>{{ t("plan.current") }}</h2>{% with board = followed_board, plan_id = none, selected = none %}{% include "_plan_board.html" %}{% endwith %}{% endif %}
   <h2>{{ t("plan.rules", version=rules.version) }}</h2>
   <pre>{{ rules.text }}</pre>

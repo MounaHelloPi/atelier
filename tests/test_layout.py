@@ -22,7 +22,6 @@ OWNER_PAGES = [
     "/",
     "/a-faire",
     "/envois",
-    "/journee/equipe",
     "/journee/nouvelle-commande",
     "/journee/plan",
     "/operations",
@@ -40,14 +39,13 @@ MENU = ["/", "/a-faire", "/planifier", "/assistant", "/plus"]
 # Tout ce que le menu ne montre plus reste à un clic, sous « Plus ».
 MORE = [
     "/journee",
-    "/journee/equipe",
-    "/journee/urgence",
-    "/blocages",
     "/ordres",
     "/envois",
     "/articles",
     "/operations",
     "/ouvrieres",
+    "/machines",
+    "/parametres",
     "/grand-ecran",
     "/pointage",
 ]
@@ -84,7 +82,7 @@ def test_font_is_served_from_the_repository(client: TestClient) -> None:
 
 def test_stylesheet_address_changes_with_the_file(client: TestClient) -> None:
     # Sinon le navigateur garde l'ancien style en mémoire après une mise à jour.
-    version = int((STATIC / "atelier.css").stat().st_mtime)
+    version = int(max((STATIC / name).stat().st_mtime for name in ("atelier.css", "atelier.js")))
     assert f"{STYLESHEET}{version}" in client.get("/").text
 
 
@@ -117,7 +115,7 @@ def test_owner_pages_have_header_menu_and_stylesheet(client: TestClient, path: s
         ("/journee/plan", "/planifier", "true"),
         ("/assistant", "/assistant", "page"),
         ("/plus", "/plus", "page"),
-        ("/imprevus", "/plus", "true"),
+        ("/machines", "/plus", "true"),
         ("/journee/equipe", "/plus", "true"),
     ],
 )

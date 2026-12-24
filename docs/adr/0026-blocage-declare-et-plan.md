@@ -3,6 +3,7 @@
 - **Statut :** Accepté
 - **Date :** 2026-12-12
 - **Complète :** ADR 0013 (vérification du plan), ADR 0024 (blocages et leur cause)
+- **Modifié par :** ADR 0045 (plus d'écran Soucis)
 
 ## Contexte
 Le vérificateur refuse qu'une carte reste non affectée quand une ouvrière présente a la compétence. Une machine en panne ne pouvait donc pas entrer dans un plan : l'agent devait affecter un lot impossible à faire, ou voir son plan refusé.

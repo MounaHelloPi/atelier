@@ -59,11 +59,37 @@ function buildPlan(snapshot, ranking, localAt) {
   const stuck = new Set();
   const lotReady = new Map();
   const ends = new Map();
-  const sorted = snapshot.cards
+  const lotOf = (card) => JSON.stringify([card.order_id, card.variant, card.batch_number]);
+
+  /* Celle qui peut commencer le plus tôt, puis la plus prioritaire : `left` est trié. */
+  function nextCard(left) {
+    if (keptBy(left[0]) !== null) return left[0];
+    const first = new Map(); // première étape de chaque lot encore à placer
+    for (const card of left.filter((c) => c.kind === "batch")) {
+      const known = first.get(lotOf(card));
+      if (!known || (card.step ?? 0) < (known.step ?? 0)) first.set(lotOf(card), card);
+    }
+    let best = null;
+    let bestStart = Infinity;
+    for (const card of left) {
+      const isBatch = card.kind === "batch";
+      if (isBatch && first.get(lotOf(card)) !== card) continue;
+      const free = present.filter((w) => competent(w, card)).map((w) => busy.get(w.code));
+      const after = isBatch ? (lotReady.get(lotOf(card)) ?? 0) : 0;
+      const start = Math.max(free.length ? Math.min(...free) : 0, after);
+      if (start < bestStart) [best, bestStart] = [card, start];
+    }
+    return best;
+  }
+
+  const left = snapshot.cards
     .map((card) => [rank(card), card])
-    .sort((a, b) => compare(a[0], b[0]));
-  for (const [, card] of sorted) {
-    const lot = JSON.stringify([card.order_id, card.variant, card.batch_number]);
+    .sort((a, b) => compare(a[0], b[0]))
+    .map(([, card]) => card);
+  while (left.length) {
+    const card = nextCard(left);
+    left.splice(left.indexOf(card), 1);
+    const lot = lotOf(card);
     const isBatch = card.kind === "batch";
     const running = runner.has(card.id);
     const able = present.filter((w) => competent(w, card)).map((w) => w.code);
@@ -73,9 +99,9 @@ function buildPlan(snapshot, ranking, localAt) {
     if (blocked || (waiting && !running)) {
       worker = null;
     } else if (worker === null && able.length) {
-      worker = able.reduce((best, code) =>
-        compare([busy.get(code), code], [busy.get(best), best]) < 0 ? code : best,
-      );
+      const after = isBatch ? (lotReady.get(lot) ?? 0) : 0;
+      const key = (code) => [Math.max(busy.get(code), after), busy.get(code), code];
+      worker = able.reduce((best, code) => (compare(key(code), key(best)) < 0 ? code : best));
     }
     if (worker === null) {
       let reason = "Personne de présent ne sait la faire.";

@@ -1,9 +1,11 @@
 """Planificateur en code (ADR 0038) : même photo, même vérificateur que l'agent, sans modèle.
 
-Les cartes sont prises une à une, par priorité ; chacune va à l'ouvrière présente et compétente
-qui est libre le plus tôt. Le temps estimé d'une carte est le même pour toutes (ADR 0024) : la
-moins occupée est donc aussi celle qui finit le plus tôt, et aucune vitesse par ouvrière n'entre
-dans le calcul. Même entrée, même plan : une décision se rejoue sans rien appeler.
+Les cartes sont prises une à une : celle qui peut commencer le plus tôt et, à égalité, la plus
+prioritaire ; elle va à l'ouvrière présente et compétente qui peut la commencer le plus tôt. Une
+étape qui attend la précédente, même urgente, ne retient donc personne : celle qui est libre fait
+d'abord un travail déjà prêt (ADR 0047). Le temps estimé d'une carte est le même pour toutes
+(ADR 0024) : aucune vitesse par ouvrière n'entre dans le calcul. Même entrée, même plan : une
+décision se rejoue sans rien appeler.
 
 Critère facultatif (ADR 0041) : l'étape suivante d'un lot reste à la même ouvrière, sauf si la
 carte finirait alors après l'échéance ; elle va dans ce cas à celle qui la finit le plus tôt.
@@ -64,23 +66,50 @@ def build_plan(snapshot: Snapshot, rules: Rules, *, locale: str = "fr") -> PlanP
     lot_ready: dict[Lot, int] = {}  # fin de la dernière étape placée du lot
     lot_worker: dict[Lot, str] = {}  # ouvrière de la dernière étape placée du lot
     ends: dict[int, int] = {}  # fin de chaque carte placée
-    for card in sorted(snapshot.cards, key=rank):
-        lot = (card.order_id, card.variant, card.batch_number)
+
+    def lot_of(card: CardView) -> Lot:
+        return (card.order_id, card.variant, card.batch_number)
+
+    def choose(card: CardView) -> tuple[str | None, int]:
+        """Ouvrière qui peut commencer la carte le plus tôt, puis la moins occupée ; et quand."""
+        batch = card.kind == "batch"
+        after = lot_ready.get(lot_of(card), 0) if batch else 0
+        able = [w.code for w in present if competent(w, card)]
+        worker = kept_by(card)
+        if worker is None and able:
+            worker = min(able, key=lambda code: (max(busy[code], after), busy[code], code))
+            same = lot_worker.get(lot_of(card), card.previous_worker) if batch else None
+            if rules.same_worker and same in able:
+                end = max(busy[same], after) + card_minutes(card)
+                if not _is_late(snapshot, card.due_date, end):
+                    worker = same
+        return worker, after if worker is None else max(busy[worker], after)
+
+    def next_card(left: list[CardView]) -> CardView:
+        """`left` est trié par priorité : `min` garde la première carte à début égal."""
+        if kept_by(left[0]):
+            return left[0]
+        first: dict[Lot, int] = {}  # première étape de chaque lot encore à placer
+        for card in left:
+            if card.kind == "batch":
+                lot, step = lot_of(card), card.step or 0
+                first[lot] = min(first.get(lot, step), step)
+        ready = [c for c in left if c.kind != "batch" or first[lot_of(c)] == (c.step or 0)]
+        return min(ready, key=lambda c: choose(c)[1])
+
+    left = sorted(snapshot.cards, key=rank)
+    while left:
+        card = next_card(left)
+        left.remove(card)
+        lot = lot_of(card)
         is_batch = card.kind == "batch"
         able = [w.code for w in present if competent(w, card)]
         blocked = card.blocked is not None and card.id not in runner
         waiting = is_batch and lot in stuck
-        worker = kept_by(card)
-        held = worker is None and not blocked and snapshot.set_aside(card)
+        worker, start = choose(card)
+        held = kept_by(card) is None and not blocked and snapshot.set_aside(card)
         if held or blocked or (waiting and card.id not in runner):
             worker = None
-        elif worker is None and able:
-            worker = min(able, key=lambda code: (busy[code], code))
-            same = lot_worker.get(lot, card.previous_worker) if is_batch else None
-            if rules.same_worker and same in able:
-                end = max(busy[same], lot_ready.get(lot, 0)) + card_minutes(card)
-                if not _is_late(snapshot, card.due_date, end):
-                    worker = same
         if worker is None:
             if blocked:
                 cause = translate(locale, f"blockage.cause.{card.blocked}")
@@ -95,7 +124,6 @@ def build_plan(snapshot: Snapshot, rules: Rules, *, locale: str = "fr") -> PlanP
                 stuck.add(lot)
             unassigned.append(UnassignedCard(card_id=card.id, reason=reason, held=held))
             continue
-        start = max(busy[worker], lot_ready.get(lot, 0) if is_batch else 0)
         ends[card.id] = busy[worker] = start + card_minutes(card)
         if is_batch:
             lot_ready[lot] = ends[card.id]

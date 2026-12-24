@@ -19,6 +19,7 @@ from atelier.blockages import open_blockages
 from atelier.config import Settings
 from atelier.day import URLS
 from atelier.i18n import translate
+from atelier.machines import stopped_operations
 from atelier.models import Card, Event, Operation, Plan, ProductionOrder, Skill, Worker
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import AUTO_ACTOR
@@ -254,6 +255,8 @@ def register(
             "shown_jobs": SHOWN_JOBS,
             **(selection(board, card_id, workers) if board and pending else {}),
             "blockages": open_blockages(session),
+            "broken": stopped_operations(session),
+            "operation_names": {o.id: o.name for o in session.query(Operation)},
             "pending": pending,
             "refusal": refusal or [],
             "change_refused": change_refused,

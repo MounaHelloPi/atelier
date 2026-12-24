@@ -1,35 +1,24 @@
 {% extends "base.html" %}
 {% from "_icon.html" import icon %}
-{% macro go(url, label, name, waiting=0) %}<li><a class="row line" href="{{ url }}">{{ icon(name) }}<span class="grow">{{ t(label) }}</span>{% if waiting %}<span class="count"><span aria-hidden="true">{{ waiting }}</span><span class="visually-hidden">{{ t("nav.waiting", count=waiting) }}</span></span>{% endif %}</a></li>{% endmacro %}
+{% macro go(url, label, name, text, waits=false) %}<li><a class="tile" href="{{ url }}"><span class="tile-icon">{{ icon(name) }}</span><span><b>{{ t(label) }}</b><span class="{{ "waits" if waits else "soft" }}">{{ text }}</span></span></a></li>{% endmacro %}
 {% block content %}
 <h1>{{ t("more.title") }}</h1>
-<div class="more">
-  <section aria-labelledby="more-day">
-    <h2 id="more-day">{{ t("more.day") }}</h2>
-    <ul class="rows">
-      {{- go("/journee/equipe", "more.team_today", "workers") }}
-      {{- go("/blocages", "nav.issues", "issues") }}
-      {{- go("/journee", "day.title", "todo") }}
-      {{- go("/journee/urgence", "home.urgent", "issues") }}
-    </ul>
-  </section>
-  <section aria-labelledby="more-orders">
-    <h2 id="more-orders">{{ t("nav.group.orders") }}</h2>
-    <ul class="rows">
-      {{- go("/ordres", "nav.orders", "orders") }}
-      {{- go("/envois", "nav.shipments", "shipments", waiting_decisions()["shipments"]) }}
-      {{- go("/articles", "nav.sheets", "articles") }}
-      {{- go("/operations", "nav.operations", "operations") }}
-    </ul>
-  </section>
-  <section aria-labelledby="more-screens">
-    <h2 id="more-screens">{{ t("more.workshop") }}</h2>
-    <ul class="rows">
-      {{- go("/ouvrieres", "nav.workers", "workers") }}
-      {{- go("/grand-ecran", "nav.board", "board") }}
-      {{- go("/pointage", "nav.punch", "punch") }}
-    </ul>
-  </section>
-</div>
+<div class="stack">
+<ul class="tiles">
+  {{- go("/ouvrieres", "nav.workers", "workers", t("more.present", here=more.present, total=more.workers)) }}
+  {{- go("/machines", "nav.machines", "machines", t("more.broken", count=more.broken) if more.broken else t("more.all_running" if more.machines else "more.no_machine"), more.broken) }}
+  {{- go("/articles", "nav.sheets", "articles", t("more.articles")) }}
+  {{- go("/envois", "nav.shipments", "shipments", t("more.shipments", count=more.shipments) if more.shipments else t("more.no_shipment"), more.shipments) }}
+</ul>
+<section aria-labelledby="more-screens">
+  <h2 id="more-screens">{{ t("more.workshop") }}</h2>
+  <ul class="tiles">
+  {{- go("/grand-ecran", "nav.board", "board", t("more.board")) }}
+  {{- go("/pointage", "nav.punch", "punch", t("more.punch")) }}
+  {{- go("/parametres", "settings.title", "settings", t("settings.demo_on" if demo_mode else "settings.demo_off")) }}
+  </ul>
+</section>
+<nav class="also" aria-label="{{ t("more.also") }}"><a class="text-link" href="/journee">{{ t("day.title") }}</a> <a class="text-link" href="/ordres">{{ t("more.all_orders") }}</a> <a class="text-link" href="/operations">{{ t("nav.operations") }}</a></nav>
 <form method="post" action="/deconnexion" class="logout"><button type="submit" class="quiet">{{ t("nav.logout") }}</button></form>
+</div>
 {% endblock %}

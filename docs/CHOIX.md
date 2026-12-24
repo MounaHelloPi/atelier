@@ -598,6 +598,52 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Il reste ouvert d'une page à l'autre sur ordinateur. Sur téléphone il couvre l'écran, donc il se referme au changement de page.
 - Panneau natif du navigateur (attribut `popover`), sans bibliothèque. Sans JavaScript, le lien ouvre la page « Assistant ».
 
+## 61. « Plus » et les ouvrières (23 décembre 2026, **décidé par Claude**, maquette validée par la porteuse du projet)
+- « Plus » montre des tuiles qui disent déjà l'essentiel : présentes, soucis, envois en attente. « Préparer ma journée », la liste de toutes les commandes et les opérations restent en liens, en bas.
+- Présence, savoir-faire et correction des pointages d'une ouvrière sont au même endroit. Le même écran sert à « Préparer ma journée ».
+- La tuile s'appelle « Ouvrières », pas « L'équipe » comme dans la maquette : la consigne de l'agent cite ce nom, et la changer demande une nouvelle eval.
+- « Revoir le plan » apparaît quand le plan ne tient plus. Il ouvre le plan sans ce qui n'est plus possible, au lieu de le refuser ou de tout refaire.
+
+## 62. Machines (23 décembre 2026, règle choisie par la porteuse du projet, le reste **décidé par Claude**)
+- L'arrêt est calculé à partir de l'état des machines, sans ouvrir de blocage (ADR 0043) : une seule vérité, et l'ancien comportement quand aucune machine n'est notée.
+- « Retirer » cache la machine et garde son histoire au journal. Le nom peut resservir.
+- Une machine sert à une seule opération, ou à la coupe.
+- La démo a neuf machines ; pendant la semaine passée, les deux surjeteuses sont en panne deux heures.
+
+## 63. Pas d'écran Soucis (24 décembre 2026, suppression décidée par la porteuse du projet, le reste **décidé par Claude**)
+- Avant : un écran Soucis, une question par écran. Après : chaque souci a son formulaire là où il se voit (ADR 0045), et l'assistant prend le texte libre. Les écrans des imprévus partent avec lui.
+- « Quelque chose manque ? », sous chaque commande d'« À faire » : la cause, puis les lots, tous cochés. Un blocage par lot : le modèle de l'ADR 0026 ne change pas.
+- La cause se lit sur la commande sans l'ouvrir. « C'est réglé » lève tous les lots de cette cause.
+- La vue d'ensemble des blocages (`stoppages.py`) est retirée : plus aucun écran ne s'en sert.
+
+## 64. Articles et envois (23 décembre 2026, **décidé par Claude**, maquette validée par la porteuse du projet)
+- Fiche : une ligne par étape, dans l'ordre, avec − et + pour les minutes ; le total est celui de la fiche enregistrée. Vider une ligne retire l'étape.
+- Envois : le bouton dit combien de pièces partent. Les pièces abîmées se comptent sur la même ligne, « à retoucher » et « à jeter » séparés (la maquette n'avait qu'un nombre) : la suite n'est pas la même.
+- Le bouton d'envoi disparaît pendant ce compte, comme sur la page de la commande : des pièces comptées mais pas notées seraient parties.
+
+## 65. Grand écran et pointage (23 décembre 2026, **décidé par Claude**, maquette validée par la porteuse du projet)
+- Grand écran : une carte par ouvrière, « Ensuite : … » en bas. Le numéro de carte n'y est plus : plus personne n'a à le taper.
+- Pointage : pavé tactile avec les chiffres et les lettres des codes, six au plus ; au-delà, le clavier de la tablette. Le clavier marche toujours, et seul sans JavaScript.
+- « Commencer un autre lot » montre les lots possibles au lieu de demander un numéro : ceux qu'elle sait faire, ou tous si aucun savoir-faire n'est noté. Un lot bloqué n'y est pas, sans dire pourquoi : la propriétaire clique d'abord sur « C'est réglé ».
+
+## 66. Paramètres et mode démo (23 décembre 2026, deux bases choisies par la porteuse du projet, le reste **décidé par Claude**)
+- Deux applications dans le même serveur, une par base (ADR 0044), plutôt qu'un filtre dans chaque requête.
+- La démo garde la connexion de l'atelier réel : un seul mot de passe, et une remise à zéro ne l'efface pas.
+- La démo commence toujours le vendredi 15 janvier 2027 à 9 h : la même semaine à chaque remise à zéro.
+- Un atelier sans article ouvre sur « Votre atelier est vide » : ouvrières, machines, articles, dans cet ordre.
+
+## 67. Compteur de l'assistant (24 décembre 2026, demandé par la porteuse du projet, le reste **décidé par Claude**)
+- Sous la conversation : taille du contexte, tokens de la demande et du jour, outils appelés, avec leur nom technique à côté.
+- En direct : l'écran relit les chiffres chaque seconde pendant la réponse ; ils changent après chaque appel au modèle, pas mot à mot. Écarté : un flux continu, pour le même effet visible.
+- Le contexte est ce que le modèle a lu et écrit à son dernier appel, sur 1 000 000 de tokens, la fenêtre annoncée par Anthropic. La maquette disait 200 000 : chiffre inventé.
+- Lu dans le journal après la réponse : rien de nouveau en base. Pas de coût en argent : les prix changent.
+- « Paramètres » le masque ou l'affiche ; affiché au départ.
+
+## 69. Personne n'attend tant qu'un travail est prêt (24 décembre 2026, correction demandée par la porteuse du projet, le détail **décidé par Claude**, ADR 0047)
+- Le planificateur place d'abord la carte qui peut commencer le plus tôt, puis la plus prioritaire. Avant, une ouvrière libre pouvait attendre des heures une étape urgente pas encore prête.
+- À début égal, la moins occupée, comme l'écrit la règle. Préférer celle qui vient de finir l'étape d'avant allait un peu plus vite, mais activait en douce la règle « même ouvrière ».
+- La semaine passée de la démo garde l'ancienne règle, figée dans `demo_plan.py` : la démo ne bouge pas quand le planificateur s'améliore.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
 

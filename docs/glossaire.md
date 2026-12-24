@@ -9,6 +9,8 @@
 | Variante | Article + taille + couleur, identifiée par un SKU | |
 | Fiche technique | Dossier technique d'un article : opérations ordonnées, consigne, temps estimés | gamme |
 | Opération | Étape de fabrication choisie dans la liste gérée par la propriétaire | |
+| Mode démo | Atelier inventé, dans sa propre base et à sa propre date, ouvert depuis « Paramètres » (ADR 0044) | mode test |
+| Machine | Machine de l'atelier, liée à une opération ou à la coupe, en marche ou en panne (ADR 0043) | poste |
 | Ordre | Ordre de fabrication : quantités par variante, échéance, urgence, copie figée de la fiche ; regroupe ses lots, comme un « epic » dans Jira. À l'écran de la propriétaire : « commande » | commande de fabrication, epic (à l'écran) |
 | Lot | Groupe de pièces coupées suivi ensemble ; taille par défaut réglable | paquet |
 | Carte | Carte de travail du plan : coupe, lot sur une opération ou retouche | tâche, ticket |

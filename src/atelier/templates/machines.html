@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="stack">
+<div class="page-head"><div><h1>{{ t("nav.machines") }}</h1><p class="soft">{{ t("machine.help") }}</p></div></div>
+{% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+{% include "_review_plan.html" %}
+{% for operation, stopped, list, held in groups %}
+{% set work = operation or t("plan.cutting") %}
+<section aria-labelledby="work-{{ loop.index }}">
+  <h2 id="work-{{ loop.index }}">{{ work }}</h2>
+  {% if stopped %}<p class="alert">{{ t("machine.stopped", work=work) }}</p>{% endif %}
+  {% if held %}<form method="post" action="/machines/travaux/{{ held.operation_id }}/reprise" class="hold line"><span class="grow">{{ t("hold.work", work=work, cause=t(cause_key(held.cause.value))|lower) }}</span><button type="submit" class="quiet">{{ t("hold.solved") }}</button></form>{% endif %}
+  <ul class="rows people">
+  {% for m in list %}
+  <li class="row"><div class="line">
+    <div class="grow"><h3>{{ m.name }}</h3></div>
+    <span class="tag{% if not m.down_since %} good{% endif %}">{{ t("machine.down" if m.down_since else "machine.running") }}</span>
+    <form method="post" action="/machines/{{ m.id }}/{{ "marche" if m.down_since else "panne" }}" class="inline-actions"><button type="submit" class="quiet" aria-label="{{ t("machine.set_running_of" if m.down_since else "machine.set_down_of", name=m.name) }}">{{ t("machine.set_running" if m.down_since else "machine.set_down") }}</button></form>
+  </div></li>
+  {% endfor %}
+  </ul>
+</section>
+{% else %}<p>{{ t("machine.empty") }}</p>{% endfor %}
+<details class="fallback"{% if not groups or typed %} open{% endif %}>
+  <summary>{{ t("machine.add") }}</summary>
+  <form method="post" action="/machines" class="row new-worker">
+    <label>{{ t("machine.name") }} <input name="name" required maxlength="{{ max_name }}" value="{{ typed.name }}"></label>
+    <fieldset class="chips"><legend>{{ t("machine.operation") }}</legend>
+      <label class="chip"><input type="radio" name="operation" value="{{ cutting }}" required{% if typed.operation == cutting %} checked{% endif %}>{{ t("plan.cutting") }}</label>
+      {% for op in operations %}<label class="chip"><input type="radio" name="operation" value="{{ op.id }}"{% if typed.operation == op.id|string %} checked{% endif %}>{{ op.name }}</label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit">{{ t("machine.save") }}</button>
+  </form>
+</details>
+{% if groups %}<details class="fallback">
+  <summary>{{ t("machine.remove") }}</summary>
+  <ul class="rows people">
+  {% for _, _, list, _ in groups %}{% for m in list %}
+  <li class="row"><div class="line"><b class="grow">{{ m.name }}</b><form method="post" action="/machines/{{ m.id }}/retirer" class="inline-actions"><button type="submit" class="quiet" aria-label="{{ t("machine.remove_of", name=m.name) }}">{{ t("machine.remove_one") }}</button></form></div></li>
+  {% endfor %}{% endfor %}
+  </ul>
+</details>{% endif %}
+</div>
+{% endblock %}

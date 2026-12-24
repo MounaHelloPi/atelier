@@ -484,6 +484,27 @@ class Blockage(Base):
     operation: Mapped[Operation | None] = relationship()
 
 
+class Machine(Base):
+    """Machine de l'atelier (ADR 0043). Sans opération, elle sert à la coupe, qui n'est pas une
+    opération de la fiche."""
+
+    __tablename__ = "machine"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    operation_id: Mapped[int | None] = mapped_column(ForeignKey("operation.id"))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    down_since: Mapped[datetime | None] = mapped_column(DateTime)
+    operation: Mapped[Operation | None] = relationship()
+
+
+class Setting(Base):
+    """Réglage choisi à l'écran « Paramètres » (ADR 0044)."""
+
+    __tablename__ = "setting"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(String(200))
+
+
 class ChatAuthor(StrEnum):
     OWNER = "owner"
     AGENT = "agent"

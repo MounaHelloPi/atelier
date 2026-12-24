@@ -150,8 +150,7 @@ def test_conversation_and_pending_card_follow_every_screen(
         "/assistant",
         "/ordres",
         "/plan",
-        "/imprevus",
-        "/blocages",
+        "/machines",
         "/ouvrieres",
         "/articles",
     ):
@@ -656,11 +655,10 @@ def test_screens_named_as_in_the_menu() -> None:
     more = (root / "src" / "atelier" / "templates" / "more.html").read_text(encoding="utf-8")
     assert translate("fr", "plan.title") == translate("fr", "nav.day_plan")
     assert translate("fr", "nav.day_plan") in CHAT_SYSTEM
-    for key in ("nav.issues", "nav.sheets", "nav.shipments"):
+    for key in ("nav.sheets", "nav.shipments"):
         assert f'"{key}"' in more
         assert translate("fr", key) in CHAT_SYSTEM
     assert "Articles et fiches techniques" not in CHAT_SYSTEM
-    assert _describe_screen("/blocages", "fr") == translate("fr", "nav.issues")
     assert _describe_screen("/plan", "fr") == translate("fr", "nav.day_plan")
 
 

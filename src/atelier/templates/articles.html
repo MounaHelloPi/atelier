@@ -1,12 +1,17 @@
 {% extends "base.html" %}
+{% from "_garment.html" import garment %}
 {% block content %}
-<h1>{{ t("articles.title") }}</h1>
+<div class="stack">
+<div class="page-head"><div><h1>{{ t("articles.title") }}</h1><p class="soft">{{ t("articles.help") }}</p></div></div>
 {% include "_error.html" %}
-<ul>
-{% for a in articles %}<li><a href="/articles/{{ a.id }}/fiche">{{ a.name }}</a></li>{% endfor %}
-</ul>
-<form method="post" action="/articles">
-  <label>{{ t("articles.name") }} <input name="name" required maxlength="200"></label>
-  <button type="submit">{{ t("articles.add") }}</button>
-</form>
+{% if articles %}<ul class="arts wide">{% for a in articles %}<li><a class="art" href="/articles/{{ a.id }}/fiche">{{ garment(garment_of(a.name)) }}<span>{{ a.name }}</span></a></li>{% endfor %}</ul>
+{% else %}<p>{{ t("articles.none") }}</p>{% endif %}
+<details class="fallback"{% if not articles or error %} open{% endif %}>
+  <summary>{{ t("articles.new") }}</summary>
+  <form method="post" action="/articles" class="row new-worker">
+    <label>{{ t("articles.name") }} <input name="name" required maxlength="200"></label>
+    <button type="submit">{{ t("articles.add") }}</button>
+  </form>
+</details>
+</div>
 {% endblock %}

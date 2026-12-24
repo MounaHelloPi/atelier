@@ -51,7 +51,7 @@ Chaque écran est aussi dans le menu, à gauche de la page (derrière un bouton 
 7. **Coupe** : au pointage, la coupeuse tape son code : l'écran propose la carte de coupe. **Je commence**, puis, une fois la coupe faite, son code et **J'ai fini ce lot**. Sur l'ordre, ouvrir **Coupe et lots**, saisir la quantité coupée, ajuster si besoin les tailles des lots, puis **Enregistrer la coupe et créer les lots**.
 8. **Plan** : **Replanifier** pour placer les lots, puis valider.
 9. **Grand écran** (http://localhost:8000/grand-ecran), dans un autre onglet : chaque ouvrière présente, son lot en cours et son lot suivant.
-10. **Production** : au pointage, pour chaque lot et chaque opération, le code puis **Je commence**, ensuite le code puis **J'ai fini ce lot**. L'écran propose le bon lot ; **Commencer un autre lot** accepte un numéro de carte.
+10. **Production** : au pointage, pour chaque lot et chaque opération, le code puis **Je commence**, ensuite le code puis **J'ai fini ce lot**. L'écran propose le bon lot ; **Commencer un autre lot** montre les autres lots possibles.
 11. **Envoi** : sur l'ordre, les pièces prêtes apparaissent ; **Valider l'envoi**. Quand toutes les pièces coupées sont envoyées, l'ordre passe à « terminé ».
 12. **Stock à la boutique** : vérifier ce que la boutique factice a reçu, par exemple http://localhost:8081/_mock/stock/HOOD-MOL-BLEU-48. À faire **juste après l'envoi, sans redémarrer** : après un redémarrage, la boutique factice affiche 0 même si l'envoi a bien eu lieu. Un SKU mal tapé affiche « SKU inconnu ».
 
@@ -64,6 +64,10 @@ Pour noter ce qui ne va pas : l'écran, ce qui a été fait, ce qui était atten
 - **Repartir de zéro** (efface toute la base de la démo, sans retour possible) : `docker compose down -v`.
 
 ## 4 bis. Mode démo : une semaine déjà remplie
+
+**Depuis l'écran (ADR 0044) :** « Plus », « Paramètres », « Passer en mode démo ». La base de démo est un fichier à part, à côté de la vôtre ; le mot de passe est le même. La première ouverture prend une demi-minute. « Revenir à mon atelier » n'efface rien. « Remettre la démo à zéro » recommence la semaine.
+
+**Au démarrage, en secours :** la commande ci-dessous fixe le mode ; il ne se change plus à l'écran.
 
 Pour montrer l'atelier en pleine activité, sans rien saisir :
 

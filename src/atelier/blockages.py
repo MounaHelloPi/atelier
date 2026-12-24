@@ -4,16 +4,19 @@ Seule la propriétaire déclare et lève un blocage. L'agent le voit sur la cart
 le vérificateur l'impose : sans blocage déclaré, l'agent ne peut pas retenir un lot.
 """
 
+from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy.orm import Query, Session
 
 from atelier.events import record_event
+from atelier.machines import stopped_operations
 from atelier.models import (
     CLOSED_ORDERS,
     Blockage,
     BlockageCause,
     Card,
+    CardKind,
     CardStatus,
     Operation,
     ProductionOrder,
@@ -41,12 +44,30 @@ def open_cards(session: Session) -> Query[Card]:
     )
 
 
-def cause_of(blockages: list[Blockage], card: Card) -> BlockageCause | None:
+@dataclass(frozen=True)
+class Stops:
+    """Ce qui est arrêté : blocages déclarés, et opérations sans machine en marche."""
+
+    declared: list[Blockage]
+    machines: frozenset[int | None]  # opérations ; `None` est la coupe
+
+
+def current_stops(session: Session) -> Stops:
+    return Stops(open_blockages(session), stopped_operations(session))
+
+
+def cause_of(stops: Stops, card: Card) -> BlockageCause | None:
     """Cause qui bloque cette carte : la sienne d'abord, sinon celle de son opération."""
-    own = next((b.cause for b in blockages if b.card_id == card.id), None)
-    if own is not None or card.operation_id is None:
+    own = next((b.cause for b in stops.declared if b.card_id == card.id), None)
+    if own is not None:
         return own
-    return next((b.cause for b in blockages if b.operation_id == card.operation_id), None)
+    if card.operation_id is None and card.kind is not CardKind.CUTTING:
+        return None
+    broken = BlockageCause.MACHINE if card.operation_id in stops.machines else None
+    declared = (
+        b.cause for b in stops.declared if b.card_id is None and b.operation_id == card.operation_id
+    )
+    return next(declared, broken)
 
 
 def open_blockage(

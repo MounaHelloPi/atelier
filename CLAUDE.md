@@ -17,7 +17,7 @@ Les décisions de la section « Décisions de la propriétaire » priment sur `S
 Données fictives. Étape en cours : **7, planification autonome** (`docs/planification.md`), à démontrer le 15 janvier 2027. Étapes 1 à 4 terminées, sauf l'essai de la 3.10 par une personne qui ne connaît pas l'outil ; étape 6 codée, reste la répétition connectée dans Docker et le plan B (6.4) ; 6 bis après la démo. Mettre à jour cette ligne à chaque changement d'étape, et `docs/FEUILLE-DE-ROUTE.md` à chaque changement de priorité.
 
 ## Décisions de la propriétaire (11 décembre 2026)
-- **Pas d'évaluation individuelle** : ni évaluation à 30 jours, ni rendement, retard ou classement par ouvrière. L'étape 4 montre les blocages et leur cause (machine, matière, consigne, absence…). « Machine » reste une simple cause, sans table des machines.
+- **Pas d'évaluation individuelle** : ni évaluation à 30 jours, ni rendement, retard ou classement par ouvrière. L'étape 4 montre les blocages et leur cause (machine, matière, consigne, absence…). (« Machine, simple cause » : remplacé le 23 décembre, voir plus bas.)
 - **Pas de coefficient de rendement pour les débutantes** : même temps estimé pour toutes, puis la médiane après 5 lots.
 - **Hors périmètre de la démo** : pause sur consigne, première pièce bloquante gérée par l'outil, classes et seuils de défauts (un seul type de défaut, puis retouche ou rebut), écran d'édition des règles avec bouton « Tester ».
 - **Réduits** : l'eval est un script simple, hors CI (31 cas) ; le mode démo contient une semaine de données fictives.
@@ -41,6 +41,9 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
   - Page GitHub Pages : une simulation de planification sans connexion, ni documentation ni vitrine.
   - Écrans, critère n° 1 : une personne peu habituée à l'informatique s'en sort seule ; n° 2 : la propriétaire est une femme de terrain, donc clair au premier regard et peu d'étapes. Un état ne ressemble jamais à un bouton.
 - **Décision du 23 décembre 2026** : la propriétaire peut toujours voir les lots dans une liste de tâches ; la commande regroupe ses lots, comme un « epic » dans Jira. Aucune ouvrière nommée dans cette liste.
+- **Machines (23 décembre 2026, ADR 0043)** : l'atelier note ses machines ; une panne arrête une opération seulement si aucune autre machine ne la fait.
+- **Mode démo (23 décembre 2026, ADR 0044)** : activé et coupé dans « Paramètres », avec deux bases séparées ; changer de mode n'efface rien. L'atelier réel demande toujours le mot de passe.
+- **Pas d'écran Soucis (24 décembre 2026, ADR 0045)** : un souci se note par le formulaire de l'écran concerné (« Machines », « Ouvrières », « À faire ») ou se dit à l'assistant.
 
 ## Règles de travail
 1. Une seule étape à la fois. Une idée hors étape va dans `docs/planification.md` (section « Idées »), pas dans le code.

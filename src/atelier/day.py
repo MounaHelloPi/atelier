@@ -1,8 +1,7 @@
 """Démarche guidée « Préparer ma journée » (tâche 3.10, ADR 0031) : où en est la journée.
 
 L'avancement n'est pas enregistré, il se lit dans les données de l'atelier : on peut donc
-s'arrêter, passer par un autre écran ou par le chat, puis reprendre au bon endroit. Seule la
-réponse « aucun souci aujourd'hui » n'existe nulle part ailleurs : elle est notée au journal.
+s'arrêter, passer par un autre écran ou par le chat, puis reprendre au bon endroit.
 """
 
 import re
@@ -12,15 +11,11 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from atelier.clock import workshop_day
-from atelier.events import record_event
 from atelier.models import (
     CLOSED_ORDERS,
-    Blockage,
-    Event,
-    Incident,
     Operation,
     OrderStatus,
+    Plan,
     ProductionOrder,
     Skill,
     Worker,
@@ -30,11 +25,9 @@ from atelier.planning.schemas import PlanProposal, Snapshot
 from atelier.planning.service import build_snapshot, current_plan, pending_plan, plan_as_proposal
 from atelier.planning.verifier import verify
 
-NO_ISSUE = "day.no_issue"
 URLS = {
     "team": "/journee/equipe",
     "orders": "/journee/commandes",
-    "issues": "/journee/soucis",
     "plan": "/journee/plan",
 }
 # Raisons de refaire le plan suivi. L'ordre choisi par une ouvrière au pointage n'en est pas une.
@@ -57,18 +50,16 @@ class Day:
     steps: list[DayStep]
     anyone_present: bool
     open_cards: int
+    plan_outdated: bool  # un plan existe, suivi ou à valider, mais l'atelier a changé depuis
 
     @property
     def next_step(self) -> DayStep | None:
         return next((step for step in self.steps if not step.done), None)
 
 
-def plan_still_holds(session: Session, snapshot: Snapshot) -> bool:
-    """Le plan suivi, sans ses cartes finies, passe encore la vérification du code : personne
-    d'affecté n'est absent et aucune carte faisable n'est oubliée."""
-    plan = current_plan(session)
-    if plan is None or pending_plan(session) is not None:
-        return False
+def _holds(plan: Plan, snapshot: Snapshot) -> bool:
+    """Le plan, sans ses cartes finies, passe encore la vérification du code : personne d'affecté
+    n'est absent et aucune carte faisable n'est oubliée."""
     still_open = {card.id for card in snapshot.cards}
     proposal = plan_as_proposal(plan)
     rest = PlanProposal(
@@ -78,24 +69,10 @@ def plan_still_holds(session: Session, snapshot: Snapshot) -> bool:
     return not any(v.code in _OUTDATED for v in verify(snapshot, rest))
 
 
-def _issues_answered(session: Session, at: datetime) -> bool:
-    today = workshop_day(at)
-    said_none = (
-        session.query(Event)
-        .filter_by(kind=NO_ISSUE, entity="day", entity_id=today.toordinal())
-        .first()
-    )
-    if said_none is not None or session.query(Incident).filter_by(day=today).first() is not None:
-        return True
-    last = session.query(Blockage).order_by(Blockage.opened_at.desc()).first()
-    return last is not None and workshop_day(last.opened_at) == today
-
-
-def record_no_issue(session: Session, at: datetime, *, actor: str) -> None:
-    if not _issues_answered(session, at):
-        day = workshop_day(at).toordinal()
-        record_event(session, kind=NO_ISSUE, entity="day", entity_id=day, actor=actor)
-        session.flush()
+def plan_still_holds(session: Session, snapshot: Snapshot) -> bool:
+    """Un plan est suivi, il tient encore et aucun autre n'attend."""
+    plan = current_plan(session)
+    return plan is not None and pending_plan(session) is None and _holds(plan, snapshot)
 
 
 def build_day(session: Session, at: datetime, *, min_batches: int) -> Day:
@@ -104,15 +81,19 @@ def build_day(session: Session, at: datetime, *, min_batches: int) -> Day:
     running = session.query(ProductionOrder).filter(
         ProductionOrder.status.not_in([OrderStatus.DRAFT, *CLOSED_ORDERS])
     )
+    plan = pending_plan(session) or current_plan(session)
     return Day(
         steps=[
             DayStep("team", present),
             DayStep("orders", running.first() is not None),
-            DayStep("issues", _issues_answered(session, at)),
             DayStep("plan", plan_still_holds(session, snapshot)),
         ],
         anyone_present=present,
         open_cards=len(snapshot.cards),
+        plan_outdated=plan is not None
+        and present
+        and bool(snapshot.cards)
+        and not _holds(plan, snapshot),
     )
 
 

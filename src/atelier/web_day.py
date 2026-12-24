@@ -1,6 +1,6 @@
 """Écrans de la démarche guidée (tâche 3.10, ADR 0031) : une question par écran.
 
-Équipe, commandes et soucis sont ici ; ils appellent les mêmes fonctions que les écrans du menu,
+Équipe et commandes sont ici ; ils appellent les mêmes fonctions que les écrans du menu,
 donc avec les mêmes contrôles. L'écran du plan guidé est dans `web_plan`, avec l'autre.
 """
 
@@ -10,14 +10,12 @@ from typing import Any
 from urllib.parse import urlencode
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from atelier.blockages import BlockageError, close_blockage, open_blockage, open_cards
 from atelier.clock import workshop_day
 from atelier.config import Settings
 from atelier.corrections import CorrectionError, set_presence
@@ -25,7 +23,6 @@ from atelier.day import (
     URLS,
     build_day,
     ensure_operation,
-    record_no_issue,
     suggested_code,
     unknown_work,
 )
@@ -33,11 +30,6 @@ from atelier.i18n import translate
 from atelier.models import (
     CLOSED_ORDERS,
     Article,
-    Blockage,
-    BlockageCause,
-    Card,
-    Incident,
-    IncidentStatus,
     Operation,
     OrderStatus,
     ProductionOrder,
@@ -55,20 +47,17 @@ from atelier.orders import (
 )
 from atelier.picks import put_urgent_first
 from atelier.planning.agent import AgentClient
-from atelier.planning.incidents import MAX_TEXT, IncidentError, prepare_reading, report_incident
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, exit_in_progress, is_present
 from atelier.shop import ShopGateway
-from atelier.stoppages import build_stoppages
-from atelier.web_blockages import parse_cause, parse_target
 from atelier.web_forms import FormError, field, read_form, rows, seconds_from_minutes
-from atelier.web_incidents import KNOWN_ERRORS, read_with_agent
 from atelier.web_orders import OWNER, check_pieces, order_from_form
 
 STEP_ROWS = 5
 NEW_VARIANT_ROWS = 3
 DUE_IN_WEEKS = (1, 2, 3)  # échéances proposées ; toute autre date reste possible
 OTHER_DATE = "autre"
+WORKERS = "/ouvrieres"
 Form = dict[str, list[str]]
 # Passé d'une question à la suivante dans l'adresse : le retour arrière garde tout.
 KEPT = ("sku", "quantity", "due_date", "urgent")
@@ -147,9 +136,15 @@ def register(
         return RedirectResponse(step.url if step else URLS["plan"], status_code=303)
 
     # 1. Équipe ------------------------------------------------------------------------
+    # Le même écran sous deux adresses : dans la démarche guidée, et « Ouvrières » sous « Plus ».
     def team_page(
-        request: Request, session: Session, error: str | None = None, typed: Form | None = None
+        request: Request,
+        session: Session,
+        error: str | None = None,
+        typed: Form | None = None,
+        opened: int | None = None,
     ) -> Response:
+        base = team_url(request)
         now = clock()
         workers = session.query(Worker).filter_by(active=True).order_by(Worker.first_name).all()
         skills: dict[int, set[int]] = {}
@@ -170,8 +165,14 @@ def register(
             "code": suggested_code(session),
             "typed": typed or {},
             "error": error,
+            "base": base,
+            "guided": base == URLS["team"],
+            "opened": opened,  # ouvrière dont le savoir-faire est déplié
         }
-        return render(request, "day_team.html", ctx)
+        return render(request, "team.html", ctx)
+
+    def team_url(request: Request) -> str:
+        return URLS["team"] if request.url.path.startswith(URLS["team"]) else WORKERS
 
     def save_skills(session: Session, worker: Worker, form: Form) -> None:
         known = {int(value) for value in form.get("operation_id", [])}
@@ -180,11 +181,13 @@ def register(
         set_skills(session, worker, known, can_cut=field(form, "can_cut") == "on", actor=OWNER)
 
     @app.get("/journee/equipe", response_class=HTMLResponse)
+    @app.get("/ouvrieres", response_class=HTMLResponse)
     def show_team(request: Request) -> Response:
         with factory() as session:
             return team_page(request, session)
 
     @app.post("/journee/equipe")
+    @app.post("/ouvrieres")
     async def post_worker(request: Request) -> Response:
         form = await read_form(request)
         with factory() as session:
@@ -197,9 +200,10 @@ def register(
             except (ValueError, IntegrityError):
                 session.rollback()
                 return team_page(request, session, "workers.error", form)
-        return go(URLS["team"])
+        return go(team_url(request))
 
     @app.post("/journee/equipe/{worker_id}")
+    @app.post("/ouvrieres/{worker_id}")
     async def post_worker_skills(request: Request, worker_id: int) -> Response:
         form = await read_form(request)
         with factory() as session:
@@ -209,10 +213,11 @@ def register(
                 session.commit()
             except (ValueError, IntegrityError):
                 session.rollback()
-                return team_page(request, session, "skills.error")
-        return go(URLS["team"])
+                return team_page(request, session, "skills.error", opened=worker_id)
+        return go(team_url(request))
 
     @app.post("/journee/equipe/{worker_id}/presence")
+    @app.post("/ouvrieres/{worker_id}/presence")
     async def post_presence(request: Request, worker_id: int) -> Response:
         """Présence corrigée en un clic, à l'heure actuelle."""
         choice = field(await read_form(request), "present")
@@ -233,7 +238,7 @@ def register(
             except CorrectionError as err:
                 session.rollback()
                 return team_page(request, session, err.key)
-        return go(URLS["team"])
+        return go(team_url(request))
 
     # 2. Commandes ---------------------------------------------------------------------
     def typed_steps(form: Form | None) -> list[tuple[str, ...]]:
@@ -473,71 +478,3 @@ def register(
                 session.rollback()
                 return orders_page(request, session, FormError("day.error.urgent"))
         return go(URLS["orders"])
-
-    # 3. Un souci ? --------------------------------------------------------------------
-    def issues_page(
-        request: Request, session: Session, error: str | None = None, text: str = ""
-    ) -> Response:
-        unfinished = open_cards(session)
-        incidents = session.query(Incident).filter(Incident.status != IncidentStatus.PLANNED)
-        ctx = {
-            "stopped": build_stoppages(session, clock()),
-            "incidents": incidents.order_by(Incident.id).all(),
-            "statuses": IncidentStatus,
-            "operations": operations(session),
-            "cards": unfinished.order_by(Card.id).all(),
-            "causes": [c.value for c in BlockageCause],
-            "max_text": MAX_TEXT,
-            "text": text,
-            "error": error,
-        }
-        return render(request, "day_issues.html", ctx)
-
-    @app.get("/journee/soucis", response_class=HTMLResponse)
-    def show_issues(request: Request, erreur: str | None = None) -> Response:
-        with factory() as session:
-            return issues_page(request, session, erreur if erreur in KNOWN_ERRORS else None)
-
-    @app.post("/journee/soucis/aucun")
-    def post_no_issue() -> Response:
-        with factory() as session:
-            record_no_issue(session, clock(), actor=OWNER)
-            session.commit()
-        return go("/journee")
-
-    @app.post("/journee/soucis/blocage")
-    async def post_blockage(request: Request) -> Response:
-        form = await read_form(request)
-        with factory() as session:
-            try:
-                target = parse_target(field(form, "target"))
-                cause = parse_cause(field(form, "cause"))
-                open_blockage(session, cause, at=clock(), actor=OWNER, **target)
-                session.commit()
-            except BlockageError as err:
-                session.rollback()
-                return issues_page(request, session, err.key)
-        return go(URLS["issues"])
-
-    @app.post("/journee/soucis/blocages/{blockage_id}/lever")
-    def post_close(blockage_id: int) -> Response:
-        with factory() as session:
-            close_blockage(session, get(session, Blockage, blockage_id), at=clock(), actor=OWNER)
-            session.commit()
-        return go(URLS["issues"])
-
-    @app.post("/journee/soucis/imprevu")
-    async def post_incident(request: Request) -> Response:
-        text = field(await read_form(request), "text")
-        with factory() as session:
-            try:
-                incident = report_incident(
-                    session, text, at=clock(), day_incomplete=False, actor=OWNER
-                )
-                reading = prepare_reading(session, incident, at=clock(), min_batches=min_batches)
-                session.commit()
-            except IncidentError as err:
-                session.rollback()
-                return issues_page(request, session, err.key, text)
-        await run_in_threadpool(read_with_agent, factory, settings, agent_client, reading)
-        return go(URLS["issues"])

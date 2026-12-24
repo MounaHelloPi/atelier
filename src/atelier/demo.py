@@ -4,9 +4,9 @@ Données fictives, toujours identiques : même graine et même date, mêmes donn
 *joué* avec ses vraies fonctions (pointage, coupe, plan vérifié, contrôle, envoi), pas rempli
 table par table : ce que la démo montre est un état que l'application sait produire.
 
-Le plan de chaque journée vient du planificateur en code (ADR 0038), enregistré comme un plan
-fait à la main : aucune décision n'est attribuée à l'agent. Ni le modèle ni la boutique ne sont
-appelés (`FakeShop`). Une base qui contient déjà quelque chose est refusée.
+Le plan de chaque journée passée vient d'une règle figée (`atelier.demo_plan`), enregistré comme
+un plan fait à la main : aucune décision n'est attribuée à l'agent. Ni le modèle ni la boutique ne
+sont appelés (`FakeShop`). Une base qui contient déjà quelque chose est refusée.
 """
 
 import argparse
@@ -21,13 +21,15 @@ from faker import Faker
 from sqlalchemy import inspect, select
 from sqlalchemy.orm import Session
 
-from atelier.blockages import close_blockage, open_blockage, open_blockages
+from atelier.blockages import open_blockage
 from atelier.board import next_card
 from atelier.clock import from_local, set_workshop_timezone, simulate, to_local
 from atelier.config import DEMO_SKUS, WEEK_SKUS, WIDE_SKUS, load_settings
 from atelier.cutting import record_cut
 from atelier.db import make_engine, make_session_factory
+from atelier.demo_plan import past_plan
 from atelier.i18n import translate
+from atelier.machines import add_machine, machines, set_down, set_running
 from atelier.models import (
     Article,
     Base,
@@ -36,7 +38,6 @@ from atelier.models import (
     CardKind,
     CardStatus,
     Event,
-    Operation,
     ProductionOrder,
     PunchKind,
     Variant,
@@ -50,7 +51,7 @@ from atelier.orders import (
     launch_order,
     save_tech_sheet,
 )
-from atelier.planning.planner import CUT_MINUTES_PER_PIECE, build_plan
+from atelier.planning.planner import CUT_MINUTES_PER_PIECE
 from atelier.planning.rules import parse_rules
 from atelier.planning.service import (
     DEFAULT_RULES,
@@ -88,6 +89,14 @@ OPERATIONS = {
     "BRODE": ("Broderie", 600),
     "FINIT": ("Finition", 480),
 }
+# Opération (None : la coupe) et ses machines.
+MACHINES: tuple[tuple[str | None, tuple[str, ...]], ...] = (
+    (None, ("Table de coupe",)),
+    ("ASSEMB", ("Piqueuse 1", "Piqueuse 2", "Piqueuse 3")),
+    ("SURJET", ("Surjeteuse 1", "Surjeteuse 2")),
+    ("BRODE", ("Brodeuse",)),
+    ("FINIT", ("Table de finition 1", "Table de finition 2")),
+)
 ARTICLES = {
     HOODIE: ("Hoodie molleton", ("ASSEMB", "SURJET", "FINIT")),
     TROUSERS: ("Pantalon droit", ("ASSEMB", "SURJET", "FINIT")),
@@ -177,6 +186,9 @@ class _Week:
                 for c in codes
             ]
             save_tech_sheet(s, article, instructions="", steps=steps, actor=OWNER)
+        for operation, names in MACHINES:
+            for name in names:
+                add_machine(s, name, ops[operation] if operation else None, actor=OWNER)
         faker = Faker("fr_FR")
         faker.seed_instance(SEED)
         for code, (known, can_cut) in WORKERS.items():
@@ -206,7 +218,7 @@ class _Week:
         snapshot = build_snapshot(self.session, self.at, min_batches=MIN_BATCHES)
         plan = manual_plan(
             self.session,
-            build_plan(snapshot, RULES),
+            past_plan(snapshot),
             at=self.at,
             min_batches=MIN_BATCHES,
             actor=OWNER,
@@ -251,15 +263,15 @@ class _Week:
             self.replan = True
 
     def machine_down(self) -> None:
-        op = self.session.scalars(select(Operation).where(Operation.code == "SURJET")).one()
-        open_blockage(
-            self.session, BlockageCause.MACHINE, at=self.at, actor=OWNER, operation_id=op.id
-        )
+        """Les deux surjeteuses s'arrêtent : le surjet attend."""
+        for machine in machines(self.session):
+            if machine.operation is not None and machine.operation.code == "SURJET":
+                set_down(self.session, machine, at=self.at, actor=OWNER)
         self.replan = True
 
     def machine_repaired(self) -> None:
-        for blockage in open_blockages(self.session):
-            close_blockage(self.session, blockage, at=self.at, actor=OWNER)
+        for machine in machines(self.session):
+            set_running(self.session, machine, actor=OWNER)
         self.replan = True
 
     def evening_before(self) -> None:

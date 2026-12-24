@@ -1,4 +1,4 @@
-"""Écrans du pointage (tâches 1.4, 2.2 et 3.8) : ouvrières (propriétaire) et poste de pointage.
+"""Poste de pointage (tâches 1.4, 2.2 et 3.8). L'écran des ouvrières est dans `web_day`.
 
 Le prénom s'affiche seulement sur le poste local, jamais dans le journal.
 """
@@ -8,9 +8,8 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.clock import to_local
@@ -19,13 +18,11 @@ from atelier.punch_view import build_punch_view
 from atelier.punching import (
     PunchRefusedError,
     UnknownWorkerError,
-    create_worker,
     find_worker,
     punch,
 )
 from atelier.web_forms import field as _one
 from atelier.web_forms import read_form as _form
-from atelier.web_orders import OWNER
 
 ACTIONS: dict[str, PunchKind] = {
     "arrival": PunchKind.ARRIVAL,
@@ -47,6 +44,15 @@ _STAYS = frozenset({PunchKind.ARRIVAL, PunchKind.RETURN, PunchKind.CARD_END})
 BACK_SECONDS = 30
 
 Message = tuple[str, dict[str, object]]
+MAX_LETTERS = 6
+
+
+def code_keys(session: Session) -> list[str]:
+    """Touches du pavé : les chiffres, et les lettres des codes s'il y en a peu. Au-delà, le
+    clavier de la tablette suffit : le pavé ne tiendrait plus à l'écran."""
+    codes = session.query(Worker.code).filter_by(active=True)
+    letters = sorted({c for (code,) in codes for c in code if c.isalpha()})
+    return [*"123456789", *(letters if len(letters) <= MAX_LETTERS else []), "0"]
 
 
 def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datetime]) -> None:
@@ -57,30 +63,6 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
     def render(request: Request, name: str, ctx: dict[str, Any], status: int = 200) -> Response:
         return templates.TemplateResponse(request, name, ctx, status_code=status)
 
-    # Ouvrières (propriétaire) ---------------------------------------------
-    def workers_page(request: Request, session: Session, error: str | None = None) -> Response:
-        workers = session.query(Worker).order_by(Worker.code).all()
-        return render(
-            request, "workers.html", {"workers": workers, "error": error}, 422 if error else 200
-        )
-
-    @app.get("/ouvrieres", response_class=HTMLResponse)
-    def list_workers(request: Request) -> Response:
-        with factory() as session:
-            return workers_page(request, session)
-
-    @app.post("/ouvrieres")
-    async def add_worker(request: Request) -> Response:
-        form = await _form(request)
-        with factory() as session:
-            try:
-                create_worker(session, _one(form, "code"), _one(form, "first_name"), actor=OWNER)
-                session.commit()
-            except (ValueError, IntegrityError):
-                session.rollback()
-                return workers_page(request, session, "workers.error")
-        return RedirectResponse("/ouvrieres", status_code=303)
-
     # Poste de pointage -----------------------------------------------------
     # Deux temps (tâche 3.8) : le code seul montre l'écran de l'ouvrière sans rien enregistrer,
     # puis un bouton pointe. Le code passe par un champ caché, jamais par l'adresse.
@@ -89,7 +71,8 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
         return response
 
     def code_page(request: Request, message: Message | None = None, error: str = "") -> Response:
-        ctx = {"message": message, "error": error}
+        with factory() as session:
+            ctx = {"message": message, "error": error, "keys": code_keys(session)}
         return no_store(render(request, "punch.html", ctx, 422 if error else 200))
 
     def worker_page(

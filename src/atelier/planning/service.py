@@ -15,7 +15,7 @@ from typing import Any
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from atelier.blockages import cause_of, open_blockages
+from atelier.blockages import cause_of, current_stops
 from atelier.clock import workshop_day
 from atelier.events import record_event
 from atelier.i18n import translate
@@ -182,7 +182,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
     ):
         if p.card_id is not None:
             holders[p.card_id] = codes[p.worker_id]
-    blockages = open_blockages(session)
+    stops = current_stops(session)
     rank_of = card_ranks(session, workshop_day(at))
     done = {
         (c.order_id, c.variant_id, c.batch_number, c.operation_id): c.id
@@ -222,7 +222,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
     )
     for card in query:
         order = card.order
-        cause = cause_of(blockages, card)
+        cause = cause_of(stops, card)
         step, estimate = None, card.estimated_minutes  # saisi pour une retouche
         if card.kind is CardKind.BATCH:
             order_step = next(s for s in order.steps if s.operation_id == card.operation_id)
@@ -508,6 +508,7 @@ _REPLAYABLE = {
     "plan.manual",
     "plan.assignment_changed",
     "plan.filled",
+    "plan.refreshed",
     "plan.validated",
 }
 
@@ -641,7 +642,23 @@ def reopen_plan(
     session: Session, *, at: datetime, min_batches: int, actor: str, locale: str = "fr"
 ) -> Plan:
     """« Changer le plan » : une copie du plan suivi, à modifier puis à valider. Il reste suivi en
-    attendant. Les cartes finies en sortent, les nouvelles arrivent sans ouvrière."""
+    attendant. Les cartes finies en sortent, les nouvelles et celles qui ne sont plus possibles
+    (ouvrière partie, blocage) arrivent sans ouvrière. Un plan déjà à valider est mis à jour."""
+    if (pending := pending_plan(session)) is not None:
+        snapshot = build_snapshot(session, at, min_batches=min_batches)
+        proposal = Board(snapshot, plan_as_proposal(pending)).proposal(locale)
+        if violations := verify(snapshot, proposal):
+            raise PlanRefusedError(violations)
+        _rewrite(session, pending, proposal)
+        record_event(
+            session,
+            kind="plan.refreshed",
+            entity="plan",
+            entity_id=pending.id,
+            actor=actor,
+            payload=_trace(snapshot, proposal, violations),
+        )
+        return pending
     current = current_plan(session)
     if current is None:
         raise LookupError("no followed plan")

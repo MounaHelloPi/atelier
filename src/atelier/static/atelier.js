@@ -9,8 +9,22 @@ document.addEventListener("click", (event) => {
   if (!button) return;
   const input = button.parentElement.querySelector("input");
   const min = Number(input.min) || 0;
-  input.value = Math.max(min, (Number(input.value) || 0) + Number(button.dataset.step));
+  const value = Number(input.value.replace(",", ".")) || 0;
+  input.value = String(Math.max(min, value + Number(button.dataset.step))).replace(".", ",");
   input.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+// Pavé tactile du pointage : chaque touche ajoute son signe, la touche vide efface le dernier. Le
+// clavier de la tablette reste fermé quand le pavé a tout ce qu'il faut.
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-key]");
+  if (!button) return;
+  const input = button.form.elements[button.parentElement.dataset.keys];
+  input.value = button.dataset.key ? input.value + button.dataset.key : input.value.slice(0, -1);
+});
+document.addEventListener("DOMContentLoaded", () => {
+  const pad = document.querySelector("[data-keys][data-letters]");
+  if (pad) pad.closest("form").elements[pad.dataset.keys].inputMode = "none";
 });
 
 // Glisser-déposer à la souris. `data-drag` : ce qu'on prend ; `data-drop` : où on le pose ;
@@ -133,3 +147,26 @@ if (assistant?.showPopover) {
   const wide = window.matchMedia("(min-width: 1100px)").matches;
   if (wide && sessionStorage.getItem(memory.key) === memory.open) assistant.showPopover();
 }
+
+// Compteur de l'assistant : relu chaque seconde pendant que l'agent répond. L'en-tête dit au serveur
+// que ce n'est pas une action de la propriétaire : la session n'en est pas prolongée.
+let metering = null;
+document.addEventListener("htmx:beforeRequest", (event) => {
+  const path = event.detail.pathInfo?.requestPath;
+  if (metering || !document.getElementById("chat-meter") || !/^\/chat(\/reessayer)?$/.test(path)) return;
+  metering = setInterval(async () => {
+    try {
+      const answer = await fetch("/assistant/compteur", { headers: { "HX-Request": "true" } });
+      const html = answer.ok ? await answer.text() : "";
+      const meter = document.getElementById("chat-meter");
+      if (html && meter && metering) meter.outerHTML = html;
+    } catch {
+      // Réseau coupé : les chiffres reviennent avec la réponse.
+    }
+  }, 1000);
+});
+document.addEventListener("htmx:afterRequest", (event) => {
+  if (!/^\/chat(\/reessayer)?$/.test(event.detail.pathInfo?.requestPath)) return;
+  clearInterval(metering);
+  metering = null;
+});

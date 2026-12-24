@@ -1,3 +1,0 @@
-{# Toujours proposé quand un plan est possible : quelqu'un est là et il reste du travail. #}
-{% set state = day_view().day %}
-{% if state.anyone_present and state.open_cards %}<form method="post" action="/plan/proposer?journee=1"><button type="submit" class="quiet">{{ t("plan.replan") }}</button></form>{% endif %}

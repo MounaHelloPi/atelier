@@ -181,4 +181,4 @@ def test_shipments_page_refuses_when_nothing_is_ready(screen: Screen) -> None:
 def test_more_shows_the_waiting_shipments(screen: Screen) -> None:
     main = screen.client.get("/plus").text.split("<main", 1)[1]
     entry = main.split('href="/envois"', 1)[1].split("</a>", 1)[0]
-    assert str(escape(translate("fr", "nav.waiting", count=1))) in entry
+    assert str(escape(translate("fr", "more.shipments", count=1))) in entry

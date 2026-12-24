@@ -161,7 +161,7 @@ button.quiet:hover { background: var(--muted); }
 /* Éléments communs aux écrans de la propriétaire ------------------------------------------- */
 .stack { display: grid; gap: 1.75rem; margin-bottom: 1.75rem; }
 .stack > section { margin: 0; }
-.owner .stack h2, .more h2 { margin: 0 0 0.75rem; }
+.owner .stack h2 { margin: 0 0 0.75rem; }
 .rows { display: grid; gap: 0.625rem; margin: 0; padding: 0; list-style: none; }
 .row { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); }
 .line { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.125rem; }
@@ -182,6 +182,38 @@ a.row:hover { background: var(--muted); }
 .shirt { fill: var(--done); }
 .seam { fill: none; stroke: var(--card); stroke-width: 1.4; stroke-dasharray: 3 2; stroke-opacity: 0.8; }
 
+/* « Plus » et l'équipe. */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.875rem; margin: 0; padding: 0; list-style: none; }
+.tile { display: flex; align-items: center; gap: 1rem; height: 100%; padding: 1.25rem; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); color: inherit; text-decoration: none; }
+.tile:hover { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.tile b { display: block; font-size: 1.125rem; font-weight: 600; }
+.tile .soft, .tile .waits { font-size: 0.9375rem; line-height: 1.35; }
+.tile .waits { color: var(--warn); font-weight: 600; }
+.tile-icon { display: grid; flex: none; place-items: center; width: 3rem; height: 3rem; border-radius: 14px; background: var(--lilac-bg); color: var(--lilac-ink); }
+.also { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.logout { margin: 0; }
+.tag.good { background: var(--ok-bg); color: var(--ok); }
+.people h2 { margin: 0; font-size: 1.0625rem; }
+.owner .stack .people h2 { margin: 0; }
+.people .ini { width: 2.75rem; height: 2.75rem; background: var(--lilac-bg); }
+.people .inline-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+.people .inline-actions button { margin: 0; }
+.people .fallback { margin: 0; padding: 0 1.125rem 0.375rem 4.875rem; }
+.people .fallback summary { padding: 0.25rem 0 0.625rem; }
+.people .fallback form, .owner form.new-worker { display: grid; justify-items: start; gap: 0.875rem; margin: 0 0 0.5rem; }
+.owner form.new-worker { padding: 1.125rem; }
+.people .fallback form > *, .new-worker > * { margin: 0; }
+.review { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+.review p { flex: 1 1 14rem; margin: 0; }
+.owner .review form, .owner .review button { margin: 0; }
+@media (max-width: 760px) {
+  .tiles { grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
+  .tile { padding: 0.875rem 1rem; }
+  .people .line { flex-wrap: wrap; }
+  .people .line .grow { flex: 1 1 9rem; }
+  .people .fallback { padding-left: 1.125rem; }
+}
+
 /* Accueil : une question et son bouton, puis ce qui attend une décision. ------------------- */
 .hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; border-radius: 20px; background: var(--lilac-ink); color: var(--card); }
 .hero-text { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.875rem; padding: 2.25rem; }
@@ -201,7 +233,6 @@ a.row:hover { background: var(--muted); }
 .say input { flex: 1; min-width: 0; min-height: 3.125rem; padding: 0 1.25rem; border-radius: var(--pill); }
 .say button, form.say:not(:has(table)) > button { flex: none; margin: 0; }
 ::placeholder { color: var(--soft-ink); opacity: 1; }
-.more { display: grid; gap: 1.75rem; }
 .assistant-page { max-width: 44rem; margin: 0 auto; }
 @media (max-width: 760px) {
   .hero { grid-template-columns: minmax(0, 1fr); }
@@ -422,38 +453,53 @@ form.punch-form { display: grid; gap: 1rem; max-width: 44rem; margin: 1rem auto;
 .punch-leave a { display: inline-block; padding: 0.75rem; }
 .kiosk [role="alert"], .kiosk [role="status"] { font-size: 1.75rem; text-align: center; }
 
-/* Grand écran : mêmes couleurs, très gros caractères ; le travail d'abord, puis l'article,
-   la référence et le numéro sur une seule ligne. Six ouvrières tiennent sans défiler
-   en 1280 × 800 ; au-delà, deux colonnes plus serrées. */
-.kiosk thead th { font-size: 1em; }
-.kiosk.board-screen main { max-width: 90rem; padding-top: 0.5rem; }
-.kiosk.board-screen h1 { margin: 0.25rem 0 0.5rem; }
-.board { font-size: 1.6rem; }
-.board th, .board td { border-bottom: 2px solid var(--hairline); padding: 0.4rem 1rem; }
-.board th { padding-block: 0.2rem; font-size: 0.7em; color: var(--soft-ink); }
-.board td:first-child { font-weight: 800; font-size: 2rem; white-space: nowrap; color: var(--accent); }
+/* Grand écran : mêmes couleurs, très gros caractères ; le travail d'abord, puis l'article.
+   Douze ouvrières tiennent sans défiler en 1280 × 800. */
+.kiosk.board-screen main { max-width: 100rem; padding-top: 0.5rem; }
+.kiosk.board-screen h1 { margin: 0.25rem 0 1rem; }
 .board-empty { font-size: 2rem; text-align: center; margin-top: 3rem; }
-.board .card-work, .board .card-what { display: block; }
-.board .card-work { font-size: 1.15em; font-weight: 700; line-height: 1.2; }
-.board .card-what { color: var(--soft-ink); font-size: 0.8em; line-height: 1.3; }
-.board .article { color: var(--ink); font-weight: 600; }
-.board .sku { white-space: nowrap; }
-.board .card-what > span + span::before { content: " · "; }
-.board-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.5rem; }
-.board-columns .board { font-size: 1.15rem; }
-.board-columns .board td:first-child { font-size: 1.5rem; }
+.posts { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.post { display: flex; flex-direction: column; gap: 0.75rem; padding: 1.25rem 1.375rem; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); font-size: 1.125rem; }
+.post h2 { margin: 0; color: var(--accent); font-size: 1.75rem; }
+.post .now { display: flex; flex: 1; align-items: center; gap: 1rem; margin: 0; }
+.post .now p { margin: 0; line-height: 1.3; }
+.post .garment { width: 4.75rem; height: 4.75rem; }
+.post .card-work, .post .article, .post .sku { display: block; }
+.post .card-work { font-size: 1.625rem; line-height: 1.2; }
+.post .sku { color: var(--soft-ink); font-size: 1rem; }
+.post .next { margin: 0; padding-top: 0.625rem; border-top: 1px solid var(--hairline); color: var(--soft-ink); }
+.posts.many { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; }
+.many .post { gap: 0.25rem; padding: 0.625rem 1rem; font-size: 1rem; }
+.many .post h2 { font-size: 1.375rem; }
+.many .post .card-work { font-size: 1.25rem; }
+.many .post .garment { width: 2.75rem; height: 2.75rem; }
+.many .post .now { gap: 0.625rem; }
+.many .post .sku { font-size: 0.8125rem; }
+.many .post .next { padding-top: 0.25rem; }
+
+/* Pavé du pointage : de grandes touches, au doigt. */
+.keys { grid-template-columns: repeat(3, 1fr); gap: 0.625rem; }
+.js .keys { display: grid; }
+.keys button { min-height: 4rem; margin: 0; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); color: var(--ink); font-size: 1.75rem; }
+.keys button:hover { background: var(--lilac-bg); }
+.keys .wide { font-size: 1.25rem; }
+.punch-card { display: flex; align-items: center; justify-content: center; gap: 1.5rem; }
+.punch-card .garment { width: 6rem; height: 6rem; }
+.punch-other form { display: grid; gap: 0.625rem; max-width: none; margin: 0.5rem 0; }
+.punch-other button { display: flex; align-items: center; gap: 1rem; margin: 0; padding: 0.75rem 1.25rem; border-radius: 18px; font-size: 1.125rem; font-weight: 400; text-align: left; }
+.punch-other button b { display: block; font-size: 1.375rem; }
 
 /* Tablette (portrait et paysage) et écrans plus étroits. */
 @media (max-width: 1024px) {
   main { padding: 0.75rem 0.75rem 2rem; }
-  .board { font-size: 1.5rem; }
-  .board td:first-child { font-size: 1.75rem; }
 }
 /* Tablette en paysage (peu de hauteur) : tous les boutons restent à l'écran. */
 @media (orientation: landscape) and (max-height: 820px) {
   .kiosk:not(.board-screen) main { padding-top: 0.25rem; }
   .kiosk:not(.board-screen) h1 { font-size: 1.75rem; margin: 0.25rem 0 0.5rem; }
   .kiosk [role="alert"], .kiosk [role="status"] { font-size: 1.4rem; margin: 0.5rem 0; padding: 0.5rem 1rem; }
+  .keys { grid-template-columns: repeat(6, 1fr); }
+  .keys button { min-height: 3.25rem; }
   .punch-card { padding: 0.5rem 1rem; }
   .punch-work { font-size: 1.75rem; }
   .punch-actions button { min-height: 4rem; font-size: 1.4rem; }
@@ -600,7 +646,46 @@ td { font-variant-numeric: tabular-nums; }
   thead th { font-size: 0.8125rem; }
   td { overflow-wrap: break-word; hyphens: auto; }
 }
+fieldset.chips { margin: 0; padding: 0; border: 0; }
+.chips legend { padding: 0 0 0.5rem; font-weight: 600; }
+.owner .row form { margin: 0; }
+.row .lots summary { display: flex; align-items: center; min-height: 2.75rem; color: var(--accent); font-weight: 600; cursor: pointer; }
+.row .lot button { margin-left: auto; }
+.arts.wide { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); margin: 0; }
+.sheet-head { padding: 0; }
+.sheet-head .garment { width: 4rem; height: 4rem; }
+.size select { flex: 1 1 9rem; min-width: 0; margin: 0; }
+.shipment .defects { padding: 0 1.125rem 0.5rem; border-top: 1px solid var(--hairline); }
+.shipment .defects summary { display: flex; align-items: center; min-height: 2.75rem; color: var(--accent); font-weight: 600; cursor: pointer; }
+.owner .shipment .defects form { display: grid; justify-items: start; gap: 0.75rem; max-width: none; margin: 0 0 0.625rem; }
+.shipment .size { width: 100%; padding: 0.375rem 0; }
+.count-of { display: inline-flex; align-items: center; gap: 0.625rem; }
+.shipment .surplus { padding: 0 1.125rem 0.75rem; }
+/* Des pièces comptées mais pas encore notées ne doivent pas partir. */
+.shipment:has(.defects[open]) .send { display: none; }
+@media (max-width: 40rem) {
+  .shipment .line { flex-wrap: wrap; }
+  .shipment .size > b { flex: 1 1 100%; }
+  .shipment .line .grow { flex: 1 1 10rem; }
+  .shipment .line .send { flex: 1 1 100%; }
+  .shipment .line .send button { width: 100%; }
+}
+.setting h2 { margin: 0; font-size: 1.125rem; }
+.setting > p, .setting > .fallback { margin: 0; padding: 0 1.125rem 0.75rem; }
+.setting .fallback form { margin: 0.625rem 0; }
+.chip .soft { color: inherit; font-size: 0.8em; }
+.owner .hold.line { max-width: none; margin: 0; padding: 0.5rem 0; }
+.lots .hold form { display: grid; gap: 0.75rem; max-width: none; margin: 0; }
 
 .chat-card h4 { margin: 0.75rem 0 0.25rem; }
 .chat-card h4 + ul { margin-top: 0; }
 .chat-card summary { padding: 0.5rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }
+
+/* Compteur de l'assistant, au-dessus de la saisie. */
+.meter { flex: none; display: grid; gap: 0.25rem; margin: 0 0 0.625rem; padding: 0.625rem 0.875rem; border-radius: 0.875rem; background: var(--muted); font-size: 0.875rem; line-height: 1.4; }
+.meter > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.625rem; }
+.meter b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter progress { height: 0.375rem; margin: 0.125rem 0 0.25rem; }
+.meter summary { min-height: 2.75rem; display: flex; align-items: center; color: var(--accent); font-weight: 600; cursor: pointer; }
+.meter ol { margin: 0; padding-left: 1.25rem; }
+.meter code { color: var(--soft-ink); font-size: 0.8125rem; }

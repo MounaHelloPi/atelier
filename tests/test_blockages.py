@@ -250,40 +250,81 @@ def _text(key: str) -> str:
     return str(escape(translate("fr", key)))
 
 
-def test_screen_declares_and_lifts(client: TestClient) -> None:
+def _post(client: TestClient, url: str, body: str) -> int:
+    return client.post(url, content=body, headers=FORM).status_code
+
+
+def test_order_waits_then_starts_again_from_the_todo_list(client: TestClient) -> None:
     ids = client.app_state.ids  # type: ignore[attr-defined]
-    body = f"target=operation:{ids['FIN']}&cause=machine"
-    assert client.post("/blocages", content=body, headers=FORM).status_code == 303
-    page = client.get("/blocages").text
-    assert "/lever" in page and _text("blockage.replan_note") in page
+    page = client.get("/a-faire").text
+    assert _text("hold.question") in page and "/ordres/1/reprise" not in page
+    body = f"cause=material&lot={ids['ASM1']}&lot={ids['ASM2']}"
+    response = client.post("/ordres/1/attente", content=body, headers=FORM)
+    assert response.headers["location"] == "/a-faire?ouverte=1#commande-1"
+    page = client.get("/a-faire?ouverte=1").text
+    assert "<details open>" in page and "/ordres/1/reprise" in page
+    assert _text("hold.tag").split("{")[0] in page
     assert _text("blockage.open") in client.get("/plan").text
+    assert _post(client, "/ordres/1/attente", body) == 422  # déjà en attente
+    assert _post(client, "/ordres/1/reprise", "cause=material") == 303
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
-        blockage_id = s.query(Blockage).one().id
-    assert client.post(f"/blocages/{blockage_id}/lever").status_code == 303
-    assert _text("blockage.none") in client.get("/blocages").text
-    assert client.post("/blocages/999/lever").status_code == 404
+        assert open_blockages(s) == []
+    assert _post(client, "/ordres/1/reprise", "cause=material") == 404
+
+
+def test_only_some_lots_wait_and_one_cause_is_solved_at_a_time(client: TestClient) -> None:
+    ids = client.app_state.ids  # type: ignore[attr-defined]
+    assert _post(client, "/ordres/1/attente", f"cause=material&lot={ids['ASM1']}") == 303
+    assert _post(client, "/ordres/1/attente", f"cause=instruction&lot={ids['ASM2']}") == 303
+    assert _post(client, "/ordres/1/reprise", "cause=material") == 303
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        assert [b.card_id for b in open_blockages(s)] == [ids["ASM2"]]
 
 
 @pytest.mark.parametrize(
-    "body", ["", "target=operation:abc&cause=machine", "target=x:1&cause=machine", "cause=machine"]
+    ("body", "error"),
+    [
+        ("cause=material", "hold.error.lot"),
+        ("cause=material&lot=abc", "hold.error.lot"),
+        ("cause=material&lot=999", "hold.error.lot"),
+        ("cause=inconnue&lot=1", "blockage.error.cause"),
+        ("cause=absence&lot=1", "blockage.error.cause"),
+        ("cause=machine&lot=1", "blockage.error.cause"),  # se note à l'écran Machines
+    ],
 )
-def test_screen_refuses_bad_target(client: TestClient, body: str) -> None:
-    response = client.post("/blocages", content=body, headers=FORM)
-    assert response.status_code == 422
-    assert _text("blockage.error.target") in response.text
+def test_refused_hold_changes_nothing(client: TestClient, body: str, error: str) -> None:
+    response = client.post("/ordres/1/attente", content=body, headers=FORM)
+    assert response.status_code == 422 and _text(error) in response.text
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        assert s.query(Blockage).count() == 0
 
 
-def test_screen_refuses_unknown_cause(client: TestClient) -> None:
-    ids = client.app_state.ids  # type: ignore[attr-defined]
-    body = f"target=card:{ids['ASM1']}&cause=inconnue"
-    response = client.post("/blocages", content=body, headers=FORM)
-    assert response.status_code == 422
-    assert _text("blockage.error.cause") in response.text
+def _hold_work(client: TestClient, operation: str) -> int:
+    """Travail entier arrêté, comme le fait l'assistant."""
+    operation_id = int(client.app_state.ids[operation])  # type: ignore[attr-defined]
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        open_blockage(s, BlockageCause.OTHER, at=NOW, actor="owner", operation_id=operation_id)
+        s.commit()
+    return operation_id
+
+
+def test_work_stopped_by_the_assistant_starts_again_by_form(client: TestClient) -> None:
+    url = f"/machines/travaux/{_hold_work(client, 'FIN')}/reprise"
+    assert url in client.get("/machines").text  # même sans machine notée
+    assert _post(client, url, "") == 303
+    assert url not in client.get("/machines").text
+    assert _post(client, url, "") == 404
+
+
+def test_there_is_no_issue_screen_any_more(client: TestClient) -> None:
+    for path in ("/blocages", "/journee/soucis", "/imprevus"):
+        assert client.get(path).status_code == 404
+        assert path not in client.get("/plus").text
 
 
 def test_manual_plan_screen_holds_blocked_cards(client: TestClient) -> None:
     ids = client.app_state.ids  # type: ignore[attr-defined]
-    client.post("/blocages", content=f"target=operation:{ids['FIN']}&cause=machine", headers=FORM)
+    _hold_work(client, "FIN")
     page = client.get("/plan/manuel").text
     assert page.count("<select") == 2  # les deux lots ASM ; les deux lots FIN sont bloqués
     assert page.count('name="worker_code"') == 4

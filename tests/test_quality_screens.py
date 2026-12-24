@@ -99,3 +99,17 @@ def test_scrapping_the_last_pieces_closes_the_order(screen: Screen) -> None:
 def test_unknown_order_is_404(screen: Screen) -> None:
     response = screen.client.post("/ordres/999/pieces-abimees", content="", headers=FORM)
     assert response.status_code == 404
+
+
+def test_damaged_pieces_are_counted_from_the_shipments_list(screen: Screen) -> None:
+    page = screen.client.get("/envois").text
+    url = f"/ordres/{screen.order_id}/pieces-abimees?liste=1"
+    assert f'action="{url}"' in page and has(page, "shipment.send", quantity=12)
+    variant = page.split('name="variant_id" value="')[1].split('"')[0]
+    body = f"variant_id={variant}&ready=12&rework=9&scrap=9"
+    refused = screen.client.post(url, content=body, headers=FORM)
+    assert refused.status_code == 422 and has(refused.text, "quality.error.too_many")
+    assert 'class="defects" open' in refused.text and 'value="9"' in refused.text
+    noted = screen.client.post(url, content=body.replace("=9", "=1"), headers=FORM)
+    assert noted.headers["location"] == "/envois"
+    assert has(screen.client.get("/envois").text, "shipment.send", quantity=10)

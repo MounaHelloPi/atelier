@@ -11,16 +11,20 @@ from sqlalchemy.orm import Session
 
 from atelier.board import BoardRow, build_board
 from atelier.cutting import cutting_cards
+from atelier.day import URLS
+from atelier.machines import machines
 from atelier.models import (
     CLOSED_ORDERS,
     PRODUCING,
+    Article,
     CardStatus,
-    Incident,
-    IncidentStatus,
+    Machine,
     OrderStatus,
     ProductionOrder,
+    Worker,
 )
 from atelier.planning.service import pending_plan
+from atelier.punching import exit_in_progress, is_present
 from atelier.rework import awaits_result, rework_cards
 from atelier.shipments import defect_totals, pending_shipment, ready_to_ship
 
@@ -76,13 +80,54 @@ def build_decisions(session: Session) -> list[Decision]:
     decisions: list[Decision] = []
     if pending_plan(session) is not None:
         decisions.append(Decision("plan", "/plan", {}))
-    waiting = session.query(Incident).filter_by(status=IncidentStatus.READ).order_by(Incident.id)
-    decisions += [
-        Decision("incident", f"/imprevus/{i.id}", {"number": i.id}) for i in waiting if i.questions
-    ]
     found = (order_decision(session, order) for order in _open_orders(session))
     return decisions + [decision for decision in found if decision is not None]
 
 
 def build_home(session: Session, at: datetime) -> Home:
     return Home(decisions=build_decisions(session), team=build_board(session, at))
+
+
+@dataclass(frozen=True)
+class More:
+    """Ce que chaque tuile de « Plus » dit de l'atelier, avant même d'être ouverte."""
+
+    present: int
+    workers: int
+    machines: int
+    broken: int
+    shipments: int
+
+
+def build_more(session: Session, at: datetime) -> More:
+    workers = session.query(Worker).filter_by(active=True).all()
+    known = machines(session)
+    return More(
+        present=sum(
+            is_present(session, w, at) and exit_in_progress(session, w, at) is None for w in workers
+        ),
+        workers=len(workers),
+        machines=len(known),
+        broken=sum(m.down_since is not None for m in known),
+        shipments=sum(d.kind in {"ship", "resend"} for d in build_decisions(session)),
+    )
+
+
+@dataclass(frozen=True)
+class SetupStep:
+    """Ce qu'un atelier neuf doit remplir une fois : titre `setup.<key>` au catalogue."""
+
+    key: str
+    url: str
+    done: bool
+
+
+def setup_steps(session: Session) -> list[SetupStep]:
+    def any_of(model: type[Worker] | type[Machine] | type[Article]) -> bool:
+        return session.query(model).first() is not None
+
+    return [
+        SetupStep("team", URLS["team"], any_of(Worker)),
+        SetupStep("machines", "/machines", any_of(Machine)),
+        SetupStep("articles", "/articles", any_of(Article)),
+    ]

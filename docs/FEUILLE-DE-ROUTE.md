@@ -9,8 +9,8 @@ La seule liste de priorités du projet, à jour le 24 décembre 2026. Critères 
 |---|---|---|---|
 | 1 | Eval réelle acceptée sur les 31 cas (tâche 7.5) | porteuse du projet | fait le 24 décembre : 31 sur 31, `docs/eval/lot-agent.md` |
 | 2 | Fusionner les PR 118, 112 puis 113 | Claude | fait le 24 décembre |
-| 3 | Imprévus de l'écran Soucis : dernier plan encore construit par l'agent (ADR 0038) | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
-| 4 | Écrans épurés, travail choisi par tickets, lots rangés sous leur commande (étape 8, tâche 4.8) | Claude | fait, PR 120 à 125 |
+| 3 | Écran Soucis supprimé : formulaires ou assistant (ADR 0045) | Claude | décidé le 24 décembre ; PR 131, puis la consigne de l'assistant, qui demande une eval réelle |
+| 4 | Écrans épurés, travail choisi par tickets, lots rangés sous leur commande (étape 8, tâche 4.8) | Claude | fait, PR 120 à 125 ; écrans sous « Plus » et compteur de l'assistant codés (8.7 à 8.13), PR 128 et 130 à 134, puis la dernière, à fusionner dans l'ordre |
 | 5 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
 | 6 | Premier essai réel de l'auto-apprentissage (A.2, A.3) | porteuse du projet, avec Claude | jamais fait ; possible depuis le retour du crédit API |
 | 7 | Démo : relever les tokens réels (tâche 7.6) | Claude | à faire |
@@ -29,7 +29,7 @@ Si le temps manque, réduire d'abord les n° 4 à 6. Les n° 9 et 10 ne se saute
 ## Après la démo, dans l'ordre
 1. Étape 6 bis, sécurité : obligatoire avant tout hébergement.
 2. Eval réelle avec Haiku 5.5, effort moyen, pour réduire le coût ; ajouter d'abord son tarif dans `tools/eval/report.py`.
-3. Points restants de l'audit des écrans : menu de 11 entrées, numéro de carte à taper pour « autre lot », simulation en ligne sur téléphone.
+3. Points restants de l'audit des écrans : simulation en ligne sur téléphone.
 4. Alerte de délai avec les vrais horaires, et temps de coupe réel.
 5. PostgreSQL et hébergement, avec l'autorisation INPDP et l'avis juridique.
 6. Étape 5 : pause sur consigne, première pièce bloquante.

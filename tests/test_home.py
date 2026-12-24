@@ -22,8 +22,6 @@ from atelier.models import (
     Article,
     Card,
     CardKind,
-    Incident,
-    IncidentStatus,
     Operation,
     ProductionOrder,
     PunchKind,
@@ -106,7 +104,7 @@ def test_decisions_follow_the_order_until_the_shipment(session: Session) -> None
     assert second.id != first.id
 
 
-def test_pending_plan_and_incident_are_decisions(session: Session) -> None:
+def test_pending_plan_is_a_decision(session: Session) -> None:
     order = _draft(session)
     launch_order(session, order, actor="owner")
     punch(session, "A1", PunchKind.ARRIVAL, at=T0)
@@ -115,10 +113,8 @@ def test_pending_plan_and_incident_are_decisions(session: Session) -> None:
         assignments=[PlannedCard(card_id=cut.id, worker_code="A1", position=0)], unassigned=[]
     )
     manual_plan(session, proposal, at=NOW, min_batches=5, actor="owner")
-    for status in (IncidentStatus.READ, IncidentStatus.PLANNED):
-        session.add(Incident(at=NOW, day=NOW.date(), text="Panne", status=status, questions=["?"]))
     session.flush()
-    assert _decisions(session) == ["plan", "incident"]
+    assert _decisions(session) == ["plan"]
 
 
 def test_team_shows_present_workers_only(session: Session) -> None:
