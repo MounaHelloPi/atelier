@@ -153,7 +153,7 @@ def test_the_whole_loop_runs_on_the_demo_week(
     (week,) = tmp_path.iterdir()
     trace = json.loads((week / "trace.json").read_text(encoding="utf-8"))
     assert trace["model"].startswith("SIMULÉ") and trace["refusals"] == []
-    assert trace["changes_followed"] == {"current_rules": 0, "proposed_rules": 3, "total": 3}
+    assert trace["changes_followed"] == {"current_rules": 0, "proposed_rules": 2, "total": 2}
     # Le dossier du dépôt est bien celui que la commande écrit.
     for path in week.iterdir():
         if path.name != "proposition.md":  # contient le chemin de sortie

@@ -648,5 +648,10 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Nouvel article : son nom, puis les minutes par travail, à zéro pour ce qui ne sert pas. L'ordre est celui de la liste ; la fiche permet ensuite de le changer.
 - Simulation en ligne : l'étape « Un souci ? » disparaît ; la matière se note sur la commande, les machines sous les commandes.
 
+## 69. Personne n'attend tant qu'un travail est prêt (24 décembre 2026, correction demandée par la porteuse du projet, le détail **décidé par Claude**, ADR 0047)
+- Le planificateur place d'abord la carte qui peut commencer le plus tôt, puis la plus prioritaire. Avant, une ouvrière libre pouvait attendre des heures une étape urgente pas encore prête.
+- À début égal, la moins occupée, comme l'écrit la règle. Préférer celle qui vient de finir l'étape d'avant allait un peu plus vite, mais activait en douce la règle « même ouvrière ».
+- La semaine passée de la démo garde l'ancienne règle, figée dans `demo_plan.py` : la démo ne bouge pas quand le planificateur s'améliore.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

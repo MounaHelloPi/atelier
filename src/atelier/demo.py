@@ -4,9 +4,9 @@ Données fictives, toujours identiques : même graine et même date, mêmes donn
 *joué* avec ses vraies fonctions (pointage, coupe, plan vérifié, contrôle, envoi), pas rempli
 table par table : ce que la démo montre est un état que l'application sait produire.
 
-Le plan de chaque journée vient du planificateur en code (ADR 0038), enregistré comme un plan
-fait à la main : aucune décision n'est attribuée à l'agent. Ni le modèle ni la boutique ne sont
-appelés (`FakeShop`). Une base qui contient déjà quelque chose est refusée.
+Le plan de chaque journée passée vient d'une règle figée (`atelier.demo_plan`), enregistré comme
+un plan fait à la main : aucune décision n'est attribuée à l'agent. Ni le modèle ni la boutique ne
+sont appelés (`FakeShop`). Une base qui contient déjà quelque chose est refusée.
 """
 
 import argparse
@@ -27,6 +27,7 @@ from atelier.clock import from_local, set_workshop_timezone, simulate, to_local
 from atelier.config import DEMO_SKUS, WEEK_SKUS, WIDE_SKUS, load_settings
 from atelier.cutting import record_cut
 from atelier.db import make_engine, make_session_factory
+from atelier.demo_plan import past_plan
 from atelier.i18n import translate
 from atelier.machines import add_machine, machines, set_down, set_running
 from atelier.models import (
@@ -50,7 +51,7 @@ from atelier.orders import (
     launch_order,
     save_tech_sheet,
 )
-from atelier.planning.planner import CUT_MINUTES_PER_PIECE, build_plan
+from atelier.planning.planner import CUT_MINUTES_PER_PIECE
 from atelier.planning.rules import parse_rules
 from atelier.planning.service import (
     DEFAULT_RULES,
@@ -217,7 +218,7 @@ class _Week:
         snapshot = build_snapshot(self.session, self.at, min_batches=MIN_BATCHES)
         plan = manual_plan(
             self.session,
-            build_plan(snapshot, RULES),
+            past_plan(snapshot),
             at=self.at,
             min_batches=MIN_BATCHES,
             actor=OWNER,

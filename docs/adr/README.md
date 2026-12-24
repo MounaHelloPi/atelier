@@ -51,3 +51,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0044 | Le mode démo se choisit à l'écran, avec deux bases séparées | Accepté |
 | 0045 | Pas d'écran Soucis, un souci se note là où il se trouve ou se dit à l'assistant | Accepté |
 | 0046 | La démo lancée par Docker se quitte à l'écran | Proposé |
+| 0047 | Personne n'attend tant qu'un travail est prêt | Proposé |
