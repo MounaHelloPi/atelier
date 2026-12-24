@@ -154,7 +154,7 @@ puis l'ajouter dans `.env`, à côté de la clé de l'agent, **sans guillemets n
 
     ATELIER_OWNER_PASSWORD_HASH=scrypt:32768:8:1:...
 
-Le haché ne contient jamais `$` : Docker Compose le lit tel quel, sans échappement (vérifié par un test et par `docker compose config`). Après une modification de `.env`, relancer la commande de démarrage (`docker compose up -d`). Un haché mal copié donne, sur chaque page, « ATELIER_OWNER_PASSWORD_HASH n'est pas un haché valable » : le refaire.
+Le haché ne contient jamais `$` : Docker Compose le lit tel quel, sans échappement (vérifié par un test et par `docker compose config`). Après une modification de `.env`, relancer la commande de démarrage (`docker compose up -d`). Un haché mal copié donne, sur chaque page, « Le mot de passe réglé à l'installation est illisible » : le refaire.
 
 **Fin de session :** la session se ferme après 15 minutes sans action de la propriétaire, et au plus tard 8 heures après la connexion ; un formulaire commencé puis laissé plus de 15 minutes est à ressaisir. Un pointage ne la ferme pas. Tant qu'elle est ouverte, **toute personne qui utilise le même navigateur** peut ouvrir les écrans de la propriétaire. Sur un poste partagé : cliquer **Se déconnecter** avant de le laisser, ou ouvrir le pointage dans un autre profil du navigateur (ou un autre navigateur), sans jamais s'y connecter.
 
@@ -178,7 +178,6 @@ Changer le mot de passe : refaire l'une ou l'autre. Mot de passe oublié : refai
 | La page ne s'ouvre pas juste après le démarrage | Attendre quelques secondes, une à deux minutes la première fois ; `docker compose ps` doit montrer l'atelier `healthy`. |
 | « L'agent est injoignable », « la clé API est refusée » ou « le crédit est épuisé » | Vérifier internet, la clé ou le solde du crédit API, puis « Réessayer l'agent ». En attendant, les formulaires et **Planifier** marchent sans agent. |
 | « La boutique ne répond pas » | `docker compose ps` : la boutique doit être `running`. Sinon `docker compose up -d`. |
-| « L'atelier n'est pas encore prêt » au pointage ou au grand écran | La propriétaire crée d'abord son mot de passe sur http://localhost:8000 (§4 ter). |
 | « Mot de passe à créer sur le poste de l'atelier » | La page est ouverte depuis un autre appareil ou une autre adresse : ouvrir http://localhost:8000 sur le poste de l'atelier. |
 | « Connexion refusée » à la connexion | Mot de passe faux (la réponse prend exprès 2 secondes). Mot de passe perdu : le redéfinir (§4 ter). |
 | L'atelier ne démarre pas, `docker compose logs atelier` parle de `ATELIER_AUTH` | Retirer `ATELIER_AUTH=desactivee` de `.env`, ou corriger la valeur (`active` ou `desactivee`, sans accent). |

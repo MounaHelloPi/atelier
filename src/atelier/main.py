@@ -28,11 +28,11 @@ from atelier.config import Settings, load_settings
 from atelier.db import make_engine, make_session_factory
 from atelier.events import record_event
 from atelier.guards import (
-    NoPasswordError,
     OriginRefusedError,
     OwnerRequiredError,
     RefusalLimiter,
     SetupRequiredError,
+    UnreadablePasswordError,
     require_owner,
 )
 from atelier.i18n import translate
@@ -229,8 +229,8 @@ def _build_app(
         logger.warning("value refused by the database: %s", type(exc.orig).__name__)
         return _problem(locale, 422)
 
-    @app.exception_handler(NoPasswordError)
-    async def _no_password(_req: Request, exc: NoPasswordError) -> Response:
+    @app.exception_handler(UnreadablePasswordError)
+    async def _unreadable_password(_req: Request, exc: UnreadablePasswordError) -> Response:
         return PlainTextResponse(translate(locale, exc.key), status_code=503)
 
     @app.exception_handler(SetupRequiredError)

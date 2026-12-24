@@ -77,7 +77,7 @@ def _kinds(app: FastAPI) -> list[str]:
         return list(db.scalars(select(Event.kind).order_by(Event.id)))
 
 
-@pytest.mark.parametrize("path", ["/", "/connexion", "/plan"])
+@pytest.mark.parametrize("path", ["/", "/connexion", "/plan", "/pointage", "/grand-ecran"])
 def test_first_visit_leads_to_the_creation_screen(client: TestClient, path: str) -> None:
     response = client.get(path)
     assert response.status_code == 303

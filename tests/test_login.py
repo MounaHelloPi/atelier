@@ -94,9 +94,6 @@ def test_without_password_nothing_opens_but_health_and_setup(
             assert response.status_code == 200
         elif path == web_auth.SETUP_PATH:
             assert response.status_code == 403  # `testserver` n'est pas le poste de l'atelier
-        elif path in guards.WORKSHOP_PATHS:
-            assert response.status_code == 503, (method, path)
-            assert response.text == translate("fr", "auth.error.not_ready")
         else:
             assert response.status_code == 303, (method, path)
             assert response.headers["location"] == web_auth.SETUP_PATH

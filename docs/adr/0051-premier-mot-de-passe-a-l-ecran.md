@@ -11,7 +11,7 @@ Le premier mot de passe se posait par une commande. Lancée hors de Docker, elle
 L'ADR 0034 avait écarté cet écran, car derrière la passerelle Docker l'adresse vue n'est pas `127.0.0.1`. L'adresse privée de la passerelle, jointe à l'adresse tapée dans le navigateur (`localhost`), donne un contrôle suffisant pour un poste local.
 
 ## Décision
-- **Sans mot de passe**, chaque écran de la propriétaire mène à `/premiere-connexion` : le mot de passe, le même une seconde fois, puis l'accueil, déjà connectée. Le pointage et le grand écran répondent 503 sans lien vers cet écran : une ouvrière n'est pas invitée à créer le mot de passe.
+- **Sans mot de passe**, toute page mène à `/premiere-connexion` : le mot de passe, le même une seconde fois, puis l'accueil, déjà connectée. Le pointage et le grand écran aussi : la porteuse du projet ne veut voir ni message technique ni commande à l'écran. Ils redeviennent publics dès que le mot de passe existe.
 - **Une seule fois.** Dès qu'un mot de passe existe (base ou `ATELIER_OWNER_PASSWORD_HASH`), l'écran renvoie à la connexion et ne remplace rien. Deux envois simultanés écrivent la même ligne (`id = 1`) : la base n'en garde qu'un. Le second envoi d'un double clic devient une connexion ordinaire, avec son délai de 2 secondes si le mot de passe diffère.
 - **Sur le poste de l'atelier seulement** : adresse `localhost`, `127.0.0.1` ou `[::1]`, visiteur d'adresse locale ou privée, aucun en-tête de relais (`Forwarded`, `X-Forwarded-For`). Sinon 403, avec l'adresse à ouvrir.
 - Mêmes règles qu'avant : 10 caractères au moins, même haché, contrôle d'origine, journal (`owner_password_set`, puis `owner_login`).

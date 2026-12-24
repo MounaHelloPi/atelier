@@ -2,8 +2,8 @@
 
 Une dépendance globale exige la propriétaire ; seuls les couples (méthode, chemin) de
 `PUBLIC_ROUTES` et les montages de `PUBLIC_MOUNTS` restent ouverts. Un oubli ferme une
-route au lieu de l'ouvrir. Sans mot de passe défini, les écrans de la propriétaire mènent à sa
-création (ADR 0051) ; le pointage et le grand écran répondent 503.
+route au lieu de l'ouvrir. Sans mot de passe défini, toutes les pages mènent à sa création
+(ADR 0051).
 """
 
 from collections.abc import Callable
@@ -40,14 +40,12 @@ ALWAYS_OPEN: Final[frozenset[tuple[str, str]]] = frozenset({("GET", "/health")})
 SETUP_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
     {("GET", "/premiere-connexion"), ("POST", "/premiere-connexion")}
 )
-# Écrans des ouvrières : sans mot de passe défini, ils n'invitent pas à le créer.
-WORKSHOP_PATHS: Final[frozenset[str]] = frozenset({"/pointage", "/grand-ecran"})
 LOCAL_HOSTS: Final[frozenset[str]] = frozenset({"localhost", "127.0.0.1", "::1"})
 COOKIE_NAME: Final[str] = "atelier_session"
 
 
-class NoPasswordError(Exception):
-    """Mot de passe absent ou réglage illisible : `key` est la clé du message (503)."""
+class UnreadablePasswordError(Exception):
+    """Haché de l'environnement illisible : `key` est la clé du message (503)."""
 
     def __init__(self, key: str) -> None:
         super().__init__(key)
@@ -227,12 +225,10 @@ def require_owner(request: Request) -> None:
         try:
             defined = owner_password_hash(db) is not None
         except PasswordError as exc:
-            raise NoPasswordError(exc.key) from None
+            raise UnreadablePasswordError(exc.key) from None
         if not defined:
             if key in SETUP_ROUTES:
                 return
-            if request.url.path in WORKSHOP_PATHS:
-                raise NoPasswordError("auth.error.not_ready")
             raise SetupRequiredError
         if key in PUBLIC_ROUTES:
             return

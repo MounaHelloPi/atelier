@@ -674,7 +674,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 ## 72. Premier mot de passe à l'écran (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0051)
 - Les deux champs sont sur le même écran : c'est une seule question, et l'erreur « différents » se corrige sur place.
 - Création réservée à `localhost` sur le poste. Écarté : un code d'installation dans `.env`, qui remettrait une étape technique ; à reprendre avant un hébergement.
-- Le pointage et le grand écran n'y mènent pas : ils disent seulement que l'atelier n'est pas prêt.
+- Le pointage et le grand écran y mènent aussi tant que le mot de passe n'existe pas ; aucune commande n'est affichée à l'écran.
 - Double clic : le second envoi connecte, au lieu d'afficher une erreur.
 - La règle « 10 caractères au moins » ne change pas.
 
