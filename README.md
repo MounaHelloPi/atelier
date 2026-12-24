@@ -15,7 +15,7 @@ L'atelier suit le travail d'un atelier de 12 personnes au plus, de l'ordre de fa
 - **Le code construit le plan** à partir des règles de [`regles.txt`](src/atelier/planning/regles.txt), puis le vérifie : absentes, compétences, ordre des opérations, lots oubliés ou en double, lot en cours non déplacé. Un plan refusé n'est jamais affiché.
 - **Tout se fait par formulaire**, sans agent : commande, travail du jour choisi par tickets, présence, machine en panne, matière manquante.
 - **Un seul agent**, l'assistant, traduit le texte libre en appels aux mêmes fonctions que les formulaires. Il montre ce qu'il a compris, les effets et le nouveau plan ; rien n'est enregistré avant la validation, et tout s'annule tant que le travail n'a pas avancé.
-- **La propriétaire valide** chaque plan et chaque mise à jour ; elle peut refuser et demander un autre plan.
+- **La propriétaire valide** chaque plan et chaque mise à jour. Si elle refuse un plan, elle dit ce qui ne va pas : le code en refait un qui en tient compte, ou explique pourquoi il ne change pas.
 - **Les ouvrières pointent** avec un code, sans nom.
 
 ## Les écrans
@@ -36,16 +36,23 @@ Le **mode démo** s'active dans « Plus », « Paramètres » ; « Revenir à mo
 
 ```mermaid
 flowchart LR
-    A[Formulaires] --> P[Plan construit par le code]
-    T[Texte libre] --> L[Agent] --> P
+    T[Texte libre] --> L[Agent] --> P[Plan construit par le code]
+    A[Formulaires] --> P
     P --> C[Vérification par le code]
     C --> D{Propriétaire}
-    D -- refuse --> P
+    D -- refuse --> M[Ce qui ne va pas]
+    M --> P
     D -- valide --> E[Lots et pointage]
     E --> F[Retouche si besoin]
     F --> G[Envoi en stock]
     E --> G
 ```
+
+1. **Demander.** Par formulaire, ou en texte libre : l'agent traduit alors la phrase en appels aux mêmes fonctions.
+2. **Planifier.** Le code construit le plan à partir des règles, puis le vérifie. Même atelier, mêmes règles : même plan.
+3. **Décider.** La propriétaire valide, donne elle-même un travail à une autre ouvrière, ou refuse en disant ce qui ne va pas : une commande à passer d'abord, une ouvrière trop chargée, un lot qui change trop de mains. Sa demande vaut pour le plan suivant seulement ; les règles ne changent pas.
+4. **Travailler.** Les ouvrières pointent leurs lots avec leur code.
+5. **Terminer.** Retouche si besoin, puis envoi en stock.
 
 ## Principes
 

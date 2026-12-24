@@ -653,5 +653,11 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - À début égal, la moins occupée, comme l'écrit la règle. Préférer celle qui vient de finir l'étape d'avant allait un peu plus vite, mais activait en douce la règle « même ouvrière ».
 - La semaine passée de la démo garde l'ancienne règle, figée dans `demo_plan.py` : la démo ne bouge pas quand le planificateur s'améliore.
 
+## 71. Refuser un plan (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0050)
+- Avant : refuser puis redemander un plan redonnait le même. Après : « Qu'est-ce qui ne va pas ? », puis un autre plan, ou la raison pour laquelle il ne peut pas changer.
+- Trois réponses seulement, celles que le planificateur sait suivre ; pour le reste, on donne le travail soi-même sur le plan.
+- « Refuser ce plan » sort des « Autres actions » et passe à côté de « Valider ce plan » : ce sont les deux réponses possibles.
+- Rien de nouveau en base : la demande est au journal, avec la décision.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
