@@ -32,6 +32,7 @@ from atelier.guards import (
     OriginRefusedError,
     OwnerRequiredError,
     RefusalLimiter,
+    SetupRequiredError,
     require_owner,
 )
 from atelier.i18n import translate
@@ -39,7 +40,7 @@ from atelier.models import ChatMessage, Punch
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import replan_after_exits
 from atelier.shop import FakeShop, HttpShop, ShopGateway
-from atelier.web_auth import REQUIRED_REASON
+from atelier.web_auth import REQUIRED_REASON, SETUP_PATH
 from atelier.web_auth import register as register_auth_screens
 from atelier.web_board import register as register_board_screen
 from atelier.web_chat import register as register_chat
@@ -231,6 +232,12 @@ def _build_app(
     @app.exception_handler(NoPasswordError)
     async def _no_password(_req: Request, exc: NoPasswordError) -> Response:
         return PlainTextResponse(translate(locale, exc.key), status_code=503)
+
+    @app.exception_handler(SetupRequiredError)
+    async def _setup_required(req: Request, _exc: SetupRequiredError) -> Response:
+        if req.headers.get("HX-Request"):
+            return Response(status_code=401, headers={"HX-Redirect": SETUP_PATH})
+        return RedirectResponse(SETUP_PATH, status_code=303)
 
     @app.exception_handler(OriginRefusedError)
     async def _origin_refused(_req: Request, _exc: OriginRefusedError) -> Response:

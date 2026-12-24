@@ -670,5 +670,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - « Refuser ce plan » sort des « Autres actions » et passe à côté de « Valider ce plan » : ce sont les deux réponses possibles.
 - Rien de nouveau en base : la demande est au journal, avec la décision.
 
+## 72. Premier mot de passe à l'écran (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0051)
+- Les deux champs sont sur le même écran : c'est une seule question, et l'erreur « différents » se corrige sur place.
+- Création réservée à `localhost` sur le poste. Écarté : un code d'installation dans `.env`, qui remettrait une étape technique ; à reprendre avant un hébergement.
+- Le pointage et le grand écran n'y mènent pas : ils disent seulement que l'atelier n'est pas prêt.
+- Double clic : le second envoi connecte, au lieu d'afficher une erreur.
+- La règle « 10 caractères au moins » ne change pas.
+
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

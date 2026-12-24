@@ -85,16 +85,21 @@ def _login(client: TestClient, password: str = TEST_PASSWORD, suite: str = "/"):
     )
 
 
-def test_without_password_everything_but_health_is_503(app: FastAPI, client: TestClient) -> None:
-    message = translate("fr", "auth.error.no_password")
-    assert "python -m atelier.auth definir-mot-de-passe" in message
+def test_without_password_nothing_opens_but_health_and_setup(
+    app: FastAPI, client: TestClient
+) -> None:
     for method, path in _routes(app):
         response = client.request(method, path)
         if (method, path) == ("GET", "/health"):
             assert response.status_code == 200
-            continue
-        assert response.status_code == 503, (method, path)
-        assert response.text == message
+        elif path == web_auth.SETUP_PATH:
+            assert response.status_code == 403  # `testserver` n'est pas le poste de l'atelier
+        elif path in guards.WORKSHOP_PATHS:
+            assert response.status_code == 503, (method, path)
+            assert response.text == translate("fr", "auth.error.not_ready")
+        else:
+            assert response.status_code == 303, (method, path)
+            assert response.headers["location"] == web_auth.SETUP_PATH
 
 
 def test_invalid_env_hash_is_503_with_its_message(
