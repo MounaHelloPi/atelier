@@ -148,7 +148,7 @@ C'est le cœur de la démo.
 |---|---|---|
 | Toutes | PostgreSQL ou l'atelier ne démarre pas | Plan B de la ligne « 0 » : il n'utilise pas PostgreSQL. La journée y est déjà commencée, le 15 janvier 2027 à 9 h : cinq ouvrières présentes, dix pièces déjà prêtes à l'étape 7. |
 | 0 | « Connexion refusée » avec le bon mot de passe, ou mot de passe perdu | Plan B, une minute : `docker compose -f compose.yaml -f compose.secours.yaml up -d --build atelier`. Le bandeau « Connexion désactivée (mode démo) » apparaît sur chaque écran : dire « En secours, je coupe la connexion ; elle reste obligatoire sur l'atelier réel. » Autre voie, si le temps le permet : `docker compose exec atelier python -m atelier.auth definir-mot-de-passe` (sans effet si `ATELIER_OWNER_PASSWORD_HASH` est dans `.env`, qui reste prioritaire). |
-| 0 | « Aucun mot de passe de la propriétaire n'est défini » | Aucun mot de passe n'a encore été posé : le faire (`docs/installation.md` §4 ter), ou le plan B ci-dessus. |
+| 0 | « Bienvenue ! Créez votre mot de passe » | Aucun mot de passe n'a encore été posé (base refaite sans haché dans `.env`) : le créer à l'écran, l'accueil s'ouvre ensuite. |
 | 0 | « Envoi refusé : la page ne vient pas de cette adresse » | L'atelier a été ouvert par http://127.0.0.1:8000 : fermer l'onglet, ouvrir http://localhost:8000. |
 | Toutes | Un onglet de la propriétaire affiche la connexion au milieu de la démo | Session close (déconnexion, 15 minutes sans action de la propriétaire, ou 8 heures après la connexion) : se reconnecter, la page demandée revient ensuite. |
 | Toutes | Les données ne sont plus celles du début (répétition, fausse manœuvre) | Refaire la base (« Avant la démo », point 2). Compter une à deux minutes. |

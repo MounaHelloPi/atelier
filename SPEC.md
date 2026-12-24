@@ -13,6 +13,7 @@ Version du 2026-12-23 (périmètre de la démo, ADR 0024 ; chat avec l'agent, AD
 - **Propriétaire** (propriétaire-responsable) : saisit les ordres et les dossiers techniques, par formulaire ou en les décrivant à l'agent, confirme, valide les plans, contrôle, corrige, règle les paramètres.
 - **Ouvrières** : tapent leur code pour pointer et pour débuter ou finir un lot.
 - **Connexion (ADR 0034)** : la propriétaire se connecte par mot de passe (un seul compte) ; tous ses écrans et le chat sont refusés sans session. Le pointage et le grand écran restent ouverts, sans connexion. En mode démo seulement, `ATELIER_AUTH=desactivee` coupe la connexion (plan B, bandeau sur chaque écran).
+- **Première connexion (ADR 0051)** : sans mot de passe, la propriétaire le crée à l'écran, sur le poste de l'atelier, une seule fois ; elle est ensuite connectée.
 - **Fin de session (ADR 0040)** : après 15 minutes sans action, au plus tard 8 heures après la connexion ; un pointage ne la ferme pas et ne la prolonge pas.
 - Aucun nom en dur. L'agent ne reçoit que des codes d'ouvrières.
 
