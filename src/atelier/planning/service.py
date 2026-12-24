@@ -477,7 +477,7 @@ def plan_by_code(
 ) -> Decision:
     """Plan construit par le code (ADR 0038) : aucun appel au modèle, donc une seule
     transaction. Même vérification et même trace que l'agent ; `actor` a fait la demande.
-    `wishes` : ce qu'elle a demandé en refusant le plan précédent (ADR 0048)."""
+    `wishes` : ce qu'elle a demandé en refusant le plan précédent (ADR 0050)."""
     planning = prepare_planning(session, at=at, min_batches=min_batches, actor=actor)
     proposal: PlanProposal | None = None
     error: str | None = None
@@ -781,7 +781,7 @@ def refuse_and_replan(
     actor: str,
     locale: str = "fr",
 ) -> Decision:
-    """Refuse le plan et en refait un avec ce que la propriétaire demande (ADR 0048), en plus de
+    """Refuse le plan et en refait un avec ce que la propriétaire demande (ADR 0050), en plus de
     ses demandes précédentes. `ValueError` : commande ou ouvrière qui n'est pas dans l'atelier."""
     snapshot = build_snapshot(session, at, min_batches=min_batches)
     orders = {c.order_id for c in snapshot.cards}

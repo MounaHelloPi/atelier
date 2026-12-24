@@ -71,7 +71,7 @@ class Snapshot(_Frozen):
 
 
 class Wishes(_Frozen):
-    """Ce que la propriétaire a demandé en refusant un plan (ADR 0048). Vaut pour le plan suivant
+    """Ce que la propriétaire a demandé en refusant un plan (ADR 0050). Vaut pour le plan suivant
     seulement : `regles.txt` ne change pas. La demande la plus récente est en tête."""
 
     first_orders: list[int] = []

@@ -13,7 +13,7 @@ carte finirait alors après l'échéance ; elle va dans ce cas à celle qui la f
 Travail choisi pour la journée (ADR 0042) : les cartes choisies passent dans l'ordre voulu par la
 propriétaire, avant l'ordre des règles ; les autres attendent, sauf celles déjà commencées.
 
-Demandes faites en refusant un plan (ADR 0048) : une commande d'abord, une ouvrière à soulager, un
+Demandes faites en refusant un plan (ADR 0050) : une commande d'abord, une ouvrière à soulager, un
 lot gardé par la même. Sans elles, le même atelier redonnerait le plan refusé.
 """
 

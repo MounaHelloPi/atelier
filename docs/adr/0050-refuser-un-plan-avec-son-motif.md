@@ -1,4 +1,4 @@
-# ADR 0048 : Refuser un plan dit ce qui ne va pas, et le code en tient compte
+# ADR 0050 : Refuser un plan dit ce qui ne va pas, et le code en tient compte
 
 - **Statut :** Proposé
 - **Date :** 2026-12-24

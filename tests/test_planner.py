@@ -327,7 +327,7 @@ def test_random_workshops_are_never_refused_and_ready_urgent_work_never_waits(ru
                     assert all(c.urgent for c in before), snapshot
 
 
-# Demandes faites en refusant un plan (ADR 0048) ----------------------------------------------
+# Demandes faites en refusant un plan (ADR 0050) ----------------------------------------------
 def test_asked_order_comes_before_an_urgent_one_but_not_before_started_work() -> None:
     cards = [card(1, status="in_progress"), card(2, urgent=True), card(3)]
     me = worker(current_card_id=1)

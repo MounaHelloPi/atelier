@@ -1,4 +1,4 @@
-"""Refuser un plan (ADR 0048) : dire ce qui ne va pas, obtenir un autre plan, ou savoir pourquoi
+"""Refuser un plan (ADR 0050) : dire ce qui ne va pas, obtenir un autre plan, ou savoir pourquoi
 c'est le même."""
 
 from collections.abc import Iterator

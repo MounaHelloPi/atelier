@@ -294,7 +294,7 @@ def register(
         wishes = wishes_of(session, pending) if pending else NO_WISH
         same = pending is not None and already_refused(session, pending)
         ctx = {
-            # Refus du plan précédent (ADR 0048) : ce qui est suivi, ou pourquoi rien ne change.
+            # Refus du plan précédent (ADR 0050) : ce qui est suivi, ou pourquoi rien ne change.
             "wishes": wish_lines(wishes, workers, settings.locale),
             "same_plan": why_same(wishes, workers, settings.locale) if same else None,
             # Plan demandé par la tâche de fond après une sortie sans retour (tâche 2.2).
@@ -403,7 +403,7 @@ def register(
 
     @app.get("/plan/{plan_id}/refuser", response_class=HTMLResponse)
     def ask_why(request: Request, plan_id: int, motif: str | None = None) -> Response:
-        """« Qu'est-ce qui ne va pas ? » : sans réponse, le code referait le même plan (ADR 0048).
+        """« Qu'est-ce qui ne va pas ? » : sans réponse, le code referait le même plan (ADR 0050).
         Rien n'est refusé avant le choix."""
         with factory() as session:
             plan = pending_plan(session)

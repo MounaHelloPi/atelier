@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{# Ce qui ne va pas dans le plan (ADR 0048) : une question par écran, un clic suffit. #}
+{# Ce qui ne va pas dans le plan (ADR 0050) : une question par écran, un clic suffit. #}
 {% set here = "/plan/" ~ plan_id ~ "/refuser" ~ query %}
 {% set with = here ~ ("&" if query else "?") ~ "motif=" %}
 <div class="ask">
