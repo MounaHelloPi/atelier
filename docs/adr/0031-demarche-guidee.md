@@ -3,6 +3,7 @@
 - **Statut :** Accepté
 - **Date :** 2026-12-12
 - **Complète :** ADR 0025 (chat et mode secours), ADR 0027 (pages du serveur et htmx)
+- **Modifié par :** ADR 0045 (plus d'écran Soucis)
 
 ## Contexte
 L'accueil montre l'atelier, mais ne dit pas par où commencer : neuf entrées de menu, et il faut savoir qu'un article vient avant un ordre. La porteuse du projet a validé le 12 décembre 2026 une démarche en quatre écrans. L'ADR 0025 réserve les formulaires aux pannes de l'agent ; ces écrans servent aussi quand l'agent fonctionne.

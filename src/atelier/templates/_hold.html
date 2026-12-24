@@ -1,0 +1,18 @@
+{# Mettre une commande en attente, ou dire que c'est réglé : `o` la commande, `holds` ses blocages. #}
+{% set hold = holds[o.id] %}
+{% for cause in hold.causes %}
+<form method="post" action="/ordres/{{ o.id }}/reprise" class="hold line"><input type="hidden" name="cause" value="{{ cause }}"><span class="grow">{{ t("hold.waiting", cause=t(cause_key(cause))|lower) }}</span><button type="submit" class="quiet">{{ t("hold.solved") }}</button></form>
+{% endfor %}
+{% if hold.free %}<details class="fallback hold"{% if error and opened == o.id %} open{% endif %}>
+  <summary>{{ t("hold.question") }}</summary>
+  <form method="post" action="/ordres/{{ o.id }}/attente">
+    <fieldset class="chips"><legend>{{ t("hold.why") }}</legend>
+    {% for cause in hold_causes %}<label class="chip"><input type="radio" name="cause" value="{{ cause }}" required>{{ t(hold_key(cause)) }}</label> {% endfor %}
+    </fieldset>
+    {% if hold.free|length > 1 %}<fieldset class="chips"><legend>{{ t("hold.lots") }}</legend>
+    {% for lot in hold.free %}<label class="chip"><input type="checkbox" name="lot" value="{{ lot.card_id }}" checked>{{ t(lot_name_key(lot), number=lot.number) }} <span class="soft">{{ lot.sku }}</span></label> {% endfor %}
+    </fieldset>{% else %}<input type="hidden" name="lot" value="{{ hold.free[0].card_id }}">{% endif %}
+    <button type="submit">{{ t("hold.save") }}</button>
+  </form>
+  <p class="soft">{{ t("hold.elsewhere") }} <a class="text-link" href="/machines">{{ t("hold.machine") }}</a> <a class="text-link" href="/ouvrieres">{{ t("hold.absence") }}</a></p>
+</details>{% endif %}

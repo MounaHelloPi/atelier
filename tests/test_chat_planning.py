@@ -34,7 +34,7 @@ from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
 from tests.fake_anthropic import FakeClient, Response, connection_error, submit
 from tests.owner import login_owner
-from tests.test_chat import FORM, HTMX, ORDER, T0, Script, _seed, act, count, db, say, send, use
+from tests.test_chat import HTMX, ORDER, T0, Script, _seed, act, count, db, say, send, use
 
 TEXT = "A1 part à 15 h et ne revient pas aujourd'hui."
 ALERT = "délai impossible"
@@ -292,21 +292,9 @@ def test_name_added_before_confirmation_is_refused_and_not_sent(
     assert "Salma" not in script.last.messages.sent_text()
 
 
-def test_incident_form_is_the_fallback(client: TestClient, script: Scripts) -> None:
-    assert '<details class="fallback">' in client.get("/imprevus").text
-    script.next = [connection_error()]
-    send(client, "Bonjour")
-    page = client.get("/imprevus").text
-    assert '<details class="fallback" open' in page and 'action="/imprevus"' in page
-
-
 # Pointages libres ------------------------------------------------------------------------------
 def test_model_calls_never_block_the_punches(client: TestClient, script: Scripts) -> None:
     """Chaque appel au modèle se fait dans un autre fil : le serveur répond aux pointages."""
-    script.next = [use("submit_incident", {"reformulation": "A1 part.", "questions": []})]
-    client.post("/imprevus", content="text=A1+part", headers=FORM)
-    script.next = [submit(GOOD)]
-    client.post("/imprevus/1/plan", content="answer=", headers=FORM)
     ask_plan(client, script)
-    assert script.outside_loop == [True] * 4
-    assert count(client, Plan) == 2
+    assert script.outside_loop == [True] * 2
+    assert count(client, Plan) == 1
