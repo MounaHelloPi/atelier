@@ -24,7 +24,6 @@ from atelier.models import Card, Event, Operation, Plan, ProductionOrder, Skill,
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import AUTO_ACTOR
 from atelier.planning.columns import PlanColumns, build_columns, label
-from atelier.planning.learning import REASON_MAX_LENGTH, ReasonNamesWorkerError
 from atelier.planning.rules import Criterion, RulesError, parse_rules
 from atelier.planning.schemas import (
     NO_WISH,
@@ -191,7 +190,6 @@ def register(
     templates.env.globals["violation_key"] = lambda v: (
         f"plan.violation.{v['code'] if isinstance(v, dict) else v.code}"
     )
-    templates.env.globals["reason_max_length"] = REASON_MAX_LENGTH
     templates.env.globals["plan_error_key"] = lambda e: (
         f"chat.outage.{e}" if e in OUTAGES else f"plan.error.{e}"
     )
@@ -541,16 +539,12 @@ def register(
                     at=clock(),
                     min_batches=min_batches,
                     actor=OWNER,
-                    reason=field(form, "reason"),
                     locale=settings.locale,
                 )
                 session.commit()
             except PlanRefusedError as err:
                 session.rollback()
                 return plan_page(request, session, refusal=err.violations, change_refused=True)
-            except ReasonNamesWorkerError:
-                session.rollback()
-                return plan_page(request, session, error="reason_names_worker")
             except ValueError:
                 session.rollback()
                 return plan_page(request, session, error="unreadable")

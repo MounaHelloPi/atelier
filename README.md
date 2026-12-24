@@ -150,7 +150,6 @@ src/atelier/        application FastAPI : modèles, services, écrans, chat, pla
 migrations/         migrations Alembic
 tests/              tests pytest (modèle simulé)
 tools/eval/         eval des consignes de l'agent
-tools/apprentissage/  rapport des écarts et règles proposées
 tools/boutique-mock/  serveur factice de la boutique
 tools/docker/       script de démarrage Windows
 docs/               feuille de route, installation, démo, planification, glossaire, choix

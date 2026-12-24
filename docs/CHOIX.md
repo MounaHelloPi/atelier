@@ -441,14 +441,14 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Téléphone (moins de 600 px) : tableaux plus serrés (texte 14 px, marges réduites, césure des mots longs) pour que la dernière colonne ne soit plus coupée ; étiquettes (« À rendre aujourd'hui ») d'un seul bloc. Écarté : transformer chaque ligne en carte (il faudrait toucher tous les gabarits de tableau).
 - Écarté : changer de couleurs ou de police (choix validé le 12 décembre) ; suggestions cliquables dans le chat (chaque clic appellerait le modèle).
 
-## 38. Rapport des écarts entre plan proposé et plan validé (21 décembre 2026, **décidé par Claude**, ADR 0035, demande de la porteuse du projet)
+## 38. Retiré, voir §74 : rapport des écarts entre plan proposé et plan validé (21 décembre 2026, **décidé par Claude**, ADR 0035, demande de la porteuse du projet)
 - Calcul dans `src/atelier/planning/learning.py`, à partir du journal seul (`plan.decision`, `plan.assignment_changed`, `plan.validated`, `plan.rejected`, `plan.invalidated`) : aucune table ni migration. Rendu Markdown et commande dans `tools/apprentissage/` (hors de l'image Docker, comme l'eval).
 - Semaine du lundi au dimanche, heures du journal (UTC, ADR 0020) : une décision prise juste après minuit heure de Tunis peut tomber la veille. Écart jugé sans effet sur un rapport hebdomadaire.
 - Un changement compte pour la carte que la propriétaire a déplacée (type comparé à l'état juste avant), pas pour les cartes décalées dans la file. Un changement sur un plan ensuite refusé reste compté : c'est quand même une correction.
 - Motif : champ libre, 200 caractères, espaces superflus retirés. Refusé s'il contient un prénom (ADR 0022) **ou un code d'ouvrière** (mot entier, casse ignorée) : sans cela, les motifs pourraient décrire une personne. Écartée : une liste fermée de motifs, qui serait une règle métier à fixer par la propriétaire (ADR 0035).
 - Plans à la main et plans du mode démo : hors du rapport (aucune décision de l'agent à comparer).
 
-## 39. Proposition de règle par l'agent (21 décembre 2026, **décidé par Claude**, ADR 0036, demande de la porteuse du projet)
+## 39. Retiré, voir §74 : proposition de règle par l'agent (21 décembre 2026, **décidé par Claude**, ADR 0036, demande de la porteuse du projet)
 - Code dans `tools/apprentissage/proposal.py` (hors de l'image, comme l'eval) ; seuls les exemples anonymisés sont calculés dans `src/atelier/planning/learning.py`.
 - Seuil de 3 changements avant tout appel (`--min-ecarts`), 3 exemples par type, motif d'abord : réglages de départ, à revoir avec de vrais écarts.
 - Remplacement des codes en mots entiers (lettres et chiffres), dans la photo, les plans, les raisons et les alertes ; un code inconnu de la photo reçoit aussi un pseudonyme.
@@ -456,7 +456,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Pas de contrôle par mots interdits (« rendement », « classement ») : la règle 4 actuelle dit déjà « la plus rapide » ; la consigne de l'agent, la relecture de la PR et l'eval s'en chargent.
 - `--cas-en-plus` ajouté à l'eval plutôt qu'un dossier de cas en attente : le test qui compte les 28 cas reste vrai tant qu'une proposition n'est pas adoptée.
 
-## 40. Boucle complète de l'apprentissage (21 décembre 2026, **décidé par Claude**, ADR 0037, demande de la porteuse du projet)
+## 40. Retiré, voir §74 : boucle complète de l'apprentissage (21 décembre 2026, **décidé par Claude**, ADR 0037, demande de la porteuse du projet)
 - Règles comparées aux espaces près ; version suivante créée à la première utilisation (`active_rules`), pas au démarrage.
 - La commande `proposer` compare désormais au fichier du dépôt (source des règles), plus à la version en base, qui peut avoir du retard.
 - `adopter` vérifie aussi `prompts_hash` : une consigne ou un outil changé après l'eval la rend périmée.
@@ -516,7 +516,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Mêmes quatre étapes et mêmes libellés que « Préparer ma journée » (ADR 0031), une question par écran. Avant : tout sur une page, avec des boutons « Présente » et « Urgente » pris pour des états. Après : l'état est un texte avec une pastille, le bouton dit l'action (« Noter absente ») ; demande de la porteuse du projet.
 - L'heure reste fixée au 15 janvier 2027, 9 h : la simulation planifie, elle ne fait pas avancer le travail.
 
-## 49. Règles proposées lisibles par le planificateur (22 décembre 2026, **décidé par Claude**, ADR 0041, demande de la porteuse du projet)
+## 49. Retiré, voir §74 : règles proposées lisibles par le planificateur (22 décembre 2026, **décidé par Claude**, ADR 0041, demande de la porteuse du projet)
 - Critère `same_worker` codé mais pas en service : seule façon d'avoir une proposition acceptable. L'exemple « même ouvrière pour tout le lot » reprend l'essai simulé du 21 décembre.
 - Échéance menacée : même calcul que l'alerte de délai (sans pause ni nuit), donc seulement les retards certains.
 - « Correction retrouvée » : la carte va à la même ouvrière, ou le lot reste dans les mêmes mains si c'était l'effet de la correction (le lot entier peut aller à une autre). Pour une carte déplacée dans la file : même place.
@@ -677,6 +677,13 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Le pointage et le grand écran y mènent aussi tant que le mot de passe n'existe pas ; aucune commande n'est affichée à l'écran.
 - Double clic : le second envoi connecte, au lieu d'afficher une erreur.
 - La règle « 10 caractères au moins » ne change pas.
+
+## 74. Retrait de l'auto-apprentissage (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0053)
+- Retirés : `planning/learning.py`, `tools/apprentissage/`, `docs/apprentissage/`, leurs tests, l'option `--cas-en-plus` de l'eval, le champ « Dire pourquoi » du plan et la règle facultative « même ouvrière ».
+- « Un lot change trop de mains » (§71) reste : même calcul, demandé par le refus au lieu d'une règle.
+- Versions de règles gardées en base : une décision passée dit quelles règles elle suivait. Écarté : une migration qui supprimerait la table.
+- Motifs déjà notés au journal : laissés, le journal est en ajout seul.
+- ADR remplacés gardés, avec leur statut changé seulement.
 
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

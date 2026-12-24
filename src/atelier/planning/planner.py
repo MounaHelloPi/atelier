@@ -7,14 +7,12 @@ d'abord un travail déjà prêt (ADR 0047). Le temps estimé d'une carte est le 
 (ADR 0024) : aucune vitesse par ouvrière n'entre dans le calcul. Même entrée, même plan : une
 décision se rejoue sans rien appeler.
 
-Critère facultatif (ADR 0041) : l'étape suivante d'un lot reste à la même ouvrière, sauf si la
-carte finirait alors après l'échéance ; elle va dans ce cas à celle qui la finit le plus tôt.
-
 Travail choisi pour la journée (ADR 0042) : les cartes choisies passent dans l'ordre voulu par la
 propriétaire, avant l'ordre des règles ; les autres attendent, sauf celles déjà commencées.
 
 Demandes faites en refusant un plan (ADR 0050) : une commande d'abord, une ouvrière à soulager, un
-lot gardé par la même. Sans elles, le même atelier redonnerait le plan refusé.
+lot gardé par la même (sauf si la carte finirait alors après l'échéance ; elle va dans ce cas à
+celle qui la finit le plus tôt). Sans elles, le même atelier redonnerait le plan refusé.
 """
 
 import math
@@ -49,7 +47,6 @@ def card_minutes(card: CardView) -> int:
 def build_plan(
     snapshot: Snapshot, rules: Rules, *, wishes: Wishes = NO_WISH, locale: str = "fr"
 ) -> PlanProposal:
-    same_worker = rules.same_worker or wishes.same_worker
     asked = {order_id: place for place, order_id in enumerate(wishes.first_orders)}
     present = [w for w in snapshot.workers if w.present]
     runner = {w.current_card_id: w.code for w in present if w.current_card_id is not None}
@@ -103,7 +100,7 @@ def build_plan(
         if worker is None and able:
             worker = min(able, key=lambda code: (max(busy[code], after), busy[code], code))
             same = lot_worker.get(lot_of(card), card.previous_worker) if batch else None
-            if same_worker and same in able:
+            if wishes.same_worker and same in able:
                 end = max(busy[same], after) + card_minutes(card)
                 if not _is_late(snapshot, card.due_date, end):
                     worker = same

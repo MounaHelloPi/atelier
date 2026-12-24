@@ -422,26 +422,6 @@ def test_moving_first_shifts_the_queue_and_is_still_checked(client: TestClient) 
     assert _pending(client)[1] == before
 
 
-def test_move_takes_an_optional_reason_without_a_name(client: TestClient) -> None:
-    """Motif facultatif (ADR 0035) : tracé au journal ; un prénom ou un code le fait refuser."""
-    cards = _cards(client)
-    _propose(client, (cards["ASM"], "A1", 0), (cards["FIN"], "B2", 0))
-    page = client.get(f"/plan?carte={cards['FIN']}").text
-    assert 'name="reason"' in page and escape(translate("fr", "plan.card.reason")) in page
-    plan_id, before = _pending(client)
-    for reason in ("Prénomdeux+est+partie", "pas+B2"):
-        body = f"card_id={cards['FIN']}&place=A1:1&reason={reason}"
-        refused = client.post(f"/plan/{plan_id}/affectation", content=body, headers=FORM)
-        assert refused.status_code == 422
-        assert escape(translate("fr", "plan.error.reason_names_worker")) in refused.text
-        assert _pending(client)[1] == before
-    body = f"card_id={cards['FIN']}&place=A1:1&reason=m%C3%AAme+main+pour+la+suite"
-    assert client.post(f"/plan/{plan_id}/affectation", content=body, headers=FORM).is_redirect
-    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
-        event = s.query(Event).filter_by(kind="plan.assignment_changed").one()
-        assert event.payload["reason"] == "même main pour la suite"
-
-
 @pytest.mark.parametrize("place", ["", "A1", "A1:", ":0", "A1:-1", "A1:x"])
 def test_unreadable_place_is_refused(client: TestClient, place: str) -> None:
     cards = _cards(client)
