@@ -4,11 +4,12 @@
 <div class="page-head"><div><h1>{{ t("nav.machines") }}</h1><p class="soft">{{ t("machine.help") }}</p></div></div>
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
 {% include "_review_plan.html" %}
-{% for operation, stopped, list in groups %}
+{% for operation, stopped, list, held in groups %}
 {% set work = operation or t("plan.cutting") %}
 <section aria-labelledby="work-{{ loop.index }}">
   <h2 id="work-{{ loop.index }}">{{ work }}</h2>
   {% if stopped %}<p class="alert">{{ t("machine.stopped", work=work) }}</p>{% endif %}
+  {% if held %}<form method="post" action="/machines/travaux/{{ held.operation_id }}/reprise" class="hold line"><span class="grow">{{ t("hold.work", work=work, cause=t(cause_key(held.cause.value))|lower) }}</span><button type="submit" class="quiet">{{ t("hold.solved") }}</button></form>{% endif %}
   <ul class="rows people">
   {% for m in list %}
   <li class="row"><div class="line">
@@ -35,7 +36,7 @@
 {% if groups %}<details class="fallback">
   <summary>{{ t("machine.remove") }}</summary>
   <ul class="rows people">
-  {% for _, _, list in groups %}{% for m in list %}
+  {% for _, _, list, _ in groups %}{% for m in list %}
   <li class="row"><div class="line"><b class="grow">{{ m.name }}</b><form method="post" action="/machines/{{ m.id }}/retirer" class="inline-actions"><button type="submit" class="quiet" aria-label="{{ t("machine.remove_of", name=m.name) }}">{{ t("machine.remove_one") }}</button></form></div></li>
   {% endfor %}{% endfor %}
   </ul>

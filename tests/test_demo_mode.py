@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from atelier import clock
+from atelier.blockages import open_blockages
 from atelier.board import build_board
 from atelier.clock import simulate, to_local, utc_now
 from atelier.config import DEMO_SKUS, SettingsError, load_settings
@@ -22,6 +23,7 @@ from atelier.main import create_app
 from atelier.models import (
     Base,
     Blockage,
+    BlockageCause,
     Card,
     CardKind,
     CardStatus,
@@ -37,7 +39,6 @@ from atelier.models import (
 )
 from atelier.planning.service import current_plan, replay_decision
 from atelier.punching import exit_in_progress, is_present, operation_time, punch
-from atelier.stoppages import build_stoppages
 from tests.owner import login_owner
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -121,8 +122,7 @@ def test_every_situation_worth_showing_is_there(demo: Session) -> None:
     cards = demo.scalars(select(Card)).all()
     assert {c.status for c in cards} == set(CardStatus)
     assert any(c.kind is CardKind.REWORK and c.checked_at for c in cards)
-    causes = {row.cause for row in build_stoppages(demo, NOW).rows}
-    assert {"absence", "material"} <= causes
+    assert BlockageCause.MATERIAL in {b.cause for b in open_blockages(demo)}
     home = build_home(demo, NOW)
     assert {"launch", "ship"} <= {d.kind for d in home.decisions}
     assert len(home.team) >= 4
@@ -219,7 +219,7 @@ def test_command_then_server_then_restart(
     app = create_app(replan_check_seconds=None)
     with TestClient(app) as client:
         login_owner(client)
-        for path in ("/", "/plan", "/blocages", "/ordres", "/ouvrieres", "/grand-ecran"):
+        for path in ("/", "/plan", "/machines", "/ordres", "/ouvrieres", "/grand-ecran"):
             page = client.get(path)
             assert page.status_code == 200
             assert translate("fr", "demo.banner") in page.text
