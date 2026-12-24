@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
+from atelier.blockages import close_blockage, open_blockages
 from atelier.machines import (
     MAX_NAME,
     MachineError,
@@ -48,11 +49,18 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
         known, stopped = machines(session), stopped_operations(session)
         operations = session.query(Operation).order_by(Operation.id).all()
         places = [(None, None), *((op.id, op.name) for op in operations)]
+        # Travail arrêté en entier, dit à l'assistant : il se lève aussi d'ici.
+        held = {b.operation_id: b for b in open_blockages(session) if b.operation_id is not None}
         ctx = {
             "groups": [
-                (name, op_id in stopped, [m for m in known if m.operation_id == op_id])
+                (
+                    name,
+                    op_id in stopped,
+                    [m for m in known if m.operation_id == op_id],
+                    held.get(op_id),
+                )
                 for op_id, name in places
-                if any(m.operation_id == op_id for m in known)
+                if op_id in held or any(m.operation_id == op_id for m in known)
             ],
             "operations": operations,
             "cutting": CUTTING,
@@ -89,6 +97,17 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
             if machine is None or not machine.active:
                 raise HTTPException(404)
             action(session, machine)
+            session.commit()
+        return RedirectResponse(MACHINES, status_code=303)
+
+    @app.post("/machines/travaux/{operation_id}/reprise")
+    def post_release(operation_id: int) -> Response:
+        with factory() as session:
+            found = [b for b in open_blockages(session) if b.operation_id == operation_id]
+            if not found:
+                raise HTTPException(404)
+            for blockage in found:
+                close_blockage(session, blockage, at=clock(), actor=OWNER)
             session.commit()
         return RedirectResponse(MACHINES, status_code=303)
 

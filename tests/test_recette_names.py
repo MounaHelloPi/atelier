@@ -13,11 +13,7 @@ def test_plan_has_the_menu_name_everywhere() -> None:
     assert translate("fr", "plan.title") == menu
 
 
-def test_issues_page_has_the_menu_name() -> None:
-    assert translate("fr", "blockage.title") == translate("fr", "nav.issues")
-
-
 def test_outage_links_point_to_screens_of_the_menu() -> None:
     chat = (TEMPLATES / "_chat.html").read_text(encoding="utf-8")
     assert "nav.incidents" not in chat
-    assert '<a href="/blocages">{{ t("nav.issues") }}</a>' in chat
+    assert '<a href="/machines">{{ t("nav.machines") }}</a>' in chat

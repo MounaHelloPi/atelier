@@ -39,7 +39,6 @@ MENU = ["/", "/a-faire", "/planifier", "/assistant", "/plus"]
 # Tout ce que le menu ne montre plus reste à un clic, sous « Plus ».
 MORE = [
     "/journee",
-    "/blocages",
     "/ordres",
     "/envois",
     "/articles",
@@ -116,7 +115,7 @@ def test_owner_pages_have_header_menu_and_stylesheet(client: TestClient, path: s
         ("/journee/plan", "/planifier", "true"),
         ("/assistant", "/assistant", "page"),
         ("/plus", "/plus", "page"),
-        ("/imprevus", "/plus", "true"),
+        ("/machines", "/plus", "true"),
         ("/journee/equipe", "/plus", "true"),
     ],
 )

@@ -76,7 +76,7 @@
           {% call chat_form("/chat/cartes/" ~ card.id ~ "/refuser") %}<button type="submit" class="quiet">{{ t("plan.reject" if card.kind == "plan" else "chat.card.refuse") }}</button>{% endcall %}
         </div>
         {% else %}
-        <p class="chat-card-state">{{ t(chat_key("card.status", card.status)) }}{% if card.error %} {{ t(card.error.key, **card.error.params) }}{% endif %}{% if card.status == "confirmed" %}{% if card.kind == "cut" %} <a href="/ordres/{{ card.order_id }}/coupe">{{ t("chat.card.see_cut") }}</a>{% elif card.order_id %} <a href="/ordres/{{ card.order_id }}">{{ t("chat.card.see_order", order=card.order_id) }}</a>{% elif card.incident_id %} <a href="/imprevus/{{ card.incident_id }}">{{ t("chat.card.see_incident", incident=card.incident_id) }}</a>{% elif card.kind == "operation" %} <a href="/operations">{{ t("chat.card.see_operations") }}</a>{% elif card.kind == "article" %} <a href="/articles">{{ t("chat.card.see_articles") }}</a>{% elif card.kind == "sheet" %} <a href="/articles/{{ card.article_id }}/fiche">{{ t("chat.card.see_sheet") }}</a>{% elif card.kind == "skills" %}{% if card.worker_id %} <a href="/ouvrieres/{{ card.worker_id }}/competences">{{ t("chat.card.see_skills") }}</a>{% endif %}{% else %} <a href="/plan">{{ t("chat.card.see_plan") }}</a>{% endif %}{% endif %}</p>
+        <p class="chat-card-state">{{ t(chat_key("card.status", card.status)) }}{% if card.error %} {{ t(card.error.key, **card.error.params) }}{% endif %}{% if card.status == "confirmed" %}{% if card.kind == "cut" %} <a href="/ordres/{{ card.order_id }}/coupe">{{ t("chat.card.see_cut") }}</a>{% elif card.order_id %} <a href="/ordres/{{ card.order_id }}">{{ t("chat.card.see_order", order=card.order_id) }}</a>{% elif card.kind == "incident" %}{% elif card.kind == "operation" %} <a href="/operations">{{ t("chat.card.see_operations") }}</a>{% elif card.kind == "article" %} <a href="/articles">{{ t("chat.card.see_articles") }}</a>{% elif card.kind == "sheet" %} <a href="/articles/{{ card.article_id }}/fiche">{{ t("chat.card.see_sheet") }}</a>{% elif card.kind == "skills" %}{% if card.worker_id %} <a href="/ouvrieres/{{ card.worker_id }}/competences">{{ t("chat.card.see_skills") }}</a>{% endif %}{% else %} <a href="/plan">{{ t("chat.card.see_plan") }}</a>{% endif %}{% endif %}</p>
         {% if card.can_undo %}<div class="chat-card-actions">{% call chat_form("/chat/cartes/" ~ card.id ~ "/annuler") %}<button type="submit" class="quiet">{{ t("chat.changes.undo") }}</button>{% endcall %}</div>{% endif %}
         {% if card.error and card.error.violations %}<ul>{% for v in card.error.violations %}<li>{{ t(violation_key(v), card=v.card_id, worker=v.worker_code) }}</li>{% endfor %}</ul>{% endif %}
         {% endif %}
@@ -89,7 +89,7 @@
   {% if chat.outage %}
   <div class="alert" role="alert">
     <p><strong>{{ t(chat_key("outage", chat.outage)) }}</strong></p>
-    <p>{{ t("chat.outage.kept") }} <a href="/ordres">{{ t("nav.orders") }}</a> <a href="/plan">{{ t("nav.day_plan") }}</a> <a href="/blocages">{{ t("nav.issues") }}</a></p>
+    <p>{{ t("chat.outage.kept") }} <a href="/ordres">{{ t("nav.orders") }}</a> <a href="/plan">{{ t("nav.day_plan") }}</a> <a href="/machines">{{ t("nav.machines") }}</a></p>
   </div>
   {% endif %}
   {% if chat.outage or chat.waiting %}{% call chat_form("/chat/reessayer") %}<button type="submit" class="quiet">{{ t("chat.retry") }}</button>{% endcall %}{% endif %}

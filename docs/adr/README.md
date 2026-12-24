@@ -49,5 +49,6 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Proposé |
 | 0043 | Table des machines, une panne arrête un travail si aucune autre machine ne le fait | Proposé |
 | 0044 | Le mode démo se choisit à l'écran, avec deux bases séparées | Proposé |
+| 0045 | Pas d'écran Soucis, un souci se note là où il se trouve ou se dit à l'assistant | Proposé |
 
 **Acceptés aussi, PR fusionnées :** 0037 (PR 105), 0038 et 0039 (PR 107), 0040 (PR 111), 0041 (PR 116). Le statut en tête de chaque ADR fait foi ; leurs lignes du tableau seront corrigées après la fusion de la PR 113, qui modifie les mêmes lignes.

@@ -3,6 +3,7 @@
 - **Statut :** Accepté
 - **Date :** 2026-12-10
 - **Complète :** ADR 0013
+- **Modifié par :** ADR 0045 (plus d'écran Soucis)
 
 ## Contexte
 L'étape 2 prévoit que la propriétaire signale un imprévu en texte libre ; l'agent le reformule, demande ce qui manque, puis propose un plan (SPEC §4 « Suivi »). Un texte libre peut contenir un prénom, alors que l'agent ne doit recevoir que des codes d'ouvrières (invariant de `CLAUDE.md`). Un rappel à l'écran ne suffit pas.

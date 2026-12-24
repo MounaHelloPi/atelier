@@ -648,18 +648,9 @@ td { font-variant-numeric: tabular-nums; }
 }
 fieldset.chips { margin: 0; padding: 0; border: 0; }
 .chips legend { padding: 0 0 0.5rem; font-weight: 600; }
-.owner button.tile { width: 100%; margin: 0; color: var(--ink); font-weight: 400; text-align: left; }
 .owner .row form { margin: 0; }
 .row .lots summary { display: flex; align-items: center; min-height: 2.75rem; color: var(--accent); font-weight: 600; cursor: pointer; }
 .row .lot button { margin-left: auto; }
-.owner .issues > form, .owner .issues .rows > .row > form { display: block; max-width: none; }
-.owner .issues > form.new-worker { display: grid; }
-.issues .new-worker label, .issues .new-worker textarea { width: 100%; }
-@media (max-width: 40rem) {
-  .issues .line { flex-wrap: wrap; }
-  .issues .line .grow { flex: 1 1 10rem; }
-}
-.row.incident { padding: 1rem 1.125rem; }
 .arts.wide { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); margin: 0; }
 .sheet-head { padding: 0; }
 .sheet-head .garment { width: 4rem; height: 4rem; }
@@ -682,6 +673,9 @@ fieldset.chips { margin: 0; padding: 0; border: 0; }
 .setting h2 { margin: 0; font-size: 1.125rem; }
 .setting > p, .setting > .fallback { margin: 0; padding: 0 1.125rem 0.75rem; }
 .setting .fallback form { margin: 0.625rem 0; }
+.chip .soft { color: inherit; font-size: 0.8em; }
+.owner .hold.line { max-width: none; margin: 0; padding: 0.5rem 0; }
+.lots .hold form { display: grid; gap: 0.75rem; max-width: none; margin: 0; }
 
 .chat-card h4 { margin: 0.75rem 0 0.25rem; }
 .chat-card h4 + ul { margin-top: 0; }

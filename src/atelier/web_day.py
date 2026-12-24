@@ -1,6 +1,6 @@
 """Écrans de la démarche guidée (tâche 3.10, ADR 0031) : une question par écran.
 
-Équipe, commandes et soucis sont ici ; ils appellent les mêmes fonctions que les écrans du menu,
+Équipe et commandes sont ici ; ils appellent les mêmes fonctions que les écrans du menu,
 donc avec les mêmes contrôles. L'écran du plan guidé est dans `web_plan`, avec l'autre.
 """
 
