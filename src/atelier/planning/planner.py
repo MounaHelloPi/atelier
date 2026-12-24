@@ -12,6 +12,9 @@ carte finirait alors après l'échéance ; elle va dans ce cas à celle qui la f
 
 Travail choisi pour la journée (ADR 0042) : les cartes choisies passent dans l'ordre voulu par la
 propriétaire, avant l'ordre des règles ; les autres attendent, sauf celles déjà commencées.
+
+Demandes faites en refusant un plan (ADR 0048) : une commande d'abord, une ouvrière à soulager, un
+lot gardé par la même. Sans elles, le même atelier redonnerait le plan refusé.
 """
 
 import math
@@ -20,7 +23,15 @@ from datetime import date, datetime, time, timedelta
 from atelier.clock import from_local, to_local
 from atelier.i18n import translate
 from atelier.planning.rules import Criterion, Rules
-from atelier.planning.schemas import CardView, PlannedCard, PlanProposal, Snapshot, UnassignedCard
+from atelier.planning.schemas import (
+    NO_WISH,
+    CardView,
+    PlannedCard,
+    PlanProposal,
+    Snapshot,
+    UnassignedCard,
+    Wishes,
+)
 from atelier.planning.verifier import competent
 
 # La coupe n'a pas de temps estimé dans la fiche : valeur commune, écrite à un seul endroit.
@@ -35,7 +46,11 @@ def card_minutes(card: CardView) -> int:
     return CUT_MINUTES_PER_PIECE * card.quantity
 
 
-def build_plan(snapshot: Snapshot, rules: Rules, *, locale: str = "fr") -> PlanProposal:
+def build_plan(
+    snapshot: Snapshot, rules: Rules, *, wishes: Wishes = NO_WISH, locale: str = "fr"
+) -> PlanProposal:
+    same_worker = rules.same_worker or wishes.same_worker
+    asked = {order_id: place for place, order_id in enumerate(wishes.first_orders)}
     present = [w for w in snapshot.workers if w.present]
     runner = {w.current_card_id: w.code for w in present if w.current_card_id is not None}
     busy = {w.code: 0 for w in present}  # minutes avant d'être libre, attentes comprises
@@ -58,7 +73,16 @@ def build_plan(snapshot: Snapshot, rules: Rules, *, locale: str = "fr") -> PlanP
         # À priorité égale, la coupe d'abord : elle donne du travail aux autres.
         work = (card.kind != "cutting", card.order_id, card.batch_number or 0, card.variant)
         chosen = math.inf if card.choice is None else card.choice
-        return (state, chosen, *(keys[c] for c in rules.ranking), *work, card.step or 0, card.id)
+        first = asked.get(card.order_id, len(asked))
+        return (
+            state,
+            first,
+            chosen,
+            *(keys[c] for c in rules.ranking),
+            *work,
+            card.step or 0,
+            card.id,
+        )
 
     assigned: list[PlannedCard] = []
     unassigned: list[UnassignedCard] = []
@@ -74,12 +98,12 @@ def build_plan(snapshot: Snapshot, rules: Rules, *, locale: str = "fr") -> PlanP
         """Ouvrière qui peut commencer la carte le plus tôt, puis la moins occupée ; et quand."""
         batch = card.kind == "batch"
         after = lot_ready.get(lot_of(card), 0) if batch else 0
-        able = [w.code for w in present if competent(w, card)]
+        able = wishes.allowed([w.code for w in present if competent(w, card)])
         worker = kept_by(card)
         if worker is None and able:
             worker = min(able, key=lambda code: (max(busy[code], after), busy[code], code))
             same = lot_worker.get(lot_of(card), card.previous_worker) if batch else None
-            if rules.same_worker and same in able:
+            if same_worker and same in able:
                 end = max(busy[same], after) + card_minutes(card)
                 if not _is_late(snapshot, card.due_date, end):
                     worker = same

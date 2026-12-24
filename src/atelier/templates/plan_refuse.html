@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+{# Ce qui ne va pas dans le plan (ADR 0048) : une question par écran, un clic suffit. #}
+{% set here = "/plan/" ~ plan_id ~ "/refuser" ~ query %}
+{% set with = here ~ ("&" if query else "?") ~ "motif=" %}
+<div class="ask">
+<a class="text-link" href="{{ here if motive else home }}">{{ t("ask.back") }}</a>
+<h1>{{ t("plan.refuse.title" if not motive else "plan.refuse.which_order" if motive == "commande" else "plan.refuse.which_worker") }}</h1>
+{% if not motive and edited %}<p class="alert">{{ t("plan.refuse.edited") }}</p>{% endif %}
+{% if stuck %}<p class="alert">{{ t("plan.refuse.stuck") }} <a href="/journee/equipe">{{ t("plan.presence_link") }}</a></p>{% endif %}
+<form id="refus" method="post" action="{{ here }}"></form>
+<ul class="day-list urgent-choice">
+{% if motive == "commande" %}
+  {% for o in orders %}<li><button form="refus" type="submit" name="commande" value="{{ o.id }}" class="quiet"><strong>{{ t("day.urgent.order", article=o.article.name, order=o.id) }}</strong> <span class="soft">{{ t("day.urgent.due", date=o.due_date.strftime("%d/%m/%Y")) }}</span></button></li>{% endfor %}
+{% elif motive == "ouvriere" %}
+  {% for code, name in workers %}<li><button form="refus" type="submit" name="ouvriere" value="{{ code }}" class="quiet"><strong>{{ name }}</strong></button></li>{% endfor %}
+{% else %}
+  {% if orders %}<li><a class="action quiet" href="{{ with }}commande"><strong>{{ t("plan.refuse.order") }}</strong></a></li>{% endif %}
+  {% if workers %}<li><a class="action quiet" href="{{ with }}ouvriere"><strong>{{ t("plan.refuse.worker") }}</strong></a></li>{% endif %}
+  {% if same_worker %}<li><button form="refus" type="submit" name="meme_ouvriere" value="1" class="quiet"><strong>{{ t("plan.refuse.same_worker") }}</strong> <span class="soft">{{ t("plan.refuse.same_worker_help") }}</span></button></li>{% endif %}
+  <li><a class="action quiet" href="{{ home }}"><strong>{{ t("plan.refuse.move") }}</strong> <span class="soft">{{ t("plan.refuse.move_help") }}</span></a></li>
+{% endif %}
+</ul>
+{% if not motive %}{% if orders or workers or same_worker %}<p class="soft">{{ t("plan.refuse.once") }}</p>{% endif %}
+<button form="refus" type="submit" class="plain">{{ t("plan.refuse.only") }}</button>{% endif %}
+</div>
+{% endblock %}

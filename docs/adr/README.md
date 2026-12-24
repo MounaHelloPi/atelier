@@ -52,3 +52,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0045 | Pas d'écran Soucis, un souci se note là où il se trouve ou se dit à l'assistant | Accepté |
 | 0046 | La démo lancée par Docker se quitte à l'écran | Proposé |
 | 0047 | Personne n'attend tant qu'un travail est prêt | Proposé |
+| 0048 | Refuser un plan dit ce qui ne va pas, et le code en tient compte | Proposé |

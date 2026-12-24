@@ -9,7 +9,15 @@ import pytest
 
 from atelier.planning.planner import build_plan
 from atelier.planning.rules import Criterion, Rules, RulesError, parse_rules, render_rules
-from atelier.planning.schemas import CardView, NextStep, PlanProposal, Snapshot, WorkerView
+from atelier.planning.schemas import (
+    NO_WISH,
+    CardView,
+    NextStep,
+    PlanProposal,
+    Snapshot,
+    Wishes,
+    WorkerView,
+)
 from atelier.planning.service import DEFAULT_RULES
 from atelier.planning.verifier import verify
 from tools.eval.cases import Case, load_cases
@@ -48,9 +56,11 @@ def cutting(card_id: int, **extra: Any) -> CardView:
     return card(card_id, **(base | {"estimated_minutes": None} | extra))
 
 
-def plan(cards: list[CardView], *workers: WorkerView, rules: Rules = RULES) -> PlanProposal:
+def plan(
+    cards: list[CardView], *workers: WorkerView, rules: Rules = RULES, wishes: Wishes = NO_WISH
+) -> PlanProposal:
     snapshot = Snapshot(at=AT, workers=list(workers) or [worker()], cards=cards)
-    proposal = build_plan(snapshot, rules)
+    proposal = build_plan(snapshot, rules, wishes=wishes)
     assert verify(snapshot, proposal) == []
     return proposal
 
@@ -315,3 +325,36 @@ def test_random_workshops_are_never_refused_and_ready_urgent_work_never_waits(ru
                 if urgent.urgent:
                     before = own[: own.index(urgent)]
                     assert all(c.urgent for c in before), snapshot
+
+
+# Demandes faites en refusant un plan (ADR 0048) ----------------------------------------------
+def test_asked_order_comes_before_an_urgent_one_but_not_before_started_work() -> None:
+    cards = [card(1, status="in_progress"), card(2, urgent=True), card(3)]
+    me = worker(current_card_id=1)
+    assert order_of(plan(cards, me)) == [1, 2, 3]
+    assert order_of(plan(cards, me, wishes=Wishes(first_orders=[3]))) == [1, 3, 2]
+
+
+def test_spared_worker_keeps_only_what_nobody_else_can_do() -> None:
+    cards = [card(1), card(2), card(3, operation="FIN")]
+    workers = [worker("C01", operations=["ASM", "FIN"]), worker("C02")]
+    wishes = Wishes(spared_workers=["C01"])
+    assert order_of(plan(cards, *workers, wishes=wishes), "C01") == [3]
+    assert order_of(plan(cards, *workers, wishes=wishes), "C02") == [1, 2]
+
+
+def test_same_worker_can_be_asked_for_one_plan_without_the_rule() -> None:
+    cards = [
+        card(1, order_id=1, estimated_minutes=60),
+        card(2, order_id=1, step=2, operation="FIN", estimated_minutes=30),
+    ]
+    workers = [worker(c, operations=["ASM", "FIN"]) for c in ("C01", "C02")]
+    assert RULES.same_worker is False
+    assert order_of(plan(cards, *workers)) == [1]
+    assert order_of(plan(cards, *workers, wishes=Wishes(same_worker=True))) == [1, 2]
+
+
+def test_a_second_refusal_keeps_the_first_wish() -> None:
+    first = Wishes(first_orders=[1], spared_workers=["C01"])
+    both = first.then(Wishes(first_orders=[2], same_worker=True))
+    assert both == Wishes(first_orders=[2, 1], spared_workers=["C01"], same_worker=True)

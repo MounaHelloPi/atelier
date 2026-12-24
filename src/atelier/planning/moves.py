@@ -5,7 +5,15 @@ vérificateur contrôle ensuite comme les autres."""
 from atelier.i18n import translate
 from atelier.planning.planner import card_minutes
 from atelier.planning.rules import Criterion, Rules
-from atelier.planning.schemas import CardView, PlannedCard, PlanProposal, Snapshot, UnassignedCard
+from atelier.planning.schemas import (
+    NO_WISH,
+    CardView,
+    PlannedCard,
+    PlanProposal,
+    Snapshot,
+    UnassignedCard,
+    Wishes,
+)
 from atelier.planning.verifier import competent
 
 
@@ -133,7 +141,7 @@ class Board:
         )
 
 
-def fill(board: Board, rules: Rules) -> None:
+def fill(board: Board, rules: Rules, wishes: Wishes = NO_WISH) -> None:
     """« Tout répartir » : donne ce qui reste, sans toucher à ce qui est déjà placé. Les cartes
     que la propriétaire n'a pas choisies pour aujourd'hui attendent toujours."""
     present = [w for w in board.snapshot.workers if w.present]
@@ -156,7 +164,7 @@ def fill(board: Board, rules: Rules) -> None:
         ready = board.before(card) in assigned | {None}
         if card.id in assigned or card.blocked or board.snapshot.set_aside(card) or not ready:
             continue
-        able = [w.code for w in present if competent(w, card)]
+        able = wishes.allowed([w.code for w in present if competent(w, card)])
         if able:
             code = min(able, key=lambda c: (busy[c], c))
             board.give(card.id, code)

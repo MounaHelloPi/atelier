@@ -70,6 +70,30 @@ class Snapshot(_Frozen):
         return self.chosen and card.choice is None
 
 
+class Wishes(_Frozen):
+    """Ce que la propriétaire a demandé en refusant un plan (ADR 0048). Vaut pour le plan suivant
+    seulement : `regles.txt` ne change pas. La demande la plus récente est en tête."""
+
+    first_orders: list[int] = []
+    spared_workers: list[str] = []
+    same_worker: bool = False
+
+    def then(self, wish: "Wishes") -> "Wishes":
+        """Un nouveau refus s'ajoute aux précédents : la première demande n'est pas perdue."""
+        return Wishes(
+            first_orders=list(dict.fromkeys([*wish.first_orders, *self.first_orders])),
+            spared_workers=list(dict.fromkeys([*wish.spared_workers, *self.spared_workers])),
+            same_worker=wish.same_worker or self.same_worker,
+        )
+
+    def allowed(self, able: list[str]) -> list[str]:
+        """Celles à qui donner un travail : une ouvrière à soulager seulement s'il n'y a qu'elle."""
+        return [code for code in able if code not in self.spared_workers] or able
+
+
+NO_WISH = Wishes()
+
+
 class PlannedCard(_Frozen):
     card_id: int
     worker_code: str = Field(min_length=1, max_length=16)

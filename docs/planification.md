@@ -47,7 +47,8 @@ Suite, maquette validée par la porteuse du projet le même jour (écrans sous �
 - ☑ **8.12 Paramètres et mode démo** (ADR 0044). *Critères :* deux bases séparées, rien n'est effacé en changeant de mode ; l'atelier réel demande toujours le mot de passe.
 - ☑ **8.15 Retours après essai.** *Critères :* la démo se quitte à l'écran quelle que soit la commande Docker habituelle ; même image à l'accueil d'un atelier vide ; « Plus » sans page déjà atteinte par le menu ; plus d'étape Soucis dans la simulation.
 - ☑ **8.16 Nouvel article guidé.** *Critères :* aucune liste vide dans un atelier neuf ; le nom, puis les minutes par travail ; le même écran depuis « Articles » et « Nouvelle commande ».
-- ☐ **8.14 Consigne de l'assistant sans l'écran Soucis.** *Critères :* aucun écran absent n'est cité ; eval réelle acceptée avant la fusion.
+- ☐ **8.14 Consigne de l'assistant sans l'écran Soucis.** *Critères :* aucun écran absent n'est cité ; eval réelle acceptée avant la fusion. À joindre, pour ne payer qu'une eval : le motif d'un refus dit en texte libre (« pas trop pour B2 »), traduit dans les demandes de l'ADR 0048.
+- ☑ **8.17 Refuser un plan utilement** (ADR 0048). *Critères :* un motif donne un plan qui le suit ; un plan identique au plan refusé est annoncé, avec la raison ; aucune règle activée ; tout marche sans agent.
 - ☑ **8.13 Compteur de l'assistant.** *Critères :* tokens, taille du contexte et outils appelés, en direct.
 
 ## Auto-apprentissage de l'agent de planification (ADR 0035)
