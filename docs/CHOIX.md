@@ -661,6 +661,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - La boutique factice connaît le pantalon large : la phrase de la démo passe maintenant par elle.
 - Références acceptées sans boutique : celles des données de départ, avec ou sans date simulée.
 - Texte trop long ou nombre trop grand envoyé hors formulaire : refus 422, au lieu d'une erreur 500 de PostgreSQL.
+- « Paramètres » appelle ce réglage « Mode démo », avec « Activer » et « Désactiver » : ce sont les mots de la porteuse du projet. Le bandeau du plan B dit donc « Plan B », pour ne pas donner deux sens au même mot.
 - Plan B gardé sur SQLite, avec sa base à part : il doit marcher si PostgreSQL ne démarre pas.
 - Tests : SQLite par défaut, PostgreSQL avec `ATELIER_TEST_DATABASE_URL`. La CI fait les deux.
 
