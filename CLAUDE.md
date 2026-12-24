@@ -36,7 +36,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
   - Le code construit le plan ; tout se fait par formulaire, sans agent ; l'agent sert au texte libre et passe par le même code. Remplace « formulaires en cas de panne » du 12 décembre.
   - L'agent propose un lot (faits, plan, effets de bord), simulé ; rien n'est enregistré avant la validation ; le lot est annulable.
   - L'agent peut proposer un départ ou une arrivée à l'heure actuelle, jamais une heure passée.
-  - Règle « même ouvrière pour tout le lot » : gardée disponible, non activée (ADR 0041).
+  - (Règle « même ouvrière pour tout le lot » : retirée le 24 décembre, voir plus bas.)
   - Session de la propriétaire close après inactivité ; un pointage ne la ferme pas (ADR 0040).
   - Page GitHub Pages : une simulation de planification sans connexion, ni documentation ni vitrine.
   - Écrans, critère n° 1 : une personne peu habituée à l'informatique s'en sort seule ; n° 2 : la propriétaire est une femme de terrain, donc clair au premier regard et peu d'étapes. Un état ne ressemble jamais à un bouton.
@@ -44,6 +44,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
 - **Machines (23 décembre 2026, ADR 0043)** : l'atelier note ses machines ; une panne arrête une opération seulement si aucune autre machine ne la fait.
 - **Une seule base (24 décembre 2026, ADR 0049, remplace les deux bases de l'ADR 0044)** : l'atelier réel est rempli avec des données de départ ; le mode démo ne change que l'affichage du compteur de l'assistant (contexte, tokens, outils).
 - **Une seule version (24 décembre 2026, ADR 0052)** : pas de plan B ; l'atelier démontré est l'atelier final (PostgreSQL, connexion). Aucun réglage ne coupe la connexion ni ne change la date.
+- **Pas d'auto-apprentissage (24 décembre 2026, ADR 0053)** : ni rapport des écarts, ni règle proposée par l'agent, ni règle « même ouvrière pour tout le lot ». Refuser un plan en disant ce qui ne va pas reste (ADR 0050), « un lot change trop de mains » compris.
 - **Pas d'écran Soucis (24 décembre 2026, ADR 0045)** : un souci se note par le formulaire de l'écran concerné (« Machines », « Ouvrières », « À faire ») ou se dit à l'assistant.
 
 ## Règles de travail
@@ -116,7 +117,6 @@ Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par co
 - `pytest` : tests. `ruff check . && ruff format --check .` : qualité.
 - `python -m tools.eval` : eval des consignes, avec le vrai modèle (`tools/eval/README.md`) ; `--a-blanc` pour vérifier les cas sans appel.
 - `uvicorn --factory atelier.main:create_app --reload` : serveur (à partir de la tâche 1.1).
-- `python -m tools.apprentissage --semaine 2026-W51` : rapport des écarts entre plan proposé et plan validé (ADR 0035), sans appel au modèle. `… proposer --semaine 2026-W51` : l'agent propose une règle et un cas d'eval, pour une PR (ADR 0036) ; `--a-blanc` sans appel, `--reponse` rejoue une réponse enregistrée. `… adopter <dossier> --eval <rapport.json>` : copie règle et cas, seulement avec une eval réelle acceptée (ADR 0037). `… demonstration` : la boucle sur la semaine de démo, agent simulé, sans appel (ADR 0041). Règles : `src/atelier/planning/regles.txt`.
 - `python -m atelier.demo` : données de départ sur une base vide (ADR 0049).
 - `python -m atelier.sqlite_import <fichier>` : reprise d'une ancienne base SQLite (ADR 0048, `docs/installation.md` §4 bis).
 - Tests sur PostgreSQL : `ATELIER_TEST_DATABASE_URL=postgresql+psycopg://… pytest`, sur un serveur où créer des bases.

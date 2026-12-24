@@ -1,6 +1,6 @@
 # ADR 0035 : L'agent apprend des écarts entre plan proposé et plan validé, par PR seulement
 
-- **Statut :** Accepté (21 décembre 2026, PR 102 fusionnée)
+- **Statut :** Remplacé par l'ADR 0053 à sa fusion ; avant : Accepté (21 décembre 2026, PR 102 fusionnée)
 - **Date :** 2026-12-21
 - **Complète :** ADR 0013 (un seul agent), ADR 0016 (journal), ADR 0022 (aucun prénom dans un texte libre), ADR 0024 (aucune évaluation individuelle, règles modifiées dans le dépôt)
 

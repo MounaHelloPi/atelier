@@ -388,17 +388,14 @@ class _Week:
             self.at += TICK
 
 
-def fill(
-    session: Session, now: datetime, *, week_type: type[_Week] = _Week, play_today: bool = True
-) -> None:
+def fill(session: Session, now: datetime, *, play_today: bool = True) -> None:
     """Joue la semaine qui précède `now` (UTC), puis, avec `play_today`, le début de la journée ;
     l'appelant valide la transaction. Pendant ce temps, l'heure de l'application est celle de la
-    semaine jouée. `play_today` sert aux outils et aux tests, pas à l'atelier (ADR 0052).
-    `week_type` : variante de la semaine (démonstration de l'apprentissage, ADR 0041)."""
+    semaine jouée. `play_today` sert aux outils et aux tests, pas à l'atelier (ADR 0052)."""
     if not is_empty(session):
         raise DatabaseNotEmptyError
     days = _days(to_local(now).date())
-    week = week_type(session, from_local(datetime.combine(days[0], time(7, 30))))
+    week = _Week(session, from_local(datetime.combine(days[0], time(7, 30))))
     simulate(lambda: week.at)
     try:
         week.setup()
