@@ -20,7 +20,7 @@ La seule liste de priorités du projet, à jour le 24 décembre 2026. Critères 
 Si le temps manque, réduire d'abord les n° 4 et 5. Les n° 8 et 9 ne se sautent pas.
 
 ### À vérifier à la répétition (n° 8)
-- Mot de passe de démo posé dans `.env`, sous forme de haché (`docs/installation.md` §4 ter).
+- Mot de passe de démo posé dans `.env`, sous forme de haché (`docs/installation.md` §4 bis).
 - Session close après 15 minutes, vue dans un vrai navigateur.
 - Pointage ouvert dans un autre profil du navigateur, sinon une ouvrière atteint les écrans de la propriétaire tant que sa session est ouverte (ADR 0040).
 - Cartes du chat avec le vrai agent, dans le navigateur.
@@ -44,4 +44,4 @@ Si le temps manque, réduire d'abord les n° 4 et 5. Les n° 8 et 9 ne se sauten
 - Code d'ouvrière : lettres et chiffres, sans tiret.
 - Boutique suspendue jusqu'à la démo (ADR 0024).
 - PostgreSQL et une seule base (ADR 0048 et 0049, 24 décembre 2026).
-- Une seule version de l'atelier, sans plan B (ADR 0052, 24 décembre 2026).
+- Une seule version de l'atelier, sans plan B, sur PostgreSQL seul (ADR 0052 et 0054, 24 décembre 2026).

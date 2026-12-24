@@ -15,7 +15,6 @@ from atelier.blockages import open_blockages
 from atelier.board import build_board
 from atelier.clock import simulate, to_local, utc_now
 from atelier.db import create_all, make_engine, make_session_factory
-from atelier.demo import DatabaseNotEmptyError, fill, main
 from atelier.home import build_home
 from atelier.i18n import translate
 from atelier.main import create_app
@@ -39,6 +38,7 @@ from atelier.models import (
 )
 from atelier.planning.service import current_plan, replay_decision
 from atelier.punching import exit_in_progress, is_present, operation_time
+from atelier.starting_data import DatabaseNotEmptyError, fill, main
 from tests.database import database_url
 from tests.owner import define_owner_password, login_owner
 
@@ -250,7 +250,7 @@ def test_command_fills_the_real_workshop_at_the_real_time(
     demo_file: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["--si-vide"]) == 0
-    assert translate("fr", "demo.ready") in capsys.readouterr().out
+    assert translate("fr", "starting.ready") in capsys.readouterr().out
     engine = make_engine(demo_file)
     with make_session_factory(engine)() as s:
         age = utc_now() - max(s.scalars(select(Punch.at)))
@@ -289,5 +289,7 @@ def test_empty_workshop_says_where_to_start() -> None:
 def test_docker_fills_an_empty_database_before_serving() -> None:
     compose = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
     command = compose["services"]["atelier"]["command"][-1]
-    order = [command.index(s) for s in ("alembic upgrade", "atelier.demo --si-vide", "uvicorn")]
+    order = [
+        command.index(s) for s in ("alembic upgrade", "atelier.starting_data --si-vide", "uvicorn")
+    ]
     assert order == sorted(order)

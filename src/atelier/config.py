@@ -4,22 +4,22 @@ import os
 import sys
 from dataclasses import dataclass, field
 
-# Références de la semaine de démo, connues aussi de la boutique factice.
+# Références des données de départ, connues aussi de la boutique factice.
 WEEK_SKUS = ("HOOD-MOL-BLEU-48", "PANT-CRE-NOIR-40", "VEST-MOL-NUIT-50")
-# Article à commander pendant la démo : la boutique a toutes ses références, l'atelier une seule.
+# Article sans commande au départ : la boutique a toutes ses références, l'atelier une seule.
 WIDE_SKUS = tuple(
     f"PANT-LARGE-{color}-{size}"
     for color in ("BLANC", "NOIR", "BLEU")
     for size in (46, 48, 50, 52, 54)
 )
-DEMO_SKUS = (*WEEK_SKUS, *WIDE_SKUS)
+STARTING_SKUS = (*WEEK_SKUS, *WIDE_SKUS)
 
 
 @dataclass(frozen=True)
 class Settings:
     database_url: str
     locale: str
-    demo_skus: tuple[str, ...] = ()
+    shop_skus: tuple[str, ...] = ()
     median_min_batches: int = 5
     default_batch_size: int = 10
     agent_model: str = "claude-sonnet-5-5"
@@ -44,6 +44,19 @@ def _positive_int(name: str, default: int) -> int:
     if value < 1:
         raise SettingsError(f"{name} must be an integer >= 1, got {raw!r}")
     return value
+
+
+# Base de l'atelier de Docker, vue du poste (`compose.yaml`) : une commande lancée hors de Docker
+# agit sur le même atelier, jamais sur une base à part (ADR 0054).
+DEFAULT_DATABASE_URL = "postgresql+psycopg://atelier:atelier@127.0.0.1:5433/atelier"
+
+
+def _database_url() -> str:
+    url = os.environ.get("DATABASE_URL") or DEFAULT_DATABASE_URL
+    if not url.startswith("postgresql+psycopg://"):
+        # L'adresse n'est pas répétée : elle peut contenir un mot de passe.
+        raise SettingsError("DATABASE_URL must start with postgresql+psycopg://")
+    return url
 
 
 MODEL_KEY = "ANTHROPIC_API_KEY"
@@ -79,11 +92,11 @@ def load_settings() -> Settings:
     shop_api_key = os.environ.get("ATELIER_SHOP_API_KEY") or None
     if shop_url and not shop_api_key:
         raise SettingsError("ATELIER_SHOP_URL is set but ATELIER_SHOP_API_KEY is missing")
-    demo_skus = tuple(
-        sku.strip() for sku in os.environ.get("ATELIER_DEMO_SKUS", "").split(",") if sku.strip()
+    shop_skus = tuple(
+        sku.strip() for sku in os.environ.get("ATELIER_SHOP_SKUS", "").split(",") if sku.strip()
     )
     return Settings(
-        database_url=os.environ.get("DATABASE_URL") or "sqlite:///./atelier.db",
+        database_url=_database_url(),
         locale=os.environ.get("ATELIER_LOCALE") or "fr",
         # Nombre de lots mesurés d'une opération avant de remplacer l'estimation par la médiane.
         median_min_batches=_positive_int("ATELIER_MEDIAN_MIN_BATCHES", 5),
@@ -102,5 +115,5 @@ def load_settings() -> Settings:
         shop_api_key=shop_api_key,
         # SKU fictifs acceptés par l'adaptateur en mémoire, séparés par des virgules.
         # Par défaut, ceux des données de départ, pour que leurs envois puissent partir.
-        demo_skus=demo_skus or DEMO_SKUS,
+        shop_skus=shop_skus or STARTING_SKUS,
     )

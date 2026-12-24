@@ -3,6 +3,7 @@
 - **Statut :** Accepté
 - **Date :** 2026-12-24
 - **Remplace en partie :** ADR 0034 point 7 (`ATELIER_AUTH=desactivee`), ADR 0030 (`ATELIER_DEMO_NOW`, date simulée), ADR 0048 et 0049 (plan B sur une base SQLite à part)
+- **Remplacé en partie par :** ADR 0054 (plus de SQLite)
 
 ## Contexte
 Un plan B protégeait la démo : le même atelier, sans connexion, à une date fixée, sur une base SQLite à part (`compose.secours.yaml`). La porteuse du projet a demandé le 24 décembre 2026 de le supprimer : la version finale est celle qui sera démontrée.

@@ -11,14 +11,8 @@ from sqlalchemy.orm import Session, UOWTransaction
 
 from atelier.models import Event
 
-APPEND_ONLY_TRIGGERS = [
-    "CREATE TRIGGER event_no_update BEFORE UPDATE ON event "
-    "BEGIN SELECT RAISE(ABORT, 'event is append-only'); END",
-    "CREATE TRIGGER event_no_delete BEFORE DELETE ON event "
-    "BEGIN SELECT RAISE(ABORT, 'event is append-only'); END",
-]
-# PostgreSQL : un déclencheur appelle une fonction ; il couvre aussi TRUNCATE.
-POSTGRESQL_APPEND_ONLY = [
+# Couvre aussi TRUNCATE.
+APPEND_ONLY = [
     "CREATE OR REPLACE FUNCTION event_append_only() RETURNS trigger LANGUAGE plpgsql AS "
     "$$ BEGIN RAISE EXCEPTION 'event is append-only'; END $$",
     "CREATE TRIGGER event_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON event "
@@ -60,7 +54,5 @@ def _refuse_bulk(state: Any) -> None:
         raise AppendOnlyError("event is append-only")
 
 
-for _sql in APPEND_ONLY_TRIGGERS:
-    event.listen(Event.__table__, "after_create", DDL(_sql).execute_if(dialect="sqlite"))
-for _sql in POSTGRESQL_APPEND_ONLY:
-    event.listen(Event.__table__, "after_create", DDL(_sql).execute_if(dialect="postgresql"))
+for _sql in APPEND_ONLY:
+    event.listen(Event.__table__, "after_create", DDL(_sql))

@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from atelier.clock import simulate
@@ -17,7 +18,18 @@ from atelier.models import (
     ProductionOrder,
     Variant,
 )
-from tests.database import database_url, drop_databases, existing_databases
+from tests.database import SERVER, check_server, database_url, drop_databases, existing_databases
+
+
+def pytest_sessionstart() -> None:
+    try:
+        check_server()
+    except OperationalError:
+        pytest.exit(
+            "Les tests demandent PostgreSQL : `docker compose up -d postgres`, "
+            "ou un autre serveur dans ATELIER_TEST_DATABASE_URL.",
+            returncode=1,
+        )
 
 
 @pytest.fixture(autouse=True)
@@ -25,6 +37,12 @@ def no_real_model_key(monkeypatch: pytest.MonkeyPatch) -> None:
     """Variable vide : l'atelier ne cherche pas la clé du compte Windows (ADR 0033). Les tests
     n'appellent jamais le vrai modèle."""
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+
+
+@pytest.fixture(autouse=True)
+def never_the_workshop_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sans adresse, le code ouvre la base de l'atelier de ce poste : jamais pendant un test."""
+    monkeypatch.setenv("DATABASE_URL", SERVER)
 
 
 @pytest.fixture(autouse=True)

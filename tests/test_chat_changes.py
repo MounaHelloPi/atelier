@@ -11,10 +11,9 @@ from markupsafe import escape
 from sqlalchemy.orm import Session
 
 from atelier.blockages import close_blockage, open_blockage, open_blockages
-from atelier.config import DEMO_SKUS, WIDE_SKUS
+from atelier.config import STARTING_SKUS, WIDE_SKUS
 from atelier.cutting import record_cut
 from atelier.db import create_all
-from atelier.demo import fill
 from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import (
@@ -40,6 +39,7 @@ from atelier.picks import chosen_lots, place, put_back
 from atelier.planning.service import current_plan, replay_decision, set_skills
 from atelier.punching import create_worker, current_card, is_available, punch
 from atelier.shop import FakeShop
+from atelier.starting_data import fill
 from tests.database import database_url
 from tests.owner import login_owner
 from tests.test_chat import Script, act, count, db, say, send, use
@@ -564,7 +564,7 @@ def test_the_demo_example_works_on_the_demo_week(script: Script) -> None:
     now = datetime(2027, 1, 15, 8, 0)
     app = create_app(
         database_url=database_url(),
-        shop=FakeShop(dict.fromkeys(DEMO_SKUS, "active")),
+        shop=FakeShop(dict.fromkeys(STARTING_SKUS, "active")),
         clock=lambda: now,
         agent_client=script,
         replan_check_seconds=None,

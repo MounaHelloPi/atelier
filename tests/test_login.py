@@ -393,7 +393,6 @@ def test_failed_logins_do_not_block_other_requests(
 
     monkeypatch.setattr(web_auth, "sleep", asyncio.sleep)
     monkeypatch.setattr(web_auth, "FAILURE_DELAY_SECONDS", 1.0)
-    # Base fichier : une connexion SQLite par fil (la base en mémoire est partagée).
     app = create_app(database_url(tmp_path / "atelier.db"), replan_check_seconds=None)
     create_all(app.state.engine)
     define_owner_password(app)

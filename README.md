@@ -66,7 +66,7 @@ flowchart LR
 
 ## Démarrer en 5 minutes
 
-### Avec Docker (démo locale)
+### Avec Docker
 
 Docker Compose 2.24.4 ou plus. Clé de l'agent facultative, dans un fichier `.env` (modèle : `.env.example`).
 
@@ -92,25 +92,18 @@ powershell -ExecutionPolicy Bypass -File tools/docker/demarrer.ps1
 
 Détails, arrêt et remise à zéro : [docs/installation.md](docs/installation.md).
 
-### Sans Docker
+### Pour développer
 
-Installation et serveur (bash) :
+La base reste celle de Docker, le serveur se recharge à chaque changement de code. Arrêter d'abord l'atelier de Docker, qui utilise le même port :
 
 ```bash
 pip install -e ".[dev]"
+docker compose stop atelier
+docker compose up -d postgres
+alembic upgrade head
+python -m atelier.starting_data --si-vide
 uvicorn --factory atelier.main:create_app --reload
 ```
-
-Données de départ sur une base SQLite neuve (PowerShell, comme dans docs/installation.md) :
-
-```powershell
-$env:DATABASE_URL = "sqlite:///essai.db"
-alembic upgrade head
-python -m atelier.demo
-uvicorn --factory atelier.main:create_app
-```
-
-Hors Docker aussi, le mot de passe se crée à l'écran, à la première connexion. Commande de secours : `python -m atelier.auth definir-mot-de-passe`.
 
 Sans clé API, seul l'assistant est coupé : les formulaires et la planification marchent.
 
@@ -125,7 +118,10 @@ Sans clé API, seul l'assistant est coupé : les formulaires et la planification
 
 ## Tests
 
+Sur PostgreSQL : chaque test crée puis efface sa propre base, jamais celle de l'atelier.
+
 ```bash
+docker compose up -d postgres
 pytest
 ruff check . && ruff format --check .
 python -m tools.eval --a-blanc

@@ -1,6 +1,6 @@
 # Déroulé de la démo du 15 janvier 2027
 
-Pour la personne qui présente, sans connaître le code. Ce document sert aussi de script pour la répétition et pour la vidéo de secours (`docs/A-FAIRE.md`). Données fictives uniquement : l'atelier est rempli par ses données de départ (`python -m atelier.demo`, ADR 0049).
+Pour la personne qui présente, sans connaître le code. Ce document sert aussi de script pour la répétition et pour la vidéo de secours (`docs/A-FAIRE.md`). Données fictives uniquement : l'atelier est rempli par ses données de départ (`python -m atelier.starting_data`, ADR 0049).
 
 Durée : environ 15 minutes, plus les questions. Chaque étape donne l'écran, ce qu'on fait, ce qu'on doit voir et la phrase à dire. Les numéros de cartes et d'ordres sont toujours les mêmes sur une base neuve, tant qu'on suit l'ordre des étapes.
 
@@ -9,7 +9,7 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 ## Avant la démo (15 minutes)
 
 1. **Lancer Docker Desktop** et attendre « Engine running ».
-2. **Refaire la base le matin même**, dans PowerShell, dans le dossier du projet. Les dates suivent le jour du remplissage : une base remplie plus tôt montre des échéances dépassées. Vérifier d'abord que `.env` contient le haché du mot de passe (`docs/installation.md` §4 ter), sinon il est effacé avec la base.
+2. **Refaire la base le matin même**, dans PowerShell, dans le dossier du projet. Les dates suivent le jour du remplissage : une base remplie plus tôt montre des échéances dépassées. Vérifier d'abord que `.env` contient le haché du mot de passe (`docs/installation.md` §4 bis), sinon il est effacé avec la base.
 
    ```powershell
    docker compose down
@@ -198,6 +198,6 @@ Le 22 décembre 2026 (tâche 7.6), étapes 1 à 6 rejouées par un script sur un
 
 Le 21 décembre 2026 (tâche 6.4), hors Docker, sur une base de démo jetable avec un mot de passe défini par `definir-mot-de-passe` : accueil sans session redirigé vers la connexion, mot de passe faux refusé après 2 secondes, connexion puis accueil avec « vendredi 15 janvier », pointage et grand écran ouverts sans connexion, envoi d'une autre origine refusé ; plan B `ATELIER_AUTH=desactivee` (accueil ouvert, bandeau visible) ; refus de démarrer sans `ATELIER_DEMO_NOW`. `docker compose config` lit le haché de `.env` intact. **Pas vérifié :** le démarrage Docker avec la connexion, et le parcours complet connecté (étapes 1 à 10) : à faire pendant la répétition.
 
-Le 13 décembre 2026, sur une base de démo jetable (`alembic upgrade head`, `python -m atelier.demo` avec `ATELIER_DEMO_NOW=2027-01-15T09:00`, sans clé ni boutique), serveur lancé à la main, hors Docker. Ouverts et essayés : accueil, « Préparer ma journée » (quatre écrans), chat sans clé (message de panne et **Réessayer l'agent**), pointage (arrivée, **Je commence**, **J'ai fini ce lot**), grand écran, plan (« Replanifier » sans clé, plan manuel refusé puis accepté, validation), Soucis (déclarer puis lever un blocage), ordre n° 3 (pièces abîmées, carte de retouche), Envois, À faire, nouvelle commande de « Préparer ma journée », ordre créé par le formulaire « Ordres ».
+Le 13 décembre 2026, sur une base de démo jetable (`alembic upgrade head`, `python -m atelier.starting_data` avec `ATELIER_DEMO_NOW=2027-01-15T09:00`, sans clé ni boutique), serveur lancé à la main, hors Docker. Ouverts et essayés : accueil, « Préparer ma journée » (quatre écrans), chat sans clé (message de panne et **Réessayer l'agent**), pointage (arrivée, **Je commence**, **J'ai fini ce lot**), grand écran, plan (« Replanifier » sans clé, plan manuel refusé puis accepté, validation), Soucis (déclarer puis lever un blocage), ordre n° 3 (pièces abîmées, carte de retouche), Envois, À faire, nouvelle commande de « Préparer ma journée », ordre créé par le formulaire « Ordres ».
 
 Les cartes du chat (« Nouvel ordre », « Nouveau plan », confirmation) ont été vues avec le faux client des tests, sur une copie de la base : le vrai modèle n'a pas été appelé. Les phrases de l'agent réel ne sont donc pas reproduites ici, et le lancement dans Docker n'a pas été refait (il l'a été le 12 décembre 2026, `docs/A-FAIRE.md` point 9).

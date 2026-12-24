@@ -155,10 +155,8 @@ def test_command_definir_mot_de_passe(tmp_path: Path, monkeypatch, capsys) -> No
     assert auth.main(["definir-mot-de-passe"]) == 0
     out = capsys.readouterr()
     assert PASSWORD not in out.out + out.err
-    # Elle dit quelle base a changé, sans son mot de passe, et prévient si ce n'est pas Docker.
+    # Elle dit quelle base a changé, sans son mot de passe.
     assert engine.url.render_as_string() in out.out
-    outside_docker = engine.url.get_backend_name() == "sqlite"
-    assert ("docker compose exec atelier" in out.out) == outside_docker
     engine = make_engine(url)
     with make_session_factory(engine)() as s:
         monkeypatch.delenv("ATELIER_OWNER_PASSWORD_HASH", raising=False)

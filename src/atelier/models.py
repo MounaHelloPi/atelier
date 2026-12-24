@@ -25,7 +25,7 @@ from atelier.clock import simulated
 
 
 def utcnow() -> datetime:
-    """Heure des lignes et du journal ; celle de la démo en mode démo (ADR 0030)."""
+    """Heure des lignes et du journal ; celle des données de départ pendant qu'on les joue."""
     return simulated() or datetime.now(UTC).replace(tzinfo=None)
 
 
@@ -219,7 +219,7 @@ class Card(Base):
         CheckConstraint("cut_quantity >= 0", name="ck_card_cut_quantity"),
         CheckConstraint("estimated_minutes > 0", name="ck_card_estimated_minutes"),
         # Ne vise que les lots : batch_number est NULL sur coupe et retouche, et NULL est
-        # toujours distinct dans SQLite et PostgreSQL.
+        # toujours distinct dans PostgreSQL.
         UniqueConstraint(
             "order_id", "variant_id", "operation_id", "batch_number", name="uq_card_batch"
         ),
@@ -294,14 +294,12 @@ class Plan(Base):
             "uq_plan_one_proposed",
             "status",
             unique=True,
-            sqlite_where=text("status = 'proposed'"),
             postgresql_where=text("status = 'proposed'"),
         ),
         Index(
             "uq_plan_one_validated",
             "status",
             unique=True,
-            sqlite_where=text("status = 'validated'"),
             postgresql_where=text("status = 'validated'"),
         ),
     )
@@ -566,7 +564,6 @@ class ChatCard(Base):
             "uq_chat_card_one_pending",
             "status",
             unique=True,
-            sqlite_where=text("status = 'pending'"),
             postgresql_where=text("status = 'pending'"),
         ),
     )

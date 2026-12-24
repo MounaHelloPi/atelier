@@ -1,5 +1,5 @@
-"""Base de chaque test : SQLite par défaut ; PostgreSQL si `ATELIER_TEST_DATABASE_URL` donne un
-serveur où créer des bases (ADR 0048). Un test ne connaît que l'adresse rendue ici."""
+"""Base de chaque test, sur PostgreSQL (ADR 0054) : le serveur de Docker, ou celui de
+`ATELIER_TEST_DATABASE_URL`. Un test ne connaît que l'adresse rendue ici."""
 
 import os
 import uuid
@@ -8,12 +8,12 @@ from pathlib import Path
 from sqlalchemy import NullPool, create_engine, text
 from sqlalchemy.engine import make_url
 
-SERVER = os.environ.get("ATELIER_TEST_DATABASE_URL")
+DOCKER_SERVER = "postgresql+psycopg://atelier:atelier@127.0.0.1:5433/postgres"
+SERVER = os.environ.get("ATELIER_TEST_DATABASE_URL") or DOCKER_SERVER
 _created: dict[str, str] = {}  # clé du test -> nom de la base
 
 
 def _run(sql: str) -> list[str]:
-    assert SERVER
     engine = create_engine(SERVER, poolclass=NullPool, isolation_level="AUTOCOMMIT")
     with engine.connect() as conn:
         result = conn.execute(text(sql))
@@ -22,11 +22,14 @@ def _run(sql: str) -> list[str]:
     return names
 
 
+def check_server() -> None:
+    """Lève l'erreur de SQLAlchemy si le serveur ne répond pas."""
+    _run("SELECT 1")
+
+
 def database_url(path: Path | None = None) -> str:
-    """Une base neuve et vide, en mémoire avec SQLite. `path` : le même chemin redonne la même
+    """Une base neuve et vide. `path` : le même chemin redonne la même
     base, pour les tests qui l'ouvrent plusieurs fois."""
-    if not SERVER:
-        return "sqlite://" if path is None else f"sqlite:///{path.as_posix()}"
     key = str(path) if path is not None else uuid.uuid4().hex
     if key not in _created:
         _created[key] = f"test_{uuid.uuid4().hex}"

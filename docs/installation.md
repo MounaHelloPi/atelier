@@ -4,7 +4,7 @@ Pour la propriétaire de l'atelier : installer l'atelier sur son poste et essaye
 
 La démo lance trois programmes : **l'atelier** (http://localhost:8000), **sa base de données** PostgreSQL, et **une boutique factice** (http://localhost:8081) qui joue le rôle de la vraie boutique. Rien n'est envoyé à la vraie boutique.
 
-L'atelier, sa base et la boutique ne s'ouvrent **que sur ce poste** : ni tablette ni autre ordinateur ne peut s'y connecter (ports liés à `127.0.0.1`), car la connexion de la propriétaire est une version allégée, pas prête pour un réseau (ADR 0034). Les écrans de la propriétaire demandent son mot de passe (§4 ter) ; le pointage et le grand écran restent ouverts sans connexion. Pour la démo, le pointage et le grand écran s'essaient donc dans d'autres onglets du même navigateur.
+L'atelier, sa base et la boutique ne s'ouvrent **que sur ce poste** : ni tablette ni autre ordinateur ne peut s'y connecter (ports liés à `127.0.0.1`), car la connexion de la propriétaire est une version allégée, pas prête pour un réseau (ADR 0034). Les écrans de la propriétaire demandent son mot de passe (§4 bis) ; le pointage et le grand écran restent ouverts sans connexion. Pour la démo, le pointage et le grand écran s'essaient donc dans d'autres onglets du même navigateur.
 
 ## 1. Une seule fois : installer
 
@@ -30,7 +30,7 @@ Si la clé est enregistrée dans Windows, démarrer plutôt avec ce script, qui 
 
     powershell -ExecutionPolicy Bypass -File tools/docker/demarrer.ps1
 
-La première fois, compter quelques minutes : Docker télécharge PostgreSQL, puis l'atelier se remplit de **données de départ** fictives (ouvrières, machines, articles, commandes, une semaine de travail terminée la veille au soir). Une base déjà remplie n'est jamais touchée. Ensuite, ouvrir http://localhost:8000 dans le navigateur : la première fois, l'atelier demande de créer le mot de passe de la propriétaire (§4 ter) ; les fois suivantes, de se connecter.
+La première fois, compter quelques minutes : Docker télécharge PostgreSQL, puis l'atelier se remplit de **données de départ** fictives (ouvrières, machines, articles, commandes, une semaine de travail terminée la veille au soir). Une base déjà remplie n'est jamais touchée. Ensuite, ouvrir http://localhost:8000 dans le navigateur : la première fois, l'atelier demande de créer le mot de passe de la propriétaire (§4 bis) ; les fois suivantes, de se connecter.
 
 **Toujours ouvrir http://localhost:8000**, jamais http://127.0.0.1:8000 : pour le navigateur ce sont deux adresses différentes, et un formulaire ouvert par l'une et envoyé vers l'autre est refusé (403, « Envoi refusé ») : l'atelier compare l'origine de chaque envoi (`Origin`, sinon `Referer`) à l'adresse demandée, nom et port (schéma http ou https, casse ignorée) (ADR 0034 point 5, tâche 6.3).
 
@@ -75,7 +75,6 @@ Pour noter ce qui ne va pas : l'écran, ce qui a été fait, ce qui était atten
       docker volume rm atelier-postgres
       docker compose up -d
 
-  Ne pas utiliser `docker compose down -v`, qui efface aussi l'ancienne base SQLite.
 - **Sauvegarder** l'atelier dans le fichier `atelier.dump` du dossier du projet :
 
       docker compose exec postgres pg_dump -U atelier -Fc -f /tmp/atelier.dump atelier
@@ -106,29 +105,7 @@ Pour noter ce qui ne va pas : l'écran, ce qui a été fait, ce qui était atten
 
 Y regarder sans modifier : un changement fait là ne passe par aucune vérification de l'atelier.
 
-## 4 bis. Reprendre une ancienne base SQLite
-
-Seulement pour garder ce qui a été saisi avant le passage à PostgreSQL. Sans cela, l'atelier s'ouvre avec les données de départ, et l'ancienne base reste intacte dans le volume `atelier-donnees`.
-
-La reprise demande une base vide, donc avant le premier démarrage, ou après avoir effacé la nouvelle base :
-
-    docker compose down
-    docker volume rm atelier-postgres
-    docker compose build
-    docker compose run --rm atelier sh -c "alembic upgrade head && python -m atelier.sqlite_import /data/atelier.db"
-    docker compose up -d
-
-Le message « Ancienne base reprise » donne le nombre de lignes copiées et relues. Le mot de passe de la propriétaire suit. À la première installation, `docker volume rm` répond que le volume n'existe pas : c'est normal.
-
-**Sans Docker**, en PowerShell, sur une base SQLite neuve :
-
-    $env:DATABASE_URL = "sqlite:///essai.db"
-    alembic upgrade head
-    python -m atelier.demo
-    python -m atelier.auth definir-mot-de-passe
-    uvicorn --factory atelier.main:create_app
-
-## 4 ter. Mot de passe de la propriétaire
+## 4 bis. Mot de passe de la propriétaire
 
 **À la première connexion**, ouvrir http://localhost:8000 sur le poste de l'atelier : l'écran « Bienvenue ! Créez votre mot de passe » demande de le taper deux fois, puis l'atelier s'ouvre. Le faire **dès l'installation** : tant qu'il n'existe pas, la première personne qui ouvre l'atelier sur ce poste le choisit. L'écran ne sert qu'une fois, et seulement à cette adresse.
 
@@ -138,11 +115,7 @@ Le mot de passe fait au moins 10 caractères. Il n'est jamais écrit en clair, n
 
     docker compose exec atelier python -m atelier.auth definir-mot-de-passe
 
-**Avec Docker, ne pas oublier `docker compose exec atelier`** : sans ce début, la commande écrit dans une autre base, sur le poste, et rien ne change dans l'atelier. La commande affiche la base qu'elle a modifiée : avec Docker, elle commence par `postgresql`.
-
-Sans Docker, dans le même dossier et avec la même `DATABASE_URL` que le serveur :
-
-    python -m atelier.auth definir-mot-de-passe
+La commande affiche la base qu'elle a modifiée.
 
 Effacer la base efface aussi ce mot de passe, et l'écran de création revient ; la seconde façon l'évite.
 
@@ -177,7 +150,7 @@ Changer le mot de passe : refaire l'une ou l'autre. Mot de passe oublié : refai
 | « L'agent est injoignable », « la clé API est refusée » ou « le crédit est épuisé » | Vérifier internet, la clé ou le solde du crédit API, puis « Réessayer l'agent ». En attendant, les formulaires et **Planifier** marchent sans agent. |
 | « La boutique ne répond pas » | `docker compose ps` : la boutique doit être `running`. Sinon `docker compose up -d`. |
 | « Mot de passe à créer sur le poste de l'atelier » | La page est ouverte depuis un autre appareil ou une autre adresse : ouvrir http://localhost:8000 sur le poste de l'atelier. |
-| « Connexion refusée » à la connexion | Mot de passe faux (la réponse prend exprès 2 secondes). Mot de passe perdu : le redéfinir (§4 ter). |
+| « Connexion refusée » à la connexion | Mot de passe faux (la réponse prend exprès 2 secondes). Mot de passe perdu : le redéfinir (§4 bis). |
 | Autre chose | `docker compose logs atelier` et envoyer les dernières lignes à la porteuse du projet. |
 
 ## 6. Vérifier l'agent (facultatif)
@@ -186,6 +159,8 @@ L'eval rejoue 31 situations fictives et note les réponses de l'agent. Elle se l
 
     pip install -e ".[dev]"
     python -m tools.eval --a-blanc
+
+L'eval demande la base de Docker (`docker compose up -d postgres`) : elle y crée une base jetable, effacée à la fin.
 
 `--a-blanc` vérifie les cas sans appeler le modèle. L'eval réelle consomme du crédit API ; elle lit la clé dans `ANTHROPIC_API_KEY`, pas dans `.env`, et peut se comparer à un rapport précédent :
 

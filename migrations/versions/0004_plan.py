@@ -51,7 +51,6 @@ def upgrade() -> None:
             "plan",
             ["status"],
             unique=True,
-            sqlite_where=sa.text(f"status = '{status}'"),
             postgresql_where=sa.text(f"status = '{status}'"),
         )
 

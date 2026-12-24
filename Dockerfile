@@ -1,4 +1,4 @@
-# Image de l'atelier pour la démo locale (tâche 1.9, ADR 0017).
+# Image de l'atelier (tâche 1.9, ADR 0017).
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -9,14 +9,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 COPY pyproject.toml constraints.txt ./
 COPY src ./src
-# `demo` : prénoms fictifs de la semaine de démo (ADR 0030).
+# `starting-data` : prénoms fictifs des données de départ (ADR 0049).
 # Versions figées : l'image installe exactement ce que la CI a testé.
-RUN pip install -c constraints.txt .[demo]
+RUN pip install -c constraints.txt .[starting-data]
 COPY alembic.ini ./
 COPY migrations ./migrations
 
-# Service sans droits root ; /data garde l'ancienne base SQLite, pour la reprise.
-RUN useradd --create-home --uid 1000 atelier && mkdir /data && chown atelier:atelier /data
+# Service sans droits root.
+RUN useradd --create-home --uid 1000 atelier
 USER atelier
 
 EXPOSE 8000

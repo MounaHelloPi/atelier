@@ -245,7 +245,7 @@ class _EmptyQuery:
 
 
 def test_demo_skus_setting_feeds_the_default_shop(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ATELIER_DEMO_SKUS", "DEMO-1, DEMO-2")
+    monkeypatch.setenv("ATELIER_SHOP_SKUS", "DEMO-1, DEMO-2")
     app = create_app(database_url=database_url())
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:

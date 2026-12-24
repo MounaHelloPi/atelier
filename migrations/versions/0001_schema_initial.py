@@ -10,8 +10,6 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-from atelier.events import APPEND_ONLY_TRIGGERS
-
 revision: str = "0001"
 down_revision: str | None = None
 branch_labels: str | Sequence[str] | None = None
@@ -149,9 +147,6 @@ def upgrade() -> None:
         sa.Column("position", sa.Integer(), nullable=False),
         sa.UniqueConstraint("plan_id", "card_id"),
     )
-    if op.get_bind().dialect.name == "sqlite":
-        for sql in APPEND_ONLY_TRIGGERS:
-            op.execute(sql)
 
 
 def downgrade() -> None:
