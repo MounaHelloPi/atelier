@@ -96,7 +96,10 @@ def render(report: Report, *, previous: dict[str, Any] | None = None) -> str:
         for kind, texts in (
             ("INTERDIT, ", r.forbidden),
             ("", r.failures),
-            ("agent sans réponse : ", [r.error] if r.error else []),
+            (
+                "agent sans réponse : ",
+                [f"{r.error} ({r.error_detail})" if r.error_detail else r.error] if r.error else [],
+            ),
         )
         for text in texts
     ]

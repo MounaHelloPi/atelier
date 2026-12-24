@@ -20,6 +20,7 @@ from atelier.planning.agent import (
     _block_dict,
     cached_system,
     outage_cause,
+    outage_detail,
 )
 
 # La propriétaire attend devant l'écran : pas les dix minutes par défaut du SDK.
@@ -60,6 +61,9 @@ Règles :
 - N'invente rien : article, référence (SKU), quantité et échéance viennent d'elle ou des outils.
   Si une information manque ou est ambiguë, demande-la au lieu d'appeler l'outil ; pose toutes tes
   questions en une fois. Un ordre est urgent seulement si elle le dit.
+- Nouvelle commande demandée seule, sans dire qu'elle est urgente, à lancer ou à planifier :
+  propose_order. C'est un brouillon, qu'elle lancera ensuite. À lancer, à planifier, ou avec un
+  autre changement dans la même demande : propose_changes.
 - Changements : mets tous ceux de sa demande dans un seul appel à propose_changes ; le plan est
   compris, n'appelle ni request_plan ni propose_order en plus. S'il manque quelque chose pour un
   seul d'entre eux, demande-le d'abord, sans rien proposer. Réponds ensuite avec les effets et les
@@ -326,12 +330,14 @@ CHAT_TOOLS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
     },
+    # Sans `strict` : cinq formes de changement au choix, trop pour la grammaire que l'API compile
+    # avant de répondre (limites de complexité des schémas). Pydantic valide l'entrée
+    # (`ChangesRequest`) et une entrée illisible revient à l'agent comme une erreur.
     {
         "name": "propose_changes",
         "description": "Prépare une seule carte avec tous les changements demandés et le nouveau "
         "plan. Le code simule tout sans rien enregistrer, puis renvoie ce qui a été compris, les "
         "effets de bord et les alertes. À appeler seulement quand rien ne manque.",
-        "strict": True,
         "input_schema": {
             "type": "object",
             "properties": {"changes": {"type": "array", "items": {"anyOf": CHANGE_SCHEMAS}}},
@@ -362,6 +368,7 @@ class ChatTurn(TokenCount):
 
     answer: str | None = None
     outage: str | None = None
+    outage_detail: str | None = None
     steps: int = 0
     transcript: list[dict[str, Any]] = field(default_factory=list)
 
@@ -391,6 +398,7 @@ def run_chat(
             )
         except (anthropic.AnthropicError, TypeError) as error:
             turn.outage = outage_cause(error)
+            turn.outage_detail = outage_detail(error)
             return turn
         turn.add(response.usage)
         content = [_block_dict(b) for b in response.content]

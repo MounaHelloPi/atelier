@@ -374,6 +374,7 @@ def record_turn(
             "steps": turn.steps,
             **turn.tokens(),
             "error": turn.outage,
+            "error_detail": turn.outage_detail,
             "answer": turn.answer,
             "card": proposed,
             "transcript": turn.transcript,

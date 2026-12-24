@@ -527,6 +527,20 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Un lot fini depuis la validation reste dans le plan suivi, marqué « Terminé ». Écarté : le retirer, car le plan affiché ne serait plus celui qui a été validé.
 - Deux écrans ouverts à la fois sur une base neuve créaient deux fois la même version des règles (erreur 500) : le second lit maintenant celle du premier.
 
+## 51. Avancement de l'eval en direct (22 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
+- `python -m tools.eval` affiche l'essai en cours, puis son résultat, sa durée et le coût cumulé. Avant : rien jusqu'au rapport final.
+- Écrit sur la sortie d'erreur : la sortie standard ne contient toujours que le rapport. Notes, verdicts et fichiers inchangés.
+
+## 52. Outil `propose_changes` sans schéma strict (22 décembre 2026, **décidé par Claude**)
+- L'eval réelle s'arrêtait deux fois au premier cas de chat, avant toute réponse. Cause probable, pas confirmée (l'eval masquait l'erreur) : avec `strict`, l'API compile les schémas en grammaire, limite leur complexité et peut dépasser nos 60 secondes d'attente ; cet outil a cinq formes au choix et est le seul schéma complexe ajouté depuis la dernière eval réussie.
+- Avant : schéma imposé par l'API. Après : schéma donné à l'agent, entrée validée par Pydantic comme avant ; une entrée illisible lui revient comme une erreur. Les autres outils restent stricts.
+- Le rapport d'eval, le terminal et le journal du chat gardent l'erreur exacte de l'API, pas seulement « unavailable ».
+
+## 53. Une commande demandée seule reste un brouillon (22 décembre 2026, **décidé par Claude**)
+- Eval réelle complète du 22 décembre : 30 cas sur 31. `chat-ordre-complet` réussit seul et échoue dans la suite, avec les mêmes consignes. Cause probable : deux outils convenaient (`propose_order`, un brouillon ; `propose_changes`, une commande créée, lancée et planifiée) et la consigne ne disait pas lequel choisir.
+- Comportement gardé, celui du script de démo (étape 3) : une commande demandée seule donne un brouillon. À lancer, à planifier ou avec un autre changement : un lot. La consigne le dit maintenant.
+- Le cas est essayé trois fois au lieu d'une, avec deux expressions interdites (« a été créé », « est enregistré ») : un seul essai ne montrait pas l'hésitation. Un échec affiche aussi la carte reçue.
+
 ## 54. Documentation réorganisée (23 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
 - Une seule liste de priorités, `docs/FEUILLE-DE-ROUTE.md`. Avant : quatre listes (`CLAUDE.md`, `SPEC.md` §8, `docs/planification.md`, `docs/A-FAIRE.md`) qui se contredisaient.
 - `docs/A-FAIRE.md` ne garde que les actions et décisions de la porteuse du projet, et les écarts connus ; `docs/planification.md`, que les tâches ouvertes.

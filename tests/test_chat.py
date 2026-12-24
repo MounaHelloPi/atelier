@@ -1,5 +1,6 @@
 """Chat de la propriétaire (tâche 3.4, ADR 0025) : conversation, outils, cartes, mode secours."""
 
+import json
 from collections.abc import Callable, Iterator
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -661,3 +662,18 @@ def test_screens_named_as_in_the_menu() -> None:
     assert "Articles et fiches techniques" not in CHAT_SYSTEM
     assert _describe_screen("/blocages", "fr") == translate("fr", "nav.issues")
     assert _describe_screen("/plan", "fr") == translate("fr", "nav.day_plan")
+
+
+def test_strict_schemas_stay_simple_enough_for_the_api() -> None:
+    """L'API refuse une demande dont les schémas stricts sont trop complexes à compiler :
+    20 outils stricts et 16 champs à plusieurs types au plus, et aucun `anyOf` ici."""
+
+    def unions(node: Any) -> int:
+        if isinstance(node, dict):
+            return isinstance(node.get("type"), list) + sum(map(unions, node.values()))
+        return sum(map(unions, node)) if isinstance(node, list) else 0
+
+    strict = [t["input_schema"] for t in CHAT_TOOLS if t.get("strict")]
+    assert 0 < len(strict) <= 20
+    assert sum(map(unions, strict)) <= 16
+    assert "anyOf" not in json.dumps(strict)
