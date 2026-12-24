@@ -636,6 +636,25 @@ fieldset.chips { margin: 0; padding: 0; border: 0; }
 .owner .row form { margin: 0; }
 .row .lots summary { display: flex; align-items: center; min-height: 2.75rem; color: var(--accent); font-weight: 600; cursor: pointer; }
 .row .lot button { margin-left: auto; }
+.arts.wide { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); margin: 0; }
+.sheet-head { padding: 0; }
+.sheet-head .garment { width: 4rem; height: 4rem; }
+.size select { flex: 1 1 9rem; min-width: 0; margin: 0; }
+.shipment .defects { padding: 0 1.125rem 0.5rem; border-top: 1px solid var(--hairline); }
+.shipment .defects summary { display: flex; align-items: center; min-height: 2.75rem; color: var(--accent); font-weight: 600; cursor: pointer; }
+.owner .shipment .defects form { display: grid; justify-items: start; gap: 0.75rem; max-width: none; margin: 0 0 0.625rem; }
+.shipment .size { width: 100%; padding: 0.375rem 0; }
+.count-of { display: inline-flex; align-items: center; gap: 0.625rem; }
+.shipment .surplus { padding: 0 1.125rem 0.75rem; }
+/* Des pièces comptées mais pas encore notées ne doivent pas partir. */
+.shipment:has(.defects[open]) .send { display: none; }
+@media (max-width: 40rem) {
+  .shipment .line { flex-wrap: wrap; }
+  .shipment .size > b { flex: 1 1 100%; }
+  .shipment .line .grow { flex: 1 1 10rem; }
+  .shipment .line .send { flex: 1 1 100%; }
+  .shipment .line .send button { width: 100%; }
+}
 .chip .soft { color: inherit; font-size: 0.8em; }
 .owner .hold.line { max-width: none; margin: 0; padding: 0.5rem 0; }
 .lots .hold form { display: grid; gap: 0.75rem; max-width: none; margin: 0; }

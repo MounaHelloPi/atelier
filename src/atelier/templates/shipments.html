@@ -1,39 +1,49 @@
 {% extends "base.html" %}
-{% macro order_link(order) %}<a href="/ordres/{{ order.id }}">{{ t("order.name", article=order.article.name, order=order.id) }}</a>{% endmacro %}
+{% from "_garment.html" import garment %}
+{% from "_stepper.html" import stepper %}
+{% macro name(order) %}{{ garment(garment_of(order.article.name)) }}<div class="grow"><h3><a href="/ordres/{{ order.id }}">{{ t("order.name", article=order.article.name, order=order.id) }}</a></h3>{% endmacro %}
+{% macro of(shipment) %}{% for line in shipment.lines %}<span>{{ t("shipment.line", sku=line.variant.sku, quantity=line.quantity) }}</span> {% endfor %}{% endmacro %}
 {% block content %}
-<h1>{{ t("shipment.title") }}</h1>
+<div class="stack">
+<div class="page-head"><div><h1>{{ t("shipment.title") }}</h1><p class="soft">{{ t("shipment.help") }}</p></div></div>
 {% include "_error.html" %}
 {% if pending %}
-<h2>{{ t("shipment.pending_title") }}</h2>
-<p class="alert">{{ t("shipment.pending_alert") }}</p>
-<ul class="day-list">
-{% for s in pending %}
-  <li><strong>{{ order_link(s.order) }}</strong>
-    <ul>{% for line in s.lines %}<li>{{ t("shipment.line", sku=line.variant.sku, quantity=line.quantity) }}</li>{% endfor %}</ul>
-    <form method="post" action="/ordres/{{ s.order_id }}/envois/{{ s.id }}/renvoyer?liste=1"><button type="submit">{{ t("shipment.replay") }}</button></form></li>
-{% endfor %}
-</ul>
-{% endif %}
-<h2>{{ t("shipment.ready_title") }}</h2>
-{% if ready %}
-<ul class="day-list">
-{% for order, lines, choice in ready %}
-  <li><strong>{{ order_link(order) }}</strong>
-    <ul>{% for variant, quantity in lines %}<li>{{ t("shipment.line", sku=variant.sku, quantity=quantity) }}</li>{% endfor %}</ul>
-    <p>{{ t("shipment.check_first") }} <a href="/ordres/{{ order.id }}">{{ t("shipment.note_defects") }}</a></p>
-    {% with action = "/ordres/" ~ order.id ~ "/envois?liste=1" %}{% include "_ship_choice.html" %}{% endwith %}</li>
-{% endfor %}
-</ul>
-{% else %}<p>{{ t("shipment.nothing_ready") }}</p>{% endif %}
-<h2>{{ t("shipment.sent_title") }}</h2>
-{% if sent %}
-<table>
-  <thead><tr><th>{{ t("shipment.date") }}</th><th>{{ t("shipment.order") }}</th><th>{{ t("shipment.lines") }}</th></tr></thead>
-  <tbody>
-  {% for s in sent %}
-  <tr><td>{{ local_time(s.entered_at) }}</td><td>{{ order_link(s.order) }}</td><td>{% for line in s.lines %}<div>{{ t("shipment.line", sku=line.variant.sku, quantity=line.quantity) }}</div>{% endfor %}</td></tr>
+<section aria-labelledby="ship-pending">
+  <h2 id="ship-pending">{{ t("shipment.pending_title") }}</h2>
+  <p class="alert">{{ t("shipment.pending_alert") }}</p>
+  <ul class="rows">
+  {% for s in pending %}
+  <li class="row"><div class="line">{{ name(s.order) }}<p class="soft">{{ of(s) }}</p></div>
+    <form method="post" action="/ordres/{{ s.order_id }}/envois/{{ s.id }}/renvoyer?liste=1"><button type="submit">{{ t("shipment.replay") }}</button></form></div></li>
   {% endfor %}
-  </tbody>
-</table>
-{% else %}<p>{{ t("shipment.none_sent") }}</p>{% endif %}
+  </ul>
+</section>
+{% endif %}
+<section aria-labelledby="ship-ready">
+  <h2 id="ship-ready">{{ t("shipment.ready_title") }}</h2>
+  <ul class="rows">
+  {% for order, lines, choice in ready %}{% set action = "/ordres/" ~ order.id ~ "/envois?liste=1" %}
+  <li class="row shipment"><div class="line">{{ name(order) }}<p class="soft">{% for variant, quantity in lines %}<span>{{ t("shipment.line", sku=variant.sku, quantity=quantity) }}</span> {% endfor %}</p></div>
+    {% if not choice.surplus %}<form method="post" action="{{ action }}" class="send"><button type="submit" class="big">{{ t("shipment.send", quantity=choice.send_all) }}</button></form>{% endif %}</div>
+    {% if choice.surplus %}<div class="send surplus">{% include "_ship_choice.html" %}</div>{% endif %}
+    <details class="defects"{% if defect_order == order.id %} open{% endif %}><summary>{{ t("quality.question") }}</summary>
+    <form method="post" action="/ordres/{{ order.id }}/pieces-abimees?liste=1">
+      {% for variant, quantity in lines %}{% set values = typed.get(variant.id|string, ("", "")) if defect_order == order.id else ("", "") %}
+      <input type="hidden" name="variant_id" value="{{ variant.id }}"><input type="hidden" name="ready" value="{{ quantity }}">
+      <div class="size"><b>{{ variant.sku }}</b><span class="count-of">{{ t("quality.rework") }} {{ stepper("rework", values[0], t("shipment.rework_of", sku=variant.sku)) }}</span><span class="count-of">{{ t("quality.scrap") }} {{ stepper("scrap", values[1], t("shipment.scrap_of", sku=variant.sku)) }}</span></div>
+      {% endfor %}
+      <button type="submit" class="quiet">{{ t("quality.save") }}</button>
+    </form></details>
+  </li>
+  {% else %}<li><p>{{ t("shipment.nothing_ready") }}</p></li>{% endfor %}
+  </ul>
+</section>
+<section aria-labelledby="ship-sent">
+  <h2 id="ship-sent">{{ t("shipment.sent_title") }}</h2>
+  <ul class="rows">
+  {% for s in sent %}<li class="row line">{{ name(s.order) }}<p class="soft">{{ local_time(s.entered_at) }} {{ of(s) }}</p></div><b>{{ t("lot.pieces", count=s.lines|sum(attribute="quantity")) }}</b></li>
+  {% else %}<li><p>{{ t("shipment.none_sent") }}</p></li>{% endfor %}
+  </ul>
+</section>
+</div>
 {% endblock %}

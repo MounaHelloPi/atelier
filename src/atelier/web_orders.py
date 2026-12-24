@@ -185,6 +185,12 @@ def _number(form: dict[str, list[str]], name: str, error: str) -> int:
         raise FormError(error) from exc
 
 
+def _typed_defects(form: dict[str, list[str]] | None) -> dict[str, tuple[str, str]]:
+    """Saisie refusée, remise dans ses cases : variante -> (à retoucher, à jeter)."""
+    columns = [(form or {}).get(name, []) for name in ("variant_id", "rework", "scrap")]
+    return {variant: (rework, scrap) for variant, rework, scrap in zip(*columns, strict=False)}
+
+
 def _defects(form: dict[str, list[str]]) -> dict[int, DefectCount]:
     """Une ligne par variante ; une case vide vaut zéro."""
     counts: dict[int, DefectCount] = {}
@@ -372,7 +378,6 @@ def register(
         defect_form: dict[str, list[str]] | None = None,
         rework_form: dict[str, list[str]] | None = None,
     ) -> Response:
-        typed = defect_form or {}
         defects = defect_totals(session, order)
         ctx = {
             "order": order,
@@ -404,15 +409,7 @@ def register(
             "rework_typed": {name: values[0] for name, values in (rework_form or {}).items()},
             # Saisie refusée : les nombres tapés restent dans leur case.
             "defect_error": defect_form is not None,
-            "typed": {
-                variant_id: (rework, scrap)
-                for variant_id, rework, scrap in zip(
-                    typed.get("variant_id", []),
-                    typed.get("rework", []),
-                    typed.get("scrap", []),
-                    strict=False,
-                )
-            },
+            "typed": _typed_defects(defect_form),
             "pending": pending_shipment(session, order),
             "choice": ship_choice(session, order),
             "last_defects": [
@@ -477,8 +474,13 @@ def register(
     # Envois de tous les ordres (tâche 4.7) : mêmes routes que l'écran de l'ordre, avec
     # `?liste=1` pour revenir ici.
     def shipments_page(
-        request: Request, session: Session, error: FormError | None = None
+        request: Request,
+        session: Session,
+        error: FormError | None = None,
+        defect_order: int | None = None,
+        defect_form: dict[str, list[str]] | None = None,
     ) -> Response:
+        """`defect_order` : commande dont les pièces abîmées viennent d'être refusées."""
         producing = (
             session.query(ProductionOrder)
             .filter(ProductionOrder.status.in_(PRODUCING))
@@ -487,6 +489,8 @@ def register(
         shipments = session.query(Shipment)
         ctx = {
             "error": error,
+            "defect_order": defect_order,
+            "typed": _typed_defects(defect_form),
             "pending": shipments.filter_by(status=ShipmentStatus.PENDING)
             .order_by(Shipment.id)
             .all(),
@@ -530,7 +534,7 @@ def register(
         return see_other("/envois" if from_list else f"/ordres/{order.id}")
 
     @app.post("/ordres/{order_id}/pieces-abimees")
-    async def post_defects(request: Request, order_id: int) -> Response:
+    async def post_defects(request: Request, order_id: int, liste: bool = False) -> Response:
         form = await _form(request)
         with db() as session:
             order = _get(session, ProductionOrder, order_id)
@@ -538,9 +542,11 @@ def register(
                 record_defects(session, order, _defects(form), actor=OWNER)
             except (FormError, DefectRefusedError) as err:
                 session.rollback()
+                if liste:
+                    return shipments_page(request, session, FormError(err.key), order_id, form)
                 return order_page(request, session, order, FormError(err.key), form)
             session.commit()
-        return see_other(f"/ordres/{order_id}")
+        return see_other("/envois" if liste else f"/ordres/{order_id}")
 
     @app.post("/ordres/{order_id}/pieces-abimees/annuler")
     def post_cancel_defects(request: Request, order_id: int) -> Response:

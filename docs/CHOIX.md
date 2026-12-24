@@ -616,5 +616,10 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - La cause se lit sur la commande sans l'ouvrir. « C'est réglé » lève tous les lots de cette cause.
 - La vue d'ensemble des blocages (`stoppages.py`) est retirée : plus aucun écran ne s'en sert.
 
+## 64. Articles et envois (23 décembre 2026, **décidé par Claude**, maquette validée par la porteuse du projet)
+- Fiche : une ligne par étape, dans l'ordre, avec − et + pour les minutes ; le total est celui de la fiche enregistrée. Vider une ligne retire l'étape.
+- Envois : le bouton dit combien de pièces partent. Les pièces abîmées se comptent sur la même ligne, « à retoucher » et « à jeter » séparés (la maquette n'avait qu'un nombre) : la suite n'est pas la même.
+- Le bouton d'envoi disparaît pendant ce compte, comme sur la page de la commande : des pièces comptées mais pas notées seraient parties.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
