@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from atelier.clock import workshop_day
 from atelier.day import URLS, Day, build_day
 from atelier.garments import garment
-from atelier.home import build_home
+from atelier.home import build_home, build_more
 from atelier.i18n import translate
 
 DECISIONS_SHOWN = 3
@@ -81,4 +81,7 @@ def register(
 
     @app.get("/plus", response_class=HTMLResponse)
     def more(request: Request) -> Response:
-        return templates.TemplateResponse(request, "more.html", {})
+        now = clock()
+        with factory() as session:
+            ctx = {"more": build_more(session, now)}
+        return templates.TemplateResponse(request, "more.html", ctx)

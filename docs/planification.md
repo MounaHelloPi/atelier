@@ -38,6 +38,14 @@ Maquette validée par la porteuse du projet le 23 décembre 2026. Ordre : 8.1 �
 - ☑ **8.4 Choix du travail.** *Critères :* commande entière ou lots, dans l'ordre voulu ; choix respecté par tous les plans du code ; sans choix, plan inchangé.
 - ☑ **8.5 Plan du jour.** *Critères :* colonne « Sans ouvrière » ; glisser à la souris et clic ; lot remis en attente accepté, carte oubliée toujours refusée ; tout marche sans JavaScript.
 - ☑ **8.6 Assistant à droite.** *Critères :* ouvert et fermé depuis chaque écran ; formulaire en cours de saisie gardé.
+Suite, maquette validée par la porteuse du projet le même jour (écrans sous « Plus ») :
+- ☑ **8.7 « Plus » et ouvrières.** *Critères :* chaque tuile dit l'état de son écran ; présence et savoir-faire au même endroit ; plan dépassé signalé, avec un bouton pour le revoir.
+- ☐ **8.8 Machines** (ADR 0043). *Critères :* nom, opération, en marche ou en panne ; une panne arrête l'opération seulement si aucune autre machine ne la fait ; sans machine notée, rien ne change.
+- ☐ **8.9 Soucis.** *Critères :* une question par écran ; aucun numéro de carte à taper ou à lire ; ce qui bloque se lève d'un clic.
+- ☐ **8.10 Articles et envois.** *Critères :* fiche lisible d'un coup d'œil ; envoi et pièces abîmées sur la même ligne ; contrôles inchangés.
+- ☐ **8.11 Grand écran et pointage.** *Critères :* lisible de loin ; code au pavé tactile ; aucune cause de blocage au mur.
+- ☐ **8.12 Paramètres et mode démo** (ADR 0044). *Critères :* deux bases séparées, rien n'est effacé en changeant de mode ; l'atelier réel demande toujours le mot de passe.
+- ☐ **8.13 Compteur de l'assistant**, après la fusion des PR 112 et 118. *Critères :* tokens, taille du contexte et outils appelés, en direct.
 
 ## Auto-apprentissage de l'agent de planification (ADR 0035)
 Lancé par la porteuse du projet le 21 décembre 2026, à côté de l'étape 6. Garde-fous : les règles ne changent que dans le dépôt, après l'eval, jamais automatiquement ; aucun profil d'ouvrière. Le crédit API est revenu le 22 décembre 2026 : l'essai réel est possible.
