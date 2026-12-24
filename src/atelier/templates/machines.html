@@ -27,7 +27,7 @@
     <label>{{ t("machine.name") }} <input name="name" required maxlength="{{ max_name }}" value="{{ typed.name }}"></label>
     <fieldset class="chips"><legend>{{ t("machine.operation") }}</legend>
       <label class="chip"><input type="radio" name="operation" value="{{ cutting }}" required{% if typed.operation == cutting %} checked{% endif %}>{{ t("plan.cutting") }}</label>
-      {% for op in operations %}<label class="chip"><input type="radio" name="operation" value="{{ op.id }}"{% if typed.operation == op.id|string %} checked{% endif %}>{{ op.name }}</label>
+      {% for work in work_choices %}<label class="chip"><input type="radio" name="operation" value="{{ work.value }}"{% if typed.operation == work.value %} checked{% endif %}>{{ work.name }}</label>
       {% endfor %}
     </fieldset>
     <button type="submit">{{ t("machine.save") }}</button>

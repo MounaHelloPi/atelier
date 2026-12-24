@@ -45,6 +45,8 @@ Suite, maquette validée par la porteuse du projet le même jour (écrans sous �
 - ☑ **8.10 Articles et envois.** *Critères :* fiche lisible d'un coup d'œil ; envoi et pièces abîmées sur la même ligne ; contrôles inchangés.
 - ☑ **8.11 Grand écran et pointage.** *Critères :* lisible de loin ; code au pavé tactile ; aucune cause de blocage au mur.
 - ☑ **8.12 Paramètres et mode démo** (ADR 0044). *Critères :* deux bases séparées, rien n'est effacé en changeant de mode ; l'atelier réel demande toujours le mot de passe.
+- ☑ **8.15 Retours après essai.** *Critères :* la démo se quitte à l'écran quelle que soit la commande Docker habituelle ; même image à l'accueil d'un atelier vide ; « Plus » sans page déjà atteinte par le menu ; plus d'étape Soucis dans la simulation.
+- ☑ **8.16 Nouvel article guidé.** *Critères :* aucune liste vide dans un atelier neuf ; le nom, puis les minutes par travail ; le même écran depuis « Articles » et « Nouvelle commande ».
 - ☐ **8.14 Consigne de l'assistant sans l'écran Soucis.** *Critères :* aucun écran absent n'est cité ; eval réelle acceptée avant la fusion.
 - ☑ **8.13 Compteur de l'assistant.** *Critères :* tokens, taille du contexte et outils appelés, en direct.
 

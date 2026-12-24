@@ -1,4 +1,4 @@
-/* Écrans de la simulation : les quatre étapes de « Préparer ma journée », une question à la fois.
+/* Écrans de la simulation : les trois étapes de « Préparer ma journée », une question à la fois.
    Un état est un texte avec une pastille ; un bouton dit toujours l'action qu'il fait. */
 "use strict";
 
@@ -18,7 +18,6 @@ let changements; // saisies pas encore dans le plan validé : clé -> phrase
 const STEPS = {
   equipe: "Mon équipe",
   commandes: "Mes commandes",
-  soucis: "Un souci ?",
   plan: "Mon plan",
 };
 
@@ -145,7 +144,7 @@ function render() {
   renderSteps();
   renderTeam();
   renderOrders();
-  renderIssues();
+  renderMachines();
   renderPlan();
   renderNext();
   for (const section of document.querySelectorAll("[data-etape]")) {
@@ -170,8 +169,7 @@ function renderNext() {
   const replanNow = button("Replanifier maintenant", replan);
   const buttons = {
     equipe: [primary("Continuer : mes commandes", () => go("commandes")), replanNow],
-    commandes: [primary("Continuer : un souci ?", () => go("soucis")), replanNow],
-    soucis: [primary("Proposer un plan", replan)],
+    commandes: [primary("Proposer un plan", replan)],
     plan: propose
       ? []
       : [
@@ -179,7 +177,7 @@ function renderNext() {
           ...(changements.size ? [button("Replanifier", replan)] : []),
         ],
   }[etape];
-  const back = { commandes: "equipe", soucis: "commandes" }[etape];
+  const back = { commandes: "equipe" }[etape];
   if (back) buttons.push(button("← Retour", () => go(back)));
   const pending = el(
     "div",
@@ -219,6 +217,23 @@ function orders() {
 
 const orderTitle = (id, cards) => `${articleOf(cards[0].variant).name}, commande n° ${id}`;
 
+/* La matière compte tant qu'une coupe de la commande n'a pas commencé. */
+function materialOf(id, cards) {
+  const cuts = cards.filter((c) => c.kind === "cutting" && !running(c));
+  if (!cuts.length) return { states: [], buttons: [] };
+  const missing = cuts.some((c) => c.blocked === "material");
+  const label = missing ? "Matière arrivée" : "Il manque la matière";
+  const action = () => {
+    cuts.forEach((c) => (c.blocked = missing ? null : "material"));
+    const text = missing ? "matière arrivée" : "matière manquante";
+    changed(`matière ${id}`, `Commande n° ${id} : ${text}.`);
+  };
+  return {
+    states: missing ? [state("Matière manquante", "non")] : [],
+    buttons: [button(label, action, { "aria-label": `${label} : commande n° ${id}` })],
+  };
+}
+
 function renderOrders() {
   $("commandes").replaceChildren(
     ...orders().map(([id, cards]) => {
@@ -228,17 +243,18 @@ function renderOrders() {
         cards.forEach((c) => (c.urgent = !urgent));
         changed(`urgence ${id}`, `Commande n° ${id} ${urgent ? "plus urgente" : "urgente"}.`);
       };
+      const material = materialOf(id, cards);
       return row(
         orderTitle(id, cards),
         `Pour le ${frenchDate(due)}`,
-        urgent ? [state("Urgente", "non")] : [],
-        [button(label, action, { "aria-label": `${label} : commande n° ${id}` })],
+        [...(urgent ? [state("Urgente", "non")] : []), ...material.states],
+        [button(label, action, { "aria-label": `${label} : commande n° ${id}` }), ...material.buttons],
       );
     }),
   );
 }
 
-function renderIssues() {
+function renderMachines() {
   $("machines").replaceChildren(
     ...Object.entries(DONNEES.operations).map(([code, { name }]) => {
       const down = machines.has(code);
@@ -253,26 +269,6 @@ function renderIssues() {
         "",
         [down ? state("En panne", "non") : state("Marche", "ok")],
         [button(label, action, { "aria-label": `${label} : ${name}` })],
-      );
-    }),
-  );
-  const toCut = orders()
-    .map(([id, cards]) => [id, cards.filter((c) => c.kind === "cutting" && !running(c))])
-    .filter(([, cuts]) => cuts.length);
-  $("matieres").replaceChildren(
-    ...toCut.map(([id, cuts]) => {
-      const missing = cuts.some((c) => c.blocked === "material");
-      const label = missing ? "Noter arrivée" : "Signaler qu'elle manque";
-      const action = () => {
-        cuts.forEach((c) => (c.blocked = missing ? null : "material"));
-        const text = missing ? "matière arrivée" : "matière manquante";
-        changed(`matière ${id}`, `Commande n° ${id} : ${text}.`);
-      };
-      return row(
-        orderTitle(id, cuts),
-        "",
-        [missing ? state("Manquante", "non") : state("Disponible", "ok")],
-        [button(label, action, { "aria-label": `${label} : matière de la commande n° ${id}` })],
       );
     }),
   );

@@ -47,7 +47,8 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0040 | Session de la propriétaire close après 15 minutes sans action | Accepté |
 | 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Accepté |
 | 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Accepté |
-| 0043 | Table des machines, une panne arrête un travail si aucune autre machine ne le fait | Proposé |
-| 0044 | Le mode démo se choisit à l'écran, avec deux bases séparées | Proposé |
-| 0045 | Pas d'écran Soucis, un souci se note là où il se trouve ou se dit à l'assistant | Proposé |
+| 0043 | Table des machines, une panne arrête un travail si aucune autre machine ne le fait | Accepté |
+| 0044 | Le mode démo se choisit à l'écran, avec deux bases séparées | Accepté |
+| 0045 | Pas d'écran Soucis, un souci se note là où il se trouve ou se dit à l'assistant | Accepté |
+| 0046 | La démo lancée par Docker se quitte à l'écran | Proposé |
 | 0047 | Personne n'attend tant qu'un travail est prêt | Proposé |
