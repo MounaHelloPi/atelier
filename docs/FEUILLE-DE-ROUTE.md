@@ -12,15 +12,16 @@ La seule liste de priorités du projet, à jour le 24 décembre 2026. Critères 
 | 3 | Écran Soucis supprimé : formulaires ou assistant (ADR 0045) | Claude | fait, PR 131 ; consigne de l'assistant et refus d'un plan en texte libre (tâche 8.14) codés, à fusionner après une eval réelle acceptée |
 | 4 | Écrans épurés, travail choisi par tickets, lots rangés sous leur commande (étape 8, tâche 4.8) | Claude | fait, PR 120 à 125 ; écrans sous « Plus » et compteur de l'assistant codés (8.7 à 8.13), PR 128, 130 à 134 et 138 fusionnées le 24 décembre |
 | 5 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
-| 6 | Démo : relever les tokens réels (tâche 7.6) | Claude | à faire |
-| 7 | Faire essayer « Préparer ma journée » et le pointage à une personne qui ne connaît pas l'outil (tâche 3.10) | porteuse du projet | en retard : prévu vers le 20 décembre |
-| 8 | Répétition complète dans Docker, connectée (tâches 6.4 et 6.5) | porteuse du projet | jamais fait avec la connexion ; dernier essai Docker le 12 décembre |
-| 9 | Vidéo de secours, pendant une répétition réussie | porteuse du projet | attend le n° 8 ; prévue du 11 au 14 janvier |
+| 6 | Relever les tokens réels (tâche 7.6) | Claude | fait le 24 décembre sur une journée chargée : 0,25 $ quand le code planifie, 0,63 $ quand l'agent planifiait (`docs/eval/comparaison-2026-12-24-1222.md`) |
+| 7 | Mettre à jour le poste Windows et essayer la version finale (tâches 6.7 et 6.8) | porteuse du projet | à faire ; première connexion déjà essayée |
+| 8 | Démo complète dans Docker, connectée, avec le vrai assistant, en suivant `docs/demo.md` (tâches 6.4 et 6.5) | porteuse du projet | à faire après le n° 7 ; étapes 0 à 4, 7 et 8 vues sous Linux le 24 décembre, sans le vrai modèle |
+| 9 | Faire essayer « Préparer ma journée » et le pointage à une personne qui ne connaît pas l'outil (tâche 3.10) | porteuse du projet | en retard : prévu vers le 20 décembre |
+| 10 | Vidéo de secours, pendant une répétition réussie : seul recours si l'atelier ne démarre pas (ADR 0052) | porteuse du projet | attend le n° 8 ; prévue du 11 au 14 janvier |
 
-Si le temps manque, réduire d'abord les n° 4 et 5. Les n° 8 et 9 ne se sautent pas.
+Si le temps manque, réduire d'abord le n° 5. Les n° 7, 8 et 10 ne se sautent pas.
 
 ### À vérifier à la répétition (n° 8)
-- Mot de passe de démo posé dans `.env`, sous forme de haché (`docs/installation.md` §4 bis).
+- Mot de passe créé à l'écran, à la première connexion (ADR 0051).
 - Session close après 15 minutes, vue dans un vrai navigateur.
 - Pointage ouvert dans un autre profil du navigateur, sinon une ouvrière atteint les écrans de la propriétaire tant que sa session est ouverte (ADR 0040).
 - Cartes du chat avec le vrai agent, dans le navigateur.
@@ -37,7 +38,7 @@ Si le temps manque, réduire d'abord les n° 4 et 5. Les n° 8 et 9 ne se sauten
 
 ## Décidé, à ne pas rouvrir sans raison nouvelle
 - La commande regroupe ses lots, dans une liste de tâches toujours accessible (23 décembre 2026).
-- Le code construit le plan, l'agent n'est pas nécessaire (ADR 0038).
+- Le code construit le plan, l'agent n'est pas nécessaire (ADR 0038) ; mesuré le 24 décembre 2026 : 2,6 fois moins cher, 4 à 5 fois moins d'attente, autant de travail fini.
 - Pas d'auto-apprentissage, ni de règle « même ouvrière pour tout le lot » (ADR 0053, 24 décembre 2026).
 - Réutiliser tel quel un ancien plan validé : écarté, aucune situation ne s'est répétée sur 16 plans de démo.
 - Page GitHub Pages : une simulation de planification sans connexion, ni documentation ni vitrine.

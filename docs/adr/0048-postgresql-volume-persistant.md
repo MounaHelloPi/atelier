@@ -1,6 +1,6 @@
 # ADR 0048 : PostgreSQL dès maintenant, dans un volume Docker
 
-- **Statut :** Accepté
+- **Statut :** Accepté ; partiellement remplacé par les ADR 0052 et 0054
 - **Date :** 2026-12-24
 - **Remplace :** ADR 0002 (SQLite d'abord) ; ADR 0017 et 0024, seulement pour « SQLite jusqu'à la démo »
 - **Remplacé en partie par :** ADR 0052 (plus de plan B sur SQLite), ADR 0054 (plus de SQLite)
