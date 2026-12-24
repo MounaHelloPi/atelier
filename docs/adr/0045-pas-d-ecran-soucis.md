@@ -1,6 +1,6 @@
 # ADR 0045 : Pas d'écran Soucis, un souci se note là où il se trouve ou se dit à l'assistant
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-24
 - **Modifie :** ADR 0022 (imprévus en texte libre), ADR 0026 (où se déclare un blocage), ADR 0031 (étapes de la journée)
 
