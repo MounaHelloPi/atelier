@@ -5,14 +5,13 @@ Du 11/01/2027 au 17/01/2027. Calculé par le code à partir du journal ; aucune 
 ## Plans proposés
 
 - 12 décisions du planificateur ou de l'agent
-- 9 validés tels quels
-- 3 validés après changements
+- 10 validés tels quels
+- 2 validés après changements
 
 ## Changements de la propriétaire
 
-### Carte donnée à une autre ouvrière : 3
+### Carte donnée à une autre ouvrière : 2
 
-- Par opération : FINIT × 1, SURJET × 2
+- Par opération : SURJET × 2
 - Motif : « garder le lot chez la même ouvrière »
 - Motif : « elle connaît déjà ce lot »
-- Sans motif : 1

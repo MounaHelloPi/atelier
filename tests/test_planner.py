@@ -89,8 +89,8 @@ def test_paused_card_of_an_absent_worker_waits_behind_urgent_work() -> None:
     assert order_of(plan(cards, worker(), worker("C02", present=False))) == [2, 1]
 
 
-def test_waiting_for_the_previous_step_counts_as_busy() -> None:
-    """C02 attend la fin de l'étape 1 : la carte suivante va à C03, libre plus tôt."""
+def test_ready_work_comes_before_an_urgent_step_that_must_wait() -> None:
+    """L'étape 2, urgente, attend 300 minutes : les finisseuses font d'abord ce qui est prêt."""
     cards = [
         card(1, urgent=True, order_id=1, estimated_minutes=300),
         card(2, urgent=True, order_id=1, operation="FIN", step=2, estimated_minutes=10),
@@ -99,8 +99,34 @@ def test_waiting_for_the_previous_step_counts_as_busy() -> None:
     ]
     finishers = [worker(c, operations=["FIN"], can_cut=False) for c in ("C02", "C03")]
     proposal = plan(cards, worker(), *finishers)
-    assert order_of(proposal, "C02") == [2]
-    assert order_of(proposal, "C03") == [3, 4]
+    assert order_of(proposal, "C02") == [3, 2]
+    assert order_of(proposal, "C03") == [4]
+
+
+def test_nobody_waits_while_an_urgent_card_is_ready() -> None:
+    """La journée du 24 décembre : C05 gardait la finition du lot 1 et ne faisait rien, alors que
+    l'assemblage du lot 3, urgent aussi, était prêt."""
+    cards = [
+        card(
+            10 * lot + step,
+            order_id=9,
+            urgent=True,
+            batch_number=lot,
+            step=step,
+            operation=operation,
+            estimated_minutes=minutes,
+        )
+        for lot in (1, 2, 3)
+        for step, operation, minutes in ((1, "ASM", 160), (2, "SUR", 85), (3, "FIN", 85))
+    ]
+    team = [
+        worker("C01", operations=["ASM", "SUR"]),
+        worker("C03", operations=["ASM", "SUR"]),
+        worker("C04", operations=["FIN", "SUR"]),
+        worker("C05", operations=["ASM", "FIN"]),
+    ]
+    proposal = plan(cards, *team)
+    assert [order_of(proposal, c)[0] for c in ("C01", "C03", "C05")] == [11, 21, 31]
 
 
 def test_file_order_decides_between_urgency_and_due_date() -> None:
@@ -210,6 +236,17 @@ def test_rules_the_code_cannot_follow_are_refused(text: str, field: str) -> None
     assert getattr(err.value, field)
 
 
+def lot_before(card: CardView, cards: list[CardView]) -> bool:
+    """Une étape précédente du même lot est encore à finir."""
+    lot = (card.order_id, card.variant, card.batch_number)
+    return any(
+        c.kind == "batch"
+        and (c.order_id, c.variant, c.batch_number) == lot
+        and (c.step or 0) < (card.step or 0)
+        for c in cards
+    )
+
+
 # Ateliers tirés au hasard ---------------------------------------------------------------------
 OPERATIONS = ["ASM", "BRODE", "FIN"]
 
@@ -261,7 +298,7 @@ def random_workshop(rng: random.Random) -> Snapshot:
 
 
 @pytest.mark.parametrize("rules", [RULES, SAME], ids=["en service", "même ouvrière"])
-def test_random_workshops_are_never_refused_and_urgent_work_never_waits(rules: Rules) -> None:
+def test_random_workshops_are_never_refused_and_ready_urgent_work_never_waits(rules: Rules) -> None:
     rng = random.Random(20270115)
     for _ in range(1000):
         snapshot = random_workshop(rng)
@@ -272,4 +309,9 @@ def test_random_workshops_are_never_refused_and_urgent_work_never_waits(rules: R
         for w in snapshot.workers:
             queue = [cards[i] for i in order_of(proposal, w.code)]
             own = [c for c in queue if c.id != w.current_card_id and c.held_by != w.code]
-            assert [c.urgent for c in own] == sorted((c.urgent for c in own), reverse=True)
+            # Une étape urgente peut passer après un lot ordinaire si elle attend la précédente.
+            ready = [c for c in own if not (c.kind == "batch" and lot_before(c, snapshot.cards))]
+            for urgent in ready:
+                if urgent.urgent:
+                    before = own[: own.index(urgent)]
+                    assert all(c.urgent for c in before), snapshot
