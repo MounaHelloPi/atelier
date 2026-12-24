@@ -498,6 +498,10 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Une commande annulée par « Tout annuler » disparaît de « À faire », de « Planifier » et de « Commande urgente » ; elle reste dans « Ordres », marquée « Annulé ».
 - Eval : 31 cas. Un départ prévu plus tard ne donne plus de carte ; trois cas ajoutés (plusieurs changements, commande ambiguë, machine en panne).
 
+## 46. Démo de la planification autonome (22 décembre 2026, **décidé par Claude**)
+- Article « Pantalon large » ajouté à la semaine de démo, jamais commandé : l'atelier connaît une référence, la boutique simulée quinze. L'exemple de la propriétaire montre ainsi les références ajoutées.
+- Déroulé revu : plan sans agent d'abord, puis la phrase à plusieurs changements ; l'ancienne étape « un ordre simple par le chat » est retirée. Un test garde les nombres annoncés à l'étape 5.
+
 ## 47. Session close après inactivité (22 décembre 2026, **décidé par Claude**, ADR 0040, demande de la porteuse du projet)
 - La porteuse du projet a demandé une session plus courte que 12 heures ; les valeurs (15 minutes sans action, 8 heures au plus) sont un choix de Claude, constantes de `src/atelier/auth.py`.
 - Sans migration : `expires_at` avance à chaque action, une écriture par minute au plus. Un GET htmx est un rechargement automatique et ne prolonge rien.
