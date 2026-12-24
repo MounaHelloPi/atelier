@@ -3,7 +3,6 @@
 Seulement ce que Claude ne peut pas faire ou décider seul, et les écarts connus. L'ordre général est dans `docs/FEUILLE-DE-ROUTE.md`. L'ancienne liste, avec ses numéros (« point 4 », « point 9 »…), est dans `docs/archive/A-FAIRE-2026-12-22.md`.
 
 ## À faire
-- [ ] **Relancer l'eval** (environ 0,32 $), sur la branche `claude/project-thread-0p2p8p` : `git pull`, puis `python -m tools.eval --nom lot-agent`. Verdict attendu : « accepté » sur les 31 cas. Ensuite, dire à Claude de fusionner les PR 118, 112 puis 113.
 - [ ] **Faire essayer l'outil** à une ou deux personnes qui ne le connaissent pas, 10 minutes, sans les aider : « Préparer ma journée » sur une base vide, puis le pointage. Noter où elles hésitent.
 - [ ] **Répéter la démo dans Docker**, connectée puis avec le plan B (`docs/demo.md`). Points à vérifier : `docs/FEUILLE-DE-ROUTE.md`.
 - [ ] **Tourner la vidéo de secours** pendant une répétition réussie.
