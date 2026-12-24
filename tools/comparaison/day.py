@@ -105,8 +105,8 @@ class DayRun:
     # Préparation
     def _play_past_week(self) -> None:
         """Même matin pour les deux versions : mêmes articles, et le même plan pour le passé."""
-        if hasattr(demo, "build_plan"):
-            demo.build_plan = lambda snapshot, rules: propose(snapshot)
+        if hasattr(demo, "past_plan"):
+            demo.past_plan = propose
         else:
             demo.propose = propose
         demo.ARTICLES = dict(list(demo.ARTICLES.items())[:3])
