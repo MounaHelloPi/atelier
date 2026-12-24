@@ -105,11 +105,10 @@ _SCREENS = [
     r"/ordres/\d+/coupe",
     r"/ordres/\d+",
     r"/articles/\d+/fiche",
-    r"/imprevus/\d+",
     r"/plan/manuel",
     r"/journee/articles/\d+",
-    r"/journee/(?:equipe|commandes|soucis|plan)",
-    r"/(?:assistant|a-faire|envois|ordres|plan|imprevus|blocages|ouvrieres|articles|operations)",
+    r"/journee/(?:equipe|commandes|plan)",
+    r"/(?:assistant|a-faire|envois|ordres|plan|ouvrieres|articles|operations)",
 ]
 _SCREEN_KEYS = {
     "a-faire": "todo.title",
@@ -117,8 +116,6 @@ _SCREEN_KEYS = {
     "journee": "day.title",
     "ordres": "nav.orders",
     "plan": "nav.day_plan",
-    "imprevus": "nav.incidents",
-    "blocages": "nav.issues",
     "ouvrieres": "nav.workers",
     "articles": "nav.sheets",
     "operations": "nav.operations",
@@ -148,8 +145,6 @@ def _describe_screen(screen: str, locale: str) -> str:
         return f"{page} n° {number}"
     if parts[0] == "articles" and number:
         return f"fiche technique de l'article n° {number}"
-    if parts[0] == "imprevus" and number:
-        return f"imprévu n° {number}"
     key = _SCREEN_KEYS.get(parts[0])
     return translate(locale, key) if key else "accueil"
 

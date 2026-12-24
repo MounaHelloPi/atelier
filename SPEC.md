@@ -47,7 +47,7 @@ Construit par le code (ADR 0038), sans agent ni clé API :
 - À tout moment, la propriétaire peut choisir une commande urgente dans la liste ou en ajouter une, corriger la présence d'une ouvrière et relancer la planification.
 - Délai impossible : alerte visible sur le plan, l'ordre des priorités ne change pas. Sans horaires de travail connus, elle ne signale que les retards certains.
 - Règle facultative « même ouvrière pour tout le lot » : connue du code, non activée (ADR 0041).
-- **Reste confié à l'agent** : le plan demandé depuis un imprévu en texte libre de l'écran Soucis (à décider, `docs/A-FAIRE.md`).
+- Un imprévu se note par formulaire ou se dit à l'assistant ; il n'y a pas d'écran Soucis (ADR 0045).
 
 ### Suivi
 - Chaque ouvrière tape son code : arrivée, début et fin de lot, départ (ADR 0015).
@@ -55,7 +55,7 @@ Construit par le code (ADR 0038), sans agent ni clé API :
 - Tableau « À faire » : ce qui attend une décision, ce qui est en cours, ce qui est fini aujourd'hui. Rangé par le code, jamais par ouvrière.
 - **Lots par commande** (décision du 23 décembre 2026, fait) : la propriétaire peut à tout moment voir les lots dans une liste de tâches. La commande regroupe ses lots, comme un « epic » regroupe ses tickets dans Jira : on voit l'avancement de la commande, puis chaque lot et son état (à faire, en cours, bloqué, terminé). L'état vient des pointages, rien n'est déplacé à la main, et aucune ouvrière n'est nommée.
 - Grand écran : prénom, lot en cours, lot suivant. Jamais de motif, de retard ni de note.
-- Imprévus en texte libre : l'agent reformule et demande ce qui manque, puis un plan est proposé. Rappel à l'écran de ne pas écrire de nom. Journée « à compléter » marquée sur l'imprévu, sans effet en démo (ADR 0024).
+- Imprévus en texte libre : dits à l'assistant, qui propose un lot de changements avec son plan (ADR 0039 et 0045). Rappel à l'écran de ne pas écrire de nom.
 - Sortie en cours de journée : code à la sortie et au retour ; durée seule, jamais le motif ; temps déduit du lot en cours. Le lot peut être repris par une autre. Un nouveau plan est proposé après 30 minutes sans retour (réglable) ; bouton « replanifier » disponible avant.
 - La propriétaire corrige les pointages (tracé, motif).
 - Consigne fausse : bouton « pause » sur l'opération, correction tracée, replanification. Hors démo : après la démo (ADR 0024).

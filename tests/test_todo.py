@@ -164,7 +164,7 @@ def test_page_never_names_a_worker(client: TestClient) -> None:
     assert "Lot 1" in lots and "Lot 2" in lots  # les lots sont rangés sous leur commande
     assert str(escape(translate("fr", "lot.state.running", operation="Assemblage"))) in lots
     assert "Amel" not in main and "A1" not in main
-    assert "<form" not in main  # lecture seule
+    assert "<form" not in main.split('id="todo-orders"', 1)[0]  # rien ne se décide ici
 
 
 def test_menu_shows_how_many_decisions_wait(client: TestClient) -> None:

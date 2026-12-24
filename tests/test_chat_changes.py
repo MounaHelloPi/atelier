@@ -506,7 +506,7 @@ def test_cancelled_order_is_no_longer_offered(client: TestClient, script: Script
     confirm(client)
     undo(client)
     paths = ("/", "/a-faire", "/planifier", "/journee/urgence", "/journee/commandes", "/plan")
-    for path in (*paths, "/blocages", "/journee/soucis", "/envois"):
+    for path in (*paths, "/envois"):
         page = client.get(path).text.split('id="chat"')[0]
         assert "Pantalon large, " not in page and WIDE[0] not in page, path
     assert html("order_status.cancelled") in client.get("/ordres").text

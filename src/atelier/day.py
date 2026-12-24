@@ -1,8 +1,7 @@
 """Démarche guidée « Préparer ma journée » (tâche 3.10, ADR 0031) : où en est la journée.
 
 L'avancement n'est pas enregistré, il se lit dans les données de l'atelier : on peut donc
-s'arrêter, passer par un autre écran ou par le chat, puis reprendre au bon endroit. Seule la
-réponse « aucun souci aujourd'hui » n'existe nulle part ailleurs : elle est notée au journal.
+s'arrêter, passer par un autre écran ou par le chat, puis reprendre au bon endroit.
 """
 
 import re
@@ -12,14 +11,8 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from atelier.clock import workshop_day
-from atelier.events import record_event
-from atelier.machines import machines
 from atelier.models import (
     CLOSED_ORDERS,
-    Blockage,
-    Event,
-    Incident,
     Operation,
     OrderStatus,
     Plan,
@@ -32,11 +25,9 @@ from atelier.planning.schemas import PlanProposal, Snapshot
 from atelier.planning.service import build_snapshot, current_plan, pending_plan, plan_as_proposal
 from atelier.planning.verifier import verify
 
-NO_ISSUE = "day.no_issue"
 URLS = {
     "team": "/journee/equipe",
     "orders": "/journee/commandes",
-    "issues": "/journee/soucis",
     "plan": "/journee/plan",
 }
 # Raisons de refaire le plan suivi. L'ordre choisi par une ouvrière au pointage n'en est pas une.
@@ -84,28 +75,6 @@ def plan_still_holds(session: Session, snapshot: Snapshot) -> bool:
     return plan is not None and pending_plan(session) is None and _holds(plan, snapshot)
 
 
-def _issues_answered(session: Session, at: datetime) -> bool:
-    today = workshop_day(at)
-    said_none = (
-        session.query(Event)
-        .filter_by(kind=NO_ISSUE, entity="day", entity_id=today.toordinal())
-        .first()
-    )
-    if said_none is not None or session.query(Incident).filter_by(day=today).first() is not None:
-        return True
-    if any(m.down_since and workshop_day(m.down_since) == today for m in machines(session)):
-        return True
-    last = session.query(Blockage).order_by(Blockage.opened_at.desc()).first()
-    return last is not None and workshop_day(last.opened_at) == today
-
-
-def record_no_issue(session: Session, at: datetime, *, actor: str) -> None:
-    if not _issues_answered(session, at):
-        day = workshop_day(at).toordinal()
-        record_event(session, kind=NO_ISSUE, entity="day", entity_id=day, actor=actor)
-        session.flush()
-
-
 def build_day(session: Session, at: datetime, *, min_batches: int) -> Day:
     snapshot = build_snapshot(session, at, min_batches=min_batches)
     present = any(w.present for w in snapshot.workers)
@@ -117,7 +86,6 @@ def build_day(session: Session, at: datetime, *, min_batches: int) -> Day:
         steps=[
             DayStep("team", present),
             DayStep("orders", running.first() is not None),
-            DayStep("issues", _issues_answered(session, at)),
             DayStep("plan", plan_still_holds(session, snapshot)),
         ],
         anyone_present=present,

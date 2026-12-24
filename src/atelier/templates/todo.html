@@ -4,6 +4,7 @@
 {% block content %}
 <div class="page-head"><h1>{{ t("todo.title") }}</h1><a class="action quiet" href="/journee/nouvelle-commande">{{ t("home.new_order") }}</a></div>
 {% if launched %}<p role="status">{{ t("todo.launched", order=launched) }} <a class="text-link" href="/planifier">{{ t("home.hero.choose.act") }}</a></p>{% endif %}
+{% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
 {# Seul ce bloc se met à jour seul : les commandes ouvertes par la propriétaire le restent. #}
 <section id="todo-decide" aria-labelledby="todo-decide-title" hx-get="/a-faire" hx-select="#todo-decide" hx-swap="outerHTML" hx-trigger="every 30s">
   <h2 id="todo-decide-title">{{ t("home.decisions") }}</h2>
@@ -15,14 +16,15 @@
   {% if todo.orders %}<div class="rows">
   {% for o in todo.orders %}{% set due = o.due_date.strftime("%d/%m/%Y") %}
   <article class="row order" id="commande-{{ o.id }}">
-    <details>
+    <details{% if opened == o.id %} open{% endif %}>
       <summary class="line">{{ garment(garment_of(o.article)) }}
-        <span class="grow"><strong>{{ t("order.name", article=o.article, order=o.id) }}</strong>{% if o.urgent %} <span class="tag">{{ t("orders.urgent") }}</span>{% endif %}
+        <span class="grow"><strong>{{ t("order.name", article=o.article, order=o.id) }}</strong>{% if o.urgent %} <span class="tag">{{ t("orders.urgent") }}</span>{% endif %}{% for cause in holds[o.id].causes %} <span class="tag">{{ t("hold.tag", cause=t(cause_key(cause))|lower) }}</span>{% endfor %}
         <span class="soft">{{ t("todo.progress", date=due, ready=o.ready, total=o.total) }}</span>
         <progress max="100" value="{{ o.percent }}" aria-hidden="true"></progress></span>
         <span class="more-label"><span class="when-closed">{{ t("todo.see_lots") }}</span><span class="when-open">{{ t("todo.hide_lots") }}</span></span>
       </summary>
       <div class="lots">{% for lot in o.lots %}{% include "_lot.html" %}{% endfor %}
+      {% include "_hold.html" %}
       <a class="text-link" href="/ordres/{{ o.id }}">{{ t("todo.see_order") }}</a></div>
     </details>
   </article>

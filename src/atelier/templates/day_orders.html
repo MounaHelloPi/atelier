@@ -26,6 +26,6 @@
 <h2>{{ t("day.orders.running") }}</h2>
 <ul class="day-list">{% for o in running %}<li>{{ line(o) }}{{ urgency(o) }}</li>{% endfor %}</ul>
 {% include "_review_plan.html" %}
-<p><a class="action" href="/journee/soucis">{{ t("day.orders.none") }}</a></p>
+<p><a class="action" href="/journee/plan">{{ t("day.orders.none") }}</a></p>
 {% endif %}
 {% endblock %}

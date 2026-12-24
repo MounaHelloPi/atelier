@@ -23,7 +23,6 @@ from atelier.machines import (
 from atelier.main import create_app
 from atelier.models import BlockageCause, Card, CardKind, Event, Machine
 from atelier.planning.service import build_snapshot, manual_plan, validate_plan
-from atelier.stoppages import build_stoppages
 from tests.owner import login_owner
 from tests.test_blockages import NOW, _plan, _workshop
 
@@ -80,20 +79,6 @@ def test_the_cause_of_one_batch_comes_first(session: Session, ids: dict[str, int
     open_blockage(session, BlockageCause.MATERIAL, at=NOW, actor="owner", card_id=ids["FIN1"])
     set_down(session, _add(session, "F1", ids["FIN"]), at=NOW, actor="owner")
     assert _blocked(session) == {ids["FIN2"]}
-
-
-def test_stoppages_name_the_work_once(session: Session, ids: dict[str, int]) -> None:
-    set_down(session, _add(session, "F1", ids["FIN"]), at=NOW, actor="owner")
-    (row,) = build_stoppages(session, NOW).rows
-    assert (row.cause, row.operation, row.cards, row.blockage_id) == (
-        "machine",
-        "Finition",
-        2,
-        None,
-    )
-    open_blockage(session, BlockageCause.OTHER, at=NOW, actor="owner", operation_id=ids["FIN"])
-    (row,) = build_stoppages(session, NOW).rows
-    assert row.cause == "other"
 
 
 def test_the_wall_board_skips_the_stopped_work(session: Session, ids: dict[str, int]) -> None:
@@ -162,7 +147,6 @@ def test_screen_adds_breaks_and_repairs_a_machine(client: TestClient) -> None:
     page = client.get("/machines").text
     assert text("machine.stopped", work="Finition") in page
     assert text("more.broken", count=1) in client.get("/plus").text
-    assert text("issue.machine_down", name="Surfileuse") in client.get("/blocages").text
 
     assert _post(client, "/machines/1/marche") == 200
     assert text("machine.stopped", work="Finition") not in client.get("/machines").text
