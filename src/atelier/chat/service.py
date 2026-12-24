@@ -52,6 +52,7 @@ from atelier.chat.tools import (
     waiting_plan,
 )
 from atelier.clock import to_local, workshop_day
+from atelier.db import trial
 from atelier.events import record_event
 from atelier.i18n import translate
 from atelier.models import (
@@ -543,12 +544,10 @@ def renew_changes(
     """Lot périmé (ADR 0039) : rien n'est appliqué ; les mêmes changements sont simulés sur
     l'atelier d'aujourd'hui et montrés dans une nouvelle carte."""
     changes = ChangesDraft.model_validate(card.payload).changes
-    try:
+    with trial(session):
         result = apply_changes(
             session, shop, changes, at=at, min_batches=min_batches, actor="chat", locale=locale
         ).result
-    finally:
-        session.rollback()
     if card.status is not ChatCardStatus.PENDING:
         return  # décidée entre-temps par un autre clic
     message = ChatMessage(

@@ -21,6 +21,7 @@ from atelier.home import build_home
 from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import (
+    Article,
     Base,
     Blockage,
     BlockageCause,
@@ -39,6 +40,7 @@ from atelier.models import (
 )
 from atelier.planning.service import current_plan, replay_decision
 from atelier.punching import exit_in_progress, is_present, operation_time, punch
+from tests.database import database_url
 from tests.owner import login_owner
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,7 +48,7 @@ NOW = datetime(2027, 1, 15, 8, 0)  # UTC : 9 h à Tunis, le jour de la démo
 
 
 def _filled() -> Session:
-    engine = make_engine("sqlite://")
+    engine = make_engine(database_url())
     create_all(engine)
     session = make_session_factory(engine)()
     fill(session, NOW)
@@ -186,7 +188,7 @@ def test_simulated_time_drives_the_whole_application() -> None:
 def test_start_date_comes_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ATELIER_DEMO_NOW", raising=False)
     monkeypatch.delenv("ATELIER_DEMO_SKUS", raising=False)
-    assert load_settings().demo_now is None and load_settings().demo_skus == ()
+    assert load_settings().demo_now is None and load_settings().demo_skus == DEMO_SKUS
     monkeypatch.setenv("ATELIER_DEMO_NOW", "2027-01-15T09:00")
     assert load_settings().demo_now == datetime(2027, 1, 15, 9, 0)
     assert load_settings().demo_skus == DEMO_SKUS
@@ -198,7 +200,7 @@ def test_start_date_comes_from_the_environment(monkeypatch: pytest.MonkeyPatch) 
 
 @pytest.fixture
 def demo_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    url = f"sqlite:///{(tmp_path / 'demo.db').as_posix()}"
+    url = database_url(tmp_path / "demo.db")
     monkeypatch.setenv("DATABASE_URL", url)
     monkeypatch.setenv("ATELIER_DEMO_NOW", "2027-01-15T09:00")
     monkeypatch.delenv("ATELIER_SHOP_URL", raising=False)
@@ -245,7 +247,7 @@ def _home(app):  # type: ignore[no-untyped-def]
 def test_without_the_variable_nothing_is_simulated(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ATELIER_DEMO_NOW", raising=False)
     simulate(lambda: NOW)
-    app = create_app(database_url="sqlite://", replan_check_seconds=None)
+    app = create_app(database_url=database_url(), replan_check_seconds=None)
     create_all(app.state.engine)
     assert clock.simulated() is None
     with TestClient(app) as client:
@@ -253,33 +255,86 @@ def test_without_the_variable_nothing_is_simulated(monkeypatch: pytest.MonkeyPat
         assert translate("fr", "demo.banner") not in client.get("/").text
 
 
-def test_command_refuses_to_run_without_a_date(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+# Données de départ (ADR 0049) --------------------------------------------------------------
+@pytest.mark.parametrize("hour", [6, 20])
+def test_starting_data_stop_the_evening_before(session: Session, hour: int) -> None:
+    """À toute heure, le même atelier : des lots ouverts depuis hier, personne encore arrivé."""
+    now = datetime(2026, 12, 28, hour, 0)  # un lundi
+    fill(session, now, play_today=False)
+    last = max(session.scalars(select(Punch.at)))
+    assert to_local(last).date().isoformat() == "2026-12-25"  # vendredi
+    workers = session.scalars(select(Worker)).all()
+    assert len(workers) == 6 and not any(is_present(session, w, now) for w in workers)
+    cards = session.scalars(select(Card)).all()
+    assert any(c.status is CardStatus.PAUSED for c in cards)
+    assert not any(c.status is CardStatus.IN_PROGRESS for c in cards)
+    assert BlockageCause.MATERIAL in {b.cause for b in open_blockages(session)}
+
+
+def test_command_fills_the_real_workshop_at_the_real_time(
+    demo_file: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.delenv("ATELIER_DEMO_NOW", raising=False)
-    assert main([]) == 1
-    assert "ATELIER_DEMO_NOW" in capsys.readouterr().out
+    monkeypatch.delenv("ATELIER_DEMO_NOW")
+    assert main(["--si-vide"]) == 0
+    assert translate("fr", "demo.ready") in capsys.readouterr().out
+    engine = make_engine(demo_file)
+    with make_session_factory(engine)() as s:
+        age = utc_now() - max(s.scalars(select(Punch.at)))
+        assert timedelta(0) < age < timedelta(days=5)
+        first = s.scalars(select(Event).order_by(Event.id)).all()
+    assert main(["--si-vide"]) == 0  # au redémarrage : rien n'est ajouté
+    with make_session_factory(engine)() as s:
+        assert len(s.scalars(select(Event)).all()) == len(first)
+    engine.dispose()
+    with TestClient(create_app(replan_check_seconds=None)) as client:
+        login_owner(client)
+        page = client.get("/")
+        assert page.status_code == 200 and translate("fr", "demo.banner") not in page.text
+
+
+def test_empty_workshop_says_where_to_start() -> None:
+    app = create_app(database_url=database_url(), replan_check_seconds=None)
+    create_all(app.state.engine)
+    with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
+        page = c.get("/").text
+        assert translate("fr", "setup.title") in page
+        assert 'class="rail"' in page  # même image qu'à l'accueil habituel
+        assert page.index('href="/journee/equipe"') < page.index('href="/machines"')
+        with app.state.session_factory() as s:
+            s.add(Worker(code="A1", first_name="Une"))
+            s.commit()
+        assert c.get("/").text.count(translate("fr", "day.state.done")) == 1
+        with app.state.session_factory() as s:
+            s.add(Article(name="Hoodie"))
+            s.commit()
+        assert translate("fr", "setup.title") not in c.get("/").text
 
 
 # Docker ----------------------------------------------------------------------------------
-def test_docker_demo_opens_the_usual_workshop_so_it_can_be_left() -> None:
-    """Un mode ou une base imposés ici empêcheraient « Revenir à mon atelier » (ADR 0046)."""
-    demo = yaml.safe_load((ROOT / "compose.demo.yaml").read_text(encoding="utf-8"))
-    assert list(demo) == ["services"] and list(demo["services"]["atelier"]) == ["command"]
-    command = demo["services"]["atelier"]["command"][-1]
-    order = [command.index(s) for s in ("alembic upgrade", "atelier.demo_mode", "uvicorn")]
+def test_docker_fills_an_empty_database_before_serving() -> None:
+    compose = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
+    command = compose["services"]["atelier"]["command"][-1]
+    order = [command.index(s) for s in ("alembic upgrade", "atelier.demo --si-vide", "uvicorn")]
     assert order == sorted(order)
 
 
-def test_docker_fallback_has_its_own_database_and_no_shop() -> None:
-    demo = yaml.safe_load((ROOT / "compose.secours.yaml").read_text(encoding="utf-8"))
+class _ComposeLoader(yaml.SafeLoader):
+    """`!override` remplace une liste du premier fichier : ici, la liste elle-même."""
+
+
+_ComposeLoader.add_constructor("!override", lambda loader, node: loader.construct_sequence(node))
+
+
+def test_docker_fallback_does_not_need_postgresql_nor_the_shop() -> None:
+    text = (ROOT / "compose.secours.yaml").read_text(encoding="utf-8")
+    demo = yaml.load(text, Loader=_ComposeLoader)
     service = demo["services"]["atelier"]
-    assert service["environment"]["ATELIER_AUTH"] == "desactivee"
-    assert service["environment"]["ATELIER_DEMO_NOW"]
+    environment = service["environment"]
+    assert environment["ATELIER_AUTH"] == "desactivee" and environment["ATELIER_DEMO_NOW"]
+    assert environment["DATABASE_URL"] == "sqlite:////data/atelier.db"
+    assert environment["ATELIER_SHOP_URL"] == ""
     assert service["volumes"] == ["atelier-demo:/data"]
     assert demo["volumes"]["atelier-demo"]["name"] == "atelier-demo"
-    assert service["environment"]["ATELIER_SHOP_URL"] == ""
-    command = service["command"][-1]
-    assert command.index("alembic upgrade") < command.index("atelier.demo --si-vide")
-    assert command.index("atelier.demo") < command.index("uvicorn")
+    assert "depends_on: !override" in text and service["depends_on"] == ["boutique"]
     assert "ANTHROPIC_API_KEY" not in str(demo)

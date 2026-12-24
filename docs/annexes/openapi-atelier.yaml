@@ -3,13 +3,13 @@ info:
   title: Contrat atelier / boutique
   version: 0.3.2
   description: |
-    Annexe de référence (jalon 6, ADR 0029, 0047). La source de vérité reste le code de la
+    Annexe de référence (jalon 6, ADR 0029, 0048). La source de vérité reste le code de la
     boutique : l'OpenAPI exporté par springdoc doit être conforme à cette annexe (test de
     conformité). Tout changement de cette annexe ouvre un ticket dans le dépôt de l'atelier.
     Version 0.3.2 : `batch_id` doit contenir au moins un caractère non blanc (`pattern: '\S'`) ;
       un `batch_id` fait seulement d'espaces est refusé (422).
     Version 0.3.1 : réponse 429 (débit par clé dépassé, en-tête Retry-After, ADR 0049).
-    Version 0.3.0 : deux échanges seulement (ADR 0047). Ajout de la vérification d'une référence ;
+    Version 0.3.0 : deux échanges seulement (ADR 0048). Ajout de la vérification d'une référence ;
     retrait des listes de référence, de la création d'article, de la lecture des commandes et du
     webhook `order.created`. Les articles sont créés dans le back-office de la boutique.
     Version 0.2.1 : ETag sur reference-lists, détail des erreurs 422.
@@ -19,7 +19,7 @@ info:
     Règles communes :
     - Stock : l'atelier envoie des entrées (pièces contrôlées entrées en stock), jamais une valeur
       absolue ; la boutique seule décrémente le stock (expédition) (ADR 0030).
-    - Écriture idempotente : `batch_id` propre à chaque envoi (ADR 0030, 0047).
+    - Écriture idempotente : `batch_id` propre à chaque envoi (ADR 0030, 0048).
     - Erreurs : `application/problem+json` (RFC 7807).
     - Aucune donnée personnelle (ni ouvrière, ni cliente) ne transite par ce contrat.
 servers:

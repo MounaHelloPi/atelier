@@ -648,5 +648,16 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Nouvel article : son nom, puis les minutes par travail, à zéro pour ce qui ne sert pas. L'ordre est celui de la liste ; la fiche permet ensuite de le changer.
 - Simulation en ligne : l'étape « Un souci ? » disparaît ; la matière se note sur la commande, les machines sous les commandes.
 
+## 70. PostgreSQL et une seule base (24 décembre 2026, demandés par la porteuse du projet, le reste **décidé par Claude**)
+- PostgreSQL 17 dans `compose.yaml`, volume `atelier-postgres` (ADR 0048). Remplace le §1 (« SQLite par défaut ») et les lignes sur SQLite pour l'installation Docker.
+- Une seule base ; les données de départ sont écrites au démarrage si elle est vide (ADR 0049). Remplace le §66.
+- Les données de départ s'arrêtent la veille au soir, quelle que soit l'heure du remplissage : la propriétaire commence sa journée elle-même.
+- Un essai de l'assistant rend les numéros qu'il a pris (`atelier.db.trial`). Écarté : comparer les lots sans leurs numéros, car les numéros auraient continué à sauter à l'écran.
+- La boutique factice connaît le pantalon large : la phrase de la démo passe maintenant par elle.
+- Références acceptées sans boutique : celles des données de départ, avec ou sans date simulée.
+- Texte trop long ou nombre trop grand envoyé hors formulaire : refus 422, au lieu d'une erreur 500 de PostgreSQL.
+- Plan B gardé sur SQLite, avec sa base à part : il doit marcher si PostgreSQL ne démarre pas.
+- Tests : SQLite par défaut, PostgreSQL avec `ATELIER_TEST_DATABASE_URL`. La CI fait les deux.
+
 ## Écarts à traiter (résumé)
-déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
+aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

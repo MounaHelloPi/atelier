@@ -30,6 +30,7 @@ from atelier.models import (
 from atelier.orders import create_order
 from atelier.punching import punch
 from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.fake_anthropic import FakeClient, Response, submit
 from tests.owner import login_owner
 
@@ -57,7 +58,7 @@ def script() -> Script:
 @pytest.fixture
 def client(script: Script) -> Iterator[TestClient]:
     app = create_app(
-        database_url="sqlite://",
+        database_url=database_url(),
         shop=FakeShop(SHOP),
         clock=lambda: NOW,
         agent_client=script,

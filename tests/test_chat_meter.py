@@ -8,10 +8,11 @@ from fastapi.testclient import TestClient
 
 from atelier.chat.agent import CHAT_TOOLS
 from atelier.chat.meter import last_meter, tokens_today
-from atelier.clock import running_at
+from atelier.clock import simulate
 from atelier.i18n import load_catalog, translate
 from atelier.models import Event
 from tests.fake_anthropic import Response, Usage, connection_error, tool_use
+from tests.owner import login_owner
 from tests.test_chat import FORM, T0, Script, client, db, say, script, send, shop
 
 __all__ = ["client", "script", "shop"]  # fixtures
@@ -19,10 +20,11 @@ NOW = T0 + timedelta(hours=2)
 
 
 @pytest.fixture(autouse=True)
-def _same_clock() -> Any:
+def _same_clock(client: TestClient) -> Any:
     """Le journal prend la même heure que l'écran."""
-    with running_at(lambda: NOW):
-        yield
+    simulate(lambda: NOW)  # après la création de l'application, qui remet l'heure réelle
+    login_owner(client)  # la session ouverte à l'heure réelle est déjà close à celle-ci
+    yield
 
 
 def _call(*tools: str, usage: Usage) -> Response:

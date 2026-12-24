@@ -11,6 +11,7 @@ from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import OrderStatus, ProductionOrder
 from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
@@ -24,7 +25,7 @@ def shop() -> FakeShop:
 
 @pytest.fixture
 def client(shop: FakeShop) -> Iterator[TestClient]:
-    app = create_app(database_url="sqlite://", shop=shop, clock=lambda: NOW)
+    app = create_app(database_url=database_url(), shop=shop, clock=lambda: NOW)
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
         login_owner(c)
@@ -245,7 +246,7 @@ class _EmptyQuery:
 
 def test_demo_skus_setting_feeds_the_default_shop(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ATELIER_DEMO_SKUS", "DEMO-1, DEMO-2")
-    app = create_app(database_url="sqlite://")
+    app = create_app(database_url=database_url())
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
         login_owner(c)

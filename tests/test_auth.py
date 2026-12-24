@@ -11,13 +11,14 @@ from sqlalchemy import select
 from atelier import auth
 from atelier.db import create_all, make_engine, make_session_factory
 from atelier.models import OwnerCredential, OwnerSession, utcnow
+from tests.database import database_url
 
 PASSWORD = "Mot-de-passe-de-test-42"
 
 
 @pytest.fixture
 def session():
-    engine = make_engine("sqlite://")
+    engine = make_engine(database_url())
     create_all(engine)
     with make_session_factory(engine)() as s:
         yield s
@@ -143,7 +144,7 @@ def test_token_digest_is_sha256_hex() -> None:
 
 
 def test_command_definir_mot_de_passe(tmp_path: Path, monkeypatch, capsys) -> None:
-    url = f"sqlite:///{(tmp_path / 'a.db').as_posix()}"
+    url = database_url(tmp_path / "a.db")
     engine = make_engine(url)
     create_all(engine)
     engine.dispose()
@@ -162,7 +163,7 @@ def test_command_definir_mot_de_passe(tmp_path: Path, monkeypatch, capsys) -> No
 
 
 def _unmigrated_or_failing(tmp_path: Path, monkeypatch, *, migrated: bool) -> str:
-    url = f"sqlite:///{(tmp_path / 'b.db').as_posix()}"
+    url = database_url(tmp_path / "b.db")
     if migrated:
         engine = make_engine(url)
         create_all(engine)
@@ -203,7 +204,7 @@ def test_command_on_write_error(tmp_path: Path, monkeypatch, capsys) -> None:
 
 
 def test_command_refuses_mismatch(tmp_path: Path, monkeypatch, capsys) -> None:
-    url = f"sqlite:///{(tmp_path / 'a.db').as_posix()}"
+    url = database_url(tmp_path / "a.db")
     engine = make_engine(url)
     create_all(engine)
     engine.dispose()

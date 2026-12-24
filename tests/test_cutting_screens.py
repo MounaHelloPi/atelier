@@ -11,6 +11,7 @@ from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import Card, CardKind, CardStatus, OrderStatus, ProductionOrder
 from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
@@ -32,7 +33,7 @@ def clock() -> Clock:
 @pytest.fixture
 def client(clock: Clock, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("ATELIER_DEFAULT_BATCH_SIZE", "10")
-    app = create_app(database_url="sqlite://", shop=FakeShop({"H-S": "active"}), clock=clock)
+    app = create_app(database_url=database_url(), shop=FakeShop({"H-S": "active"}), clock=clock)
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
         login_owner(c)
@@ -175,7 +176,7 @@ def test_default_batch_size_from_environment_is_used_on_screen(
     clock: Clock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("ATELIER_DEFAULT_BATCH_SIZE", "8")
-    app = create_app(database_url="sqlite://", shop=FakeShop({"H-S": "active"}), clock=clock)
+    app = create_app(database_url=database_url(), shop=FakeShop({"H-S": "active"}), clock=clock)
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
         login_owner(c)

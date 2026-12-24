@@ -12,6 +12,7 @@ from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import OrderStatus, ProductionOrder, Punch, Shipment, ShipmentStatus
 from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.owner import login_owner
 from tests.test_delivery import L, M, Workshop
 
@@ -21,7 +22,7 @@ FORM = {"content-type": "application/x-www-form-urlencoded"}
 class Screen:
     def __init__(self) -> None:
         self.shop = FakeShop({M: "active", L: "archived"})
-        self.app = create_app(database_url="sqlite://", shop=self.shop)
+        self.app = create_app(database_url=database_url(), shop=self.shop)
         create_all(self.app.state.engine)
         with self.app.state.session_factory() as s:
             ws = Workshop(s, shop=self.shop)

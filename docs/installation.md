@@ -2,13 +2,13 @@
 
 Pour la propriétaire de l'atelier : installer l'atelier sur son poste et essayer le parcours simple, de l'ordre de fabrication à l'entrée en stock à la boutique. Données fictives uniquement. Décision : ADR 0017.
 
-La démo lance deux programmes : **l'atelier** (http://localhost:8000) et **une boutique factice** (http://localhost:8081) qui joue le rôle de la vraie boutique. Rien n'est envoyé à la vraie boutique.
+La démo lance trois programmes : **l'atelier** (http://localhost:8000), **sa base de données** PostgreSQL, qui n'est ouverte à personne d'autre, et **une boutique factice** (http://localhost:8081) qui joue le rôle de la vraie boutique. Rien n'est envoyé à la vraie boutique.
 
-Les deux ne s'ouvrent **que sur ce poste** : ni tablette ni autre ordinateur ne peut s'y connecter (ports liés à `127.0.0.1`), car la connexion de la propriétaire est une version allégée, pas prête pour un réseau (ADR 0034). Les écrans de la propriétaire demandent son mot de passe (§4 ter) ; le pointage et le grand écran restent ouverts sans connexion. Pour la démo, le pointage et le grand écran s'essaient donc dans d'autres onglets du même navigateur.
+L'atelier et la boutique ne s'ouvrent **que sur ce poste** : ni tablette ni autre ordinateur ne peut s'y connecter (ports liés à `127.0.0.1`), car la connexion de la propriétaire est une version allégée, pas prête pour un réseau (ADR 0034). Les écrans de la propriétaire demandent son mot de passe (§4 ter) ; le pointage et le grand écran restent ouverts sans connexion. Pour la démo, le pointage et le grand écran s'essaient donc dans d'autres onglets du même navigateur.
 
 ## 1. Une seule fois : installer
 
-1. Installer **Docker Desktop** (https://www.docker.com/products/docker-desktop/), version récente (Docker Compose 2.24 ou plus : `docker compose version` l'affiche), et le lancer. Attendre que la baleine, en bas de l'écran, indique « Engine running ».
+1. Installer **Docker Desktop** (https://www.docker.com/products/docker-desktop/), version récente (Docker Compose 2.24.4 ou plus : `docker compose version` l'affiche), et le lancer. Attendre que la baleine, en bas de l'écran, indique « Engine running ».
 2. Récupérer le dossier du projet (copie fournie, ou `git clone`).
 3. *Facultatif :* pour écrire à l'agent en texte libre, créer dans le dossier du projet un fichier nommé `.env` contenant une seule ligne :
 
@@ -26,17 +26,19 @@ Ouvrir un terminal (PowerShell sous Windows) dans le dossier du projet, puis :
 
     docker compose up -d --build
 
-Si la clé est enregistrée dans Windows, démarrer plutôt avec ce script, qui la transmet à Docker (ajouter `-Demo` pour ouvrir la semaine de démo) :
+Si la clé est enregistrée dans Windows, démarrer plutôt avec ce script, qui la transmet à Docker :
 
     powershell -ExecutionPolicy Bypass -File tools/docker/demarrer.ps1
 
-La première fois, compter quelques minutes. Ensuite, définir le mot de passe de la propriétaire (§4 ter) si ce n'est pas fait, puis ouvrir http://localhost:8000 dans le navigateur et se connecter. Sans mot de passe défini, chaque page affiche la commande à lancer.
+La première fois, compter quelques minutes : Docker télécharge PostgreSQL, puis l'atelier se remplit de **données de départ** fictives (ouvrières, machines, articles, commandes, une semaine de travail terminée la veille au soir). Une base déjà remplie n'est jamais touchée. Ensuite, définir le mot de passe de la propriétaire (§4 ter) si ce n'est pas fait, puis ouvrir http://localhost:8000 dans le navigateur et se connecter. Sans mot de passe défini, chaque page affiche la commande à lancer.
 
 **Toujours ouvrir http://localhost:8000**, jamais http://127.0.0.1:8000 : pour le navigateur ce sont deux adresses différentes, et un formulaire ouvert par l'une et envoyé vers l'autre est refusé (403, « Envoi refusé ») : l'atelier compare l'origine de chaque envoi (`Origin`, sinon `Referer`) à l'adresse demandée, nom et port (schéma http ou https, casse ignorée) (ADR 0034 point 5, tâche 6.3).
 
-La base de l'atelier est gardée entre deux démarrages (volume Docker `atelier-donnees`). La boutique factice, elle, **oublie tout à chaque démarrage** (redémarrage du poste, `docker compose up -d --build`, plantage) : c'est voulu, mais l'atelier, lui, se souvient de ses envois.
+La base de l'atelier est gardée entre deux démarrages (volume Docker `atelier-postgres`), même après `docker compose down` ou une mise à jour. La boutique factice, elle, **oublie tout à chaque démarrage** (redémarrage du poste, `docker compose up -d --build`, plantage) : c'est voulu, mais l'atelier, lui, se souvient de ses envois.
 
 ## 3. Essayer le parcours simple
+
+Les opérations, articles et ouvrières des données de départ sont déjà là : les étapes 1 à 3 montrent comment en ajouter d'autres.
 
 Le plus simple : sur l'accueil, **Préparer ma journée** guide de l'équipe jusqu'au plan validé, une question par écran. Les étapes ci-dessous passent par le menu et vont jusqu'à l'entrée en stock.
 
@@ -61,28 +63,44 @@ Pour noter ce qui ne va pas : l'écran, ce qui a été fait, ce qui était atten
 
 - Arrêter : `docker compose stop`. Reprendre : `docker compose up -d`.
 - Après une mise à jour du projet : `docker compose up -d --build`.
-- **Repartir de zéro** (efface toute la base de la démo, sans retour possible) : `docker compose down -v`.
+- **Repartir des données de départ** (efface tout ce qui a été fait dans l'atelier, mot de passe compris s'il n'est pas dans `.env`) :
 
-## 4 bis. Mode démo : une semaine déjà remplie
+      docker compose down
+      docker volume rm atelier-postgres
+      docker compose up -d
 
-**Depuis l'écran (ADR 0044) :** « Plus », « Paramètres », « Passer en mode démo ». La base de démo est un fichier à part, à côté de la vôtre ; le mot de passe est le même. La première ouverture prend une demi-minute. « Revenir à mon atelier » n'efface rien. « Remettre la démo à zéro » recommence la semaine.
+  Ne pas utiliser `docker compose down -v`, qui efface aussi l'ancienne base SQLite.
+- **Sauvegarder** l'atelier dans le fichier `atelier.dump` du dossier du projet :
 
-**Ou dès le démarrage :** cette commande ouvre l'atelier directement en mode démo. On en sort de la même façon, par « Revenir à mon atelier ».
+      docker compose exec postgres pg_dump -U atelier -Fc -f /tmp/atelier.dump atelier
+      docker compose cp postgres:/tmp/atelier.dump atelier.dump
 
-    docker compose -f compose.yaml -f compose.demo.yaml up -d --build
+- **Revenir à cette sauvegarde** (remplace l'atelier actuel) :
 
-L'atelier s'ouvre le vendredi 15 janvier 2027 à 9 h, avec une semaine de travail fictive derrière lui : ordres livrés, retouche à prévoir, coupe en attente de matière, brodeuse absente, ordre prêt à lancer. Un bandeau « Mode démo » le rappelle sur chaque écran, avec le lien « Revenir à mon atelier ». Tout fonctionne comme d'habitude ; la boutique est simulée dans l'atelier, donc rien n'apparaît sur http://localhost:8081.
+      docker compose stop atelier
+      docker compose cp atelier.dump postgres:/tmp/atelier.dump
+      docker compose exec postgres pg_restore -U atelier -d atelier --clean --if-exists --single-transaction /tmp/atelier.dump
+      docker compose up -d
 
-Cette base est à part : la base habituelle n'est pas touchée.
+**Mot de passe de la base :** `atelier` par défaut, car elle n'est joignable que par l'atelier. Pour en choisir un autre, ajouter `ATELIER_DB_PASSWORD=…` dans `.env` **avant le premier démarrage** : ensuite, il est gardé dans le volume.
 
-Pour présenter la démo du 15 janvier 2027, la répéter ou en tourner la vidéo de secours : déroulé pas à pas dans `docs/demo.md`.
+## 4 bis. Reprendre une ancienne base SQLite
 
-- **Revenir à l'atelier réel :** « Revenir à mon atelier », en haut de l'écran ou dans « Paramètres ». Lancé par la commande ci-dessus, l'atelier se rouvre en mode démo à chaque redémarrage du poste : pour le travail de tous les jours, le lancer par `docker compose up -d`.
-- **Recommencer la semaine de démo au début :** « Paramètres », « Remettre la démo à zéro ». Ne pas utiliser `docker compose down -v` : il efface **la base habituelle**.
+Seulement pour garder ce qui a été saisi avant le passage à PostgreSQL. Sans cela, l'atelier s'ouvre avec les données de départ, et l'ancienne base reste intacte dans le volume `atelier-donnees`.
 
-Sans Docker, en PowerShell, sur une base neuve :
+La reprise demande une base vide, donc avant le premier démarrage, ou après avoir effacé la nouvelle base :
 
-    $env:DATABASE_URL = "sqlite:///demo.db"; $env:ATELIER_DEMO_NOW = "2027-01-15T09:00"
+    docker compose down
+    docker volume rm atelier-postgres
+    docker compose build
+    docker compose run --rm atelier sh -c "alembic upgrade head && python -m atelier.sqlite_import /data/atelier.db"
+    docker compose up -d
+
+Le message « Ancienne base reprise » donne le nombre de lignes copiées et relues. Le mot de passe de la propriétaire suit. À la première installation, `docker volume rm` répond que le volume n'existe pas : c'est normal.
+
+**Sans Docker**, en PowerShell, sur une base SQLite neuve :
+
+    $env:DATABASE_URL = "sqlite:///essai.db"
     alembic upgrade head
     python -m atelier.demo
     python -m atelier.auth definir-mot-de-passe
@@ -100,7 +118,7 @@ Dans Docker, la même commande dans le conteneur, l'atelier démarré :
 
     docker compose exec atelier python -m atelier.auth definir-mot-de-passe
 
-Le mode démo utilise le même mot de passe ; le remettre à zéro ne l'efface pas.
+Effacer la base efface aussi ce mot de passe ; la seconde façon l'évite.
 
 **2. Dans `.env`** : le mot de passe survit même à un effacement de la base. Produire le haché (saisie masquée, deux fois ; s'affiche sur une ligne qui commence par `scrypt:`) :
 
@@ -110,13 +128,13 @@ puis l'ajouter dans `.env`, à côté de la clé de l'agent, **sans guillemets n
 
     ATELIER_OWNER_PASSWORD_HASH=scrypt:32768:8:1:...
 
-Le haché ne contient jamais `$` : Docker Compose le lit tel quel, sans échappement (vérifié par un test et par `docker compose config`). Après une modification de `.env`, relancer la commande de démarrage (`docker compose up -d`, ou celle du mode démo). Un haché mal copié donne, sur chaque page, « ATELIER_OWNER_PASSWORD_HASH n'est pas un haché valable » : le refaire.
+Le haché ne contient jamais `$` : Docker Compose le lit tel quel, sans échappement (vérifié par un test et par `docker compose config`). Après une modification de `.env`, relancer la commande de démarrage (`docker compose up -d`). Un haché mal copié donne, sur chaque page, « ATELIER_OWNER_PASSWORD_HASH n'est pas un haché valable » : le refaire.
 
 **Fin de session :** la session se ferme après 15 minutes sans action de la propriétaire, et au plus tard 8 heures après la connexion ; un formulaire commencé puis laissé plus de 15 minutes est à ressaisir. Un pointage ne la ferme pas. Tant qu'elle est ouverte, **toute personne qui utilise le même navigateur** peut ouvrir les écrans de la propriétaire. Sur un poste partagé : cliquer **Se déconnecter** avant de le laisser, ou ouvrir le pointage dans un autre profil du navigateur (ou un autre navigateur), sans jamais s'y connecter.
 
 Changer le mot de passe : refaire l'une ou l'autre. Mot de passe oublié : refaire la commande, ou remplacer le haché de `.env` puis redémarrer.
 
-**Plan B de la démo, connexion désactivée :** `docker compose -f compose.yaml -f compose.secours.yaml up -d --build` (ou `demarrer.ps1 -Secours`). Une semaine de démo à part s'ouvre, en mode fixe ; pour en sortir, relancer la commande habituelle. Hors Docker : `ATELIER_DEMO_NOW` et `$env:ATELIER_AUTH = "desactivee"` avant `uvicorn`. Chaque écran affiche alors « Connexion désactivée (mode démo) » et s'ouvre sans mot de passe ; le démarrage est noté au journal. Sans `ATELIER_DEMO_NOW`, ou avec une autre valeur que `active` ou `desactivee`, l'atelier **refuse de démarrer** et l'explique dans `docker compose logs atelier`. Ne pas mettre cette ligne dans `.env` : l'atelier réel refuserait de démarrer.
+**Plan B de la démo, connexion désactivée :** `docker compose -f compose.yaml -f compose.secours.yaml up -d --build atelier` (ou `demarrer.ps1 -Secours`). Une semaine fictive à part s'ouvre, le 15 janvier 2027 à 9 h, dans une base SQLite : ce plan marche même si PostgreSQL ne démarre pas ; pour en sortir, relancer la commande habituelle. Hors Docker : `ATELIER_DEMO_NOW` et `$env:ATELIER_AUTH = "desactivee"` avant `uvicorn`. Chaque écran affiche alors « Connexion désactivée (mode démo) » et s'ouvre sans mot de passe ; le démarrage est noté au journal. Sans `ATELIER_DEMO_NOW`, ou avec une autre valeur que `active` ou `desactivee`, l'atelier **refuse de démarrer** et l'explique dans `docker compose logs atelier`. Ne pas mettre cette ligne dans `.env` : l'atelier réel refuserait de démarrer.
 
 **Toujours lancer l'atelier tel que prévu** (`docker compose`, ou `uvicorn` sans `--host`) : un lancement à la main avec `--host 0.0.0.0` l'ouvrirait au réseau local, ce que l'atelier ne peut pas détecter.
 
@@ -128,12 +146,13 @@ Changer le mot de passe : refaire l'une ou l'autre. Mot de passe oublié : refai
 | « port is already allocated » ou « ports are not available » | Un autre programme utilise le port 8000 ou 8081 (par exemple un autre serveur de l'atelier lancé à la main) : le fermer, ou redémarrer le poste. |
 | La clé est dans `.env` mais « L'agent ne répond pas. » | Vérifier que le fichier ne s'appelle pas `.env.txt` (voir l'étape 3 de l'installation). |
 | « L'agent n'est pas configuré : aucune clé API. » | Docker n'a pas reçu la clé : démarrer avec `tools/docker/demarrer.ps1` (étape 2), puis « Réessayer l'agent » dans le chat. Hors Docker, l'atelier lit seul la clé du compte Windows ; s'il affiche quand même ce message, il a été lancé avec la variable vide, exprès (essai sans agent). |
-| `env_file` ou `required` refusé au démarrage | Docker Compose trop ancien : mettre à jour Docker Desktop. |
+| `env_file`, `required` ou `!override` refusé au démarrage | Docker Compose trop ancien : mettre à jour Docker Desktop. |
 | Le stock de la boutique factice affiche 0 alors que l'ordre est « terminé » | Normal après un redémarrage : la boutique factice a tout oublié, l'envoi a bien eu lieu. Refaire un ordre pour revoir l'entrée en stock. |
-| La page ne s'ouvre pas juste après le démarrage | Attendre quelques secondes ; `docker compose ps` doit montrer l'atelier `healthy`. |
+| L'atelier redémarre sans fin, et ses messages parlent de `password authentication failed` | `ATELIER_DB_PASSWORD` a changé après le premier démarrage : remettre l'ancienne valeur dans `.env`. |
+| La page ne s'ouvre pas juste après le démarrage | Attendre quelques secondes, une à deux minutes la première fois ; `docker compose ps` doit montrer l'atelier `healthy`. |
 | « L'agent ne répond pas. » | Clé absente ou invalide dans `.env`, ou pas d'internet : utiliser les formulaires et **Replanifier**, qui marchent sans agent. Après avoir corrigé `.env` : `docker compose up -d`. |
 | « La boutique ne répond pas » | `docker compose ps` : la boutique doit être `running`. Sinon `docker compose up -d`. |
 | « Aucun mot de passe de la propriétaire n'est défini » | Définir le mot de passe (§4 ter), puis recharger la page. |
 | « Connexion refusée » à la connexion | Mot de passe faux (la réponse prend exprès 2 secondes). Mot de passe perdu : le redéfinir (§4 ter). |
-| L'atelier ne démarre pas, `docker compose logs atelier` parle de `ATELIER_AUTH` | Retirer `ATELIER_AUTH=desactivee` de `.env` hors mode démo, ou corriger la valeur (`active` ou `desactivee`, sans accent). |
+| L'atelier ne démarre pas, `docker compose logs atelier` parle de `ATELIER_AUTH` | Retirer `ATELIER_AUTH=desactivee` de `.env`, ou corriger la valeur (`active` ou `desactivee`, sans accent). |
 | Autre chose | `docker compose logs atelier` et envoyer les dernières lignes à la porteuse du projet. |

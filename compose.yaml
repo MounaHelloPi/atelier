@@ -16,13 +16,46 @@ services:
     environment:
       # Poste d'abord, `.env` ensuite, vide sinon (mode secours).
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      DATABASE_URL: sqlite:////data/atelier.db
+      # Mot de passe à part (PGPASSWORD) : aucun caractère à échapper dans l'adresse.
+      DATABASE_URL: postgresql+psycopg://atelier@postgres/atelier
+      PGPASSWORD: ${ATELIER_DB_PASSWORD:-atelier}
       ATELIER_SHOP_URL: http://boutique:8081
       ATELIER_SHOP_API_KEY: dev-key
     volumes:
+      # Ancienne base SQLite (`atelier.db`), gardée pour la reprise (ADR 0048).
       - atelier-donnees:/data
     depends_on:
-      - boutique
+      postgres:
+        condition: service_healthy
+      boutique:
+        condition: service_started
+    # Tables à jour, puis données de départ si la base est vide (ADR 0049), puis serveur.
+    command:
+      - sh
+      - -c
+      - >-
+        alembic upgrade head && python -m atelier.demo --si-vide &&
+        exec uvicorn --factory atelier.main:create_app --host 0.0.0.0 --port 8000
+    restart: unless-stopped
+
+  # Base de l'atelier (ADR 0048). Aucun port ouvert : seul l'atelier s'y connecte.
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: atelier
+      POSTGRES_DB: atelier
+      # Lu à la création du volume seulement : le changer ensuite demande un ALTER ROLE.
+      POSTGRES_PASSWORD: ${ATELIER_DB_PASSWORD:-atelier}
+      # Même ordre de tri que SQLite, et que d'une version de l'image à l'autre.
+      POSTGRES_INITDB_ARGS: --locale=C --encoding=UTF8
+    volumes:
+      - atelier-postgres:/var/lib/postgresql/data
+    healthcheck:
+      # Par le réseau : pendant sa création, la base ne répond qu'en local.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "atelier", "-d", "atelier"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     restart: unless-stopped
 
   boutique:
@@ -34,6 +67,8 @@ services:
     restart: unless-stopped
 
 volumes:
+  # Noms fixés, sans préfixe de projet : ce sont ceux que donne le guide.
+  atelier-postgres:
+    name: atelier-postgres
   atelier-donnees:
-    # Nom fixé, sans préfixe de projet : c'est celui que donne le guide.
     name: atelier-donnees

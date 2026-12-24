@@ -47,7 +47,7 @@ flowchart LR
 
 ### Avec Docker (démo locale)
 
-Docker Compose 2.24 ou plus. Clé de l'agent facultative, dans un fichier `.env` (modèle : `.env.example`).
+Docker Compose 2.24.4 ou plus. Clé de l'agent facultative, dans un fichier `.env` (modèle : `.env.example`).
 
 ```bash
 docker compose up -d --build
@@ -55,11 +55,7 @@ docker compose up -d --build
 
 Ouvrir http://localhost:8000. Une boutique factice tourne sur http://localhost:8081. Les deux ne s'ouvrent que sur ce poste.
 
-Mode démo, avec une semaine de travail fictive déjà remplie :
-
-```bash
-docker compose -f compose.yaml -f compose.demo.yaml up -d --build
-```
+L'atelier s'ouvre avec une semaine de travail fictive, terminée la veille. Les données sont dans PostgreSQL, gardées dans le volume `atelier-postgres`.
 
 Détails, arrêt et remise à zéro : [docs/installation.md](docs/installation.md).
 
@@ -72,10 +68,10 @@ pip install -e ".[dev]"
 uvicorn --factory atelier.main:create_app --reload
 ```
 
-Mode démo sur une base neuve (PowerShell, comme dans docs/installation.md) :
+Données de départ sur une base SQLite neuve (PowerShell, comme dans docs/installation.md) :
 
 ```powershell
-$env:DATABASE_URL = "sqlite:///demo.db"; $env:ATELIER_DEMO_NOW = "2027-01-15T09:00"
+$env:DATABASE_URL = "sqlite:///essai.db"
 alembic upgrade head
 python -m atelier.demo
 uvicorn --factory atelier.main:create_app
@@ -90,7 +86,7 @@ Sans clé API, seul le texte libre du chat est coupé : les formulaires et « Re
 - Encore confié à l'agent : le plan demandé après un imprévu décrit en texte libre.
 - À venir : proposition de plusieurs changements à la fois par l'agent (en attente de l'eval avec le vrai modèle), démo revue, répétition dans Docker.
 - Démo prévue le 15 janvier 2027 (déroulé : [docs/demo.md](docs/demo.md)).
-- Données fictives uniquement. Base SQLite jusqu'à la démo.
+- Données fictives uniquement. Base PostgreSQL.
 
 ## Tests
 

@@ -15,6 +15,7 @@ from atelier.planning.planner import build_plan
 from atelier.planning.rules import Criterion, parse_rules, render_rules, rules_from_criteria
 from atelier.planning.schemas import PlanProposal, Snapshot
 from atelier.planning.service import DEFAULT_RULES, change_assignment, propose_plan
+from tests.database import database_url
 from tests.fake_anthropic import FakeClient, Response, tool_use
 from tests.test_plan_service import KW, NOW, _good, cards  # noqa: F401  (fixture)
 from tools.apprentissage import proposal
@@ -220,7 +221,7 @@ def _answer(p: proposal.RuleProposal) -> Response:
 
 @pytest.fixture
 def db_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    url = f"sqlite:///{tmp_path / 'atelier.db'}"
+    url = database_url(tmp_path / "atelier.db")
     monkeypatch.setenv("DATABASE_URL", url)
     return url
 

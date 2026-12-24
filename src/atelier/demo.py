@@ -1,4 +1,8 @@
-"""Semaine de démo (tâche 4.4, ADR 0030) : `python -m atelier.demo`.
+"""Données de départ de l'atelier (ADR 0049), aussi semaine du plan B (ADR 0030) :
+`python -m atelier.demo`.
+
+Sans `ATELIER_DEMO_NOW`, la semaine se termine la veille au soir : des lots sont ouverts depuis
+hier et personne n'est encore arrivé. Avec, le début de la journée est joué jusqu'à cette heure.
 
 Données fictives, toujours identiques : même graine et même date, mêmes données. L'atelier est
 *joué* avec ses vraies fonctions (pointage, coupe, plan vérifié, contrôle, envoi), pas rempli
@@ -23,15 +27,14 @@ from sqlalchemy.orm import Session
 
 from atelier.blockages import open_blockage
 from atelier.board import next_card
-from atelier.clock import from_local, set_workshop_timezone, simulate, to_local
+from atelier.clock import from_local, set_workshop_timezone, simulate, to_local, utc_now
 from atelier.config import DEMO_SKUS, WEEK_SKUS, WIDE_SKUS, load_settings
 from atelier.cutting import record_cut
-from atelier.db import make_engine, make_session_factory
+from atelier.db import is_empty, make_engine, make_session_factory
 from atelier.i18n import translate
 from atelier.machines import add_machine, machines, set_down, set_running
 from atelier.models import (
     Article,
-    Base,
     BlockageCause,
     Card,
     CardKind,
@@ -138,13 +141,6 @@ DRAFT = DemoOrder(LAST_DAY, TROUSERS, 30, 21)
 
 class DatabaseNotEmptyError(RuntimeError):
     """La base contient déjà des données : rien n'est écrit."""
-
-
-def is_empty(session: Session) -> bool:
-    return all(
-        session.execute(select(table).limit(1)).first() is None
-        for table in Base.metadata.sorted_tables
-    )
 
 
 def _days(last: date) -> list[date]:
@@ -392,9 +388,12 @@ class _Week:
             self.at += TICK
 
 
-def fill(session: Session, now: datetime, *, week_type: type[_Week] = _Week) -> None:
-    """Joue la semaine qui précède `now` (UTC), puis le début de la journée ; l'appelant valide
-    la transaction. Pendant ce temps, l'heure de l'application est celle de la semaine jouée.
+def fill(
+    session: Session, now: datetime, *, week_type: type[_Week] = _Week, play_today: bool = True
+) -> None:
+    """Joue la semaine qui précède `now` (UTC), puis, avec `play_today`, le début de la journée ;
+    l'appelant valide la transaction. Pendant ce temps, l'heure de l'application est celle de la
+    semaine jouée.
     `week_type` : variante de la semaine (démonstration de l'apprentissage, ADR 0041)."""
     if not is_empty(session):
         raise DatabaseNotEmptyError
@@ -403,7 +402,7 @@ def fill(session: Session, now: datetime, *, week_type: type[_Week] = _Week) -> 
     simulate(lambda: week.at)
     try:
         week.setup()
-        for index, day in enumerate(days):
+        for index, day in enumerate(days if play_today else days[:-1]):
             week.play(index, day, now)
         session.flush()
     finally:
@@ -420,9 +419,6 @@ def main(argv: list[str] | None = None) -> int:
     def say(key: str) -> None:
         print(translate(settings.locale, key))
 
-    if settings.demo_now is None:
-        say("demo.error.no_date")
-        return 1
     set_workshop_timezone(settings.timezone)
     engine = make_engine(settings.database_url)
     try:
@@ -431,7 +427,12 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         with make_session_factory(engine)() as session:
             try:
-                fill(session, from_local(settings.demo_now))
+                start = settings.demo_now
+                fill(
+                    session,
+                    from_local(start) if start else utc_now(),
+                    play_today=start is not None,
+                )
             except DatabaseNotEmptyError:
                 say("demo.kept" if args.if_empty else "demo.error.not_empty")
                 return 0 if args.if_empty else 1

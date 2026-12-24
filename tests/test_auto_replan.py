@@ -18,6 +18,7 @@ from atelier.models import Article, Event, Operation, Plan, PlanStatus, PunchKin
 from atelier.planning.auto import replan_after_exits
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, punch
+from tests.database import database_url
 from tests.fake_anthropic import FakeClient
 from tests.owner import login_owner
 
@@ -38,7 +39,7 @@ def _seed(s: Session) -> None:
 
 @pytest.fixture
 def factory() -> Iterator[sessionmaker[Session]]:
-    engine = make_engine("sqlite://")
+    engine = make_engine(database_url())
     create_all(engine)
     f = make_session_factory(engine)
     with f() as s:
@@ -118,7 +119,7 @@ def test_threshold_comes_from_environment(monkeypatch: pytest.MonkeyPatch) -> No
 def test_background_task_of_the_application_proposes_the_plan(tmp_path: Path) -> None:
     # Base dans un fichier : la tâche de fond et le test lisent par des connexions distinctes.
     app = create_app(
-        database_url=f"sqlite:///{tmp_path / 'atelier.db'}",
+        database_url=database_url(tmp_path / "atelier.db"),
         clock=lambda: EXIT_AT + timedelta(minutes=31),
         agent_client=no_agent,
         replan_check_seconds=0.05,

@@ -11,6 +11,7 @@ from atelier.db import create_all, make_engine
 from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import Event
+from tests.database import database_url
 from tests.owner import define_owner_password, login_owner
 
 DEMO_NOW = "2027-01-15T09:00"
@@ -19,7 +20,7 @@ BANNER = translate("fr", "auth.disabled_banner")
 
 @pytest.fixture
 def env(monkeypatch: pytest.MonkeyPatch, tmp_path) -> Iterator[str]:
-    url = f"sqlite:///{tmp_path / 'auth.db'}"
+    url = database_url(tmp_path / "auth.db")
     create_all(make_engine(url))
     monkeypatch.setenv("DATABASE_URL", url)
     monkeypatch.delenv("ATELIER_AUTH", raising=False)
@@ -117,7 +118,7 @@ def test_active_start_is_not_journaled(env: str) -> None:
 def test_disabled_on_empty_database_still_starts(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     monkeypatch.setenv("ATELIER_DEMO_NOW", DEMO_NOW)
     monkeypatch.setenv("ATELIER_AUTH", "desactivee")
-    create_app(f"sqlite:///{tmp_path / 'vide.db'}", replan_check_seconds=None)
+    create_app(database_url(tmp_path / "vide.db"), replan_check_seconds=None)
 
 
 def test_capitalized_disabled_value_refuses_to_start(

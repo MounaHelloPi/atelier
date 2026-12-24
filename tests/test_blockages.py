@@ -42,6 +42,7 @@ from atelier.planning.service import (
 from atelier.planning.verifier import verify
 from atelier.punch_view import build_punch_view
 from atelier.punching import create_worker, punch
+from tests.database import database_url
 from tests.owner import login_owner
 
 T0 = datetime(2027, 1, 4, 8, 0)
@@ -235,7 +236,7 @@ def test_refused_targets(session: Session, ids: dict[str, int]) -> None:
 # Écrans ------------------------------------------------------------------------------
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    app = create_app(database_url="sqlite://", clock=lambda: NOW, replan_check_seconds=None)
+    app = create_app(database_url=database_url(), clock=lambda: NOW, replan_check_seconds=None)
     create_all(app.state.engine)
     with app.state.session_factory() as s:
         app.state.ids = _workshop(s)

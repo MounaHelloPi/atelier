@@ -6,7 +6,7 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | N° | Titre | Statut |
 |---|---|---|
 | 0001 | Backend Python, FastAPI et Pydantic | Accepté |
-| 0002 | Base SQLite puis PostgreSQL, SQLAlchemy 2 et Alembic | Accepté |
+| 0002 | Base SQLite puis PostgreSQL, SQLAlchemy 2 et Alembic | Accepté ; remplacé par 0048 à sa fusion |
 | 0003 | Agents : SDK Anthropic direct, droits limités | Remplacé par 0013 |
 | 0004 | Interface atelier Jinja et HTMX, tableau de bord Streamlit | Remplacé par 0014 |
 | 0005 | PDF avec ReportLab, QR avec qrcode, identifiants opaques | Remplacé par 0015 |
@@ -48,6 +48,8 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Accepté |
 | 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Accepté |
 | 0043 | Table des machines, une panne arrête un travail si aucune autre machine ne le fait | Accepté |
-| 0044 | Le mode démo se choisit à l'écran, avec deux bases séparées | Accepté |
+| 0044 | Le mode démo se choisit à l'écran, avec deux bases séparées | Accepté ; remplacé par 0049 à sa fusion |
 | 0045 | Pas d'écran Soucis, un souci se note là où il se trouve ou se dit à l'assistant | Accepté |
-| 0046 | La démo lancée par Docker se quitte à l'écran | Proposé |
+| 0046 | La démo lancée par Docker se quitte à l'écran | Remplacé par 0049 à sa fusion |
+| 0048 | PostgreSQL dès maintenant, dans un volume Docker | Proposé |
+| 0049 | Une seule base, remplie avec des données de départ | Proposé |

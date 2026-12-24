@@ -32,6 +32,7 @@ from atelier.planning.service import replay_decision, set_skills
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
 from atelier.web_plan import default_agent_client
+from tests.database import database_url
 from tests.fake_anthropic import FakeClient, Response
 from tests.owner import login_owner
 
@@ -60,7 +61,7 @@ def script() -> Script:
 @pytest.fixture
 def client(script: Script) -> Iterator[TestClient]:
     app = create_app(
-        database_url="sqlite://",
+        database_url=database_url(),
         clock=lambda: T0 + timedelta(hours=2),
         agent_client=script,
     )

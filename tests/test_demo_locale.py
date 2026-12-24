@@ -12,6 +12,8 @@ import pytest
 import yaml
 
 from atelier.main import create_app
+from tests.database import database_url
+from tests.test_demo_mode import _ComposeLoader
 
 ROOT = Path(__file__).resolve().parent.parent
 GUIDE = ROOT / "docs" / "installation.md"
@@ -27,16 +29,16 @@ def _env(service: dict) -> dict[str, str]:
 
 def test_compose_runs_the_workshop_and_the_fake_shop() -> None:
     services = _compose()["services"]
-    assert set(services) == {"atelier", "boutique"}
+    assert set(services) == {"atelier", "boutique", "postgres"}
     assert "127.0.0.1:8000:8000" in [str(p) for p in services["atelier"]["ports"]]
 
 
-@pytest.mark.parametrize("file", ["compose.yaml", "compose.demo.yaml", "compose.secours.yaml"])
+@pytest.mark.parametrize("file", ["compose.yaml", "compose.secours.yaml"])
 def test_ports_are_bound_to_the_workstation_only(file: str) -> None:
     """Aucun écran ni route `/_mock` n'est ouvert au réseau local (ADR 0034 point 7) : le
     plan B `ATELIER_AUTH=desactivee` n'a de sens que sur le poste seul. Forme longue
     (`host_ip`) comprise."""
-    compose = yaml.safe_load((ROOT / file).read_text(encoding="utf-8"))
+    compose = yaml.load((ROOT / file).read_text(encoding="utf-8"), Loader=_ComposeLoader)
     for name, service in compose["services"].items():
         for port in service.get("ports", []):
             if isinstance(port, dict):
@@ -46,14 +48,23 @@ def test_ports_are_bound_to_the_workstation_only(file: str) -> None:
 
 
 def test_database_lives_in_a_named_volume() -> None:
+    """Nom fixé : `docker volume ls` montre celui du guide, sans préfixe de projet."""
     compose = _compose()
-    atelier = compose["services"]["atelier"]
-    url = _env(atelier)["DATABASE_URL"]
-    assert url.startswith("sqlite:////data/")
-    assert any(str(v).startswith("atelier-donnees:/data") for v in atelier["volumes"])
-    assert "atelier-donnees" in compose["volumes"]
-    # Nom fixé : `docker volume ls` montre le nom donné par le guide, sans préfixe de projet.
+    atelier, postgres = compose["services"]["atelier"], compose["services"]["postgres"]
+    assert _env(atelier)["DATABASE_URL"] == "postgresql+psycopg://atelier@postgres/atelier"
+    assert postgres["volumes"] == ["atelier-postgres:/var/lib/postgresql/data"]
+    assert compose["volumes"]["atelier-postgres"]["name"] == "atelier-postgres"
+    assert atelier["depends_on"]["postgres"]["condition"] == "service_healthy"
+    # L'ancienne base SQLite reste lisible pour la reprise (ADR 0048).
+    assert "atelier-donnees:/data" in atelier["volumes"]
     assert compose["volumes"]["atelier-donnees"]["name"] == "atelier-donnees"
+
+
+def test_database_is_closed_to_the_network_and_shares_one_password() -> None:
+    services = _compose()["services"]
+    assert "ports" not in services["postgres"]
+    password = _env(services["postgres"])["POSTGRES_PASSWORD"]
+    assert password == _env(services["atelier"])["PGPASSWORD"] == "${ATELIER_DB_PASSWORD:-atelier}"
 
 
 def test_workshop_talks_to_the_fake_shop_with_its_test_key() -> None:
@@ -95,7 +106,7 @@ def test_image_installs_the_tested_versions() -> None:
     ]
     assert pins and all(re.fullmatch(r"[a-z0-9.\-]+==[\w.]+", pin) for pin in pins)
     names = {pin.split("==")[0] for pin in pins}
-    assert {"anthropic", "fastapi", "sqlalchemy", "alembic", "uvicorn"} <= names
+    assert {"anthropic", "fastapi", "sqlalchemy", "alembic", "uvicorn", "psycopg"} <= names
 
 
 def test_image_context_excludes_secrets_and_local_database() -> None:
@@ -108,7 +119,7 @@ def test_guide_links_only_to_existing_screens() -> None:
     text = GUIDE.read_text(encoding="utf-8")
     links = set(re.findall(r"http://localhost:8000(/[\w\-/{}]*)", text))
     assert links, "le guide doit donner les adresses des écrans"
-    paths = {route.path for route in create_app(database_url="sqlite://").routes}
+    paths = {route.path for route in create_app(database_url=database_url()).routes}
     unknown = {link for link in links if link.rstrip("/") not in paths and link != "/"}
     assert not unknown
 
