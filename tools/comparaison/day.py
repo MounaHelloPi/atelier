@@ -66,6 +66,7 @@ class DayRun:
     def __init__(self, config: dict[str, Any], client: Any) -> None:
         self.mode: str = config["mode"]
         self.out = Path(config["output"])
+        self.seed: int = config["seed"]  # numéro de l'essai : le hasard des durées change avec lui
         self.turns: list[dict[str, Any]] = []
         self.plans: list[dict[str, Any]] = []
         self.attempts: list[dict[str, Any]] = []
@@ -119,6 +120,13 @@ class DayRun:
         self.s.commit()
         self.week.at = self.base = now
         self.morning = self._snapshot().model_dump(mode="json")
+        self.week._duration = self._duration
+
+    def _duration(self, card: Card) -> timedelta:
+        """Même écart pour une carte dans les deux démarches : tiré selon son numéro, pas selon
+        l'ordre des débuts, qui change avec le plan."""
+        self.week.rng.seed(f"{demo.SEED}-{self.seed}-{card.id}")
+        return demo._Week._duration(self.week, card)
 
     def _watch_agent_plans(self) -> None:
         """Note chaque plan écrit par l'agent, même refusé : lui seul en écrit."""

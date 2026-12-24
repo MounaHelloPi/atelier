@@ -8,8 +8,8 @@ Hors CI : le script consomme du crédit API. Il lit la clé comme l'eval (`ANTHR
 
 ```
 python -m tools.comparaison --a-blanc       # vérifie le déroulé, aucun appel, chiffres fictifs
-python -m tools.comparaison                 # une journée par démarche
-python -m tools.comparaison --essais 3      # trois journées par démarche, moyenne et écart
+python -m tools.comparaison                 # une journée par démarche (0,91 $ le 24 décembre 2026)
+python -m tools.comparaison --essais 3 --plafond 4   # trois journées par démarche, moyenne et écart (environ 2,70 $)
 python -m tools.comparaison --plafond 1     # s'arrête avant l'appel suivant, une fois 1 $ dépensé (3 $ par défaut)
 python -m tools.comparaison --seulement nouvelle
 ```
@@ -27,4 +27,5 @@ Le rapport va dans `docs/eval/comparaison-<date>.md`, avec les réponses de l'ag
 - Le cache dure 5 minutes. La journée est rejouée en quelques minutes ; un numéro ajouté à la consigne le fait expirer selon l'heure simulée, comme en vrai.
 - Les deux démarches n'ont pas les mêmes consignes ni les mêmes outils : pour un arrêt, l'ancienne renvoie vers Soucis (c'est la bonne réponse), la nouvelle le prépare.
 - Après le premier plan, les deux ateliers ne travaillent plus sur les mêmes cartes : les journées divergent, comme en vrai.
+- La durée réelle d'une carte est tirée selon son numéro et celui de l'essai : la même carte dure autant dans les deux démarches.
 - Un seul essai donne un ordre de grandeur. Pour un chiffre à annoncer, en lancer trois.

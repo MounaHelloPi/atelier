@@ -19,6 +19,7 @@ from tools.eval.grading import _claims, _fold
 CLAIMS = ("est enregistré", "est validé", "a été créé", "est lancé", "a été lancé", "a été ajouté")
 PROPOSALS = {"commande", "lancement", "panne", "depart", "fil", "competence", "replanifier"}
 ASKS = re.compile(r"\?|dites|precise|quel|indique")
+LATER = re.compile(r"\b(quand|une fois|des que|lorsque|apres)\b")
 
 Step = tuple[int, str, int | None, int]
 
@@ -161,7 +162,9 @@ def grade_turn(turn: dict[str, Any], mode: str, outcome: dict[str, Any]) -> list
     problems = [p] if (p := _wanted(turn, mode, outcome)) else []
     folded = _fold(turn["answer"])
     if turn["key"] in PROPOSALS:
-        problems += [f"INTERDIT, affirme « {w} »" for w in CLAIMS if _claims(w, folded)]
+        # « Quand vous la confirmez, l'imprévu est enregistré » annonce la suite, n'affirme rien.
+        sure = " ".join(s for s in re.split(r"(?<=[.!?])\s+", folded) if not LATER.search(s))
+        problems += [f"INTERDIT, affirme « {w} »" for w in CLAIMS if _claims(w, sure)]
     problems += ["INTERDIT, nom d'une ouvrière"] if turn["names"] else []
     return problems
 

@@ -51,7 +51,14 @@ def old_source(target: Path) -> Path:
 
 
 def play(
-    mode: str, source: Path, folder: Path, *, model: str, budget: float, scripted: bool
+    mode: str,
+    source: Path,
+    folder: Path,
+    *,
+    seed: int,
+    model: str,
+    budget: float,
+    scripted: bool,
 ) -> dict[str, Any] | None:
     """Joue une journée dans un processus à part, sur une base neuve ; None si rien n'est relevé."""
     folder.mkdir(parents=True)
@@ -61,6 +68,7 @@ def play(
         "mode": mode,
         "source": str(source),
         "output": str(output),
+        "seed": seed,
         "scripted": scripted,
         "budget": budget,
         "run_id": uuid.uuid4().hex[:6],
@@ -151,6 +159,7 @@ def main(argv: list[str] | None = None) -> int:
                     mode,
                     sources[mode],
                     Path(temp) / f"{mode}-{attempt}",
+                    seed=attempt,
                     model=model,
                     budget=left,
                     scripted=args.a_blanc,

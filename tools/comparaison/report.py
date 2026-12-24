@@ -4,6 +4,7 @@ import statistics
 from collections.abc import Callable
 from typing import Any
 
+from atelier.planning.schemas import CODE_ONLY, Snapshot
 from tools.comparaison.day import NEW, OLD
 from tools.comparaison.grading import grade_day
 from tools.eval.report import cost
@@ -49,6 +50,12 @@ def _minutes(value: float) -> str:
     return f"{_number(value)} min"
 
 
+def _morning(data: dict[str, Any]) -> Snapshot:
+    """Le matin sans les champs réservés au code, absents de l'ancienne version."""
+    cards = [{k: v for k, v in c.items() if k not in CODE_ONLY} for c in data["cards"]]
+    return Snapshot.model_validate({**data, "cards": cards})
+
+
 def render(days: list[dict[str, Any]], *, model: str, scripted: bool, references: list[str]) -> str:
     graded = [(day, grade_day(day)) for day in days]
     by_mode = {m: [(d, g) for d, g in graded if d["mode"] == m] for m in (OLD, NEW)}
@@ -82,13 +89,14 @@ def render(days: list[dict[str, Any]], *, model: str, scripted: bool, references
         if day["error"]:
             lines += [f"**Journée « {day['mode']} » incomplète, hors du tableau : {day['error']}**"]
             lines += [""]
-    mornings = [day["morning"] for day in days]
+    # Lu par le code actuel : les champs que l'ancienne version ne connaît pas ne comptent pas.
+    mornings = [_morning(day["morning"]) for day in days]
     if any(m != mornings[0] for m in mornings):
         lines += ["**Attention : les journées ne partent pas du même matin.**", ""]
     lines += [
         f"- Modèle : {model}",
         f"- Essais complets : {len(complete[OLD])} ancienne, {len(complete[NEW])} nouvelle",
-        f"- Cartes ouvertes au départ : {len(mornings[0]['cards'])}",
+        f"- Cartes ouvertes au départ : {len(mornings[0].cards)}",
         "",
         "| Mesure, pour une journée | Ancienne : l'agent planifie | Nouvelle : le code planifie |",
         "|---|---|---|",

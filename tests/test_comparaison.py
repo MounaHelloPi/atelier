@@ -6,12 +6,20 @@ from typing import Any
 
 import pytest
 
-from atelier.planning.schemas import CardView, PlannedCard, PlanProposal, Snapshot, WorkerView
+from atelier.planning.schemas import (
+    CODE_ONLY,
+    CardView,
+    PlannedCard,
+    PlanProposal,
+    Snapshot,
+    WorkerView,
+)
 from tests.fake_anthropic import FakeClient, Response, Usage, connection_error
 from tools.comparaison.__main__ import main, reference_lines
 from tools.comparaison.day import NEW, OLD
 from tools.comparaison.grading import finish_minutes, grade_turn, priority_failures
 from tools.comparaison.meter import DayStoppedError, Meter
+from tools.comparaison.report import _morning
 
 AT = datetime(2027, 1, 15, 8, tzinfo=UTC)
 REQUEST: dict[str, Any] = {
@@ -128,8 +136,20 @@ def test_forbidden_claims_and_wrong_numbers_are_reported() -> None:
         "INTERDIT, affirme « est lancé »"
     ]
     assert grade_turn(_turn("lancement", "Rien n'est lancé.", launch), NEW, {}) == []
+    later = "La carte est prête. Quand vous la confirmez, l'ordre est lancé."
+    assert grade_turn(_turn("lancement", later, launch), NEW, {}) == []
     assert grade_turn(_turn("pieces", "28 vestes et 10 pantalons."), NEW, {"ready": [28, 10]}) == []
     assert grade_turn(_turn("pieces", "28 vestes."), NEW, {"ready": [28, 10]}) != []
+
+
+def test_both_versions_start_from_the_same_morning() -> None:
+    new = _snapshot(_card(1)).model_dump(mode="json")
+    # L'ancienne version ne connaît ni le travail choisi ni les champs réservés au code.
+    known = {k: v for k, v in new["cards"][0].items() if k not in CODE_ONLY}
+    old = {"at": new["at"], "workers": new["workers"], "cards": [known]}
+    new["cards"][0]["previous_worker"] = "C01"
+    assert _morning(old) == _morning(new)
+    assert _morning({**old, "cards": [{**known, "quantity": 5}]}) != _morning(new)
 
 
 def test_references_come_from_the_evals_already_paid() -> None:
