@@ -578,10 +578,6 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 /* Mode démo (ADR 0030) et connexion désactivée (ADR 0034) : une seule bande fine, sur toute
    la largeur, au-dessus du menu et du chat ; même taille sur les écrans de poste. */
-.top-banners { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; padding: 0.25rem 1rem; background: var(--card); border-bottom: 1px solid var(--hairline); font-size: 0.875rem; }
-.top-banners .demo-banner { margin: 0; padding: 0; border: 0; background: none; color: var(--soft-ink); font-size: 0.875rem; font-weight: 400; text-align: center; }
-.top-banners .auth-off-banner { color: var(--danger); font-weight: 600; }
-.top-banners .auth-off-banner::before { content: "\25CF\00A0"; }
 
 /* Démarche guidée (ADR 0031) : une action principale par écran, en grand. */
 .guide { margin-bottom: 1rem; }

@@ -238,17 +238,6 @@ def test_creation_from_another_site_is_refused(app: FastAPI, client: TestClient)
     assert _stored(app) == []
 
 
-def test_no_creation_when_login_is_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ATELIER_DEMO_NOW", "2027-01-15T09:00")
-    monkeypatch.setenv("ATELIER_AUTH", "desactivee")
-    app = create_app(database_url(), replan_check_seconds=None)
-    create_all(app.state.engine)
-    with _browser(app) as c:
-        assert c.get(SETUP).headers["location"] == "/"
-        assert _create(c).headers["location"] == "/"
-    assert _stored(app) == []
-
-
 def test_command_line_still_replaces_the_password(app: FastAPI, client: TestClient) -> None:
     _create(client)
     define_owner_password(app)

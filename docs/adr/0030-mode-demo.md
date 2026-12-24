@@ -4,6 +4,7 @@
 - **Date :** 2026-12-12
 - **Complète :** ADR 0017 (démo locale et secours), ADR 0024 (une semaine de données, boutique suspendue)
 - **Complété par :** ADR 0044 (mode choisi à l'écran, deux bases)
+- **Remplacé en partie par :** ADR 0049 (données de départ), ADR 0052 (plus de date simulée ni de `ATELIER_DEMO_NOW`)
 
 ## Contexte
 Sur une base vide, la démo commence par vingt minutes de saisie et ne montre ni médiane, ni retouche, ni blocage. L'ADR 0017 prévoit un mode simulé : date simulée et données générées.

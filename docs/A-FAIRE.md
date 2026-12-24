@@ -4,8 +4,8 @@ Seulement ce que Claude ne peut pas faire ou décider seul, et les écarts connu
 
 ## À faire
 - [ ] **Faire essayer l'outil** à une ou deux personnes qui ne le connaissent pas, 10 minutes, sans les aider : « Préparer ma journée » sur une base vide, puis le pointage. Noter où elles hésitent.
-- [ ] **Répéter la démo dans Docker**, connectée puis avec le plan B (`docs/demo.md`). Points à vérifier : `docs/FEUILLE-DE-ROUTE.md`.
-- [ ] **Tourner la vidéo de secours** pendant une répétition réussie.
+- [ ] **Répéter la démo dans Docker**, connectée (`docs/demo.md`). Points à vérifier : `docs/FEUILLE-DE-ROUTE.md`.
+- [ ] **Tourner la vidéo de secours** pendant une répétition réussie : c'est le seul secours si l'atelier ne démarre pas (ADR 0052).
 - [ ] **La veille de la démo :** vérifier le solde du crédit API. Un abonnement Claude ne fournit pas de crédit API.
 - [ ] **Supprimer les branches déjà fusionnées** sur la page des branches de GitHub : Claude n'en a pas le droit. Garder celles des PR ouvertes.
 

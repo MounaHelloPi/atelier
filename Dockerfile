@@ -15,7 +15,7 @@ RUN pip install -c constraints.txt .[demo]
 COPY alembic.ini ./
 COPY migrations ./migrations
 
-# Service sans droits root ; /data reçoit les bases SQLite (reprise, plan B).
+# Service sans droits root ; /data garde l'ancienne base SQLite, pour la reprise.
 RUN useradd --create-home --uid 1000 atelier && mkdir /data && chown atelier:atelier /data
 USER atelier
 

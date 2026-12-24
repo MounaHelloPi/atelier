@@ -4,7 +4,8 @@ En base, toute date-heure est en UTC sans fuseau (`DateTime` naïf). La conversi
 l'heure de l'atelier ne se fait qu'à l'affichage et pour trouver le jour de l'atelier
 (présence du jour). Le fuseau vient de `ATELIER_TIMEZONE`, jamais de l'horloge du poste.
 
-En mode démo seulement (ADR 0030), une horloge simulée remplace celle du poste partout.
+Une horloge simulée ne sert qu'à jouer les données de départ (ADR 0049) et aux tests : aucun
+réglage ne change l'heure de l'atelier (ADR 0052).
 """
 
 from collections.abc import Callable

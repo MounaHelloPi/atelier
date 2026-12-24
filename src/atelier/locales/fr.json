@@ -1,6 +1,5 @@
 {
   "app.name": "Atelier",
-  "demo.banner": "Mode démo : données fictives, date simulée",
   "plan.reason.blocked": "Bloquée : {cause}.",
   "plan.reason.not_chosen": "Pas choisie pour aujourd'hui.",
   "plan.reason.nobody": "Personne de présent ne sait la faire.",
@@ -872,8 +871,5 @@
   "setup.remote_title": "Mot de passe à créer sur le poste de l'atelier",
   "setup.remote": "Par sécurité, le premier mot de passe se crée seulement sur l'ordinateur où l'atelier est installé, à l'adresse http://localhost:8000.",
   "nav.logout": "Se déconnecter",
-  "auth.disabled_banner": "Connexion désactivée (mode démo) : tout écran est ouvert à qui utilise ce poste.",
-  "auth.error.auth_unknown": "ATELIER_AUTH vaut « {value} » : valeurs possibles « active » (par défaut) ou « desactivee ». L'atelier ne démarre pas.",
-  "auth.error.auth_outside_demo": "ATELIER_AUTH=desactivee n'est accepté qu'en mode démo (ATELIER_DEMO_NOW défini). L'atelier ne démarre pas : retirez ce réglage ou lancez le mode démo.",
   "auth.error.origin": "Envoi refusé : la page ne vient pas de cette adresse de l'atelier. Ouvrez http://localhost:8000, puis recommencez."
 }

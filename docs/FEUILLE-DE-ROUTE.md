@@ -15,7 +15,7 @@ La seule liste de priorités du projet, à jour le 24 décembre 2026. Critères 
 | 6 | Premier essai réel de l'auto-apprentissage (A.2, A.3) | porteuse du projet, avec Claude | jamais fait ; possible depuis le retour du crédit API |
 | 7 | Démo : relever les tokens réels (tâche 7.6) | Claude | à faire |
 | 8 | Faire essayer « Préparer ma journée » et le pointage à une personne qui ne connaît pas l'outil (tâche 3.10) | porteuse du projet | en retard : prévu vers le 20 décembre |
-| 9 | Répétition complète dans Docker, connectée, puis plan B (tâches 6.4 et 6.5) | porteuse du projet | jamais fait avec la connexion ; dernier essai Docker le 12 décembre |
+| 9 | Répétition complète dans Docker, connectée (tâches 6.4 et 6.5) | porteuse du projet | jamais fait avec la connexion ; dernier essai Docker le 12 décembre |
 | 10 | Vidéo de secours, pendant une répétition réussie | porteuse du projet | attend le n° 9 ; prévue du 11 au 14 janvier |
 
 Si le temps manque, réduire d'abord les n° 4 à 6. Les n° 9 et 10 ne se sautent pas.
@@ -45,3 +45,4 @@ Si le temps manque, réduire d'abord les n° 4 à 6. Les n° 9 et 10 ne se saute
 - Code d'ouvrière : lettres et chiffres, sans tiret.
 - Boutique suspendue jusqu'à la démo (ADR 0024).
 - PostgreSQL et une seule base (ADR 0048 et 0049, 24 décembre 2026).
+- Une seule version de l'atelier, sans plan B (ADR 0052, 24 décembre 2026).

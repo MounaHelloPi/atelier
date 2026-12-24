@@ -176,8 +176,6 @@ def register(app: FastAPI, templates: Jinja2Templates) -> None:
 
     @app.get(SETUP_PATH, response_class=HTMLResponse)
     def setup_form(request: Request) -> Response:
-        if app.state.auth_disabled:
-            return RedirectResponse("/", status_code=303)
         if password_exists():
             return RedirectResponse("/connexion", status_code=303)
         return setup_page(request)
@@ -186,8 +184,6 @@ def register(app: FastAPI, templates: Jinja2Templates) -> None:
     async def setup(request: Request) -> Response:
         """Un seul mot de passe créé, même après un double clic : le second envoi devient une
         connexion ordinaire, avec le même délai si le mot de passe est différent."""
-        if app.state.auth_disabled:
-            return RedirectResponse("/", status_code=303)
         form = await read_form(request)
         password = form.get("password", [""])[0]
         confirmation = form.get("confirmation", [""])[0]

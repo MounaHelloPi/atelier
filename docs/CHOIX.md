@@ -54,7 +54,7 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 ## 5. Authentification et rôles
 | Choix | Alternative écartée | Raison | Fichier |
 |---|---|---|---|
-| **Connexion de la propriétaire** par mot de passe (un seul compte), pointage et grand écran publics ; `ATELIER_AUTH=desactivee` seulement en mode démo (plan B). Les actions restent tracées avec l'acteur `"owner"` | aucune authentification avant la démo (décision du 5 décembre 2026, remplacée) | ADR 0034, étape 6 ; l'écart « une ouvrière peut valider un plan » est levé sur le poste | `src/atelier/guards.py`, `src/atelier/web_auth.py`, `src/atelier/config.py` |
+| **Connexion de la propriétaire** par mot de passe (un seul compte), pointage et grand écran publics ; aucun réglage ne la coupe (§73). Les actions restent tracées avec l'acteur `"owner"` | aucune authentification avant la démo (décision du 5 décembre 2026, remplacée) | ADR 0034, étape 6 ; l'écart « une ouvrière peut valider un plan » est levé sur le poste | `src/atelier/guards.py`, `src/atelier/web_auth.py`, `src/atelier/config.py` |
 | Ouvrière identifiée par un code tapé (`[A-Z0-9]{2,16}`), séparé du prénom | badge, mot de passe | ADR 0015 ; le code n'est pas un secret | `src/atelier/punching.py` |
 | Plan de l'étape « rôles et gardes de routes » : étape 6 allégée en 5 tâches (6.1, 6.2a, 6.2b, 6.3, 6.4) avant la démo, la 6.2 coupée en deux après relecture, le reste en étape 6 bis après la démo ; découpage et garde posée d'abord en mode inventaire seul (**décidé par Claude**, 21 décembre 2026), périmètre décidé par la porteuse du projet | version complète en 7 tâches ; étape 5 à partir de 5.3 | gestion des rôles simple voulue avant la démo ; « Hors démo » garde le numéro 5 cité dans l'ADR 0024 ; chaque PR reste petite | `docs/planification.md`, ADR 0034 (Proposé) |
 
@@ -359,7 +359,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 |---|---|---|---|
 | Le formulaire « Nouvel ordre » refuse une échéance avant le jour de l'atelier, comme le chat ; le jour même est accepté (**décidé par Claude** pour le jour même) | refuser aussi aujourd'hui | même règle que le chat | `src/atelier/web_orders.py` |
 | Après un refus, le formulaire garde l'article, la date et « urgent » ; avant : seules les lignes restaient (**décidé par Claude**) | — | la date refusée est celle qu'il faut corriger | `src/atelier/templates/orders.html` |
-| L'écran des ordres reçoit l'horloge de l'application (**décidé par Claude**) | `date.today()` | mode démo (`ATELIER_DEMO_NOW`) et tests à date fixe | `src/atelier/main.py` |
+| L'écran des ordres reçoit l'horloge de l'application (**décidé par Claude**) | `date.today()` | tests à date fixe | `src/atelier/main.py` |
 
 ## 28. Annuler la dernière saisie de pièces abîmées (13 décembre 2026, décision de la propriétaire)
 | Décision (avant → après) | Alternative écartée | Raison | Fichier |
@@ -424,6 +424,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Tests : une fixture automatique de `tests/conftest.py` ajoute à chaque `TestClient` un `Origin` de son propre hôte (comme un navigateur) ; l'application n'a aucun réglage pour couper le contrôle. Les tests de refus retirent ou changent l'en-tête.
 
 ## 36. Mode démo et connexion (21 décembre 2026, **décidé par Claude**, tâche 6.4)
+Remplacé par le §73 : ces réglages n'existent plus.
 - `ATELIER_AUTH` lu dans `load_settings` (`src/atelier/config.py`) : vide ou `active` = garde active ; `desactivee` refusée sans `ATELIER_DEMO_NOW` ; toute autre valeur refusée, casse comprise (`ACTIVE`, `off`, `désactivée` avec accents). Refus par `SettingsError` avec un message du catalogue (`auth.error.auth_outside_demo`, `auth.error.auth_unknown`) : uvicorn n'arrive pas à créer l'application et s'arrête. Écarté : accepter des synonymes (un plan B doit être un réglage exact).
 - Connexion désactivée : la garde `require_owner` laisse passer **après** le contrôle d'origine des POST, qui reste actif (protection contre un site extérieur même sans connexion) ; ni mot de passe exigé, ni session. Écarté : couper aussi le contrôle d'origine (rien à gagner pour la démo).
 - Bandeau « Connexion désactivée (mode démo) … » dans `base.html`, sous le bandeau du mode démo, sur chaque écran (pointage, grand écran et connexion compris), `role="alert"`, en gras.
@@ -662,7 +663,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Références acceptées sans boutique : celles des données de départ, avec ou sans date simulée.
 - Texte trop long ou nombre trop grand envoyé hors formulaire : refus 422, au lieu d'une erreur 500 de PostgreSQL.
 - Port de la base pour pgAdmin ou DBeaver (demandé par la porteuse du projet) : 5433 et non 5432, souvent pris par un PostgreSQL installé sous Windows. Ouvert sur le poste seul.
-- Plan B gardé sur SQLite, avec sa base à part : il doit marcher si PostgreSQL ne démarre pas.
+- Plan B gardé sur SQLite, avec sa base à part : il doit marcher si PostgreSQL ne démarre pas. (Supprimé, §73.)
 - Tests : SQLite par défaut, PostgreSQL avec `ATELIER_TEST_DATABASE_URL`. La CI fait les deux.
 
 ## 71. Refuser un plan (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0050)
@@ -677,6 +678,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Le pointage et le grand écran y mènent aussi tant que le mot de passe n'existe pas ; aucune commande n'est affichée à l'écran.
 - Double clic : le second envoi connecte, au lieu d'afficher une erreur.
 - La règle « 10 caractères au moins » ne change pas.
+
+## 73. Une seule version, sans plan B (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0052)
+- Avant : un second lancement sans connexion, à date fixée, sur SQLite. Après : un seul atelier, celui de la démo.
+- `ATELIER_DEMO_NOW` part avec le plan B : il ne servait plus qu'à lui.
+- Une ancienne ligne `ATELIER_AUTH` ou `ATELIER_DEMO_NOW` dans `.env` est ignorée. Écarté : refuser de démarrer, car la connexion reste active de toute façon.
+- SQLite gardé pour les tests, les outils en mémoire et l'essai sans Docker, qui demande lui aussi le mot de passe.
 
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
