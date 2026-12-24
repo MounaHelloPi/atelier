@@ -29,6 +29,7 @@ from atelier.planning.schemas import NO_WISH, Wishes
 from atelier.planning.service import current_plan, pending_plan, set_skills, wishes_of
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.owner import login_owner
 
 NOW = datetime(2027, 1, 4, 8, 0)
@@ -37,7 +38,7 @@ NOW = datetime(2027, 1, 4, 8, 0)
 @pytest.fixture
 def client() -> Iterator[TestClient]:
     """Deux commandes à couper ; A1 et B2 savent couper, C3 ne sait que finir."""
-    app = create_app(database_url="sqlite://", clock=lambda: NOW)
+    app = create_app(database_url=database_url(), clock=lambda: NOW)
     create_all(app.state.engine)
     with app.state.session_factory() as s:
         fin, article = Operation(code="FIN", name="Finition"), Article(name="Robe")

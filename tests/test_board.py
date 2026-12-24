@@ -33,6 +33,7 @@ from atelier.models import (
     Worker,
 )
 from atelier.punching import create_worker, punch
+from tests.database import database_url
 from tests.owner import define_owner_password, login_owner
 
 T0 = datetime(2027, 1, 4, 8, 0)  # UTC
@@ -229,7 +230,7 @@ def test_board_carries_only_name_and_batches() -> None:
 # Écran ----------------------------------------------------------------------------
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    app = create_app(database_url="sqlite://", clock=lambda: NOW)
+    app = create_app(database_url=database_url(), clock=lambda: NOW)
     create_all(app.state.engine)
     with app.state.session_factory() as s:
         app.state.ids = _workshop(s)
@@ -302,7 +303,7 @@ def test_board_screen_shows_no_exit(client: TestClient) -> None:
 
 
 def test_board_screen_without_anyone_present() -> None:
-    app = create_app(database_url="sqlite://", clock=lambda: NOW)
+    app = create_app(database_url=database_url(), clock=lambda: NOW)
     create_all(app.state.engine)
     with TestClient(app) as c:
         define_owner_password(app)

@@ -31,7 +31,7 @@ Si le temps manque, réduire d'abord les n° 4 à 6. Les n° 9 et 10 ne se saute
 2. Eval réelle avec Haiku 5.5, effort moyen, pour réduire le coût ; ajouter d'abord son tarif dans `tools/eval/report.py`.
 3. Points restants de l'audit des écrans : simulation en ligne sur téléphone.
 4. Alerte de délai avec les vrais horaires, et temps de coupe réel.
-5. PostgreSQL et hébergement, avec l'autorisation INPDP et l'avis juridique.
+5. Hébergement, avec l'autorisation INPDP et l'avis juridique (PostgreSQL : fait, ADR 0048).
 6. Étape 5 : pause sur consigne, première pièce bloquante.
 7. Essai d'un modèle local, seulement si l'indépendance compte plus que le coût.
 8. Le reste : « Après la démo » et « Idées » dans `docs/planification.md`.
@@ -43,4 +43,5 @@ Si le temps manque, réduire d'abord les n° 4 à 6. Les n° 9 et 10 ne se saute
 - Réutiliser tel quel un ancien plan validé : écarté, aucune situation ne s'est répétée sur 16 plans de démo.
 - Page GitHub Pages : une simulation de planification sans connexion, ni documentation ni vitrine.
 - Code d'ouvrière : lettres et chiffres, sans tiret.
-- Boutique suspendue et SQLite jusqu'à la démo (ADR 0024).
+- Boutique suspendue jusqu'à la démo (ADR 0024).
+- PostgreSQL et une seule base (ADR 0048 et 0049, 24 décembre 2026).

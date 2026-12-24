@@ -17,11 +17,11 @@ import sys
 from datetime import timedelta
 
 from sqlalchemy import select, update
-from sqlalchemy.exc import OperationalError, SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from atelier.config import load_settings
-from atelier.db import make_engine, make_session_factory
+from atelier.db import is_missing_table, make_engine, make_session_factory
 from atelier.events import record_event
 from atelier.i18n import translate
 from atelier.models import OwnerCredential, OwnerSession, utcnow
@@ -238,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
     except SQLAlchemyError as exc:
         # Ni trace, ni requête, ni paramètres : le haché y figurerait.
         key = "auth.error.db_generic"
-        if isinstance(exc, OperationalError) and "no such table" in str(exc.orig or ""):
+        if is_missing_table(exc):
             key = "auth.error.db_not_migrated"
         print(translate(locale, key), file=sys.stderr)
         return 1
@@ -246,6 +246,11 @@ def main(argv: list[str] | None = None) -> int:
         del value
         engine.dispose()
     print(translate(locale, "auth.password_set"))
+    # L'adresse dit quelle base a changé : hors Docker, ce n'est pas celle de l'atelier de Docker.
+    url = engine.url
+    print(translate(locale, "auth.password_set_where", database=url.render_as_string()))
+    if url.get_backend_name() == "sqlite":
+        print(translate(locale, "auth.password_set_outside_docker"))
     if (os.environ.get(HASH_ENV) or "").strip():
         print(translate(locale, "auth.env_overrides"))
     return 0

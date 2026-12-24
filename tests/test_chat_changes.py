@@ -40,6 +40,7 @@ from atelier.picks import chosen_lots, place, put_back
 from atelier.planning.service import current_plan, replay_decision, set_skills
 from atelier.punching import create_worker, current_card, is_available, punch
 from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.owner import login_owner
 from tests.test_chat import Script, act, count, db, say, send, use
 
@@ -76,7 +77,7 @@ def client(script: Script, shop: FakeShop, clock: Clock) -> Iterator[TestClient]
     """Ordre 1 : une veste. C01 et C02 coupent et assemblent, C06 est la seule à broder et brode.
     Un plan est validé."""
     app = create_app(
-        database_url="sqlite://",
+        database_url=database_url(),
         shop=shop,
         clock=clock,
         agent_client=script,
@@ -541,12 +542,28 @@ def test_history_keeps_facts_and_effects_not_the_whole_plan(
     assert "unassigned" not in sent
 
 
+def test_trials_do_not_use_up_the_numbers(client: TestClient, script: Script) -> None:
+    """PostgreSQL ne rend pas seul un numéro après une annulation (ADR 0048)."""
+    order = wide_order(WIDE)
+    for _ in range(2):
+        propose(client, script, order)
+        with db(client) as s:
+            card = s.query(ChatCard).order_by(ChatCard.id.desc()).first()
+            last = card.id
+    confirm(client, last)
+    with db(client) as s:
+        ids = [o.id for o in s.query(ProductionOrder).order_by(ProductionOrder.id)]
+        assert ids == list(range(1, len(ids) + 1))
+        cards = [c.id for c in s.query(Card).order_by(Card.id)]
+        assert cards == list(range(1, len(cards) + 1))
+
+
 # La semaine de démo ---------------------------------
 def test_the_demo_example_works_on_the_demo_week(script: Script) -> None:
     """La phrase de `docs/demo.md`, étape 5 : les nombres annoncés à l'écran sont les bons."""
     now = datetime(2027, 1, 15, 8, 0)
     app = create_app(
-        database_url="sqlite://",
+        database_url=database_url(),
         shop=FakeShop(dict.fromkeys(DEMO_SKUS, "active")),
         clock=lambda: now,
         agent_client=script,
@@ -554,8 +571,9 @@ def test_the_demo_example_works_on_the_demo_week(script: Script) -> None:
     )
     create_all(app.state.engine)
     with app.state.session_factory() as s:
-        fill(s, now)
-        punch(s, "C06", PunchKind.ARRIVAL, at=now)
+        fill(s, now, play_today=False)
+        for code in ("C01", "C02", "C03", "C04", "C05", "C06"):
+            punch(s, code, PunchKind.ARRIVAL, at=now)
         s.commit()
     with TestClient(app, follow_redirects=False) as c:
         login_owner(c)
@@ -566,6 +584,8 @@ def test_the_demo_example_works_on_the_demo_week(script: Script) -> None:
         c.post(f"/plan/{waiting}/valider")
         with db(c) as s:
             punch(s, "C06", PunchKind.CARD_START, at=now, card_id=66)
+            punch(s, "C02", PunchKind.CARD_START, at=now, card_id=64)
+            punch(s, "C02", PunchKind.CARD_END, at=now, card_id=64)
             s.commit()
         order = {**wide_order(list(WIDE_SKUS)), "article_id": 4, "due_date": "2027-01-22"}
         propose(c, script, leaves(), order)

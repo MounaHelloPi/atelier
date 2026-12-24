@@ -5,7 +5,6 @@ Le mot de passe n'est jamais journalisé, affiché ni renvoyé dans un message d
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from contextlib import AbstractContextManager
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, Request
@@ -46,7 +45,7 @@ def safe_next(value: str | None) -> str:
 
 
 def register(app: FastAPI, templates: Jinja2Templates) -> None:
-    factory: Callable[[], AbstractContextManager[Session]] = app.state.auth_sessions
+    factory: Callable[[], Session] = app.state.session_factory
 
     def page(request: Request, *, suite: str, error: bool, notice: bool, status: int) -> Response:
         return templates.TemplateResponse(

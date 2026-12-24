@@ -5,8 +5,6 @@ import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 
-# Début de la démo choisie à l'écran (ADR 0044) : toujours le même, pour la même semaine.
-DEMO_START = datetime(2027, 1, 15, 9, 0)
 # Références de la semaine de démo, connues aussi de la boutique factice.
 WEEK_SKUS = ("HOOD-MOL-BLEU-48", "PANT-CRE-NOIR-40", "VEST-MOL-NUIT-50")
 # Article à commander pendant la démo : la boutique a toutes ses références, l'atelier une seule.
@@ -142,6 +140,6 @@ def load_settings() -> Settings:
         shop_url=shop_url,
         shop_api_key=shop_api_key,
         # SKU fictifs acceptés par l'adaptateur en mémoire, séparés par des virgules.
-        # En mode démo, ceux de la semaine fictive, pour que ses envois puissent partir.
-        demo_skus=demo_skus or (DEMO_SKUS if demo_now else ()),
+        # Par défaut, ceux des données de départ, pour que leurs envois puissent partir.
+        demo_skus=demo_skus or DEMO_SKUS,
     )

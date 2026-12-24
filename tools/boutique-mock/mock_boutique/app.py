@@ -34,13 +34,19 @@ def _variant(article_name: str, status: str, color: tuple[str, str], size: int) 
 
 
 def _seed() -> dict[str, dict]:
-    """Références fictives : une par statut d'article."""
+    """Références fictives : une par statut d'article, et celles de la démo."""
     return {
         "HOOD-MOL-BLEU-48": _variant(
             "Hoodie oversize", "PUBLIE", ("BLEU-POUSSIEREUX", "Bleu poussiéreux"), 48
         ),
         "PANT-CRE-NOIR-40": _variant("Pantalon droit", "BROUILLON", ("NOIR", "Noir"), 40),
         "VEST-MOL-NUIT-50": _variant("Veste", "ARCHIVE", ("BLEU-NUIT", "Bleu nuit"), 50),
+        # Article de la commande urgente de la démo (docs/demo.md, étape 5).
+        **{
+            f"PANT-LARGE-{code}-{size}": _variant("Pantalon large", "PUBLIE", (code, label), size)
+            for code, label in (("BLANC", "Blanc"), ("NOIR", "Noir"), ("BLEU", "Bleu"))
+            for size in (46, 48, 50, 52, 54)
+        },
     }
 
 

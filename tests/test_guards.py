@@ -11,12 +11,13 @@ from starlette.routing import Mount
 from atelier import guards
 from atelier.db import create_all
 from atelier.main import create_app
+from tests.database import database_url
 from tests.owner import define_owner_password
 
 
 @pytest.fixture
 def app() -> FastAPI:
-    application = create_app("sqlite://", replan_check_seconds=None)
+    application = create_app(database_url(), replan_check_seconds=None)
     create_all(application.state.engine)
     return application
 

@@ -15,12 +15,13 @@ RUN pip install -c constraints.txt .[demo]
 COPY alembic.ini ./
 COPY migrations ./migrations
 
-# Service sans droits root ; la base SQLite vit dans le volume monté sur /data.
+# Service sans droits root ; /data reçoit les bases SQLite (reprise, plan B).
 RUN useradd --create-home --uid 1000 atelier && mkdir /data && chown atelier:atelier /data
 USER atelier
 
 EXPOSE 8000
-HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
+# Premier démarrage : les données de départ prennent jusqu'à une minute (ADR 0049).
+HEALTHCHECK --interval=10s --timeout=3s --start-period=180s --retries=3 \
   CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
 
 # Migrations appliquées à chaque démarrage (sans effet si la base est à jour), puis serveur.

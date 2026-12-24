@@ -39,6 +39,7 @@ from atelier.planning.service import (
 from atelier.planning.verifier import verify
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.owner import login_owner
 
 T0 = datetime(2027, 1, 4, 8, 0)
@@ -229,7 +230,7 @@ def test_only_the_mark_lets_a_card_wait(session: Session) -> None:
 @pytest.fixture
 def client() -> Iterator[TestClient]:
     app = create_app(
-        database_url="sqlite://", clock=lambda: NOW, replan_check_seconds=None, shop=SHOP
+        database_url=database_url(), clock=lambda: NOW, replan_check_seconds=None, shop=SHOP
     )
     create_all(app.state.engine)
     with app.state.session_factory() as s:

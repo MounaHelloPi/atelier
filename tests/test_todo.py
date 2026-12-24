@@ -31,6 +31,7 @@ from atelier.punching import create_worker, punch
 from atelier.shipments import send_shipment, validate_shipment
 from atelier.shop import FakeShop
 from atelier.todo import Sent, Work, build_todo
+from tests.database import database_url
 from tests.owner import login_owner
 
 T0 = datetime(2027, 1, 4, 8, 0)
@@ -144,7 +145,7 @@ def test_shipment_received_today(session: Session) -> None:
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    app = create_app(database_url="sqlite://", clock=lambda: NOW, replan_check_seconds=None)
+    app = create_app(database_url=database_url(), clock=lambda: NOW, replan_check_seconds=None)
     create_all(app.state.engine)
     with app.state.session_factory() as s:
         _running_order(s)

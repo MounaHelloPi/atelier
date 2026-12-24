@@ -30,7 +30,7 @@ Le menu a cinq entrées :
 | **Assistant** | Écrire en texte libre. Un compteur montre en direct les tokens, le contexte et les outils appelés. |
 | **Plus** | Ouvrières, machines, articles, envois, grand écran, pointage, paramètres. |
 
-Le **mode démo** s'active dans « Plus », « Paramètres » ; « Revenir à mon atelier » ramène à l'atelier réel, sans rien effacer.
+Le **mode démo** affiche le compteur de l'assistant (contexte, tokens, outils appelés) ; il se règle dans « Plus », « Paramètres ».
 
 ## Parcours
 
@@ -68,7 +68,7 @@ flowchart LR
 
 ### Avec Docker (démo locale)
 
-Docker Compose 2.24 ou plus. Clé de l'agent facultative, dans un fichier `.env` (modèle : `.env.example`).
+Docker Compose 2.24.4 ou plus. Clé de l'agent facultative, dans un fichier `.env` (modèle : `.env.example`).
 
 ```bash
 docker compose up -d --build
@@ -82,16 +82,12 @@ docker compose exec atelier python -m atelier.auth definir-mot-de-passe
 
 Ouvrir http://localhost:8000. Une boutique factice tourne sur http://localhost:8081. Les deux ne s'ouvrent que sur ce poste.
 
-Sous Windows, si la clé est enregistrée dans les variables du compte, ce script PowerShell la transmet à Docker (`-Demo` ouvre le mode démo) :
+L'atelier s'ouvre avec une semaine de travail fictive, terminée la veille. Les données sont dans PostgreSQL, gardées dans le volume `atelier-postgres`.
+
+Sous Windows, si la clé est enregistrée dans les variables du compte, ce script PowerShell la transmet à Docker :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/docker/demarrer.ps1
-```
-
-Mode démo dès le démarrage, avec une semaine de travail fictive déjà remplie :
-
-```bash
-docker compose -f compose.yaml -f compose.demo.yaml up -d --build
 ```
 
 Détails, arrêt et remise à zéro : [docs/installation.md](docs/installation.md).
@@ -105,10 +101,10 @@ pip install -e ".[dev]"
 uvicorn --factory atelier.main:create_app --reload
 ```
 
-Mode démo sur une base neuve (PowerShell, comme dans docs/installation.md) :
+Données de départ sur une base SQLite neuve (PowerShell, comme dans docs/installation.md) :
 
 ```powershell
-$env:DATABASE_URL = "sqlite:///demo.db"; $env:ATELIER_DEMO_NOW = "2027-01-15T09:00"
+$env:DATABASE_URL = "sqlite:///essai.db"
 alembic upgrade head
 python -m atelier.demo
 uvicorn --factory atelier.main:create_app
@@ -125,7 +121,7 @@ Sans clé API, seul l'assistant est coupé : les formulaires et la planification
 - Eval réelle acceptée le 24 décembre 2026 : 31 cas sur 31 ([rapport](docs/eval/lot-agent.md)).
 - À venir : répétition complète dans Docker, vidéo de secours.
 - Démo prévue le 15 janvier 2027 (déroulé : [docs/demo.md](docs/demo.md)).
-- Données fictives uniquement. Base SQLite jusqu'à la démo.
+- Données fictives uniquement. Base PostgreSQL.
 
 ## Tests
 

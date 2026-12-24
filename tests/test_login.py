@@ -20,6 +20,7 @@ from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import Base, OwnerSession, utcnow
 from atelier.punching import create_worker
+from tests.database import database_url
 from tests.owner import TEST_HASH, TEST_PASSWORD, define_owner_password, login_owner
 
 FORM = {"Content-Type": "application/x-www-form-urlencoded"}
@@ -40,7 +41,7 @@ def no_wait(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 @pytest.fixture
 def app() -> FastAPI:
-    application = create_app("sqlite://", replan_check_seconds=None)
+    application = create_app(database_url(), replan_check_seconds=None)
     create_all(application.state.engine)
     return application
 
@@ -86,7 +87,9 @@ def _login(client: TestClient, password: str = TEST_PASSWORD, suite: str = "/"):
 
 def test_without_password_everything_but_health_is_503(app: FastAPI, client: TestClient) -> None:
     message = translate("fr", "auth.error.no_password")
-    assert "python -m atelier.auth definir-mot-de-passe" in message
+    assert "    python -m atelier.auth definir-mot-de-passe" in message
+    # Dans Docker, la commande nue écrirait dans une autre base.
+    assert "docker compose exec atelier python -m atelier.auth definir-mot-de-passe" in message
     for method, path in _routes(app):
         response = client.request(method, path)
         if (method, path) == ("GET", "/health"):
@@ -391,7 +394,7 @@ def test_failed_logins_do_not_block_other_requests(
     monkeypatch.setattr(web_auth, "sleep", asyncio.sleep)
     monkeypatch.setattr(web_auth, "FAILURE_DELAY_SECONDS", 1.0)
     # Base fichier : une connexion SQLite par fil (la base en mémoire est partagée).
-    app = create_app(f"sqlite:///{tmp_path / 'atelier.db'}", replan_check_seconds=None)
+    app = create_app(database_url(tmp_path / "atelier.db"), replan_check_seconds=None)
     create_all(app.state.engine)
     define_owner_password(app)
     with TestClient(app, follow_redirects=False) as c:

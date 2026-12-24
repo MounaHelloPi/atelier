@@ -35,6 +35,7 @@ from atelier.models import (
 from atelier.orders import StepInput, create_order, save_tech_sheet
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.fake_anthropic import FakeClient, Response, connection_error, tool_use
 from tests.owner import login_owner
 
@@ -101,7 +102,7 @@ def shop() -> FakeShop:
 @pytest.fixture
 def client(script: Script, shop: FakeShop) -> Iterator[TestClient]:
     app = create_app(
-        database_url="sqlite://",
+        database_url=database_url(),
         shop=shop,
         clock=lambda: T0 + timedelta(hours=2),
         agent_client=script,
@@ -332,7 +333,7 @@ def test_confirming_twice_creates_one_order(client: TestClient, script: Script) 
 
 def test_simultaneous_confirmations_create_one_order(tmp_path: Any) -> None:
     """Deux clics lus avant toute écriture : le second est annulé en entier."""
-    engine = make_engine(f"sqlite:///{(tmp_path / 'chat.db').as_posix()}")
+    engine = make_engine(database_url(tmp_path / "chat.db"))
     create_all(engine)
     factory = make_session_factory(engine)
     shop = FakeShop({"H-S": "active"})

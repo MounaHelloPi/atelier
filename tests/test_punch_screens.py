@@ -21,6 +21,7 @@ from atelier.models import (
     Punch,
     Variant,
 )
+from tests.database import database_url
 from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
@@ -42,7 +43,7 @@ def clock() -> Clock:
 @pytest.fixture
 def client(clock: Clock, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("ATELIER_MEDIAN_MIN_BATCHES", "1")
-    app = create_app(database_url="sqlite://", clock=clock)
+    app = create_app(database_url=database_url(), clock=clock)
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
         login_owner(c)

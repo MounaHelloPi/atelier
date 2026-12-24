@@ -86,11 +86,11 @@ Construit par le code (ADR 0038), sans agent ni clé API :
 - Une page Envois réunit les envois de tous les ordres ; mêmes contrôles que l'écran de l'ordre.
 - Deux échanges avec la boutique (ADR 0018) : vérifier une référence, entrée de stock idempotente. Contrat unique dans le dépôt de la boutique ; copie dans `docs/annexes/`.
 - Boutique suspendue jusqu'à la démo, pas arrêtée (ADR 0024) : ce qui est fusionné est gardé ; la démo tourne sans elle (adaptateur en mémoire ou serveur factice).
-- Base SQLite jusqu'à la démo (ADR 0024).
+- Base PostgreSQL, dans un volume persistant (ADR 0048). Une seule base, remplie au départ de données fictives (ADR 0049).
 - Aucun texte d'interface en dur (ADR 0014) : français, arabe après la démo.
 
 ## 7. Essais et eval
-- Mode démo seulement : générateur d'une semaine de données et date simulée.
+- Générateur d'une semaine de données de départ. Mode démo : seulement l'affichage du compteur de l'assistant. Date simulée : plan B seulement.
 - **Simulation en ligne** : une page publique, sans connexion ni agent, où l'on change l'équipe, les commandes et les machines, puis on replanifie. Même planificateur, recopié en JavaScript et comparé au code par un test. Ni documentation ni vitrine.
 - Eval en Python, hors CI : cas YAML (situation, attendu, interdits), notée par code, 3 répétitions pour les règles interdites, rapport Markdown (réussites, échecs, coût, comparaison). Une règle interdite violée = refus.
 - Règles modifiées dans le dépôt, sans écran d'édition ni bouton « Tester » (ADR 0024). Toute modification d'une règle ou d'une consigne passe le script d'eval avant fusion.

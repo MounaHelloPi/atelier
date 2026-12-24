@@ -18,7 +18,7 @@ Seulement ce que Claude ne peut pas faire ou décider seul, et les écarts connu
 | Signaler chaque matin les lots restés en cours la veille ? | Après la démo. |
 
 ## Écarts connus, à corriger plus tard
-- **Avant tout hébergement :** étape 6 bis ; protection du journal et index uniques du plan sur PostgreSQL (`src/atelier/events.py` ne protège que SQLite).
+- **Avant tout hébergement :** étape 6 bis ; sauvegarde automatique de la base ; données de départ retirées du démarrage (ADR 0049).
 - Une carte de retouche, ou un résultat de retouche, mal saisi ne se corrige pas à l'écran.
 - « Typage complet » n'est vérifié par aucun outil en CI.
 - Versions non figées : outils de développement et dépendances indirectes de la boutique factice.

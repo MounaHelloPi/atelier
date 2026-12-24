@@ -23,6 +23,7 @@ from atelier.shipments import (
     validate_shipment,
 )
 from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.owner import login_owner
 from tests.test_chat import Script, act, count, db, say, send, use
 from tests.test_delivery import L, M, Workshop
@@ -132,7 +133,7 @@ def script() -> Script:
 def client(script: Script) -> Iterator[TestClient]:
     shop = FakeShop({M: "active", L: "archived"})
     app = create_app(
-        database_url="sqlite://", shop=shop, agent_client=script, replan_check_seconds=None
+        database_url=database_url(), shop=shop, agent_client=script, replan_check_seconds=None
     )
     create_all(app.state.engine)
     with app.state.session_factory() as s:

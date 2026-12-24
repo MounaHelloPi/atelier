@@ -106,7 +106,9 @@ class Article(Base):
     __tablename__ = "article"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
-    variants: Mapped[list["Variant"]] = relationship(back_populates="article")
+    variants: Mapped[list["Variant"]] = relationship(
+        order_by="Variant.id", back_populates="article"
+    )
 
 
 class Variant(Base):
@@ -154,7 +156,9 @@ class ProductionOrder(Base):
     status: Mapped[OrderStatus] = mapped_column(_enum(OrderStatus), default=OrderStatus.DRAFT)
     instructions: Mapped[str] = mapped_column(Text, default="")
     article: Mapped[Article] = relationship()
-    lines: Mapped[list["OrderLine"]] = relationship(cascade="all, delete-orphan")
+    lines: Mapped[list["OrderLine"]] = relationship(
+        order_by="OrderLine.id", cascade="all, delete-orphan"
+    )
     steps: Mapped[list["OrderStep"]] = relationship(
         order_by="OrderStep.position", cascade="all, delete-orphan", back_populates="order"
     )
@@ -361,7 +365,9 @@ class Shipment(Base):
     entered_at: Mapped[datetime] = mapped_column(DateTime)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime)
     order: Mapped[ProductionOrder] = relationship()
-    lines: Mapped[list["ShipmentLine"]] = relationship(back_populates="shipment")
+    lines: Mapped[list["ShipmentLine"]] = relationship(
+        order_by="ShipmentLine.id", back_populates="shipment"
+    )
 
 
 class ShipmentLine(Base):
@@ -498,7 +504,7 @@ class Machine(Base):
 
 
 class Setting(Base):
-    """Réglage choisi à l'écran « Paramètres » (ADR 0044)."""
+    """Réglage choisi à l'écran « Paramètres » (ADR 0049)."""
 
     __tablename__ = "setting"
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
