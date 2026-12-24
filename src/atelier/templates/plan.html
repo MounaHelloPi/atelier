@@ -29,7 +29,6 @@
 <form method="post" action="/plan/{{ pending.id }}/affectation{{ query }}" class="foot give" id="donner">
   <input type="hidden" name="card_id" value="{{ selected.id }}">
   <p><b>{{ t("plan.card.name", operation=selected.operation or t("plan.cutting"), article=selected.article) }}</b> <span class="soft">{{ t("plan.card.pieces", sku=selected.sku, quantity=selected.quantity) }} {{ t("board.card_number", card=selected.id) }}</span></p>
-  <details class="fallback"><summary>{{ t("plan.card.why") }}</summary><label>{{ t("plan.card.reason") }} <input type="text" name="reason" maxlength="{{ reason_max_length }}" autocomplete="off"></label></details>
   <div class="give-to" role="group" aria-label="{{ t("plan.card.give_to") }}"><span>{{ t("plan.card.give_to") }}</span>
   {% for code, name in givers %}<button type="submit" name="vers" value="{{ code }}">{{ name }}</button>{% endfor %}
   {% if holder and earlier is not none %}<button type="submit" class="quiet" name="place" value="{{ holder }}:{{ earlier }}">{{ t("plan.card.earlier") }}</button>{% endif %}

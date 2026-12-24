@@ -69,6 +69,8 @@ def test_whitelist_is_the_adr_list() -> None:
         ("GET", "/grand-ecran"),
         ("GET", "/connexion"),
         ("POST", "/connexion"),
+        ("GET", "/premiere-connexion"),
+        ("POST", "/premiere-connexion"),
         ("GET", "/health"),
     }
     assert guards.PUBLIC_MOUNTS == {"/static"}

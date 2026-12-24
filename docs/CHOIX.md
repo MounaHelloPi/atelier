@@ -54,7 +54,7 @@ Tout choix nouveau ou modifié est ajouté ici (voir `CLAUDE.md`).
 ## 5. Authentification et rôles
 | Choix | Alternative écartée | Raison | Fichier |
 |---|---|---|---|
-| **Connexion de la propriétaire** par mot de passe (un seul compte), pointage et grand écran publics ; `ATELIER_AUTH=desactivee` seulement en mode démo (plan B). Les actions restent tracées avec l'acteur `"owner"` | aucune authentification avant la démo (décision du 5 décembre 2026, remplacée) | ADR 0034, étape 6 ; l'écart « une ouvrière peut valider un plan » est levé sur le poste | `src/atelier/guards.py`, `src/atelier/web_auth.py`, `src/atelier/config.py` |
+| **Connexion de la propriétaire** par mot de passe (un seul compte), pointage et grand écran publics ; aucun réglage ne la coupe (§73). Les actions restent tracées avec l'acteur `"owner"` | aucune authentification avant la démo (décision du 5 décembre 2026, remplacée) | ADR 0034, étape 6 ; l'écart « une ouvrière peut valider un plan » est levé sur le poste | `src/atelier/guards.py`, `src/atelier/web_auth.py`, `src/atelier/config.py` |
 | Ouvrière identifiée par un code tapé (`[A-Z0-9]{2,16}`), séparé du prénom | badge, mot de passe | ADR 0015 ; le code n'est pas un secret | `src/atelier/punching.py` |
 | Plan de l'étape « rôles et gardes de routes » : étape 6 allégée en 5 tâches (6.1, 6.2a, 6.2b, 6.3, 6.4) avant la démo, la 6.2 coupée en deux après relecture, le reste en étape 6 bis après la démo ; découpage et garde posée d'abord en mode inventaire seul (**décidé par Claude**, 21 décembre 2026), périmètre décidé par la porteuse du projet | version complète en 7 tâches ; étape 5 à partir de 5.3 | gestion des rôles simple voulue avant la démo ; « Hors démo » garde le numéro 5 cité dans l'ADR 0024 ; chaque PR reste petite | `docs/planification.md`, ADR 0034 (Proposé) |
 
@@ -359,7 +359,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 |---|---|---|---|
 | Le formulaire « Nouvel ordre » refuse une échéance avant le jour de l'atelier, comme le chat ; le jour même est accepté (**décidé par Claude** pour le jour même) | refuser aussi aujourd'hui | même règle que le chat | `src/atelier/web_orders.py` |
 | Après un refus, le formulaire garde l'article, la date et « urgent » ; avant : seules les lignes restaient (**décidé par Claude**) | — | la date refusée est celle qu'il faut corriger | `src/atelier/templates/orders.html` |
-| L'écran des ordres reçoit l'horloge de l'application (**décidé par Claude**) | `date.today()` | mode démo (`ATELIER_DEMO_NOW`) et tests à date fixe | `src/atelier/main.py` |
+| L'écran des ordres reçoit l'horloge de l'application (**décidé par Claude**) | `date.today()` | tests à date fixe | `src/atelier/main.py` |
 
 ## 28. Annuler la dernière saisie de pièces abîmées (13 décembre 2026, décision de la propriétaire)
 | Décision (avant → après) | Alternative écartée | Raison | Fichier |
@@ -424,6 +424,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Tests : une fixture automatique de `tests/conftest.py` ajoute à chaque `TestClient` un `Origin` de son propre hôte (comme un navigateur) ; l'application n'a aucun réglage pour couper le contrôle. Les tests de refus retirent ou changent l'en-tête.
 
 ## 36. Mode démo et connexion (21 décembre 2026, **décidé par Claude**, tâche 6.4)
+Remplacé par le §73 : ces réglages n'existent plus.
 - `ATELIER_AUTH` lu dans `load_settings` (`src/atelier/config.py`) : vide ou `active` = garde active ; `desactivee` refusée sans `ATELIER_DEMO_NOW` ; toute autre valeur refusée, casse comprise (`ACTIVE`, `off`, `désactivée` avec accents). Refus par `SettingsError` avec un message du catalogue (`auth.error.auth_outside_demo`, `auth.error.auth_unknown`) : uvicorn n'arrive pas à créer l'application et s'arrête. Écarté : accepter des synonymes (un plan B doit être un réglage exact).
 - Connexion désactivée : la garde `require_owner` laisse passer **après** le contrôle d'origine des POST, qui reste actif (protection contre un site extérieur même sans connexion) ; ni mot de passe exigé, ni session. Écarté : couper aussi le contrôle d'origine (rien à gagner pour la démo).
 - Bandeau « Connexion désactivée (mode démo) … » dans `base.html`, sous le bandeau du mode démo, sur chaque écran (pointage, grand écran et connexion compris), `role="alert"`, en gras.
@@ -441,14 +442,14 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Téléphone (moins de 600 px) : tableaux plus serrés (texte 14 px, marges réduites, césure des mots longs) pour que la dernière colonne ne soit plus coupée ; étiquettes (« À rendre aujourd'hui ») d'un seul bloc. Écarté : transformer chaque ligne en carte (il faudrait toucher tous les gabarits de tableau).
 - Écarté : changer de couleurs ou de police (choix validé le 12 décembre) ; suggestions cliquables dans le chat (chaque clic appellerait le modèle).
 
-## 38. Rapport des écarts entre plan proposé et plan validé (21 décembre 2026, **décidé par Claude**, ADR 0035, demande de la porteuse du projet)
+## 38. Retiré, voir §74 : rapport des écarts entre plan proposé et plan validé (21 décembre 2026, **décidé par Claude**, ADR 0035, demande de la porteuse du projet)
 - Calcul dans `src/atelier/planning/learning.py`, à partir du journal seul (`plan.decision`, `plan.assignment_changed`, `plan.validated`, `plan.rejected`, `plan.invalidated`) : aucune table ni migration. Rendu Markdown et commande dans `tools/apprentissage/` (hors de l'image Docker, comme l'eval).
 - Semaine du lundi au dimanche, heures du journal (UTC, ADR 0020) : une décision prise juste après minuit heure de Tunis peut tomber la veille. Écart jugé sans effet sur un rapport hebdomadaire.
 - Un changement compte pour la carte que la propriétaire a déplacée (type comparé à l'état juste avant), pas pour les cartes décalées dans la file. Un changement sur un plan ensuite refusé reste compté : c'est quand même une correction.
 - Motif : champ libre, 200 caractères, espaces superflus retirés. Refusé s'il contient un prénom (ADR 0022) **ou un code d'ouvrière** (mot entier, casse ignorée) : sans cela, les motifs pourraient décrire une personne. Écartée : une liste fermée de motifs, qui serait une règle métier à fixer par la propriétaire (ADR 0035).
 - Plans à la main et plans du mode démo : hors du rapport (aucune décision de l'agent à comparer).
 
-## 39. Proposition de règle par l'agent (21 décembre 2026, **décidé par Claude**, ADR 0036, demande de la porteuse du projet)
+## 39. Retiré, voir §74 : proposition de règle par l'agent (21 décembre 2026, **décidé par Claude**, ADR 0036, demande de la porteuse du projet)
 - Code dans `tools/apprentissage/proposal.py` (hors de l'image, comme l'eval) ; seuls les exemples anonymisés sont calculés dans `src/atelier/planning/learning.py`.
 - Seuil de 3 changements avant tout appel (`--min-ecarts`), 3 exemples par type, motif d'abord : réglages de départ, à revoir avec de vrais écarts.
 - Remplacement des codes en mots entiers (lettres et chiffres), dans la photo, les plans, les raisons et les alertes ; un code inconnu de la photo reçoit aussi un pseudonyme.
@@ -456,7 +457,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Pas de contrôle par mots interdits (« rendement », « classement ») : la règle 4 actuelle dit déjà « la plus rapide » ; la consigne de l'agent, la relecture de la PR et l'eval s'en chargent.
 - `--cas-en-plus` ajouté à l'eval plutôt qu'un dossier de cas en attente : le test qui compte les 28 cas reste vrai tant qu'une proposition n'est pas adoptée.
 
-## 40. Boucle complète de l'apprentissage (21 décembre 2026, **décidé par Claude**, ADR 0037, demande de la porteuse du projet)
+## 40. Retiré, voir §74 : boucle complète de l'apprentissage (21 décembre 2026, **décidé par Claude**, ADR 0037, demande de la porteuse du projet)
 - Règles comparées aux espaces près ; version suivante créée à la première utilisation (`active_rules`), pas au démarrage.
 - La commande `proposer` compare désormais au fichier du dépôt (source des règles), plus à la version en base, qui peut avoir du retard.
 - `adopter` vérifie aussi `prompts_hash` : une consigne ou un outil changé après l'eval la rend périmée.
@@ -516,7 +517,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Mêmes quatre étapes et mêmes libellés que « Préparer ma journée » (ADR 0031), une question par écran. Avant : tout sur une page, avec des boutons « Présente » et « Urgente » pris pour des états. Après : l'état est un texte avec une pastille, le bouton dit l'action (« Noter absente ») ; demande de la porteuse du projet.
 - L'heure reste fixée au 15 janvier 2027, 9 h : la simulation planifie, elle ne fait pas avancer le travail.
 
-## 49. Règles proposées lisibles par le planificateur (22 décembre 2026, **décidé par Claude**, ADR 0041, demande de la porteuse du projet)
+## 49. Retiré, voir §74 : règles proposées lisibles par le planificateur (22 décembre 2026, **décidé par Claude**, ADR 0041, demande de la porteuse du projet)
 - Critère `same_worker` codé mais pas en service : seule façon d'avoir une proposition acceptable. L'exemple « même ouvrière pour tout le lot » reprend l'essai simulé du 21 décembre.
 - Échéance menacée : même calcul que l'alerte de délai (sans pause ni nuit), donc seulement les retards certains.
 - « Correction retrouvée » : la carte va à la même ouvrière, ou le lot reste dans les mêmes mains si c'était l'effet de la correction (le lot entier peut aller à une autre). Pour une carte déplacée dans la file : même place.
@@ -661,9 +662,9 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - La boutique factice connaît le pantalon large : la phrase de la démo passe maintenant par elle.
 - Références acceptées sans boutique : celles des données de départ, avec ou sans date simulée.
 - Texte trop long ou nombre trop grand envoyé hors formulaire : refus 422, au lieu d'une erreur 500 de PostgreSQL.
-- « Paramètres » appelle ce réglage « Mode démo », avec « Activer » et « Désactiver » : ce sont les mots de la porteuse du projet. Le bandeau du plan B dit donc « Plan B », pour ne pas donner deux sens au même mot.
+- « Paramètres » appelle ce réglage « Mode démo », avec « Activer » et « Désactiver » : ce sont les mots de la porteuse du projet.
 - Port de la base pour pgAdmin ou DBeaver (demandé par la porteuse du projet) : 5433 et non 5432, souvent pris par un PostgreSQL installé sous Windows. Ouvert sur le poste seul.
-- Plan B gardé sur SQLite, avec sa base à part : il doit marcher si PostgreSQL ne démarre pas.
+- Plan B gardé sur SQLite, avec sa base à part : il doit marcher si PostgreSQL ne démarre pas. (Supprimé, §73.)
 - Tests : SQLite par défaut, PostgreSQL avec `ATELIER_TEST_DATABASE_URL`. La CI fait les deux.
 
 ## 71. Refuser un plan (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0050)
@@ -671,6 +672,26 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Trois réponses seulement, celles que le planificateur sait suivre ; pour le reste, on donne le travail soi-même sur le plan.
 - « Refuser ce plan » sort des « Autres actions » et passe à côté de « Valider ce plan » : ce sont les deux réponses possibles.
 - Rien de nouveau en base : la demande est au journal, avec la décision.
+
+## 72. Premier mot de passe à l'écran (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0051)
+- Les deux champs sont sur le même écran : c'est une seule question, et l'erreur « différents » se corrige sur place.
+- Création réservée à `localhost` sur le poste. Écarté : un code d'installation dans `.env`, qui remettrait une étape technique ; à reprendre avant un hébergement.
+- Le pointage et le grand écran y mènent aussi tant que le mot de passe n'existe pas ; aucune commande n'est affichée à l'écran.
+- Double clic : le second envoi connecte, au lieu d'afficher une erreur.
+- La règle « 10 caractères au moins » ne change pas.
+
+## 73. Une seule version, sans plan B (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0052)
+- Avant : un second lancement sans connexion, à date fixée, sur SQLite. Après : un seul atelier, celui de la démo.
+- `ATELIER_DEMO_NOW` part avec le plan B : il ne servait plus qu'à lui.
+- Une ancienne ligne `ATELIER_AUTH` ou `ATELIER_DEMO_NOW` dans `.env` est ignorée. Écarté : refuser de démarrer, car la connexion reste active de toute façon.
+- SQLite gardé pour les tests, les outils en mémoire et l'essai sans Docker, qui demande lui aussi le mot de passe.
+
+## 74. Retrait de l'auto-apprentissage (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0053)
+- Retirés : `planning/learning.py`, `tools/apprentissage/`, `docs/apprentissage/`, leurs tests, l'option `--cas-en-plus` de l'eval, le champ « Dire pourquoi » du plan et la règle facultative « même ouvrière ».
+- « Un lot change trop de mains » (§71) reste : même calcul, demandé par le refus au lieu d'une règle.
+- Versions de règles gardées en base : une décision passée dit quelles règles elle suivait. Écarté : une migration qui supprimerait la table.
+- Motifs déjà notés au journal : laissés, le journal est en ajout seul.
+- ADR remplacés gardés, avec leur statut changé seulement.
 
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

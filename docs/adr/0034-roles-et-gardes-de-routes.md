@@ -4,7 +4,8 @@
 - **Date :** 2026-12-21
 - **Complète :** ADR 0015 (pointage par code), ADR 0017 (démo locale), ADR 0025 (chat), ADR 0027 (htmx), ADR 0030 (mode démo)
 - **Lève l'écart :** `docs/CHOIX.md` §5 (authentification absente), `docs/A-FAIRE.md` point 4
-- **Complété par :** ADR 0044 (mode choisi à l'écran, deux bases)
+- **Complété par :** ADR 0044 (mode choisi à l'écran, deux bases), ADR 0051 (premier mot de passe créé à l'écran, remplace en partie le point 3)
+- **Remplacé en partie par :** ADR 0052 (point 7 : la connexion ne se coupe plus)
 
 ## Contexte
 Aujourd'hui tout écran est ouvert à qui utilise le poste, et les actions de la propriétaire sont tracées avec l'acteur fixe `"owner"` (`src/atelier/web_orders.py`). Rien n'empêche une ouvrière de valider un plan ou de corriger des heures, ce qui contredit « la propriétaire décide ». L'application compte 69 routes déclarées (26 GET, 43 POST), plus `/static` et les 4 routes de documentation que FastAPI ajoute seul. Inventaire complet : `docs/planification.md`, étape 6.

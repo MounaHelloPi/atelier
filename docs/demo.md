@@ -9,7 +9,7 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 ## Avant la démo (15 minutes)
 
 1. **Lancer Docker Desktop** et attendre « Engine running ».
-2. **Refaire la base le matin même**, dans PowerShell, dans le dossier du projet. Les dates suivent le jour du remplissage : une base remplie plus tôt montre des échéances dépassées. Vérifier d'abord que `.env` contient le haché du mot de passe (`docs/installation.md` §4 ter), sinon il est effacé avec la base, et ne contient pas `ATELIER_AUTH=desactivee`.
+2. **Refaire la base le matin même**, dans PowerShell, dans le dossier du projet. Les dates suivent le jour du remplissage : une base remplie plus tôt montre des échéances dépassées. Vérifier d'abord que `.env` contient le haché du mot de passe (`docs/installation.md` §4 ter), sinon il est effacé avec la base.
 
    ```powershell
    docker compose down
@@ -23,7 +23,7 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
    **Faire arriver cinq ouvrières :** au pointage, `C01` à `C05`, chacune **Continuer** puis **J'arrive**. Garder `C06` pour l'étape 2.
 4. **Vérifier la clé de l'agent**, sans montrer ni lire la clé : cliquer **Assistant** dans le menu, écrire « Bonjour » et **Envoyer**.
    - L'agent répond : tout va bien.
-   - « L'agent n'est pas configuré : aucune clé API. » ou « L'agent ne répond pas. » : voir `docs/installation.md` §5, puis cliquer **Réessayer l'agent** dans l'assistant. Si rien n'y fait, présenter **sans agent** (plan B de chaque étape) : tout le parcours marche sans lui.
+   - « L'agent n'est pas configuré : aucune clé API. » ou « L'agent ne répond pas. » : voir `docs/installation.md` §5, puis cliquer **Réessayer l'agent** dans l'assistant. Si rien n'y fait, présenter **sans agent** : tout le parcours marche sans lui.
    - Ce message de vérification reste dans la conversation. Pour une conversation vide, refaire la base (point 2) avant le public.
 5. **Préparer trois onglets**, **après** s'être connectée (sinon les onglets de la propriétaire s'ouvrent sur la connexion) : l'accueil, **Pointage** (http://localhost:8000/pointage) et **Grand écran** (http://localhost:8000/grand-ecran). L'atelier ne s'ouvre que sur ce poste : pas de tablette pendant la démo.
 6. **Ouvrir le rapport de l'eval** dans un quatrième onglet : `docs/eval/2026-12-13-avant-apres.md` (sur GitHub, ou dans l'éditeur en aperçu).
@@ -37,7 +37,7 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 - **À voir :** l'accueil, avec « Vendredi 15 janvier ». Un mot de passe faux répond après 2 secondes « Connexion refusée. Vérifiez le mot de passe et recommencez. », sans blocage.
 - **À dire :** « Seule la propriétaire entre dans les écrans de décision. Les ouvrières n'ont pas de mot de passe : elles pointent avec leur code, et le pointage comme le grand écran ne mènent à aucun écran de la propriétaire. »
 - **Facultatif :** dans l'onglet **Grand écran**, le lien « Connexion de la propriétaire » mène à cet écran, pas à l'accueil.
-- **Plan B :** mot de passe perdu ou refusé, voir « Plans B » (ligne « 0 »).
+- **Mot de passe perdu ou refusé :** voir « Si ça ne marche pas » (ligne « 0 »).
 
 ### 1. L'accueil (1 minute)
 
@@ -142,13 +142,15 @@ C'est le cœur de la démo.
 - **Ce que ça prouve :** une modification des règles ne passe pas sans être notée, et une régression nette se voit avant d'arriver dans l'atelier. **Ce que ça ne prouve pas :** que l'agent ne se trompe jamais. Ces cas repèrent une grosse régression, pas un petit écart de qualité (`tools/eval/README.md`).
 - **Facultatif :** dans un terminal, `python -m tools.eval --a-blanc` vérifie les cas sans appeler le modèle et affiche « 31 cas valides, 71 essais prévus. » Ne pas lancer l'eval réelle pendant la démo : elle appelle le vrai modèle, prend plusieurs minutes et dépend d'internet.
 
-## Plans B
+## Si ça ne marche pas
+
+Une seule version de l'atelier, celle de la démo (ADR 0052). Le dernier recours est la vidéo.
 
 | Étape | Si ça ne marche pas | Faire |
 |---|---|---|
-| Toutes | PostgreSQL ou l'atelier ne démarre pas | Plan B de la ligne « 0 » : il n'utilise pas PostgreSQL. La journée y est déjà commencée, le 15 janvier 2027 à 9 h : cinq ouvrières présentes, dix pièces déjà prêtes à l'étape 7. |
-| 0 | « Connexion refusée » avec le bon mot de passe, ou mot de passe perdu | Plan B, une minute : `docker compose -f compose.yaml -f compose.secours.yaml up -d --build atelier`. Le bandeau « Connexion désactivée (mode démo) » apparaît sur chaque écran : dire « En secours, je coupe la connexion ; elle reste obligatoire sur l'atelier réel. » Autre voie, si le temps le permet : `docker compose exec atelier python -m atelier.auth definir-mot-de-passe` (sans effet si `ATELIER_OWNER_PASSWORD_HASH` est dans `.env`, qui reste prioritaire). |
-| 0 | « Aucun mot de passe de la propriétaire n'est défini » | Aucun mot de passe n'a encore été posé : le faire (`docs/installation.md` §4 ter), ou le plan B ci-dessus. |
+| Toutes | PostgreSQL ou l'atelier ne démarre pas | `docker compose ps` et `docker compose logs atelier` disent lequel. `docker compose down`, puis `docker compose up -d` : la base est gardée. Toujours rien après deux minutes : passer la vidéo de secours (ci-dessous). |
+| 0 | « Connexion refusée » avec le bon mot de passe, ou mot de passe perdu | En poser un nouveau, une minute : `docker compose exec atelier python -m atelier.auth definir-mot-de-passe`. Sans effet si `ATELIER_OWNER_PASSWORD_HASH` est dans `.env`, qui reste prioritaire : retirer d'abord cette ligne, puis `docker compose up -d`. |
+| 0 | « Bienvenue ! Créez votre mot de passe » | Aucun mot de passe n'a encore été posé (base refaite sans haché dans `.env`) : le créer à l'écran, l'accueil s'ouvre ensuite. |
 | 0 | « Envoi refusé : la page ne vient pas de cette adresse » | L'atelier a été ouvert par http://127.0.0.1:8000 : fermer l'onglet, ouvrir http://localhost:8000. |
 | Toutes | Un onglet de la propriétaire affiche la connexion au milieu de la démo | Session close (déconnexion, 15 minutes sans action de la propriétaire, ou 8 heures après la connexion) : se reconnecter, la page demandée revient ensuite. |
 | Toutes | Les données ne sont plus celles du début (répétition, fausse manœuvre) | Refaire la base (« Avant la démo », point 2). Compter une à deux minutes. |
@@ -183,6 +185,8 @@ Décisions de la propriétaire (`CLAUDE.md`) : aucune évaluation individuelle, 
 Enregistrer l'écran pendant une répétition complète, en suivant ce déroulé de l'étape 0 à l'étape 10 (sans montrer le mot de passe tapé), sur une base neuve et avec l'agent. Pas de son nécessaire : les phrases « À dire » se disent en direct pendant la lecture. Garder la vidéo sur le poste et sur une clé USB. Vérifier avant de l'enregistrer qu'aucune fenêtre ne montre la clé de l'agent ni le fichier `.env`.
 
 ## Ce qui a été vérifié pour écrire ce document
+
+Le plan B sans connexion cité dans ces essais a été supprimé le 24 décembre 2026 (ADR 0052).
 
 Le 24 décembre 2026, dans Docker sous Linux, connectée, sur PostgreSQL et les données de départ du jour : étapes 0 à 4, pièces abîmées (7) et envoi à la boutique factice (8), dans un navigateur ; plan B sans PostgreSQL ; nombres de l'étape 5 par un test, agent simulé. **Pas vérifié :** Windows, le vrai modèle, les dix étapes à la suite.
 

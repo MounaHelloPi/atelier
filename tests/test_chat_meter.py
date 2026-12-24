@@ -22,7 +22,7 @@ NOW = T0 + timedelta(hours=2)
 @pytest.fixture(autouse=True)
 def _same_clock(client: TestClient) -> Any:
     """Le journal prend la même heure que l'écran."""
-    simulate(lambda: NOW)  # après la création de l'application, qui remet l'heure réelle
+    simulate(lambda: NOW)
     login_owner(client)  # la session ouverte à l'heure réelle est déjà close à celle-ci
     yield
 

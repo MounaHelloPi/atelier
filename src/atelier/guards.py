@@ -2,11 +2,13 @@
 
 Une dépendance globale exige la propriétaire ; seuls les couples (méthode, chemin) de
 `PUBLIC_ROUTES` et les montages de `PUBLIC_MOUNTS` restent ouverts. Un oubli ferme une
-route au lieu de l'ouvrir. Sans mot de passe défini, tout est refusé (503) sauf `/health`.
+route au lieu de l'ouvrir. Sans mot de passe défini, toutes les pages mènent à sa création
+(ADR 0051).
 """
 
 from collections.abc import Callable
 from datetime import datetime
+from ipaddress import ip_address
 from threading import Lock
 from typing import Final
 from urllib.parse import urlsplit
@@ -25,6 +27,8 @@ PUBLIC_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
         ("GET", "/grand-ecran"),
         ("GET", "/connexion"),
         ("POST", "/connexion"),
+        ("GET", "/premiere-connexion"),
+        ("POST", "/premiere-connexion"),
         ("GET", "/health"),
     }
 )
@@ -32,15 +36,24 @@ PUBLIC_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
 PUBLIC_MOUNTS: Final[frozenset[str]] = frozenset({"/static"})
 # Seule route ouverte même sans mot de passe défini (supervision).
 ALWAYS_OPEN: Final[frozenset[tuple[str, str]]] = frozenset({("GET", "/health")})
+# Création du premier mot de passe : ces routes se referment seules dès qu'il existe (ADR 0051).
+SETUP_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
+    {("GET", "/premiere-connexion"), ("POST", "/premiere-connexion")}
+)
+LOCAL_HOSTS: Final[frozenset[str]] = frozenset({"localhost", "127.0.0.1", "::1"})
 COOKIE_NAME: Final[str] = "atelier_session"
 
 
-class NoPasswordError(Exception):
-    """Aucun mot de passe de la propriétaire défini : `key` est la clé du message (503)."""
+class UnreadablePasswordError(Exception):
+    """Haché de l'environnement illisible : `key` est la clé du message (503)."""
 
     def __init__(self, key: str) -> None:
         super().__init__(key)
         self.key = key
+
+
+class SetupRequiredError(Exception):
+    """Aucun mot de passe : 303 vers l'écran qui le crée (htmx : 401)."""
 
 
 class OwnerRequiredError(Exception):
@@ -104,6 +117,22 @@ def origin_refusal(request: Request) -> str | None:
 
 def same_origin(request: Request) -> bool:
     return origin_refusal(request) is None
+
+
+def from_this_computer(request: Request) -> bool:
+    """La page est ouverte sur le poste de l'atelier : adresse `localhost`, sans relais devant.
+
+    Dans Docker, le visiteur a l'adresse de la passerelle, pas `127.0.0.1` : une adresse privée est
+    donc acceptée. L'en-tête `Host` se falsifie avec un outil : la vraie barrière reste le port
+    lié à `127.0.0.1` par `compose.yaml` (ADR 0051)."""
+    if "forwarded" in request.headers or "x-forwarded-for" in request.headers:
+        return False
+    try:
+        name = urlsplit(f"//{_single(request, 'host') or ''}").hostname
+        address = ip_address(request.client.host if request.client else "")
+    except ValueError:
+        return False
+    return name in LOCAL_HOSTS and (address.is_loopback or address.is_private)
 
 
 # Refus anonymes : une ligne par minute et par (type, motif, méthode, famille de chemin).
@@ -189,16 +218,17 @@ def require_owner(request: Request) -> None:
     if reason is not None:
         _log_refusal(request, "post_origin_refused", {"reason": reason})
         raise OriginRefusedError
-    if key in ALWAYS_OPEN or request.app.state.auth_disabled:
-        # Plan B du mode démo (ADR 0034 point 7) : le contrôle d'origine reste actif.
+    if key in ALWAYS_OPEN:
         return
     with request.app.state.session_factory() as db:
         try:
             defined = owner_password_hash(db) is not None
         except PasswordError as exc:
-            raise NoPasswordError(exc.key) from None
+            raise UnreadablePasswordError(exc.key) from None
         if not defined:
-            raise NoPasswordError("auth.error.no_password")
+            if key in SETUP_ROUTES:
+                return
+            raise SetupRequiredError
         if key in PUBLIC_ROUTES:
             return
         token = request.cookies.get(COOKIE_NAME)

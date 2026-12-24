@@ -12,7 +12,8 @@ Version du 2026-12-23 (périmètre de la démo, ADR 0024 ; chat avec l'agent, AD
 ## 2. Rôles
 - **Propriétaire** (propriétaire-responsable) : saisit les ordres et les dossiers techniques, par formulaire ou en les décrivant à l'agent, confirme, valide les plans, contrôle, corrige, règle les paramètres.
 - **Ouvrières** : tapent leur code pour pointer et pour débuter ou finir un lot.
-- **Connexion (ADR 0034)** : la propriétaire se connecte par mot de passe (un seul compte) ; tous ses écrans et le chat sont refusés sans session. Le pointage et le grand écran restent ouverts, sans connexion. En mode démo seulement, `ATELIER_AUTH=desactivee` coupe la connexion (plan B, bandeau sur chaque écran).
+- **Connexion (ADR 0034)** : la propriétaire se connecte par mot de passe (un seul compte) ; tous ses écrans et le chat sont refusés sans session. Le pointage et le grand écran restent ouverts, sans connexion. Aucun réglage ne coupe la connexion (ADR 0052).
+- **Première connexion (ADR 0051)** : sans mot de passe, la propriétaire le crée à l'écran, sur le poste de l'atelier, une seule fois ; elle est ensuite connectée.
 - **Fin de session (ADR 0040)** : après 15 minutes sans action, au plus tard 8 heures après la connexion ; un pointage ne la ferme pas et ne la prolonge pas.
 - Aucun nom en dur. L'agent ne reçoit que des codes d'ouvrières.
 
@@ -47,7 +48,6 @@ Construit par le code (ADR 0038), sans agent ni clé API :
 - À tout moment, la propriétaire peut choisir une commande urgente dans la liste ou en ajouter une, corriger la présence d'une ouvrière et relancer la planification.
 - Délai impossible : alerte visible sur le plan, l'ordre des priorités ne change pas. Sans horaires de travail connus, elle ne signale que les retards certains.
 - Refuser un plan demande ce qui ne va pas (commande à passer d'abord, ouvrière trop chargée, lot qui change trop de mains) ; le code refait un plan qui en tient compte, ou dit pourquoi il ne change pas. Rien ne change dans les règles (ADR 0050).
-- Règle facultative « même ouvrière pour tout le lot » : connue du code, non activée (ADR 0041).
 - Un imprévu se note par formulaire ou se dit à l'assistant ; il n'y a pas d'écran Soucis (ADR 0045).
 
 ### Suivi
@@ -90,16 +90,11 @@ Construit par le code (ADR 0038), sans agent ni clé API :
 - Aucun texte d'interface en dur (ADR 0014) : français, arabe après la démo.
 
 ## 7. Essais et eval
-- Générateur d'une semaine de données de départ. Mode démo : seulement l'affichage du compteur de l'assistant. Date simulée : plan B seulement.
+- Générateur d'une semaine de données de départ. Mode démo : seulement l'affichage du compteur de l'assistant.
 - **Simulation en ligne** : une page publique, sans connexion ni agent, où l'on change l'équipe, les commandes et les machines, puis on replanifie. Même planificateur, recopié en JavaScript et comparé au code par un test. Ni documentation ni vitrine.
 - Eval en Python, hors CI : cas YAML (situation, attendu, interdits), notée par code, 3 répétitions pour les règles interdites, rapport Markdown (réussites, échecs, coût, comparaison). Une règle interdite violée = refus.
 - Règles modifiées dans le dépôt, sans écran d'édition ni bouton « Tester » (ADR 0024). Toute modification d'une règle ou d'une consigne passe le script d'eval avant fusion.
 - Comparaison de modèles : après la démo, mêmes cas, résultat indicatif.
-
-### Auto-apprentissage (ADR 0035 à 0037, 0041)
-- Le code compare chaque semaine le plan proposé et le plan validé, sans jamais nommer une ouvrière.
-- L'agent peut en tirer une règle, choisie parmi les critères que le planificateur connaît, et un cas d'eval. Le code vérifie qu'elle améliore les plans.
-- Rien ne change seul : une règle n'entre en service que par une PR, avec une eval réelle acceptée.
 
 ## 8. Ordre de construction
 Priorités et état : `docs/FEUILLE-DE-ROUTE.md`. Les numéros d'étape ne donnent pas l'ordre.

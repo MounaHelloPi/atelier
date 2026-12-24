@@ -29,8 +29,8 @@ def no_real_model_key(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def real_clock_after_each_test() -> Iterator[None]:
-    """L'horloge du mode démo vaut pour tout le processus : sans ce retour à l'heure réelle, le
-    test suivant lirait l'heure dans la base du test de démo, déjà effacée."""
+    """L'horloge simulée vaut pour tout le processus : sans ce retour à l'heure réelle, le test
+    suivant garderait la date du précédent."""
     yield
     simulate(None)
 

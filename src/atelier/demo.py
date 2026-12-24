@@ -1,8 +1,7 @@
-"""Données de départ de l'atelier (ADR 0049), aussi semaine du plan B (ADR 0030) :
-`python -m atelier.demo`.
+"""Données de départ de l'atelier (ADR 0049) : `python -m atelier.demo`.
 
-Sans `ATELIER_DEMO_NOW`, la semaine se termine la veille au soir : des lots sont ouverts depuis
-hier et personne n'est encore arrivé. Avec, le début de la journée est joué jusqu'à cette heure.
+La semaine se termine la veille au soir : des lots sont ouverts depuis hier et personne n'est
+encore arrivé.
 
 Données fictives, toujours identiques : même graine et même date, mêmes données. L'atelier est
 *joué* avec ses vraies fonctions (pointage, coupe, plan vérifié, contrôle, envoi), pas rempli
@@ -389,17 +388,14 @@ class _Week:
             self.at += TICK
 
 
-def fill(
-    session: Session, now: datetime, *, week_type: type[_Week] = _Week, play_today: bool = True
-) -> None:
+def fill(session: Session, now: datetime, *, play_today: bool = True) -> None:
     """Joue la semaine qui précède `now` (UTC), puis, avec `play_today`, le début de la journée ;
     l'appelant valide la transaction. Pendant ce temps, l'heure de l'application est celle de la
-    semaine jouée.
-    `week_type` : variante de la semaine (démonstration de l'apprentissage, ADR 0041)."""
+    semaine jouée. `play_today` sert aux outils et aux tests, pas à l'atelier (ADR 0052)."""
     if not is_empty(session):
         raise DatabaseNotEmptyError
     days = _days(to_local(now).date())
-    week = week_type(session, from_local(datetime.combine(days[0], time(7, 30))))
+    week = _Week(session, from_local(datetime.combine(days[0], time(7, 30))))
     simulate(lambda: week.at)
     try:
         week.setup()
@@ -428,12 +424,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         with make_session_factory(engine)() as session:
             try:
-                start = settings.demo_now
-                fill(
-                    session,
-                    from_local(start) if start else utc_now(),
-                    play_today=start is not None,
-                )
+                fill(session, utc_now(), play_today=False)
             except DatabaseNotEmptyError:
                 say("demo.kept" if args.if_empty else "demo.error.not_empty")
                 return 0 if args.if_empty else 1

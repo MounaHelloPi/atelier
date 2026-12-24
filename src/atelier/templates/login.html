@@ -3,7 +3,7 @@
 {% block header %}<header class="site-header"><span class="brand">{{ t("app.name") }}</span></header>{% endblock %}
 {% block content %}
 <h1>{{ t("login.title") }}</h1>
-{% if notice %}<p role="status">{{ t("login.required") }}</p>{% endif %}
+{% if notice %}<p role="status">{{ t(notice) }}</p>{% endif %}
 {% if error %}<p role="alert" class="error">{{ t("login.failed") }}</p>{% endif %}
 <form class="punch-form" method="post" action="/connexion">
   <input type="hidden" name="suite" value="{{ suite }}">
