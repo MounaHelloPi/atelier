@@ -592,7 +592,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .action.quiet { background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .urgent-form { display: block; }
 .day-list.urgent-choice > li { padding: 0; background: none; box-shadow: none; }
-.urgent-choice button { display: grid; gap: 0.25rem; width: 100%; margin: 0; padding: 1rem 1.25rem; border-radius: var(--radius); text-align: left; }
+.urgent-choice :is(button, .action) { display: grid; gap: 0.25rem; width: 100%; margin: 0; padding: 1rem 1.25rem; border-radius: var(--radius); text-align: left; }
 .day-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 1.5rem; padding: 1rem; list-style: none; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
 .day-steps li { position: relative; }
 .day-steps li:not(:last-child)::after { content: ""; position: absolute; top: 0.7rem; left: 2rem; right: 0.5rem; height: 2px; background: var(--hairline); }

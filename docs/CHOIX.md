@@ -662,8 +662,15 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Références acceptées sans boutique : celles des données de départ, avec ou sans date simulée.
 - Texte trop long ou nombre trop grand envoyé hors formulaire : refus 422, au lieu d'une erreur 500 de PostgreSQL.
 - « Paramètres » appelle ce réglage « Mode démo », avec « Activer » et « Désactiver » : ce sont les mots de la porteuse du projet. Le bandeau du plan B dit donc « Plan B », pour ne pas donner deux sens au même mot.
+- Port de la base pour pgAdmin ou DBeaver (demandé par la porteuse du projet) : 5433 et non 5432, souvent pris par un PostgreSQL installé sous Windows. Ouvert sur le poste seul.
 - Plan B gardé sur SQLite, avec sa base à part : il doit marcher si PostgreSQL ne démarre pas.
 - Tests : SQLite par défaut, PostgreSQL avec `ATELIER_TEST_DATABASE_URL`. La CI fait les deux.
+
+## 71. Refuser un plan (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0050)
+- Avant : refuser puis redemander un plan redonnait le même. Après : « Qu'est-ce qui ne va pas ? », puis un autre plan, ou la raison pour laquelle il ne peut pas changer.
+- Trois réponses seulement, celles que le planificateur sait suivre ; pour le reste, on donne le travail soi-même sur le plan.
+- « Refuser ce plan » sort des « Autres actions » et passe à côté de « Valider ce plan » : ce sont les deux réponses possibles.
+- Rien de nouveau en base : la demande est au journal, avec la décision.
 
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

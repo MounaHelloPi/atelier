@@ -26,10 +26,18 @@ from atelier.planning.auto import AUTO_ACTOR
 from atelier.planning.columns import PlanColumns, build_columns, label
 from atelier.planning.learning import REASON_MAX_LENGTH, ReasonNamesWorkerError
 from atelier.planning.rules import Criterion, RulesError, parse_rules
-from atelier.planning.schemas import PlannedCard, PlanProposal, UnassignedCard, Violation
+from atelier.planning.schemas import (
+    NO_WISH,
+    PlannedCard,
+    PlanProposal,
+    UnassignedCard,
+    Violation,
+    Wishes,
+)
 from atelier.planning.service import (
     PlanRefusedError,
     active_rules,
+    already_refused,
     build_snapshot,
     change_assignment,
     current_plan,
@@ -39,10 +47,12 @@ from atelier.planning.service import (
     pending_plan,
     plan_as_proposal,
     plan_by_code,
+    refuse_and_replan,
     reject_plan,
     reopen_plan,
     set_skills,
     validate_plan,
+    wishes_of,
 )
 from atelier.web_forms import field, read_form, rows
 from atelier.web_orders import OWNER
@@ -132,6 +142,43 @@ def rules_problems(text: str, locale: str) -> list[str]:
             *named("plan.rules.missing", err.missing),
         ]
     return []
+
+
+def wish_of(form: dict[str, list[str]]) -> Wishes:
+    """Ce qu'elle a cliqué sur l'écran du refus ; `ValueError` : numéro de commande illisible."""
+    order, worker = field(form, "commande"), field(form, "ouvriere")
+    return Wishes(
+        first_orders=[int(order)] if order else [],
+        spared_workers=[worker] if worker else [],
+        same_worker=bool(field(form, "meme_ouvriere")),
+    )
+
+
+def wish_lines(wishes: Wishes, workers: dict[str, Worker], locale: str) -> list[str]:
+    """Les demandes suivies par le plan, en mots."""
+
+    def t(key: str, **params: object) -> str:
+        return translate(locale, f"plan.wishes.{key}", **params)
+
+    return [
+        *(t("order", order=order_id) for order_id in wishes.first_orders),
+        *(t("worker", worker=label(workers[code])) for code in wishes.spared_workers),
+        *([t("same_worker")] if wishes.same_worker else []),
+    ]
+
+
+def why_same(wishes: Wishes, workers: dict[str, Worker], locale: str) -> str:
+    """Pourquoi le code redonne le plan refusé, une phrase par demande suivie."""
+
+    def t(key: str, **params: object) -> str:
+        return translate(locale, f"plan.same.{key}", **params)
+
+    lines = [
+        *(t("order", order=order_id) for order_id in wishes.first_orders),
+        *(t("worker", worker=label(workers[code])) for code in wishes.spared_workers),
+        *([t("same_worker")] if wishes.same_worker else []),
+    ]
+    return " ".join(lines) or t("none")
 
 
 def register(
@@ -244,7 +291,12 @@ def register(
             else None
         )
         rules = active_rules(session, actor=OWNER)
+        wishes = wishes_of(session, pending) if pending else NO_WISH
+        same = pending is not None and already_refused(session, pending)
         ctx = {
+            # Refus du plan précédent (ADR 0050) : ce qui est suivi, ou pourquoi rien ne change.
+            "wishes": wish_lines(wishes, workers, settings.locale),
+            "same_plan": why_same(wishes, workers, settings.locale) if same else None,
             # Plan demandé par la tâche de fond après une sortie sans retour (tâche 2.2).
             "auto_minutes": settings.exit_replan_minutes if proposed_by == AUTO_ACTOR else None,
             "rules": rules,
@@ -349,11 +401,83 @@ def register(
                 return plan_page(request, session, refusal=err.violations)
         return back(request)
 
-    @app.post("/plan/{plan_id}/refuser")
-    def post_reject(request: Request, plan_id: int) -> Response:
+    @app.get("/plan/{plan_id}/refuser", response_class=HTMLResponse)
+    def ask_why(request: Request, plan_id: int, motif: str | None = None) -> Response:
+        """« Qu'est-ce qui ne va pas ? » : sans réponse, le code referait le même plan (ADR 0050).
+        Rien n'est refusé avant le choix."""
         with factory() as session:
-            reject_plan(session, _pending(session, plan_id), actor=OWNER)
-            session.commit()
+            plan = pending_plan(session)
+            if plan is None or plan.id != plan_id:
+                return back(request)
+            snapshot = build_snapshot(session, clock(), min_batches=min_batches)
+            wishes = wishes_of(session, plan)
+            # Seul un travail à commencer, que quelqu'un de présent sait faire, peut changer.
+            todo = {c.id: c for c in snapshot.cards if c.status == "todo"}
+            given = [a.card_id for a in plan.assignments]
+            given += [
+                u["card_id"]
+                for u in plan.unassigned
+                if u.get("held") and u["card_id"] in todo
+                if not snapshot.set_aside(todo[u["card_id"]])
+            ]
+            free = [todo[card_id] for card_id in given if card_id in todo]
+            ids = {c.order_id for c in free}
+            orders = (
+                session.query(ProductionOrder)
+                .filter(ProductionOrder.id.in_(ids - set(wishes.first_orders[:1])))
+                .order_by(ProductionOrder.due_date, ProductionOrder.id)
+                .all()
+            )
+            here = {w.code for w in snapshot.workers if w.present} - set(wishes.spared_workers)
+            loaded = {a.worker.code: a.worker for a in plan.assignments if a.card_id in todo}
+            changes = session.query(Event).filter_by(
+                kind="plan.assignment_changed", entity="plan", entity_id=plan.id
+            )
+            ctx = {
+                "plan_id": plan.id,
+                "motive": motif if motif in {"commande", "ouvriere"} else None,
+                "orders": orders if len(ids) > 1 else [],
+                "stuck": not free,
+                "workers": [(c, label(w)) for c, w in sorted(loaded.items()) if c in here],
+                "same_worker": not wishes.same_worker and any(c.kind == "batch" for c in free),
+                "edited": changes.first() is not None,
+                "home": URLS["plan"] if guided(request) else "/plan",
+                **guide_ctx(request),
+            }
+            return render(request, "plan_refuse.html", ctx)
+
+    @app.post("/plan/{plan_id}/refuser")
+    async def post_reject(request: Request, plan_id: int) -> Response:
+        """Avec une demande, un nouveau plan qui la suit ; sans demande, seulement le refus."""
+        form = await read_form(request)
+        with factory() as session:
+            plan = _pending(session, plan_id)
+            try:
+                wish = wish_of(form)
+                if wish == NO_WISH:
+                    reject_plan(session, plan, actor=OWNER)
+                    session.commit()
+                    return back(request)
+                decision = refuse_and_replan(
+                    session,
+                    plan,
+                    wish,
+                    at=clock(),
+                    min_batches=min_batches,
+                    actor=OWNER,
+                    locale=settings.locale,
+                )
+                session.commit()
+            except IntegrityError:
+                session.rollback()
+                return back(request, "?erreur=concurrent")
+            except ValueError:
+                session.rollback()
+                return plan_page(request, session, error="unreadable")
+        if decision.error:
+            return back(request, f"?erreur={decision.error}")
+        if decision.plan is None:
+            return back(request, f"?refus={decision.event_id}")
         return back(request)
 
     @app.post("/plan/changer")
