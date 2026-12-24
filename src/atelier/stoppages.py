@@ -1,9 +1,10 @@
 """Vue d'ensemble de ce qui est arrêté (tâche 4.3, ADR 0024 et 0026), pour la propriétaire.
 
-Deux origines : un blocage qu'elle a déclaré, ou une opération qu'aucune ouvrière présente ne
-sait faire. Dans ce second cas, la cause est « absence » si une ouvrière de l'atelier connaît
-l'opération, « compétence » sinon. Le travail est montré, jamais qui est absente : `Stoppage`
-ne porte ni code ni prénom. Une carte n'est comptée que sous une cause.
+Trois origines : un blocage qu'elle a déclaré, une opération dont toutes les machines sont en
+panne, ou une opération qu'aucune ouvrière présente ne sait faire. Dans ce dernier cas, la cause est
+« absence » si une ouvrière de l'atelier connaît l'opération, « compétence » sinon. Le travail est
+montré, jamais qui est absente : `Stoppage` ne porte ni code ni prénom. Une carte n'est comptée
+que sous une cause.
 """
 
 from dataclasses import dataclass
@@ -11,8 +12,8 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from atelier.blockages import open_blockages
-from atelier.models import Card
+from atelier.blockages import current_stops
+from atelier.models import BlockageCause, Card, Operation
 from atelier.planning.schemas import CardView
 from atelier.planning.service import build_snapshot
 from atelier.planning.verifier import competent
@@ -47,10 +48,10 @@ def build_stoppages(session: Session, at: datetime) -> Stoppages:
     views = {c.id: c for c in snapshot.cards if c.id not in running}
     cards = session.query(Card).filter(Card.id.in_(views)).order_by(Card.id).all()
 
-    blockages = open_blockages(session)
-    blocked_cards = {b.card_id for b in blockages if b.card_id is not None}
+    stops = current_stops(session)
+    blocked_cards = {b.card_id for b in stops.declared if b.card_id is not None}
     rows = []
-    for b in blockages:
+    for b in stops.declared:
         held = [
             views[c.id]
             for c in cards
@@ -69,6 +70,23 @@ def build_stoppages(session: Session, at: datetime) -> Stoppages:
                 cards=len(held),
                 orders=_orders(held),
                 blockage_id=b.id,
+            )
+        )
+
+    # Une opération déjà déclarée bloquée n'est pas comptée une seconde fois.
+    declared = {b.operation_id for b in stops.declared if b.operation_id is not None}
+    for operation in sorted(stops.machines - declared, key=lambda op: op or 0):
+        held = [
+            views[c.id] for c in cards if c.operation_id == operation and c.id not in blocked_cards
+        ]
+        named = session.get(Operation, operation) if operation is not None else None
+        rows.append(
+            Stoppage(
+                cause=BlockageCause.MACHINE.value,
+                operation=named.name if named else None,
+                card_id=None,
+                cards=len(held),
+                orders=_orders(held),
             )
         )
 

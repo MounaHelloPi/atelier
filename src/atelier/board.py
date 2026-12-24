@@ -17,7 +17,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from atelier.blockages import cause_of, open_blockages
+from atelier.blockages import cause_of, current_stops
 from atelier.models import Card, CardStatus, Worker
 from atelier.planning.service import current_plan
 from atelier.punching import can_resume, current_card, is_present
@@ -58,11 +58,11 @@ def _is_next_for(session: Session, card: Card, worker: Worker, at: datetime) -> 
 def _queues(session: Session) -> dict[int, list[Card]]:
     """Cartes du plan validé, par ouvrière et dans l'ordre de sa file, sans les cartes bloquées."""
     plan = current_plan(session)
-    blockages = open_blockages(session)
+    stops = current_stops(session)
     queues: dict[int, list[Card]] = {}
     if plan is not None:
         for a in sorted(plan.assignments, key=lambda a: (a.position, a.id)):
-            if cause_of(blockages, a.card) is None:
+            if cause_of(stops, a.card) is None:
                 queues.setdefault(a.worker_id, []).append(a.card)
     return queues
 

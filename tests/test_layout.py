@@ -45,6 +45,7 @@ MORE = [
     "/articles",
     "/operations",
     "/ouvrieres",
+    "/machines",
     "/grand-ecran",
     "/pointage",
 ]

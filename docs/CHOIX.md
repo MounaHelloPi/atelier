@@ -604,5 +604,11 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - La tuile s'appelle « Ouvrières », pas « L'équipe » comme dans la maquette : la consigne de l'agent cite ce nom, et la changer demande une nouvelle eval.
 - « Revoir le plan » apparaît quand le plan ne tient plus. Il ouvre le plan sans ce qui n'est plus possible, au lieu de le refuser ou de tout refaire.
 
+## 62. Machines (23 décembre 2026, règle choisie par la porteuse du projet, le reste **décidé par Claude**)
+- L'arrêt est calculé à partir de l'état des machines, sans ouvrir de blocage (ADR 0043) : une seule vérité, et l'ancien comportement quand aucune machine n'est notée.
+- « Retirer » cache la machine et garde son histoire au journal. Le nom peut resservir.
+- Une machine sert à une seule opération, ou à la coupe.
+- La démo a neuf machines ; pendant la semaine passée, les deux surjeteuses sont en panne deux heures.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

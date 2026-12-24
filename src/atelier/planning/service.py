@@ -15,7 +15,7 @@ from typing import Any
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from atelier.blockages import cause_of, open_blockages
+from atelier.blockages import cause_of, current_stops
 from atelier.clock import workshop_day
 from atelier.events import record_event
 from atelier.i18n import translate
@@ -182,7 +182,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
     ):
         if p.card_id is not None:
             holders[p.card_id] = codes[p.worker_id]
-    blockages = open_blockages(session)
+    stops = current_stops(session)
     rank_of = card_ranks(session, workshop_day(at))
     done = {
         (c.order_id, c.variant_id, c.batch_number, c.operation_id): c.id
@@ -222,7 +222,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
     )
     for card in query:
         order = card.order
-        cause = cause_of(blockages, card)
+        cause = cause_of(stops, card)
         step, estimate = None, card.estimated_minutes  # saisi pour une retouche
         if card.kind is CardKind.BATCH:
             order_step = next(s for s in order.steps if s.operation_id == card.operation_id)

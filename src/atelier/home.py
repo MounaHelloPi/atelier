@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from atelier.board import BoardRow, build_board
 from atelier.cutting import cutting_cards
+from atelier.machines import machines
 from atelier.models import (
     CLOSED_ORDERS,
     PRODUCING,
@@ -98,16 +99,21 @@ class More:
     present: int
     workers: int
     stopped: int
+    machines: int
+    broken: int
     shipments: int
 
 
 def build_more(session: Session, at: datetime) -> More:
     workers = session.query(Worker).filter_by(active=True).all()
+    known = machines(session)
     return More(
         present=sum(
             is_present(session, w, at) and exit_in_progress(session, w, at) is None for w in workers
         ),
         workers=len(workers),
         stopped=len(build_stoppages(session, at).rows),
+        machines=len(known),
+        broken=sum(m.down_since is not None for m in known),
         shipments=sum(d.kind in {"ship", "resend"} for d in build_decisions(session)),
     )

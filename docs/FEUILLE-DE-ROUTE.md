@@ -10,7 +10,7 @@ La seule liste de priorités du projet, à jour le 24 décembre 2026. Critères 
 | 1 | Eval réelle acceptée sur les 31 cas (tâche 7.5) | porteuse du projet | fait le 24 décembre : 31 sur 31, `docs/eval/lot-agent.md` |
 | 2 | Fusionner les PR 118, 112 puis 113 | Claude | fait le 24 décembre |
 | 3 | Imprévus de l'écran Soucis : dernier plan encore construit par l'agent (ADR 0038) | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
-| 4 | Écrans épurés, travail choisi par tickets, lots rangés sous leur commande (étape 8, tâche 4.8) | Claude | fait, PR 120 à 125 |
+| 4 | Écrans épurés, travail choisi par tickets, lots rangés sous leur commande (étape 8, tâche 4.8) | Claude | fait, PR 120 à 125 ; écrans sous « Plus » en cours (8.7 à 8.13), PR 128 et suivantes |
 | 5 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
 | 6 | Premier essai réel de l'auto-apprentissage (A.2, A.3) | porteuse du projet, avec Claude | jamais fait ; possible depuis le retour du crédit API |
 | 7 | Démo : relever les tokens réels (tâche 7.6) | Claude | à faire |

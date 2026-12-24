@@ -48,6 +48,7 @@ from atelier.web_cutting import register as register_cutting_screens
 from atelier.web_day import register as register_day_screens
 from atelier.web_home import register as register_home_screen
 from atelier.web_incidents import register as register_incident_screens
+from atelier.web_machines import register as register_machine_screens
 from atelier.web_orders import register as register_order_screens
 from atelier.web_picks import register as register_picks_screen
 from atelier.web_plan import default_agent_client
@@ -235,6 +236,7 @@ def create_app(
     register_plan_screens(app, templates, settings, clock)
     register_board_screen(app, templates, clock)
     register_correction_screens(app, templates, clock)
+    register_machine_screens(app, templates, clock)
     register_blockage_screens(app, templates, clock)
     register_incident_screens(app, templates, settings, clock, client_factory)
 

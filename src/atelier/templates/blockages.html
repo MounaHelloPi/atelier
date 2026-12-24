@@ -15,7 +15,7 @@
     <td>{% if s.card_id %}{{ t("blockage.card", card=s.card_id) }}{% elif s.operation %}{{ t("blockage.operation", name=s.operation) }}{% else %}{{ t("plan.cutting") }}{% endif %}</td>
     <td><strong>{{ t(cause_key(s.cause)) }}</strong></td>
     <td>{% if s.cards %}{{ t("blockage.cards_waiting", count=s.cards) }}{% for order in s.orders %} <a href="/ordres/{{ order }}">{{ t("blockage.order", number=order) }}</a>{% endfor %}{% else %}{{ t("blockage.no_card") }}{% endif %}</td>
-    <td>{% if s.blockage_id %}<form method="post" action="/blocages/{{ s.blockage_id }}/lever"><button type="submit">{{ t("blockage.close") }}</button></form>{% else %}{{ t(hint_key(s.cause)) }}{% endif %}</td>
+    <td>{% if s.blockage_id %}<form method="post" action="/blocages/{{ s.blockage_id }}/lever"><button type="submit">{{ t("blockage.close") }}</button></form>{% elif s.cause == "machine" %}<a class="text-link" href="/machines">{{ t("machine.see") }}</a>{% else %}{{ t(hint_key(s.cause)) }}{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>

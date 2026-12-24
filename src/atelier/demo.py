@@ -21,13 +21,14 @@ from faker import Faker
 from sqlalchemy import inspect, select
 from sqlalchemy.orm import Session
 
-from atelier.blockages import close_blockage, open_blockage, open_blockages
+from atelier.blockages import open_blockage
 from atelier.board import next_card
 from atelier.clock import from_local, set_workshop_timezone, simulate, to_local
 from atelier.config import DEMO_SKUS, WEEK_SKUS, WIDE_SKUS, load_settings
 from atelier.cutting import record_cut
 from atelier.db import make_engine, make_session_factory
 from atelier.i18n import translate
+from atelier.machines import add_machine, machines, set_down, set_running
 from atelier.models import (
     Article,
     Base,
@@ -36,7 +37,6 @@ from atelier.models import (
     CardKind,
     CardStatus,
     Event,
-    Operation,
     ProductionOrder,
     PunchKind,
     Variant,
@@ -88,6 +88,14 @@ OPERATIONS = {
     "BRODE": ("Broderie", 600),
     "FINIT": ("Finition", 480),
 }
+# Opération (None : la coupe) et ses machines.
+MACHINES: tuple[tuple[str | None, tuple[str, ...]], ...] = (
+    (None, ("Table de coupe",)),
+    ("ASSEMB", ("Piqueuse 1", "Piqueuse 2", "Piqueuse 3")),
+    ("SURJET", ("Surjeteuse 1", "Surjeteuse 2")),
+    ("BRODE", ("Brodeuse",)),
+    ("FINIT", ("Table de finition 1", "Table de finition 2")),
+)
 ARTICLES = {
     HOODIE: ("Hoodie molleton", ("ASSEMB", "SURJET", "FINIT")),
     TROUSERS: ("Pantalon droit", ("ASSEMB", "SURJET", "FINIT")),
@@ -177,6 +185,9 @@ class _Week:
                 for c in codes
             ]
             save_tech_sheet(s, article, instructions="", steps=steps, actor=OWNER)
+        for operation, names in MACHINES:
+            for name in names:
+                add_machine(s, name, ops[operation] if operation else None, actor=OWNER)
         faker = Faker("fr_FR")
         faker.seed_instance(SEED)
         for code, (known, can_cut) in WORKERS.items():
@@ -251,15 +262,15 @@ class _Week:
             self.replan = True
 
     def machine_down(self) -> None:
-        op = self.session.scalars(select(Operation).where(Operation.code == "SURJET")).one()
-        open_blockage(
-            self.session, BlockageCause.MACHINE, at=self.at, actor=OWNER, operation_id=op.id
-        )
+        """Les deux surjeteuses s'arrêtent : le surjet attend."""
+        for machine in machines(self.session):
+            if machine.operation is not None and machine.operation.code == "SURJET":
+                set_down(self.session, machine, at=self.at, actor=OWNER)
         self.replan = True
 
     def machine_repaired(self) -> None:
-        for blockage in open_blockages(self.session):
-            close_blockage(self.session, blockage, at=self.at, actor=OWNER)
+        for machine in machines(self.session):
+            set_running(self.session, machine, actor=OWNER)
         self.replan = True
 
     def evening_before(self) -> None:

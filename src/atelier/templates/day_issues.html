@@ -8,7 +8,7 @@
 <ul class="day-list">
   {% for s in stopped.rows %}
   <li>{% if s.card_id %}{{ t("blockage.card", card=s.card_id) }}{% elif s.operation %}{{ t("blockage.operation", name=s.operation) }}{% else %}{{ t("plan.cutting") }}{% endif %} <strong class="tag">{{ t(cause_key(s.cause)) }}</strong>
-    {% if s.blockage_id %}<form method="post" action="/journee/soucis/blocages/{{ s.blockage_id }}/lever"><button type="submit" class="quiet">{{ t("blockage.close") }}</button></form>{% else %}<p class="soft">{{ t(hint_key(s.cause)) }}</p>{% endif %}</li>
+    {% if s.blockage_id %}<form method="post" action="/journee/soucis/blocages/{{ s.blockage_id }}/lever"><button type="submit" class="quiet">{{ t("blockage.close") }}</button></form>{% elif s.cause == "machine" %} <a class="text-link" href="/machines">{{ t("machine.see") }}</a>{% else %}<p class="soft">{{ t(hint_key(s.cause)) }}</p>{% endif %}</li>
   {% endfor %}
   {% for i in incidents %}
   <li><p>{{ i.reformulation or i.text }}</p>
