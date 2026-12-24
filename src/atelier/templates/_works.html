@@ -1,0 +1,9 @@
+{# « Par quels travaux passe-t-il ? » : une ligne par travail, dans l'ordre de fabrication. #}
+{% from "_stepper.html" import stepper %}
+<div class="row">
+{% for work, minutes in works %}<div class="size"><b class="grow">{{ work.name }}</b><input type="hidden" name="operation_id" value="{{ work.value }}"><input type="hidden" name="new_operation" value="">{{ stepper("minutes", minutes, t("works.minutes_of", work=work.name), decimal=true) }}<span class="soft">{{ t("works.unit") }}</span></div>{% endfor %}
+</div>
+<details class="fallback"{% if other_work[0] %} open{% endif %}>
+  <summary>{{ t("works.other") }}</summary>
+  <div class="size"><input type="hidden" name="operation_id" value=""><input name="new_operation" maxlength="200" aria-label="{{ t("works.other_name") }}" placeholder="{{ t("works.other_name") }}" value="{{ other_work[0] }}">{{ stepper("minutes", other_work[1], t("works.minutes_of", work=t("works.other")), decimal=true) }}<span class="soft">{{ t("works.unit") }}</span></div>
+</details>

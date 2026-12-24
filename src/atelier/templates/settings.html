@@ -8,9 +8,8 @@
     <span class="tag{% if demo_mode %} good{% endif %}">{{ t("settings.on" if demo_mode else "settings.is_off") }}</span></div>
   {% if not can_switch %}<p class="soft">{{ t("settings.demo.fixed") }}</p>
   {% elif demo_mode %}
-  <details class="fallback"><summary>{{ t("settings.demo.leave") }}</summary>
-    <p>{{ t("settings.demo.leave_help") }}</p>
-    <form method="post" action="/parametres/demo/quitter"><button type="submit">{{ t("settings.demo.leave_yes") }}</button></form></details>
+  <form method="post" action="/parametres/demo/quitter"><button type="submit">{{ t("settings.demo.leave") }}</button></form>
+  <p class="soft">{{ t("settings.demo.leave_help") }}</p>
   <details class="fallback"><summary>{{ t("settings.demo.reset") }}</summary>
     <p>{{ t("settings.demo.reset_help") }}</p>
     <form method="post" action="/parametres/demo/zero"><button type="submit">{{ t("settings.demo.reset_yes") }}</button></form></details>

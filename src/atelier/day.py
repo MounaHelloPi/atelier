@@ -121,10 +121,15 @@ def _plain(text: str) -> str:
     return " ".join("".join(c for c in folded if not unicodedata.combining(c)).split())
 
 
+def same_name(one: str, other: str) -> bool:
+    """Même nom, sans compter les majuscules, les accents ni les espaces."""
+    return _plain(one) == _plain(other)
+
+
 def ensure_operation(session: Session, name: str, *, actor: str) -> Operation:
     """Opération de ce nom, créée si besoin : la propriétaire n'a pas de code à inventer."""
     for op in session.query(Operation):
-        if _plain(op.name) == _plain(name):
+        if same_name(op.name, name):
             return op
     base = re.sub(r"[^A-Z0-9]", "", _plain(name).upper())[:_CODE_LENGTH] or "OP"
     taken = {code for (code,) in session.query(Operation.code)}

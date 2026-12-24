@@ -71,7 +71,12 @@ def register(
         with factory() as session:
             todo = setup_steps(session)
             if not todo[-1].done:  # sans article, rien à fabriquer ni à planifier
-                return templates.TemplateResponse(request, "home_empty.html", {"steps": todo})
+                start = {
+                    "steps": todo,
+                    "next": next(step for step in todo if not step.done),
+                    "today": workshop_day(now),
+                }
+                return templates.TemplateResponse(request, "home_empty.html", start)
             view = build_home(session, now)
             day = build_day(session, now, min_batches=min_batches)
         today = workshop_day(now)

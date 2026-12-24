@@ -9,27 +9,19 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 ## Avant la démo (15 minutes)
 
 1. **Lancer Docker Desktop** et attendre « Engine running ».
-2. **Partir d'une semaine neuve.** Une répétition modifie la base ; la remettre au début avant chaque passage. **D'abord**, vérifier que `.env` ne contient pas `ATELIER_AUTH=desactivee` (reste d'une répétition du plan B) ; sinon, retirer la ligne. Ensuite, dans PowerShell, dans le dossier du projet :
-
-   ```powershell
-   docker compose up -d
-   ```
-
-   ```powershell
-   docker volume rm atelier-demo
-   ```
+2. **Lancer l'atelier en mode démo**, dans PowerShell, dans le dossier du projet. Vérifier d'abord que `.env` ne contient pas `ATELIER_AUTH=desactivee`.
 
    ```powershell
    docker compose -f compose.yaml -f compose.demo.yaml up -d --build
    ```
 
-   La première commande quitte le mode démo pour libérer sa base ; la deuxième efface la semaine de démo (la base habituelle n'est pas touchée) ; la troisième la rejoue. Ne jamais utiliser `docker compose down -v` : il efface la base habituelle. Détails : `docs/installation.md` §4 bis.
-   **Mot de passe de démo :** mettre son haché dans `.env` une fois pour toutes (`ATELIER_OWNER_PASSWORD_HASH`, `docs/installation.md` §4 ter). Attention : `docker volume rm atelier-demo` efface aussi le mot de passe défini par la commande `definir-mot-de-passe` (il est dans la base de démo) ; seul le haché posé dans `.env` survit. Pour la démo, toujours le haché dans `.env`. Garder le mot de passe hors de l'écran (papier ou gestionnaire de mots de passe).
-3. **Ouvrir http://localhost:8000**, jamais http://127.0.0.1:8000 (les envois seraient refusés). La page « Connexion de la propriétaire » s'affiche : **se connecter** (étape 0 du parcours) pour vérifier le mot de passe, puis laisser la session ouverte ou se déconnecter pour la montrer au public. En haut de chaque écran, le bandeau « Mode démo : données fictives, date simulée ». L'accueil dit « Vendredi 15 janvier ». Sans bandeau, la mauvaise commande a été lancée : reprendre le point 2.
+   Ne jamais utiliser `docker compose down -v` : il efface l'atelier réel. Le mot de passe est celui de l'atelier réel (`docs/installation.md` §4 ter) ; le garder hors de l'écran (papier ou gestionnaire de mots de passe).
+3. **Ouvrir http://localhost:8000**, jamais http://127.0.0.1:8000 (les envois seraient refusés). La page « Connexion de la propriétaire » s'affiche : **se connecter** (étape 0 du parcours) pour vérifier le mot de passe, puis laisser la session ouverte ou se déconnecter pour la montrer au public. En haut de chaque écran, le bandeau « Mode démo : données fictives, date simulée ». L'accueil dit « Vendredi 15 janvier ». Sans bandeau, vous êtes dans l'atelier réel : « Plus », « Paramètres », « Passer en mode démo ».
+   **Partir d'une semaine neuve avant chaque passage :** « Plus », « Paramètres », « Remettre la démo à zéro » (une demi-minute). L'atelier réel n'est pas touché.
 4. **Vérifier la clé de l'agent**, sans montrer ni lire la clé : cliquer **Assistant** dans le menu, écrire « Bonjour » et **Envoyer**.
    - L'agent répond : tout va bien.
    - « L'agent n'est pas configuré : aucune clé API. » ou « L'agent ne répond pas. » : voir `docs/installation.md` §5, puis cliquer **Réessayer l'agent** dans l'assistant. Si rien n'y fait, présenter **sans agent** (plan B de chaque étape) : tout le parcours marche sans lui.
-   - Ce message de vérification reste dans la conversation. Pour une conversation vide, refaire le point 2 avant le public.
+   - Ce message de vérification reste dans la conversation. Pour une conversation vide, remettre la démo à zéro avant le public.
 5. **Préparer trois onglets**, **après** s'être connectée (sinon les onglets de la propriétaire s'ouvrent sur la connexion) : l'accueil, **Pointage** (http://localhost:8000/pointage) et **Grand écran** (http://localhost:8000/grand-ecran). L'atelier ne s'ouvre que sur ce poste : pas de tablette pendant la démo.
 6. **Ouvrir le rapport de l'eval** dans un quatrième onglet : `docs/eval/2026-12-13-avant-apres.md` (sur GitHub, ou dans l'éditeur en aperçu).
 
@@ -98,7 +90,7 @@ C'est le cœur de la démo.
 - **Faire :** **Tout valider**.
 - **À voir :** « C'est enregistré. » et le bouton **Tout annuler**. Le lien « Voir l'écran Plan » montre les coupes urgentes chez `C04`, et les broderies « Sans ouvrière » : « Personne de présent ne sait la faire. »
 - **À dire :** « Tout s'applique d'un coup, ou rien. Si l'atelier avait changé entre-temps, la proposition aurait été recalculée. Et tant que le travail n'a pas avancé, un clic défait tout, avec une trace au journal. »
-- **Facultatif :** **Tout annuler** remet la brodeuse au travail et le plan d'avant. Dans ce cas, la commande 9 disparaît de « À faire » (elle reste sous **Plus**, **Toutes les commandes**, « Annulé ») et les étapes suivantes se passent sans elle.
+- **Facultatif :** **Tout annuler** remet la brodeuse au travail et le plan d'avant. Dans ce cas, la commande 9 disparaît de « À faire » (elle reste en bas d'« À faire », **Toutes les commandes, même terminées**, « Annulé ») et les étapes suivantes se passent sans elle.
 - **Ensuite :** **Fermer** l'assistant, sinon il reste ouvert d'une page à l'autre.
 
 ### 6. Une panne et sa conséquence (1 minute 30)
@@ -150,12 +142,12 @@ C'est le cœur de la démo.
 
 | Étape | Si ça ne marche pas | Faire |
 |---|---|---|
-| Toutes | Pas de bandeau « Mode démo », ou la date n'est pas le 15 janvier | Reprendre « Avant la démo », point 2. |
-| 0 | « Connexion refusée » avec le bon mot de passe, ou mot de passe perdu | Plan B, une minute : ajouter la ligne `ATELIER_AUTH=desactivee` dans `.env` (ou dans `environment` de `compose.demo.yaml`, sous `ATELIER_DEMO_NOW`), puis `docker compose -f compose.yaml -f compose.demo.yaml up -d`. Le bandeau « Connexion désactivée (mode démo) » apparaît sur chaque écran : dire « En démo, je coupe la connexion ; elle reste obligatoire en dehors du mode démo. » Retirer la ligne après la démo. Autre voie, si le temps le permet : `docker compose -f compose.yaml -f compose.demo.yaml exec atelier python -m atelier.auth definir-mot-de-passe` (sans effet si `ATELIER_OWNER_PASSWORD_HASH` est dans `.env`, qui reste prioritaire). |
-| 0 | « Aucun mot de passe de la propriétaire n'est défini » | Le haché manque dans `.env` ou la semaine a été régénérée après une commande `definir-mot-de-passe` : le poser (`docs/installation.md` §4 ter), ou le plan B ci-dessus. |
+| Toutes | Pas de bandeau « Mode démo », ou la date n'est pas le 15 janvier | « Paramètres », « Passer en mode démo ». |
+| 0 | « Connexion refusée » avec le bon mot de passe, ou mot de passe perdu | Plan B, une minute : `docker compose -f compose.yaml -f compose.secours.yaml up -d --build`. Le bandeau « Connexion désactivée (mode démo) » apparaît sur chaque écran : dire « En démo, je coupe la connexion ; elle reste obligatoire en dehors du mode démo. » Autre voie, si le temps le permet : `docker compose exec atelier python -m atelier.auth definir-mot-de-passe` (sans effet si `ATELIER_OWNER_PASSWORD_HASH` est dans `.env`, qui reste prioritaire). |
+| 0 | « Aucun mot de passe de la propriétaire n'est défini » | Aucun mot de passe n'a encore été posé : le faire (`docs/installation.md` §4 ter), ou le plan B ci-dessus. |
 | 0 | « Envoi refusé : la page ne vient pas de cette adresse » | L'atelier a été ouvert par http://127.0.0.1:8000 : fermer l'onglet, ouvrir http://localhost:8000. |
 | Toutes | Un onglet de la propriétaire affiche la connexion au milieu de la démo | Session close (déconnexion, 15 minutes sans action de la propriétaire, ou 8 heures après la connexion) : se reconnecter, la page demandée revient ensuite. |
-| Toutes | Les données ne sont plus celles du début (répétition, fausse manœuvre) | Même chose : `docker compose up -d`, `docker volume rm atelier-demo`, puis la commande du mode démo. Compter une minute. |
+| Toutes | Les données ne sont plus celles du début (répétition, fausse manœuvre) | « Paramètres », « Remettre la démo à zéro ». Compter une demi-minute. |
 | 1, 2 | La page ne s'ouvre pas | Attendre quelques secondes ; `docker compose ps` doit montrer l'atelier `healthy`. Sinon `docs/installation.md` §5. |
 | 5 | Agent en panne : « L'agent n'est pas configuré : aucune clé API. » ou « L'agent ne répond pas. » | L'assistant garde le message et propose les formulaires. Dire : « Si l'agent tombe, l'atelier continue : ce sont les mêmes fonctions. » **Plus**, **Ouvrières** : **Noter absente** sur la ligne de `C06`. Accueil, **Nouvelle commande** : **Pantalon large**, 5 pièces de `PANT-LARGE-BLANC-46`, **Continuer**, « vendredi 22 janvier », cocher « C'est urgent », **Lancer la commande**. Puis **Choisir le travail du jour**, **Préparer le plan**, **Valider ce plan**. Une seule référence suffit ; les autres étapes se passent pareil, avec une carte de retouche d'un autre numéro. |
 | 5 | L'agent ne pose pas la question, ou en pose une autre | Lire « Ce que j'ai compris » à voix haute : le total affiché montre comment il a lu la phrase. Si c'est faux, **Ne pas le faire** et préciser dans l'assistant. |

@@ -96,15 +96,14 @@ def arrive(client: TestClient, code: str = "C01") -> None:
 
 
 def add_article(client: TestClient) -> str:
-    url = go(
-        client,
-        "/journee/articles",
-        ("name", "Hoodie"),
+    url = go(client, "/journee/articles", ("name", "Hoodie"))
+    assert re.fullmatch(r"/journee/articles/\d+", url)
+    steps = [
         *[("operation_id", ""), ("new_operation", "Assemblage"), ("minutes", "10")],
         *[("operation_id", ""), ("new_operation", "Finition"), ("minutes", "5")],
         *[("operation_id", ""), ("new_operation", ""), ("minutes", "")],
-    )
-    assert re.fullmatch(r"/journee/articles/\d+", url)
+    ]
+    assert go(client, f"{url}/fiche", *steps) == url
     return url
 
 
@@ -147,7 +146,8 @@ def test_from_an_empty_database_to_a_validated_plan_without_the_menu(
     arrive(client)
 
     assert next_step() == "/journee/commandes"
-    assert 'action="/journee/articles"' in client.get("/journee/commandes").text
+    assert 'href="/journee/nouvelle-commande#nouvel' in client.get("/journee/commandes").text
+    assert 'action="/journee/articles"' in client.get("/journee/nouvelle-commande").text
     article = add_article(client)
     assert f'href="{article}"' in client.get("/journee/nouvelle-commande").text
     assert f'action="{article}/pieces"' in client.get(article).text
@@ -244,15 +244,17 @@ def test_a_free_code_is_suggested(client: TestClient) -> None:
 # Commandes -----------------------------------------------------------------------------
 def test_article_needs_a_name_and_one_operation(client: TestClient) -> None:
     empty = [("operation_id", ""), ("new_operation", ""), ("minutes", "")]
-    no_step = post(client, "/journee/articles", ("name", "Hoodie"), *empty)
+    no_name = post(client, "/journee/articles", ("name", " "))
+    assert no_name.status_code == 422 and says(no_name.text, "form.error.article_name")
+    sheet = go(client, "/journee/articles", ("name", "Hoodie")) + "/fiche"
+    no_step = post(client, sheet, *empty)
     assert no_step.status_code == 422 and says(no_step.text, "day.error.no_step")
-    assert 'value="Hoodie"' in no_step.text
     half = [("operation_id", ""), ("new_operation", "Couture"), ("minutes", "")]
-    no_time = post(client, "/journee/articles", ("name", "Hoodie"), *half)
+    no_time = post(client, sheet, *half)
     assert no_time.status_code == 422 and says(no_time.text, "day.error.step")
     assert 'value="Couture"' in no_time.text
     with client.factory() as s:  # type: ignore[attr-defined]
-        assert s.query(Article).count() == 0 and s.query(Operation).count() == 0
+        assert s.query(Operation).count() == 0
 
 
 def test_article_without_a_sheet_asks_for_its_steps_first(client: TestClient) -> None:

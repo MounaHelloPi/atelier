@@ -256,6 +256,7 @@ def _build_app(
         max((STATIC_DIR / name).stat().st_mtime for name in ("atelier.css", "atelier.js"))
     )
     templates.env.globals["demo_mode"] = settings.demo_now is not None
+    templates.env.globals["can_leave_demo"] = settings.demo_now is not None and demo is not None
     templates.env.globals["auth_disabled"] = settings.auth_disabled
 
     @app.exception_handler(HTTPException)
@@ -299,14 +300,19 @@ def _build_app(
     register_picks_screen(app, templates, clock)
     register_urgent_screen(app, templates, settings, clock)
     register_order_screens(
-        app, templates, shop, min_batches=settings.median_min_batches, clock=clock
+        app,
+        templates,
+        shop,
+        min_batches=settings.median_min_batches,
+        clock=clock,
+        locale=locale,
     )
     register_punching_screens(app, templates, clock)
     register_cutting_screens(app, templates, default_batch_size=settings.default_batch_size)
     register_plan_screens(app, templates, settings, clock)
     register_board_screen(app, templates, clock)
     register_correction_screens(app, templates, clock)
-    register_machine_screens(app, templates, clock)
+    register_machine_screens(app, templates, clock, locale)
     register_settings_screen(app, templates, demo)
 
     return app

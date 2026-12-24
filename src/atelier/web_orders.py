@@ -77,6 +77,7 @@ from atelier.shop import (
 from atelier.web_forms import FormError, minutes_text, rows, seconds_from_minutes
 from atelier.web_forms import field as _one
 from atelier.web_forms import read_form as _form
+from atelier.works import operation_of, read_works, typed_works
 
 OWNER = "owner"
 EMPTY_ROWS = 5
@@ -90,7 +91,8 @@ def _int(value: str) -> int:
         raise FormError("form.error.number") from exc
 
 
-def _steps(form: dict[str, list[str]]) -> list[StepInput]:
+def _steps(form: dict[str, list[str]], operation: Callable[[str], int]) -> list[StepInput]:
+    """`operation` : numéro de l'opération choisie dans la liste."""
     steps = []
     for op, minutes in rows(form, "operation_id", "minutes"):
         if not op.strip() and not minutes.strip():
@@ -100,7 +102,7 @@ def _steps(form: dict[str, list[str]]) -> list[StepInput]:
         except ValueError as exc:
             raise FormError("form.error.number") from exc
         try:
-            steps.append(StepInput(operation_id=_int(op), estimated_seconds_per_piece=seconds))
+            steps.append(StepInput(operation_id=operation(op), estimated_seconds_per_piece=seconds))
         except ValidationError as exc:
             raise FormError("form.error.estimate") from exc
     return steps
@@ -210,6 +212,7 @@ def register(
     *,
     min_batches: int = 5,
     clock: Callable[[], datetime] = utc_now,
+    locale: str = "fr",
 ) -> None:
     factory: Callable[[], Session] = app.state.session_factory
     templates.env.globals["order_status_key"] = lambda s: f"order_status.{s.value}"
@@ -270,16 +273,20 @@ def register(
         request: Request,
         session: Session,
         error: FormError | None = None,
+        ready: int | None = None,
     ) -> Response:
-        articles = session.query(Article).order_by(Article.name).all()
-        return render(
-            request, "articles.html", {"articles": articles, "error": error}, 422 if error else 200
-        )
+        """`ready` : article dont les travaux viennent d'être enregistrés."""
+        ctx = {
+            "articles": session.query(Article).order_by(Article.name).all(),
+            "ready": session.get(Article, ready) if ready is not None else None,
+            "error": error,
+        }
+        return render(request, "articles.html", ctx, 422 if error else 200)
 
     @app.get("/articles", response_class=HTMLResponse)
-    def list_articles(request: Request) -> Response:
+    def list_articles(request: Request, pret: int | None = None) -> Response:
         with db() as session:
-            return articles_page(request, session)
+            return articles_page(request, session, ready=pret)
 
     @app.post("/articles")
     async def add_article(request: Request) -> Response:
@@ -294,14 +301,18 @@ def register(
             return see_other(f"/articles/{article.id}/fiche")
 
     def sheet_page(
-        request: Request, session: Session, article: Article, error: FormError | None = None
+        request: Request,
+        session: Session,
+        article: Article,
+        error: FormError | None = None,
+        typed: dict[str, list[str]] | None = None,
     ) -> Response:
         sheet = get_tech_sheet(session, article)
         ctx = {
             "article": article,
             "instructions": sheet.instructions if sheet else "",
             "steps": list(sheet.steps) if sheet else [],
-            "operations": session.query(Operation).order_by(Operation.code).all(),
+            **typed_works(session, typed, locale),
             "empty_rows": EMPTY_ROWS,
             "error": error,
         }
@@ -317,22 +328,35 @@ def register(
         form = await _form(request)
         with db() as session:
             article = _get(session, Article, article_id)
+            before = get_tech_sheet(session, article)
+            first = before is None or not before.steps
+
+            def chosen(value: str) -> int:
+                try:
+                    return operation_of(session, value, locale, actor=OWNER)
+                except ValueError as exc:
+                    raise FormError("form.error.number") from exc
+
             try:
                 save_tech_sheet(
                     session,
                     article,
                     instructions=_one(form, "instructions"),
-                    steps=_steps(form),
+                    steps=read_works(session, form, locale, actor=OWNER)
+                    if "new_operation" in form  # première saisie : `_works.html`
+                    else _steps(form, chosen),
                     actor=OWNER,
                 )
             except FormError as err:
                 session.rollback()
-                return sheet_page(request, session, article, err)
+                return sheet_page(request, session, article, err, form)
             except ValueError:
                 session.rollback()
                 return sheet_page(request, session, article, FormError("form.error.steps"))
             session.commit()
-        return see_other(f"/articles/{article_id}/fiche")
+        return see_other(
+            f"/articles?pret={article_id}" if first else f"/articles/{article_id}/fiche"
+        )
 
     # Ordres --------------------------------------------------------------
     def orders_page(
@@ -440,7 +464,7 @@ def register(
                 update_order_steps(
                     session,
                     order,
-                    _steps(form),
+                    _steps(form, _int),
                     instructions=_one(form, "instructions"),
                     actor=OWNER,
                 )
