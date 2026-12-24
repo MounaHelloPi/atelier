@@ -1,6 +1,6 @@
 # ADR 0042 : Écrans épurés, travail choisi par la propriétaire, lots laissés en attente
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-23
 - **Complète :** ADR 0013 et 0038 (vérification et construction du plan), ADR 0027 (htmx), ADR 0032 (style)
 - **Remplace en partie :** ADR 0027 (glisser-déposer écarté), ADR 0031 (l'accueil ne montre plus les quatre étapes)
