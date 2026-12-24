@@ -1,6 +1,6 @@
 # ADR 0051 : La propriétaire crée son mot de passe à l'écran, à la première connexion
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-24
 - **Remplace en partie :** ADR 0034 point 3 (sans mot de passe : 503 et une commande à lancer) et son alternative rejetée « écran web de premier lancement »
 - **Complète :** ADR 0040 (fin de session), ADR 0048 (PostgreSQL dans Docker)
