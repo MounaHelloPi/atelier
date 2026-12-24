@@ -627,6 +627,7 @@ class PlanLine:
 
 @dataclass(frozen=True)
 class PlanView:
+    id: int
     queues: list[tuple[str, list[PlanLine]]]  # ouvrière, ses cartes dans l'ordre
     unassigned: list[dict[str, Any]]
     alerts: list[str]
@@ -688,7 +689,7 @@ def _plan_view(session: Session, plan: Plan) -> PlanView:
         operation = a.card.operation.code if a.card.operation else None
         line = PlanLine(a.card_id, operation, a.card_id in changed)
         queues.setdefault(f"{a.worker.code} {a.worker.first_name}", []).append(line)
-    return PlanView(list(queues.items()), list(plan.unassigned), list(plan.alerts))
+    return PlanView(plan.id, list(queues.items()), list(plan.unassigned), list(plan.alerts))
 
 
 def _card_view(session: Session, card: ChatCard) -> CardView:

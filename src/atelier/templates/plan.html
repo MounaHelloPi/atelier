@@ -14,6 +14,8 @@
 {% include "_rules_problems.html" %}
 {% if error %}<p role="alert" class="error">{{ t(plan_error_key(error)) }} <a href="/plan/manuel{{ query }}" hx-boost="false">{{ t("plan.manual_link") }}</a></p>{% endif %}
 {% if auto_minutes %}<p role="status">{{ t("plan.auto_note", minutes=auto_minutes) }}</p>{% endif %}
+{% if same_plan %}<div role="status" class="alert"><p><strong>{{ t("plan.same") }}</strong> {{ same_plan }}</p><p>{% if wishes %}{{ t("plan.same.move") }}{% else %}<a href="/plan/{{ pending.id }}/refuser{{ query }}" hx-boost="false">{{ t("plan.same.say") }}</a>{% endif %}</p></div>
+{% elif wishes %}<p role="status">{{ t("plan.wishes", wishes=wishes|join(", ")) }}</p>{% endif %}
 {% if pending %}{% for alert in pending.alerts %}<p class="alert">{{ alert }}</p>{% endfor %}{% endif %}
 {% if not day.anyone_present %}<p class="alert">{{ t("day.plan.nobody") }} <a href="/journee/equipe" hx-boost="false">{{ t("day.step.team") }}</a></p>
 {% elif not day.open_cards %}<p class="alert">{{ t("day.plan.no_card") }} <a href="/journee/commandes" hx-boost="false">{{ t("day.step.orders") }}</a></p>
@@ -37,7 +39,7 @@
 </form>
 {% elif pending %}
 <form method="post" action="/plan/{{ pending.id }}/affectation{{ query }}" hidden data-drop-form><input type="hidden" name="card_id" data-fill="what"><input type="hidden" name="vers" data-fill="where"><input type="hidden" name="rang" data-fill="rank"></form>
-<div class="foot"><p><a class="text-link" href="/planifier" hx-boost="false">{{ t("plan.back_to_choice") }}</a></p>
+<div class="foot"><p><a class="text-link" href="/planifier" hx-boost="false">{{ t("plan.back_to_choice") }}</a> <a class="action quiet" href="/plan/{{ pending.id }}/refuser{{ query }}" hx-boost="false">{{ t("plan.reject") }}</a></p>
   <form method="post" action="/plan/{{ pending.id }}/valider{{ query }}"><button type="submit" class="big">{{ t("plan.validate") }}</button></form></div>
 {% elif not board or not day.steps[-1].done %}
 {% if possible %}<p><a class="action big" href="/planifier" hx-boost="false">{{ t("home.hero.choose.act") }}</a></p>{% endif %}
@@ -47,7 +49,6 @@
   {% if pending and followed_board %}<p>{{ t("plan.changes" if board.has_changes else "plan.no_change") }}</p>{% endif %}
   <div class="page-actions">
     {% if possible %}<form method="post" action="/plan/proposer{{ query }}"><button type="submit" class="quiet">{{ t("plan.replan" if followed else "plan.propose") }}</button></form>{% endif %}
-    {% if pending %}<form method="post" action="/plan/{{ pending.id }}/refuser{{ query }}"><button type="submit" class="quiet">{{ t("plan.reject") }}</button></form>{% endif %}
     <a href="/journee/urgence" hx-boost="false">{{ t("plan.urgent_link") }}</a>
     <a href="/journee/equipe" hx-boost="false">{{ t("plan.presence_link") }}</a>
     <a href="/plan/manuel{{ query }}" hx-boost="false">{{ t("plan.manual_link") }}</a>

@@ -54,3 +54,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0047 | Personne n'attend tant qu'un travail est prêt | Proposé |
 | 0048 | PostgreSQL dès maintenant, dans un volume Docker | Proposé |
 | 0049 | Une seule base, remplie avec des données de départ | Proposé |
+| 0050 | Refuser un plan dit ce qui ne va pas, et le code en tient compte | Proposé |

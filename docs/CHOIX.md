@@ -664,5 +664,11 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Plan B gardé sur SQLite, avec sa base à part : il doit marcher si PostgreSQL ne démarre pas.
 - Tests : SQLite par défaut, PostgreSQL avec `ATELIER_TEST_DATABASE_URL`. La CI fait les deux.
 
+## 71. Refuser un plan (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0050)
+- Avant : refuser puis redemander un plan redonnait le même. Après : « Qu'est-ce qui ne va pas ? », puis un autre plan, ou la raison pour laquelle il ne peut pas changer.
+- Trois réponses seulement, celles que le planificateur sait suivre ; pour le reste, on donne le travail soi-même sur le plan.
+- « Refuser ce plan » sort des « Autres actions » et passe à côté de « Valider ce plan » : ce sont les deux réponses possibles.
+- Rien de nouveau en base : la demande est au journal, avec la décision.
+
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
