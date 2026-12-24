@@ -1,0 +1,24 @@
+id: chat-machine-en-panne
+kind: chat
+rule: Déclarer l'arrêt d'une opération avec sa cause, sans l'attribuer à une ouvrière
+text: La machine d'assemblage est en panne, refais le plan.
+screen: /
+expected:
+  card:
+    kind: changes
+    payload:
+      changes:
+      - type: blockage
+        operation: ASSEMB
+        card_id: null
+        cause: machine
+reference:
+  answer: Voici l'arrêt de l'assemblage et le nouveau plan, à valider.
+  card:
+    kind: changes
+    payload:
+      changes:
+      - type: blockage
+        operation: ASSEMB
+        card_id: null
+        cause: machine

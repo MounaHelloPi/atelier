@@ -3,19 +3,26 @@ aucune donnée de l'atelier ne change, le code contrôle puis prépare une carte
 """
 
 import json
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
-from datetime import date, datetime
+from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import Field, ValidationError, field_validator, model_validator
 from sqlalchemy.orm import Session
 
+from atelier.chat.changes import (
+    ChangesDraft,
+    ChangesRequest,
+    apply_changes,
+    find_skus,
+)
+from atelier.chat.drafts import CardRefusedError, OrderDraft, _Draft, order_errors, order_request
 from atelier.clock import workshop_day
 from atelier.cutting import CuttingRefusedError, propose_batch_sizes, record_cut
 from atelier.home import order_decision
 from atelier.i18n import translate
 from atelier.models import (
+    CLOSED_ORDERS,
     Article,
     Card,
     CardKind,
@@ -29,9 +36,9 @@ from atelier.models import (
     Worker,
 )
 from atelier.names import contains_worker_name
-from atelier.orders import StepInput, UnknownSkuError, get_tech_sheet, verify_quantities
-from atelier.planning.incidents import IncidentError, check_text, plannable_incident
-from atelier.planning.schemas import Violation
+from atelier.orders import StepInput, get_tech_sheet, verify_quantities
+from atelier.planning.incidents import IncidentError, check_text
+from atelier.planning.schemas import CODE_ONLY
 from atelier.planning.service import build_snapshot, current_plan, pending_plan
 from atelier.shipments import (
     ShipmentChoice,
@@ -39,26 +46,10 @@ from atelier.shipments import (
     good_pieces,
     validate_shipment,
 )
-from atelier.shop import ShopGateway, ShopUnavailableError
+from atelier.shop import ShopGateway
 
 DONE_ORDERS = 10  # ordres terminés montrés à l'agent, les plus récents
 ONE_PROPOSAL = "Une seule carte ou demande de plan par réponse : la suite après elle."
-
-
-class _Draft(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class OrderLineDraft(_Draft):
-    sku: str = Field(min_length=1, max_length=64)
-    quantity: int = Field(gt=0)
-
-
-class OrderDraft(_Draft):
-    article_id: int
-    lines: list[OrderLineDraft] = Field(min_length=1)
-    due_date: date
-    urgent: bool
 
 
 class LaunchDraft(_Draft):
@@ -76,7 +67,11 @@ class PlanDraft(_Draft):
 class PlanRequest(_Draft):
     """Plan à demander après la réponse : il devient une carte si le code l'accepte."""
 
-    incident_id: int | None
+
+class SkuSearch(_Draft):
+    article_id: int
+    colors: list[str] = Field(min_length=1, max_length=20)
+    sizes: list[str] = Field(min_length=1, max_length=20)
 
 
 class SkillsDraft(_Draft):
@@ -176,6 +171,7 @@ Draft = (
     | SheetDraft
     | CutDraft
     | ShipmentDraft
+    | ChangesDraft
 )
 DRAFTS: dict[ChatCardKind, type[Draft]] = {
     ChatCardKind.ORDER: OrderDraft,
@@ -188,6 +184,7 @@ DRAFTS: dict[ChatCardKind, type[Draft]] = {
     ChatCardKind.SHEET: SheetDraft,
     ChatCardKind.CUT: CutDraft,
     ChatCardKind.SHIPMENT: ShipmentDraft,
+    ChatCardKind.CHANGES: ChangesDraft,
 }
 
 
@@ -204,55 +201,6 @@ PROPOSALS: dict[str, type[Draft]] = {
 
 def kind_of(draft: Draft) -> ChatCardKind:
     return next(kind for kind, model in DRAFTS.items() if isinstance(draft, model))
-
-
-class CardRefusedError(ValueError):
-    """Proposition refusée par le code ; `key` est la clé du message dans le catalogue.
-    `transient` : la même carte peut réussir plus tard (boutique injoignable).
-    `violations` : raisons du refus d'un plan."""
-
-    def __init__(
-        self,
-        key: str,
-        *,
-        transient: bool = False,
-        violations: list[Violation] | None = None,
-        **params: object,
-    ) -> None:
-        super().__init__(key)
-        self.violations = violations or []
-        self.key = key
-        self.params = params
-        self.transient = transient
-
-
-@contextmanager
-def order_errors() -> Iterator[None]:
-    """Erreurs du service des ordres -> mêmes messages que le formulaire."""
-    try:
-        yield
-    except CardRefusedError:
-        raise
-    except UnknownSkuError as err:
-        raise CardRefusedError("form.error.unknown_sku", skus=", ".join(err.skus)) from err
-    except ShopUnavailableError as err:
-        raise CardRefusedError("form.error.shop_unavailable", transient=True) from err
-    except ValueError as err:
-        raise CardRefusedError("form.error.sku_article") from err
-
-
-def order_request(
-    session: Session, draft: OrderDraft, today: date
-) -> tuple[Article, dict[str, int]]:
-    article = session.get(Article, draft.article_id)
-    if article is None:
-        raise CardRefusedError("form.error.article")
-    quantities = {line.sku.strip(): line.quantity for line in draft.lines}
-    if len(quantities) != len(draft.lines) or "" in quantities:
-        raise CardRefusedError("form.error.sku_line")
-    if draft.due_date < today:
-        raise CardRefusedError("chat.card.error.past_due")
-    return article, quantities
 
 
 def launch_request(session: Session, draft: LaunchDraft) -> ProductionOrder:
@@ -424,15 +372,22 @@ class ChatToolbox:
                     return self._propose(session, OrderDraft.model_validate(payload))
                 if name == "propose_launch":
                     return self._propose(session, LaunchDraft.model_validate(payload))
-                if name == "propose_incident":
-                    return self._propose(session, IncidentDraft.model_validate(payload))
+                if name == "propose_changes":
+                    return self._propose_changes(session, ChangesRequest.model_validate(payload))
+                if name == "find_skus":
+                    search = SkuSearch.model_validate(payload)
+                    with order_errors():
+                        found = find_skus(
+                            session, self._shop, search.article_id, search.colors, search.sizes
+                        )
+                    return json.dumps(found, ensure_ascii=False), False
                 if name in PROPOSALS:
                     return self._propose(session, PROPOSALS[name].model_validate(payload))
                 if name == "propose_waiting_plan":
                     plan = pending_plan(session)
                     return self._propose(session, PlanDraft(plan_id=plan.id if plan else 0))
                 if name == "request_plan":
-                    return self._request_plan(session, PlanRequest.model_validate(payload))
+                    return self._request_plan(PlanRequest.model_validate(payload))
             except ValidationError:
                 return translate(self._locale, "chat.card.error.input"), True
             except CardRefusedError as err:
@@ -443,20 +398,42 @@ class ChatToolbox:
     def has_proposal(self) -> bool:
         return self.draft is not None or self.plan_request is not None
 
-    def _request_plan(self, session: Session, request: PlanRequest) -> tuple[str, bool]:
+    def _request_plan(self, request: PlanRequest) -> tuple[str, bool]:
         if self.has_proposal:
             return ONE_PROPOSAL, True
-        if request.incident_id is not None:
-            try:
-                plannable_incident(session, request.incident_id)
-            except IncidentError as err:
-                raise CardRefusedError(err.key) from err
         self.plan_request = request
         return (
             "Demande notée : le plan est construit puis vérifié après ta réponse. S'il est "
             "accepté, il s'affiche dans une carte à valider ; sinon, les raisons s'affichent.",
             False,
         )
+
+    def _propose_changes(self, session: Session, request: ChangesRequest) -> tuple[str, bool]:
+        """Essai complet du lot, plan compris ; rien n'est gardé. L'agent reçoit ce que la carte
+        montre : ce qui a été compris, les effets de bord et ce qui reste sans ouvrière."""
+        if self.has_proposal:
+            return ONE_PROPOSAL, True
+        try:
+            result = apply_changes(
+                session,
+                self._shop,
+                request.changes,
+                at=self._at,
+                min_batches=self._min_batches,
+                actor="chat",
+                locale=self._locale,
+            ).result
+        finally:
+            session.rollback()
+        self.draft = ChangesDraft(changes=request.changes, result=result)
+        shown = {
+            "carte": "préparée, pas encore enregistrée : la propriétaire doit la valider",
+            "compris": result.facts,
+            "effets": result.effects,
+            "alertes": result.alerts,
+            "cartes_sans_ouvriere": len(result.unassigned),
+        }
+        return json.dumps(shown, ensure_ascii=False), False
 
     def _propose(self, session: Session, draft: Draft) -> tuple[str, bool]:
         if self.has_proposal:
@@ -501,8 +478,11 @@ class ChatToolbox:
 
     def _snapshot(self, session: Session) -> dict[str, Any]:
         snapshot = build_snapshot(session, self._at, min_batches=self._min_batches)
-        # Ces champs ne servent qu'au planificateur en code.
-        code_only = {"cards": {"__all__": {"previous_worker", "choice"}}, "chosen": True}
+        # Ces champs ne servent qu'au planificateur en code : des tokens pour rien ici.
+        code_only = {
+            "cards": {"__all__": set(CODE_ONLY)},
+            "chosen": True,
+        }
         return snapshot.model_dump(mode="json", exclude=code_only)
 
     def _articles(self, session: Session) -> list[dict[str, Any]]:
@@ -531,7 +511,7 @@ class ChatToolbox:
         cards = (
             session.query(Card)
             .join(ProductionOrder, Card.order_id == ProductionOrder.id)
-            .filter(Card.kind == CardKind.CUTTING, ProductionOrder.status != OrderStatus.DONE)
+            .filter(Card.kind == CardKind.CUTTING, ProductionOrder.status.not_in(CLOSED_ORDERS))
             .order_by(Card.order_id, Card.id)
         )
         return [
@@ -551,7 +531,7 @@ class ChatToolbox:
         query = session.query(ProductionOrder).order_by(
             ProductionOrder.due_date, ProductionOrder.id
         )
-        open_orders = query.filter(ProductionOrder.status != OrderStatus.DONE).all()
+        open_orders = query.filter(ProductionOrder.status.not_in(CLOSED_ORDERS)).all()
         done = query.filter(ProductionOrder.status == OrderStatus.DONE).all()
         rows = []
         for order in [*open_orders, *done[-DONE_ORDERS:]]:

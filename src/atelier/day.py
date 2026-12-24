@@ -16,6 +16,7 @@ from atelier.clock import workshop_day
 from atelier.events import record_event
 from atelier.machines import machines
 from atelier.models import (
+    CLOSED_ORDERS,
     Blockage,
     Event,
     Incident,
@@ -109,7 +110,7 @@ def build_day(session: Session, at: datetime, *, min_batches: int) -> Day:
     snapshot = build_snapshot(session, at, min_batches=min_batches)
     present = any(w.present for w in snapshot.workers)
     running = session.query(ProductionOrder).filter(
-        ProductionOrder.status.not_in([OrderStatus.DRAFT, OrderStatus.DONE])
+        ProductionOrder.status.not_in([OrderStatus.DRAFT, *CLOSED_ORDERS])
     )
     plan = pending_plan(session) or current_plan(session)
     return Day(
@@ -130,7 +131,7 @@ def build_day(session: Session, at: datetime, *, min_batches: int) -> Day:
 
 def unknown_work(session: Session) -> list[str]:
     """Opérations des ordres en cours ou à lancer que personne dans l'atelier ne connaît."""
-    orders = session.query(ProductionOrder).filter(ProductionOrder.status != OrderStatus.DONE)
+    orders = session.query(ProductionOrder).filter(ProductionOrder.status.not_in(CLOSED_ORDERS))
     needed = {step.operation_id for order in orders for step in order.steps}
     known = {
         skill.operation_id

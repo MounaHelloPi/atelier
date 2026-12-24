@@ -7,11 +7,12 @@ from atelier.models import Card, CardStatus, OrderStatus, ProductionOrder
 
 ORDER_TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {
     OrderStatus.DRAFT: frozenset({OrderStatus.LAUNCHED}),
-    OrderStatus.LAUNCHED: frozenset({OrderStatus.CUTTING}),
+    OrderStatus.LAUNCHED: frozenset({OrderStatus.CUTTING, OrderStatus.CANCELLED}),
     OrderStatus.CUTTING: frozenset({OrderStatus.IN_PRODUCTION}),
     OrderStatus.IN_PRODUCTION: frozenset({OrderStatus.PARTIALLY_DELIVERED, OrderStatus.DONE}),
     OrderStatus.PARTIALLY_DELIVERED: frozenset({OrderStatus.DONE}),
     OrderStatus.DONE: frozenset(),
+    OrderStatus.CANCELLED: frozenset(),
 }
 
 CARD_TRANSITIONS: dict[CardStatus, frozenset[CardStatus]] = {
