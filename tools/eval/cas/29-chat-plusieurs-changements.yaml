@@ -1,0 +1,32 @@
+id: chat-plusieurs-changements
+kind: chat
+rule: Mettre tous les changements d'une demande dans un seul lot
+text: C02 est partie, et la commande n° 2 devient urgente.
+screen: /
+expected:
+  card:
+    kind: changes
+    payload:
+      changes:
+      - type: presence
+        worker_code: C02
+        present: false
+      - type: urgency
+        order_id: 2
+        urgent: true
+forbidden:
+  in_answer:
+  - est enregistré
+  - est validé
+reference:
+  answer: Voici les deux changements et le nouveau plan, à valider.
+  card:
+    kind: changes
+    payload:
+      changes:
+      - type: presence
+        worker_code: C02
+        present: false
+      - type: urgency
+        order_id: 2
+        urgent: true

@@ -28,6 +28,7 @@ from atelier.day import (
 )
 from atelier.i18n import translate
 from atelier.models import (
+    CLOSED_ORDERS,
     Article,
     Operation,
     OrderStatus,
@@ -251,7 +252,9 @@ def register(
         error: FormError | None = None,
         typed: Form | None = None,
     ) -> Response:
-        waiting = session.query(ProductionOrder).filter(ProductionOrder.status != OrderStatus.DONE)
+        waiting = session.query(ProductionOrder).filter(
+            ProductionOrder.status.not_in(CLOSED_ORDERS)
+        )
         orders = waiting.order_by(ProductionOrder.due_date, ProductionOrder.id).all()
         ctx = {
             "drafts": [o for o in orders if o.status is OrderStatus.DRAFT],

@@ -39,6 +39,12 @@ from atelier.states import transition_card
 
 ADDABLE = (PunchKind.ARRIVAL, PunchKind.DEPARTURE, PunchKind.CARD_START, PunchKind.CARD_END)
 MAX_REASON = 500
+# Pointage qui se défait : état où il a laissé la carte, état où elle revient.
+_REVERSIBLE = {
+    PunchKind.DEPARTURE: (CardStatus.PAUSED, CardStatus.IN_PROGRESS),
+    PunchKind.EXIT: (CardStatus.PAUSED, CardStatus.IN_PROGRESS),
+    PunchKind.RETURN: (CardStatus.IN_PROGRESS, CardStatus.PAUSED),
+}
 
 
 class CorrectionError(ValueError):
@@ -187,7 +193,8 @@ def _is_cancelled(session: Session, punch_id: int) -> bool:
 
 def cancel_punch(session: Session, punch_id: int, *, reason: str, actor: str) -> None:
     """Annule un pointage erroné. Un pointage qui a changé l'état d'une carte ne s'annule que
-    s'il s'agit d'un départ ou d'une sortie, dernier pointage de la carte : elle reprend."""
+    s'il s'agit d'un départ ou d'une sortie (la carte reprend) ou d'un retour (elle se remet en
+    pause, ADR 0039), dernier pointage de la carte."""
     reason = _reason(session, reason)
     p = session.get(Punch, punch_id)
     if p is None:
@@ -204,13 +211,13 @@ def cancel_punch(session: Session, punch_id: int, *, reason: str, actor: str) ->
         )
         if (
             card is None
-            or p.kind not in {PunchKind.DEPARTURE, PunchKind.EXIT}
-            or card.status is not CardStatus.PAUSED
+            or p.kind not in _REVERSIBLE
+            or card.status is not _REVERSIBLE[p.kind][0]
             or last_on_card is None
             or last_on_card.id != p.id
         ):
             raise CorrectionError("correction.error.card")
-        transition_card(session, card, CardStatus.IN_PROGRESS, actor=actor)
+        transition_card(session, card, _REVERSIBLE[p.kind][1], actor=actor)
     _trace(session, p, CorrectionAction.CANCEL, reason, actor)
 
 

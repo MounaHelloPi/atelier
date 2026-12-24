@@ -15,14 +15,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.chat.agent import ChatTurn, run_chat
-from atelier.chat.plans import (
-    PlanJob,
-    plan_without_agent,
-    post_decision,
-    post_error,
-    prepare_job,
-    record_job,
-)
+from atelier.chat.changes import StaleChangesError
+from atelier.chat.plans import plan_without_agent, post_decision, post_error
 from atelier.chat.service import (
     MAX_TEXT,
     ChatError,
@@ -35,14 +29,15 @@ from atelier.chat.service import (
     invalidate_card,
     record_turn,
     refuse_card,
+    renew_changes,
     screen_of,
     unanswered,
+    undo_card,
 )
 from atelier.chat.tools import CardRefusedError, ChatToolbox
 from atelier.config import Settings
 from atelier.models import ChatCard, ChatCardKind, ProductionOrder, Shipment
-from atelier.planning.agent import AgentClient, AgentResult
-from atelier.planning.service import ask_agent
+from atelier.planning.agent import AgentClient
 from atelier.shipments import ShipmentChoice, pending_shipment, send_and_update
 from atelier.shop import ShopGateway
 from atelier.web_forms import field, read_form
@@ -51,6 +46,13 @@ from atelier.web_orders import OWNER, choice_of
 # Écrans rechargés quand le plan change : ils le montrent.
 ASSISTANT = "/assistant"
 PLAN_SCREENS = {"/", "/plan", "/journee/plan"}
+
+
+def shows_workshop(screen: str) -> bool:
+    """L'écran montre ce qu'une carte change : il est rechargé, sauf un formulaire en cours."""
+    return screen in PLAN_SCREENS | {"/journee/equipe", "/journee/commandes"} or (
+        screen.startswith(("/ordres", "/ouvrieres"))
+    )
 
 
 def register(
@@ -104,29 +106,6 @@ def register(
         headers = {"HX-Refresh": "true"} if htmx and refresh else None
         return templates.TemplateResponse(request, name, ctx, status_code=status, headers=headers)
 
-    def make_plan(job: PlanJob) -> None:
-        """Même chemin que l'écran Plan : agent, vérification, trace. Le résultat est dit dans
-        la conversation."""
-        try:
-            client = agent_client()
-        except Exception:  # client impossible à créer : aucune clé configurée
-            result = AgentResult(proposal=None, error="unavailable", steps=0)
-        else:
-            result = ask_agent(
-                client, job.planning, model=model, max_steps=max_steps, context=job.context
-            )
-        with factory() as session:
-            try:
-                decision = record_job(
-                    session, job, result, model=model, max_steps=max_steps, actor=OWNER
-                )
-                post_decision(session, decision, at=clock(), locale=settings.locale)
-                session.commit()
-            except IntegrityError:  # un autre plan vient d'être enregistré
-                session.rollback()
-                post_error(session, "concurrent", at=clock(), locale=settings.locale)
-                session.commit()
-
     def code_plan(session: Session) -> bool:
         try:
             plan_without_agent(
@@ -178,15 +157,7 @@ def register(
                 return False
             if not recorded or toolbox.plan_request is None:
                 return False
-            incident_id = toolbox.plan_request.incident_id
-            if incident_id is None:
-                return code_plan(session)
-            job = prepare_job(
-                session, incident_id, at=clock(), min_batches=min_batches, actor=OWNER
-            )
-            session.commit()
-        make_plan(job)
-        return True
+            return code_plan(session)
 
     @app.get(ASSISTANT, response_class=HTMLResponse)
     def show_assistant(request: Request) -> Response:
@@ -220,6 +191,16 @@ def register(
             raise HTTPException(404)
         return card
 
+    def refused(
+        session: Session, card: ChatCard, err: CardRefusedError
+    ) -> tuple[bool, CardRefusedError | None]:
+        session.rollback()
+        if err.transient:
+            return False, err
+        invalidate_card(session, card, err, at=clock(), actor=OWNER)
+        session.commit()
+        return False, None
+
     def confirm(
         card_id: int, choice: ShipmentChoice | None = None
     ) -> tuple[bool, CardRefusedError | None]:
@@ -235,36 +216,37 @@ def register(
                     min_batches=min_batches,
                     actor=OWNER,
                     choice=choice,
+                    locale=settings.locale,
                 )
                 if not done:
                     session.rollback()
                     return False, None
-                job = shipment_id = None
-                if card.kind is ChatCardKind.INCIDENT:
-                    job = prepare_job(
-                        session,
-                        card.incident_id,
-                        at=clock(),
-                        min_batches=min_batches,
-                        actor=OWNER,
-                    )
+                shipment_id = None
                 if card.kind is ChatCardKind.SHIPMENT:
                     order = session.get_one(ProductionOrder, card.order_id)
                     pending = pending_shipment(session, order)
                     shipment_id = pending.id if pending else None
                 session.commit()
-            except CardRefusedError as err:
+            except StaleChangesError:
                 session.rollback()
-                if err.transient:
-                    return False, err
-                invalidate_card(session, card, err, at=clock(), actor=OWNER)
-                session.commit()
-                return False, None
+                try:
+                    renew_changes(
+                        session,
+                        shop,
+                        card,
+                        at=clock(),
+                        min_batches=min_batches,
+                        locale=settings.locale,
+                    )
+                    session.commit()
+                    return False, None
+                except CardRefusedError as err:
+                    return refused(session, card, err)
+            except CardRefusedError as err:
+                return refused(session, card, err)
             except IntegrityError:  # même référence créée au même moment par un autre écran
                 session.rollback()
                 return False, CardRefusedError("chat.card.error.retry", transient=True)
-        if job is not None:
-            make_plan(job)
         if shipment_id is not None:
             # Identifiant et date de l'envoi enregistrés avant l'appel : un rejeu les réutilise,
             # comme depuis l'écran de l'ordre.
@@ -282,8 +264,36 @@ def register(
         screen = screen_of(field(form, "screen"))
         done, error = await run_in_threadpool(confirm, card_id, choice_of(form))
         # La page montre ce qui a changé ; ailleurs, un formulaire en cours de saisie est gardé.
-        refresh = done and (screen in PLAN_SCREENS or screen.startswith(("/ordres", "/ouvrieres")))
-        return reply(request, screen, error=error, refresh=refresh)
+        return reply(request, screen, error=error, refresh=done and shows_workshop(screen))
+
+    def undo(card_id: int) -> tuple[bool, CardRefusedError | None]:
+        with factory() as session:
+            card = _card(session, card_id)
+            try:
+                done, decision = undo_card(
+                    session,
+                    card,
+                    at=clock(),
+                    min_batches=min_batches,
+                    actor=OWNER,
+                    locale=settings.locale,
+                )
+                if decision is not None:
+                    post_decision(session, decision, at=clock(), locale=settings.locale)
+                session.commit()
+            except CardRefusedError as err:
+                session.rollback()
+                return False, err
+            except IntegrityError:
+                session.rollback()
+                return False, CardRefusedError("chat.card.error.retry", transient=True)
+        return done, None
+
+    @app.post("/chat/cartes/{card_id}/annuler")
+    async def post_undo(request: Request, card_id: int) -> Response:
+        screen = screen_of(field(await read_form(request), "screen"))
+        done, error = await run_in_threadpool(undo, card_id)
+        return reply(request, screen, error=error, refresh=done and shows_workshop(screen))
 
     @app.post("/chat/cartes/{card_id}/refuser")
     async def post_refuse(request: Request, card_id: int) -> Response:

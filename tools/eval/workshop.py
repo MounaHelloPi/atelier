@@ -91,7 +91,8 @@ def ask_chat(
         return turn, None
     card = None
     if tools.draft is not None:
-        payload = tools.draft.model_dump(mode="json")
+        # Sans le plan du lot : le code le calcule, il n'est pas noté ici.
+        payload = tools.draft.model_dump(mode="json", exclude={"result"})
         card = ChatCardOutput(kind=kind_of(tools.draft).value, payload=payload)
     return turn, ChatOutput(
         answer=turn.answer, card=card, plan_requested=tools.plan_request is not None

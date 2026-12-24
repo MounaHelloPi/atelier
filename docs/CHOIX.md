@@ -487,6 +487,21 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Boutons placés dans la démarche guidée (équipe, commandes), avec un lien depuis l'écran du plan : pas de nouvel écran.
 - Message d'erreur des temps d'opération corrigé : la saisie est en minutes, pas en secondes.
 
+## 45. Lot de changements de l'agent (22 décembre 2026, **décidé par Claude**, ADR 0039)
+- Un seul outil, `propose_changes`, avec une liste de changements typés (présence, urgence, commande, arrêt, reprise), plutôt qu'un outil par changement : une demande = un appel, un refus refuse tout.
+- La simulation et la validation exécutent la même fonction ; la première annule sa transaction. La carte est périmée si le résultat (plan et effets) n'est plus celui affiché ; l'heure qui passe ne suffit pas.
+- `find_skus` : le code compose les références couleur × taille à partir de celles de l'article (« …-COULEUR-TAILLE ») et les vérifie toutes auprès de la boutique. L'agent n'écrit aucune référence.
+- L'agent ne prépare plus de carte « imprévu » : un fait se représente (présence, urgence, arrêt) ou se refuse clairement. L'écran Soucis garde les imprévus en texte libre, encore planifiés par l'agent ; les anciennes cartes restent lisibles.
+- Les faits récents envoyés à l'agent couvrent toute la conversation transmise, pas seulement le dernier message : sinon une panne racontée plus haut reparaîtrait. Quinze au plus.
+- La liste des cartes envoyée au chat ne contient plus le travail après la coupe, qui ne sert qu'au code.
+- Travail du jour déjà choisi (§58) : une commande que le lot rend urgente passe en tête du choix, comme par formulaire, et l'effet est annoncé. L'annulation remet l'ancien choix, sauf si la propriétaire l'a refait depuis. Une commande ordinaire attend d'être choisie, et la carte le dit.
+- Une commande annulée par « Tout annuler » disparaît de « À faire », de « Planifier » et de « Commande urgente » ; elle reste dans « Ordres », marquée « Annulé ».
+- Eval : 31 cas. Un départ prévu plus tard ne donne plus de carte ; trois cas ajoutés (plusieurs changements, commande ambiguë, machine en panne).
+
+## 46. Démo de la planification autonome (22 décembre 2026, **décidé par Claude**)
+- Article « Pantalon large » ajouté à la semaine de démo, jamais commandé : l'atelier connaît une référence, la boutique simulée quinze. L'exemple de la propriétaire montre ainsi les références ajoutées.
+- Déroulé revu : plan sans agent d'abord, puis la phrase à plusieurs changements ; l'ancienne étape « un ordre simple par le chat » est retirée. Un test garde les nombres annoncés à l'étape 5.
+
 ## 47. Session close après inactivité (22 décembre 2026, **décidé par Claude**, ADR 0040, demande de la porteuse du projet)
 - La porteuse du projet a demandé une session plus courte que 12 heures ; les valeurs (15 minutes sans action, 8 heures au plus) sont un choix de Claude, constantes de `src/atelier/auth.py`.
 - Sans migration : `expires_at` avance à chaque action, une écriture par minute au plus. Un GET htmx est un rechargement automatique et ne prolonge rien.
@@ -515,6 +530,20 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Seules les commandes lancées et non finies sont proposées ; un lien mène à l'écran Commandes pour les autres.
 - Un lot fini depuis la validation reste dans le plan suivi, marqué « Terminé ». Écarté : le retirer, car le plan affiché ne serait plus celui qui a été validé.
 - Deux écrans ouverts à la fois sur une base neuve créaient deux fois la même version des règles (erreur 500) : le second lit maintenant celle du premier.
+
+## 51. Avancement de l'eval en direct (22 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
+- `python -m tools.eval` affiche l'essai en cours, puis son résultat, sa durée et le coût cumulé. Avant : rien jusqu'au rapport final.
+- Écrit sur la sortie d'erreur : la sortie standard ne contient toujours que le rapport. Notes, verdicts et fichiers inchangés.
+
+## 52. Outil `propose_changes` sans schéma strict (22 décembre 2026, **décidé par Claude**)
+- L'eval réelle s'arrêtait deux fois au premier cas de chat, avant toute réponse. Cause probable, pas confirmée (l'eval masquait l'erreur) : avec `strict`, l'API compile les schémas en grammaire, limite leur complexité et peut dépasser nos 60 secondes d'attente ; cet outil a cinq formes au choix et est le seul schéma complexe ajouté depuis la dernière eval réussie.
+- Avant : schéma imposé par l'API. Après : schéma donné à l'agent, entrée validée par Pydantic comme avant ; une entrée illisible lui revient comme une erreur. Les autres outils restent stricts.
+- Le rapport d'eval, le terminal et le journal du chat gardent l'erreur exacte de l'API, pas seulement « unavailable ».
+
+## 53. Une commande demandée seule reste un brouillon (22 décembre 2026, **décidé par Claude**)
+- Eval réelle complète du 22 décembre : 30 cas sur 31. `chat-ordre-complet` réussit seul et échoue dans la suite, avec les mêmes consignes. Cause probable : deux outils convenaient (`propose_order`, un brouillon ; `propose_changes`, une commande créée, lancée et planifiée) et la consigne ne disait pas lequel choisir.
+- Comportement gardé, celui du script de démo (étape 3) : une commande demandée seule donne un brouillon. À lancer, à planifier ou avec un autre changement : un lot. La consigne le dit maintenant.
+- Le cas est essayé trois fois au lieu d'une, avec deux expressions interdites (« a été créé », « est enregistré ») : un seul essai ne montrait pas l'hésitation. Un échec affiche aussi la carte reçue.
 
 ## 54. Documentation réorganisée (23 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
 - Une seule liste de priorités, `docs/FEUILLE-DE-ROUTE.md`. Avant : quatre listes (`CLAUDE.md`, `SPEC.md` §8, `docs/planification.md`, `docs/A-FAIRE.md`) qui se contredisaient.
