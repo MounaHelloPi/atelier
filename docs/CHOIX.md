@@ -649,6 +649,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - La semaine passée suit le même plan simple dans les deux cas : sinon les deux matins diffèrent (33 cartes ouvertes contre 17).
 - Un numéro ajouté à la consigne fait expirer le cache selon l'heure simulée. Sans lui, une journée rejouée en quelques minutes paraîtrait moins chère qu'une vraie.
 - Dépense plafonnée à 3 $ par défaut ; le relevé est écrit après chaque événement.
+- Planification seule (`tools.comparaison.plans`) : 9 cas de l'eval et 4 moments de l'atelier entier, donnés à l'identique à l'agent et au code. Les petits cas seuls ne départagent pas : l'agent les réussissait déjà tous dans les evals payées.
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
