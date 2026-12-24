@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from atelier.clock import simulate
 from atelier.db import create_all, make_engine, make_session_factory
 from atelier.models import (
     Article,
@@ -23,6 +24,14 @@ def no_real_model_key(monkeypatch: pytest.MonkeyPatch) -> None:
     """Variable vide : l'atelier ne cherche pas la clé du compte Windows (ADR 0033). Les tests
     n'appellent jamais le vrai modèle."""
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+
+
+@pytest.fixture(autouse=True)
+def real_clock_after_each_test() -> Iterator[None]:
+    """L'horloge du mode démo vaut pour tout le processus : sans ce retour à l'heure réelle, le
+    test suivant lirait l'heure dans la base du test de démo, déjà effacée."""
+    yield
+    simulate(None)
 
 
 @pytest.fixture(autouse=True)
