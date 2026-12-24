@@ -87,7 +87,9 @@ def _login(client: TestClient, password: str = TEST_PASSWORD, suite: str = "/"):
 
 def test_without_password_everything_but_health_is_503(app: FastAPI, client: TestClient) -> None:
     message = translate("fr", "auth.error.no_password")
-    assert "python -m atelier.auth definir-mot-de-passe" in message
+    assert "    python -m atelier.auth definir-mot-de-passe" in message
+    # Dans Docker, la commande nue écrirait dans une autre base.
+    assert "docker compose exec atelier python -m atelier.auth definir-mot-de-passe" in message
     for method, path in _routes(app):
         response = client.request(method, path)
         if (method, path) == ("GET", "/health"):
