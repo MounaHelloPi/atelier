@@ -701,5 +701,13 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - `atelier.demo` devient `atelier.starting_data` et `ATELIER_DEMO_SKUS` devient `ATELIER_SHOP_SKUS` : ce sont des données de départ, pas une démo. Une ancienne ligne `ATELIER_DEMO_SKUS` est ignorée.
 - `docs/demo.md` reste : c'est le texte de la présentation, pas du code.
 
+## 76. Refuser un plan en le disant à l'assistant (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0055)
+- Avant : la consigne citait l'écran Soucis, supprimé, et un refus se disait seulement à l'écran. Après : la consigne ne cite que des écrans qui existent, et « pas trop pour B2 » donne un autre plan.
+- Le refus part sans carte de confirmation, comme le clic de l'écran ; le nouveau plan, lui, se valide.
+- La phrase sur la demande suivie emploie les codes, pas les prénoms : elle est renvoyée à l'agent avec la conversation.
+- Un plan redemandé et identique au plan refusé est annoncé aussi dans la conversation.
+- Eval : 35 cas. L'atelier fictif sait montrer un plan qui attend (`waiting_plan`).
+- Écarté : refuser par l'assistant un plan où elle a déplacé des travaux, ils seraient perdus sans avertissement.
+
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

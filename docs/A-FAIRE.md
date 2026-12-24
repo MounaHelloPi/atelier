@@ -3,6 +3,7 @@
 Seulement ce que Claude ne peut pas faire ou décider seul, et les écarts connus. L'ordre général est dans `docs/FEUILLE-DE-ROUTE.md`. L'ancienne liste, avec ses numéros (« point 4 », « point 9 »…), est dans `docs/archive/A-FAIRE-2026-12-22.md`.
 
 ## À faire
+- [ ] **Lancer l'eval réelle de la tâche 8.14**, sur la branche de sa PR, avant de la fusionner (environ 0,40 $) : `docker compose up -d postgres`, un seul cas d'abord (`python -m tools.eval --cas chat-refus-trop-de-travail --nom essai`), puis tout (`python -m tools.eval --nom refus-libre --comparer docs/eval/lot-agent.json`).
 - [ ] **Faire essayer l'outil** à une ou deux personnes qui ne le connaissent pas, 10 minutes, sans les aider : « Préparer ma journée » sur une base vide, puis le pointage. Noter où elles hésitent.
 - [ ] **Répéter la démo dans Docker**, connectée (`docs/demo.md`). Points à vérifier : `docs/FEUILLE-DE-ROUTE.md`.
 - [ ] **Tourner la vidéo de secours** pendant une répétition réussie : c'est le seul secours si l'atelier ne démarre pas (ADR 0052).

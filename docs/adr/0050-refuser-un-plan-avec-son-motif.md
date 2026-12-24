@@ -1,6 +1,6 @@
 # ADR 0050 : Refuser un plan dit ce qui ne va pas, et le code en tient compte
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-24
 - **Complète :** ADR 0038 (plan construit par le code) et ADR 0041 (critères du planificateur)
 

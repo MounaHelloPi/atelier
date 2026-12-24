@@ -763,6 +763,24 @@ def wishes_of(session: Session, plan: Plan) -> Wishes:
     return Wishes.model_validate(payload.get("wishes", {}))
 
 
+def was_edited(session: Session, plan: Plan) -> bool:
+    """La propriétaire a déplacé des travaux dans ce plan : un nouveau plan ne les garde pas."""
+    moves = session.query(Event).filter_by(
+        kind="plan.assignment_changed", entity="plan", entity_id=plan.id
+    )
+    return moves.first() is not None
+
+
+def unknown_in(wish: Wishes, snapshot: Snapshot) -> tuple[list[int], list[str]]:
+    """Commandes sans travail à planifier et ouvrières absentes ou inconnues de la demande."""
+    orders = {c.order_id for c in snapshot.cards}
+    present = {w.code for w in snapshot.workers if w.present}
+    return (
+        [order_id for order_id in wish.first_orders if order_id not in orders],
+        [code for code in wish.spared_workers if code not in present],
+    )
+
+
 def refuse_and_replan(
     session: Session,
     plan: Plan,
@@ -776,9 +794,7 @@ def refuse_and_replan(
     """Refuse le plan et en refait un avec ce que la propriétaire demande (ADR 0050), en plus de
     ses demandes précédentes. `ValueError` : commande ou ouvrière qui n'est pas dans l'atelier."""
     snapshot = build_snapshot(session, at, min_batches=min_batches)
-    orders = {c.order_id for c in snapshot.cards}
-    present = {w.code for w in snapshot.workers if w.present}
-    if wish == NO_WISH or set(wish.first_orders) - orders or set(wish.spared_workers) - present:
+    if wish == NO_WISH or any(unknown_in(wish, snapshot)):
         raise ValueError("unknown wish")
     wishes = wishes_of(session, plan).then(wish)
     reject_plan(session, plan, actor=actor, wish=wish)

@@ -1,6 +1,6 @@
 # ADR 0054 : PostgreSQL est le seul moteur de base
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-24
 - **Remplace en partie :** ADR 0048 (SQLite pour les tests, l'essai sans Docker, et la commande de reprise), ADR 0052 (« SQLite reste »)
 

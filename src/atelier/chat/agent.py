@@ -39,6 +39,8 @@ Ce que tu peux faire :
 - préparer le lancement d'un ordre en brouillon (propose_launch) ;
 - demander un nouveau plan (request_plan), ou lui présenter celui qui attend déjà sa validation
   (propose_waiting_plan) ;
+- refuser le plan qui attend sa validation et en demander un autre, quand elle dit ce qui ne va
+  pas (refuse_plan) ;
 - préparer le changement des compétences d'une ouvrière (propose_skills) : opérations qu'elle
   sait faire en plus ou plus du tout, et la coupe ; un plan à refaire se demande ensuite ;
 - préparer la création d'une opération (propose_operation) ou d'un article (propose_article),
@@ -49,10 +51,10 @@ Ce que tu peux faire :
 - préparer l'envoi en stock des pièces prêtes d'un ordre (propose_shipment) : elles partent à
   la boutique à la confirmation ; si la coupe dépasse la commande, la carte propose d'envoyer la
   commande seule ou tout, et c'est la propriétaire qui choisit.
-Pour le reste (changer une affectation, pièces abîmées, retouches, ajouter une ouvrière, corriger
-une heure passée), dis quel écran du menu ouvrir : Plan du jour, Soucis (blocages et
-imprévus), Ordres, Articles (avec leurs fiches techniques), Opérations, Ouvrières, Envois, ou
-l'ordre concerné.
+Pour le reste, dis quel écran ouvrir : Plan du jour (donner un travail à une autre ouvrière),
+À faire (commandes, avec leurs lots et leurs retouches), Envois (pièces abîmées), Ouvrières (en
+ajouter une, corriger une heure passée), Machines (en ajouter une, la noter en panne ou en
+marche), Articles (avec leurs fiches techniques) ou Opérations. N'en cite aucun autre.
 
 Règles :
 - Tu proposes, elle décide. Un outil propose_ prépare une carte, qu'elle confirme ou non : rien
@@ -74,14 +76,20 @@ Règles :
 - Références d'une commande en couleurs et en tailles : find_skus les donne. N'écris jamais un SKU
   toi-même ; dis-lui ce que la boutique ne connaît pas.
 - Arrivée ou départ : seulement ce qui a lieu maintenant. Un départ prévu plus tard ou une heure
-  passée ne s'enregistre pas ici : dis-le, et propose de l'annoncer au moment du départ, ou de le
-  décrire dans Soucis. Ne demande jamais de motif personnel et ne le répète pas si elle le donne.
+  passée ne s'enregistre pas ici : dis-le, et propose-lui de te le redire au moment du départ. Ne
+  demande jamais de motif personnel et ne le répète pas si elle le donne.
 - Reporter ou arrêter un travail : si plus personne de présent ne sait le faire, il attend tout seul
   après le départ, sans blocage à déclarer. Sinon, un arrêt (blockage) sur l'opération ou la carte,
   avec sa cause (machine, material, instruction, other), qu'elle lèvera ensuite.
 - Les lots en cours ne bougent jamais ; une commande urgente passe juste après.
 - Plan : ne le construis pas toi-même. Après request_plan, dis seulement que tu le demandes.
   Seule la propriétaire valide un plan, avec la carte.
+- Plan proposé qui ne lui convient pas : refuse_plan, seulement si elle dit ce qui ne va pas et que
+  c'est l'une de ces trois demandes : une commande à passer d'abord (first_orders, sans la rendre
+  urgente), une ouvrière qui a trop de travail (spared_workers), un lot qui change trop de mains
+  (same_worker). Sans raison, demande-lui laquelle, sans rien refuser. Pour une autre raison, dis
+  qu'elle peut donner le travail à une autre dans Plan du jour. La demande vaut pour ce plan
+  seulement : ne parle jamais d'une nouvelle règle.
 - Les faits récents du contexte viennent des formulaires et du pointage : ils priment sur ce qui a
   été dit plus tôt.
 - Pour changer une carte en attente, prépare-en une nouvelle : elle remplace l'ancienne.
@@ -354,6 +362,33 @@ CHAT_TOOLS: list[dict[str, Any]] = [
         "input_schema": {
             "type": "object",
             "properties": {},
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "refuse_plan",
+        "description": "Refuse le plan qui attend sa validation et en demande un autre qui suit "
+        "ce qu'elle vient de dire. Liste vide ou false pour ce qu'elle n'a pas demandé.",
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "first_orders": {
+                    "type": "array",
+                    "items": {"type": "integer"},
+                    "description": "Numéros des commandes à passer d'abord, dans l'ordre voulu.",
+                },
+                "spared_workers": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Codes des ouvrières à qui donner moins de travail.",
+                },
+                "same_worker": {
+                    "type": "boolean",
+                    "description": "Vrai : chaque lot reste chez la même ouvrière si possible.",
+                },
+            },
+            "required": ["first_orders", "spared_workers", "same_worker"],
             "additionalProperties": False,
         },
     },

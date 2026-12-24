@@ -155,7 +155,7 @@ Changer le mot de passe : refaire l'une ou l'autre. Mot de passe oublié : refai
 
 ## 6. Vérifier l'agent (facultatif)
 
-L'eval rejoue 31 situations fictives et note les réponses de l'agent. Elle se lance hors Docker, avec Python 3.12, dans le dossier du projet (mêmes commandes en PowerShell) :
+L'eval rejoue 35 situations fictives et note les réponses de l'agent. Elle se lance hors Docker, avec Python 3.12, dans le dossier du projet (mêmes commandes en PowerShell) :
 
     pip install -e ".[dev]"
     python -m tools.eval --a-blanc
