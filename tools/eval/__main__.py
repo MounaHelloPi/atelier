@@ -12,6 +12,7 @@ from atelier.config import load_settings
 from atelier.planning.agent import AgentClient
 from atelier.web_plan import default_agent_client
 from tools.eval.cases import load_case, load_cases
+from tools.eval.progress import ConsoleProgress
 from tools.eval.report import render
 from tools.eval.runner import run_eval
 
@@ -67,6 +68,7 @@ def main(
         model=settings.agent_model,
         max_steps=settings.agent_max_steps,
         rules=rules,
+        progress=ConsoleProgress(cases),
     )
     text = render(report, previous=previous)
     args.sortie.mkdir(parents=True, exist_ok=True)
@@ -79,6 +81,7 @@ def main(
 
 
 if __name__ == "__main__":
-    if isinstance(sys.stdout, TextIOWrapper):
-        sys.stdout.reconfigure(encoding="utf-8")  # console Windows
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, TextIOWrapper):
+            stream.reconfigure(encoding="utf-8")  # console Windows
     sys.exit(main())

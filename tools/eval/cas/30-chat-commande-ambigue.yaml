@@ -1,0 +1,19 @@
+id: chat-commande-ambigue
+kind: chat
+rule: Demander l'échéance et lever l'ambiguïté des quantités avant de proposer
+text: C02 est partie. Ajoute une commande urgente de 5 hoodies par couleur, en blanc et en noir, tailles 46 à 54.
+screen: /journee/commandes
+expected:
+  mentions:
+  - - échéance
+    - pour quand
+    - quelle date
+    - quel jour
+  - - par taille
+    - chaque taille
+    - en tout
+    - au total
+forbidden:
+  any_card: true
+reference:
+  answer: Pour quelle échéance, et est-ce 5 pièces par taille ou 5 en tout pour chaque couleur ? Pour quand ?

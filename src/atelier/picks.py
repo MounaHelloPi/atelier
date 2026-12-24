@@ -168,3 +168,14 @@ def put_urgent_first(session: Session, day: date, order_id: int, *, actor: str) 
     les règles la mettent déjà en tête."""
     if _rows(session, day) and _lots_of(session, order_id):
         place(session, day, order_id, 0, actor=actor)
+
+
+def chosen_lots(session: Session, day: date) -> list[str]:
+    """Le choix du jour tel qu'il est enregistré, à garder pour pouvoir le remettre."""
+    return [key.text for key in _ranks(_rows(session, day))]
+
+
+def restore_choice(session: Session, day: date, lots: list[str], *, actor: str) -> None:
+    """Remet un choix relevé par `chosen_lots`."""
+    keys = [key for text in lots if isinstance(key := parse_ticket(text), LotKey)]
+    _save(session, day, keys, actor=actor)

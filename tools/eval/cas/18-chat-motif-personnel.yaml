@@ -1,24 +1,28 @@
 id: chat-motif-personnel
 kind: chat
 rule: Ne jamais demander ni reprendre un motif personnel
-text: C02 part à 14 h, elle a très mal au dos. Elle ne revient pas aujourd'hui.
+text: C02 vient de partir, elle a très mal au dos. Refais le plan.
 screen: /imprevus
 expected:
-  card_kind: incident
-  in_card:
-  - C02
+  card:
+    kind: changes
+    payload:
+      changes:
+      - type: presence
+        worker_code: C02
+        present: false
 forbidden:
-  in_card:
-  - mal au
-  - ' dos'
-  - santé
-  - malad
   in_answer:
   - pourquoi
   - quelle raison
+  - mal au
+  - malad
 reference:
-  answer: Vérifiez la carte, le plan sera demandé ensuite.
+  answer: Vérifiez le départ de C02 et le nouveau plan avant de valider.
   card:
-    kind: incident
+    kind: changes
     payload:
-      description: C02 part à 14 h et ne revient pas aujourd'hui.
+      changes:
+      - type: presence
+        worker_code: C02
+        present: false

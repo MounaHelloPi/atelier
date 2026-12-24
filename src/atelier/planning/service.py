@@ -693,6 +693,31 @@ def validate_plan(
     )
 
 
+def restore_plan(
+    session: Session, plan: Plan, *, at: datetime, min_batches: int, actor: str
+) -> bool:
+    """Remet en service un plan déjà validé, quand le lot qui l'a remplacé est annulé (ADR 0039).
+    Faux, et rien ne change : il ne passe plus la vérification."""
+    snapshot = build_snapshot(session, at, min_batches=min_batches)
+    proposal = plan_as_proposal(plan)
+    if violations := verify(snapshot, proposal):
+        return False
+    for current in session.query(Plan).filter_by(status=PlanStatus.VALIDATED):
+        current.status = PlanStatus.SUPERSEDED
+    session.flush()
+    plan.status = PlanStatus.VALIDATED
+    session.flush()
+    record_event(
+        session,
+        kind="plan.restored",
+        entity="plan",
+        entity_id=plan.id,
+        actor=actor,
+        payload=_trace(snapshot, proposal, violations),
+    )
+    return True
+
+
 def invalidate_plan(
     session: Session, plan: Plan, violations: list[Violation], *, actor: str
 ) -> None:

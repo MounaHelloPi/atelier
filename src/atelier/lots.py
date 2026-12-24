@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from atelier.blockages import cause_of, open_blockages
 from atelier.models import (
+    CLOSED_ORDERS,
     Blockage,
     BlockageCause,
     Card,
@@ -129,10 +130,10 @@ def _lots(order: ProductionOrder, cards: Iterable[Card], blockages: list[Blockag
 
 
 def orders_with_lots(session: Session) -> list[OrderWork]:
-    """Commandes lancées et pas terminées, urgentes d'abord, puis par échéance."""
+    """Commandes lancées, ni terminées ni annulées, urgentes d'abord, puis par échéance."""
     orders = session.scalars(
         select(ProductionOrder)
-        .where(ProductionOrder.status.not_in([OrderStatus.DRAFT, OrderStatus.DONE]))
+        .where(ProductionOrder.status.not_in([OrderStatus.DRAFT, *CLOSED_ORDERS]))
         .order_by(ProductionOrder.urgent.desc(), ProductionOrder.due_date, ProductionOrder.id)
     ).all()
     cards: dict[int, list[Card]] = defaultdict(list)
