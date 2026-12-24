@@ -1,4 +1,4 @@
-"""Règles de planification dans un fichier du dépôt, versionnées en base (ADR 0036)."""
+"""Règles de planification dans un fichier du dépôt, versionnées en base (ADR 0037)."""
 
 from pathlib import Path
 

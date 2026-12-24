@@ -41,7 +41,6 @@ from atelier.models import (
 )
 from atelier.picks import card_ranks
 from atelier.planning.agent import AgentClient, AgentResult, run_agent
-from atelier.planning.learning import clean_reason
 from atelier.planning.moves import Board, fill
 from atelier.planning.planner import build_plan
 from atelier.planning.rules import RulesError, parse_rules
@@ -68,7 +67,7 @@ from atelier.punching import (
 )
 
 # Règles de la propriétaire : un fichier du dépôt, modifié seulement par une PR passée à l'eval
-# (ADR 0024, ADR 0036). Un texte différent de la version active en base en devient la version
+# (ADR 0024, ADR 0053). Un texte différent de la version active en base en devient la version
 # suivante à la première utilisation, tracée au journal.
 RULES_FILE = Path(__file__).with_name("regles.txt")
 DEFAULT_RULES = RULES_FILE.read_text(encoding="utf-8").strip()
@@ -588,16 +587,13 @@ def change_assignment(
     at: datetime,
     min_batches: int,
     actor: str,
-    reason: str | None = None,
     locale: str = "fr",
 ) -> None:
     """La propriétaire change une carte du plan proposé ; le code revérifie tout.
     `worker_code` : à qui la donner ; None : la remettre « Sans ouvrière », avec la suite du lot.
-    `position` : place dans la file, les suivantes sont décalées ; None : à la fin.
-    `reason` : motif facultatif, sans prénom, tracé pour le rapport des écarts (ADR 0035)."""
+    `position` : place dans la file, les suivantes sont décalées ; None : à la fin."""
     if plan.status is not PlanStatus.PROPOSED:
         raise ValueError("plan is not pending")
-    reason = clean_reason(session, reason)
     snapshot = build_snapshot(session, at, min_batches=min_batches)
     board = Board(snapshot, plan_as_proposal(plan))
     if card_id not in board.cards:
@@ -617,11 +613,7 @@ def change_assignment(
         entity="plan",
         entity_id=plan.id,
         actor=actor,
-        payload={
-            "card_id": card_id,
-            "reason": reason,
-            **_trace(snapshot, proposal, violations),
-        },
+        payload={"card_id": card_id, **_trace(snapshot, proposal, violations)},
     )
 
 

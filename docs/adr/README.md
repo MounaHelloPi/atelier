@@ -39,13 +39,13 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0032 | Style clair et violet (remplace les couleurs de l'ADR 0027) | Accepté |
 | 0033 | L'atelier retrouve la clé de l'agent dans le compte Windows | Accepté |
 | 0034 | Rôles et gardes de routes (version allégée avant la démo) | Accepté ; durée de session remplacée par 0040 |
-| 0035 | L'agent apprend des écarts entre plan proposé et plan validé, par PR seulement | Accepté |
-| 0036 | L'agent propose une règle et un cas d'eval, la PR et l'eval décident | Accepté |
-| 0037 | Les règles vivent dans un fichier du dépôt ; adoption avec une eval réelle acceptée | Accepté |
+| 0035 | L'agent apprend des écarts entre plan proposé et plan validé, par PR seulement | Remplacé par 0053 à sa fusion |
+| 0036 | L'agent propose une règle et un cas d'eval, la PR et l'eval décident | Remplacé par 0053 à sa fusion |
+| 0037 | Les règles vivent dans un fichier du dépôt ; adoption avec une eval réelle acceptée | Accepté ; partiellement remplacé par 0053 à sa fusion |
 | 0038 | Le code construit le plan, l'agent traduit le texte libre | Accepté |
 | 0039 | L'agent propose un lot de changements, simulé puis appliqué après validation | Accepté |
 | 0040 | Session de la propriétaire close après 15 minutes sans action | Accepté |
-| 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Accepté |
+| 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Remplacé par 0053 à sa fusion |
 | 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Accepté |
 | 0043 | Table des machines, une panne arrête un travail si aucune autre machine ne le fait | Accepté |
 | 0044 | Le mode démo se choisit à l'écran, avec deux bases séparées | Accepté ; remplacé par 0049 à sa fusion |
@@ -55,3 +55,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0048 | PostgreSQL dès maintenant, dans un volume Docker | Proposé |
 | 0049 | Une seule base, remplie avec des données de départ | Proposé |
 | 0050 | Refuser un plan dit ce qui ne va pas, et le code en tient compte | Proposé |
+| 0053 | Pas d'auto-apprentissage, les règles se changent à la main | Proposé |
