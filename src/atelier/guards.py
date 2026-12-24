@@ -218,8 +218,7 @@ def require_owner(request: Request) -> None:
     if reason is not None:
         _log_refusal(request, "post_origin_refused", {"reason": reason})
         raise OriginRefusedError
-    if key in ALWAYS_OPEN or request.app.state.auth_disabled:
-        # Plan B du mode démo (ADR 0034 point 7) : le contrôle d'origine reste actif.
+    if key in ALWAYS_OPEN:
         return
     with request.app.state.session_factory() as db:
         try:

@@ -14,7 +14,7 @@ La seule liste de priorités du projet, à jour le 24 décembre 2026. Critères 
 | 5 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
 | 6 | Démo : relever les tokens réels (tâche 7.6) | Claude | à faire |
 | 7 | Faire essayer « Préparer ma journée » et le pointage à une personne qui ne connaît pas l'outil (tâche 3.10) | porteuse du projet | en retard : prévu vers le 20 décembre |
-| 8 | Répétition complète dans Docker, connectée, puis plan B (tâches 6.4 et 6.5) | porteuse du projet | jamais fait avec la connexion ; dernier essai Docker le 12 décembre |
+| 8 | Répétition complète dans Docker, connectée (tâches 6.4 et 6.5) | porteuse du projet | jamais fait avec la connexion ; dernier essai Docker le 12 décembre |
 | 9 | Vidéo de secours, pendant une répétition réussie | porteuse du projet | attend le n° 8 ; prévue du 11 au 14 janvier |
 
 Si le temps manque, réduire d'abord les n° 4 et 5. Les n° 8 et 9 ne se sautent pas.
@@ -44,3 +44,4 @@ Si le temps manque, réduire d'abord les n° 4 et 5. Les n° 8 et 9 ne se sauten
 - Code d'ouvrière : lettres et chiffres, sans tiret.
 - Boutique suspendue jusqu'à la démo (ADR 0024).
 - PostgreSQL et une seule base (ADR 0048 et 0049, 24 décembre 2026).
+- Une seule version de l'atelier, sans plan B (ADR 0052, 24 décembre 2026).

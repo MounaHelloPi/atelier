@@ -1,9 +1,10 @@
 # ADR 0049 : Une seule base, remplie avec des données de départ
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-24
 - **Remplace :** ADR 0044 et ADR 0046
 - **Modifie :** ADR 0030 (la date simulée ne sert plus qu'au plan B)
+- **Remplacé en partie par :** ADR 0052 (plus de plan B)
 
 ## Contexte
 Le mode démo ouvrait un second atelier, avec sa base et sa date (ADR 0044). La porteuse du projet a décidé le 24 décembre 2026 de remplir la base du mode réel ; le mode démo ne change plus que l'affichage du compteur de contexte, de tokens et d'appels d'outils de l'assistant.

@@ -8,12 +8,10 @@ migration oubliée, guide qui renvoie vers un écran disparu).
 import re
 from pathlib import Path
 
-import pytest
 import yaml
 
 from atelier.main import create_app
 from tests.database import database_url
-from tests.test_demo_mode import _ComposeLoader
 
 ROOT = Path(__file__).resolve().parent.parent
 GUIDE = ROOT / "docs" / "installation.md"
@@ -33,18 +31,20 @@ def test_compose_runs_the_workshop_and_the_fake_shop() -> None:
     assert "127.0.0.1:8000:8000" in [str(p) for p in services["atelier"]["ports"]]
 
 
-@pytest.mark.parametrize("file", ["compose.yaml", "compose.secours.yaml"])
-def test_ports_are_bound_to_the_workstation_only(file: str) -> None:
-    """Aucun écran ni route `/_mock` n'est ouvert au réseau local (ADR 0034 point 7) : le
-    plan B `ATELIER_AUTH=desactivee` n'a de sens que sur le poste seul. Forme longue
-    (`host_ip`) comprise."""
-    compose = yaml.load((ROOT / file).read_text(encoding="utf-8"), Loader=_ComposeLoader)
-    for name, service in compose["services"].items():
+def test_ports_are_bound_to_the_workstation_only() -> None:
+    """Aucun écran ni route `/_mock` n'est ouvert au réseau local (ADR 0034 point 7). Forme
+    longue (`host_ip`) comprise."""
+    for name, service in _compose()["services"].items():
         for port in service.get("ports", []):
             if isinstance(port, dict):
-                assert port.get("host_ip") == "127.0.0.1", (file, name, port)
+                assert port.get("host_ip") == "127.0.0.1", (name, port)
             else:
-                assert str(port).startswith("127.0.0.1:"), (file, name, port)
+                assert str(port).startswith("127.0.0.1:"), (name, port)
+
+
+def test_docker_offers_one_version_of_the_workshop() -> None:
+    """Celle de la démo (ADR 0052) : ni variante de secours, ni base à part."""
+    assert [p.name for p in ROOT.glob("compose*.y*ml")] == ["compose.yaml"]
 
 
 def test_database_lives_in_a_named_volume() -> None:

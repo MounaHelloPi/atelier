@@ -1,4 +1,4 @@
-"""Mode démo (tâche 4.4, ADR 0030) : une semaine fictive toujours identique et date simulée."""
+"""Données de départ (ADR 0049) : une semaine fictive toujours identique."""
 
 from collections.abc import Iterator
 from datetime import datetime, timedelta
@@ -14,7 +14,6 @@ from atelier import clock
 from atelier.blockages import open_blockages
 from atelier.board import build_board
 from atelier.clock import simulate, to_local, utc_now
-from atelier.config import DEMO_SKUS, SettingsError, load_settings
 from atelier.db import create_all, make_engine, make_session_factory
 from atelier.demo import DatabaseNotEmptyError, fill, main
 from atelier.home import build_home
@@ -39,9 +38,9 @@ from atelier.models import (
     utcnow,
 )
 from atelier.planning.service import current_plan, replay_decision
-from atelier.punching import exit_in_progress, is_present, operation_time, punch
+from atelier.punching import exit_in_progress, is_present, operation_time
 from tests.database import database_url
-from tests.owner import login_owner
+from tests.owner import define_owner_password, login_owner
 
 ROOT = Path(__file__).resolve().parent.parent
 NOW = datetime(2027, 1, 15, 8, 0)  # UTC : 9 h à Tunis, le jour de la démo
@@ -185,24 +184,10 @@ def test_simulated_time_drives_the_whole_application() -> None:
     assert utc_now().year != 2027 or abs(utcnow() - utc_now()) < timedelta(seconds=2)
 
 
-def test_start_date_comes_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("ATELIER_DEMO_NOW", raising=False)
-    monkeypatch.delenv("ATELIER_DEMO_SKUS", raising=False)
-    assert load_settings().demo_now is None and load_settings().demo_skus == DEMO_SKUS
-    monkeypatch.setenv("ATELIER_DEMO_NOW", "2027-01-15T09:00")
-    assert load_settings().demo_now == datetime(2027, 1, 15, 9, 0)
-    assert load_settings().demo_skus == DEMO_SKUS
-    for wrong in ("demain", "2027-01-15T09:00+01:00"):
-        monkeypatch.setenv("ATELIER_DEMO_NOW", wrong)
-        with pytest.raises(SettingsError):
-            load_settings()
-
-
 @pytest.fixture
 def demo_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     url = database_url(tmp_path / "demo.db")
     monkeypatch.setenv("DATABASE_URL", url)
-    monkeypatch.setenv("ATELIER_DEMO_NOW", "2027-01-15T09:00")
     monkeypatch.delenv("ATELIER_SHOP_URL", raising=False)
     engine = make_engine(url)
     create_all(engine)
@@ -210,33 +195,20 @@ def demo_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     return url
 
 
-def test_command_then_server_then_restart(
-    demo_file: str, capsys: pytest.CaptureFixture[str]
-) -> None:
-    assert main([]) == 0
-    assert main([]) == 1  # déjà remplie : refus
-    assert main(["--si-vide"]) == 0  # au redémarrage du conteneur : rien à faire
-    capsys.readouterr()
-
+def test_every_screen_opens_and_the_ready_order_ships(demo_file: str) -> None:
     app = create_app(replan_check_seconds=None)
+    with app.state.session_factory() as s:
+        fill(s, NOW)
+        s.commit()
+    simulate(lambda: NOW)
     with TestClient(app) as client:
         login_owner(client)
         for path in ("/", "/plan", "/machines", "/ordres", "/ouvrieres", "/grand-ecran"):
-            page = client.get(path)
-            assert page.status_code == 200
-            assert translate("fr", "demo.banner") in page.text
+            assert client.get(path).status_code == 200
         assert "15 janvier" in client.get("/").text
         ready = next(d for d in _home(app).decisions if d.kind == "ship")
         sent = client.post(f"{ready.url}/envois", follow_redirects=False)
         assert sent.status_code == 303  # la boutique en mémoire connaît les références
-    later = NOW + timedelta(hours=2)
-    with app.state.session_factory() as s:
-        worker = next(w for w in s.scalars(select(Worker)) if is_present(s, w, NOW))
-        punch(s, worker.code, PunchKind.DEPARTURE, at=later)
-        s.commit()
-
-    create_app(replan_check_seconds=None)
-    assert utc_now() >= later  # reprise après le dernier pointage, jamais avant
 
 
 def _home(app):  # type: ignore[no-untyped-def]
@@ -244,15 +216,18 @@ def _home(app):  # type: ignore[no-untyped-def]
         return build_home(s, utc_now())
 
 
-def test_without_the_variable_nothing_is_simulated(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("ATELIER_DEMO_NOW", raising=False)
-    simulate(lambda: NOW)
-    app = create_app(database_url=database_url(), replan_check_seconds=None)
-    create_all(app.state.engine)
+def test_no_setting_turns_off_the_login_nor_changes_the_time(
+    demo_file: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Anciens réglages du plan B, restés dans un `.env` (ADR 0052)."""
+    monkeypatch.setenv("ATELIER_AUTH", "desactivee")
+    monkeypatch.setenv("ATELIER_DEMO_NOW", "2027-01-15T09:00")
+    app = create_app(replan_check_seconds=None)
     assert clock.simulated() is None
     with TestClient(app) as client:
-        login_owner(client)
-        assert translate("fr", "demo.banner") not in client.get("/").text
+        define_owner_password(app)
+        home = client.get("/", follow_redirects=False)
+        assert home.status_code == 303 and home.headers["location"].startswith("/connexion")
 
 
 # Données de départ (ADR 0049) --------------------------------------------------------------
@@ -272,9 +247,8 @@ def test_starting_data_stop_the_evening_before(session: Session, hour: int) -> N
 
 
 def test_command_fills_the_real_workshop_at_the_real_time(
-    demo_file: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    demo_file: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.delenv("ATELIER_DEMO_NOW")
     assert main(["--si-vide"]) == 0
     assert translate("fr", "demo.ready") in capsys.readouterr().out
     engine = make_engine(demo_file)
@@ -283,13 +257,13 @@ def test_command_fills_the_real_workshop_at_the_real_time(
         assert timedelta(0) < age < timedelta(days=5)
         first = s.scalars(select(Event).order_by(Event.id)).all()
     assert main(["--si-vide"]) == 0  # au redémarrage : rien n'est ajouté
+    assert main([]) == 1  # déjà remplie : refus
     with make_session_factory(engine)() as s:
         assert len(s.scalars(select(Event)).all()) == len(first)
     engine.dispose()
     with TestClient(create_app(replan_check_seconds=None)) as client:
         login_owner(client)
-        page = client.get("/")
-        assert page.status_code == 200 and translate("fr", "demo.banner") not in page.text
+        assert client.get("/").status_code == 200
 
 
 def test_empty_workshop_says_where_to_start() -> None:
@@ -317,24 +291,3 @@ def test_docker_fills_an_empty_database_before_serving() -> None:
     command = compose["services"]["atelier"]["command"][-1]
     order = [command.index(s) for s in ("alembic upgrade", "atelier.demo --si-vide", "uvicorn")]
     assert order == sorted(order)
-
-
-class _ComposeLoader(yaml.SafeLoader):
-    """`!override` remplace une liste du premier fichier : ici, la liste elle-même."""
-
-
-_ComposeLoader.add_constructor("!override", lambda loader, node: loader.construct_sequence(node))
-
-
-def test_docker_fallback_does_not_need_postgresql_nor_the_shop() -> None:
-    text = (ROOT / "compose.secours.yaml").read_text(encoding="utf-8")
-    demo = yaml.load(text, Loader=_ComposeLoader)
-    service = demo["services"]["atelier"]
-    environment = service["environment"]
-    assert environment["ATELIER_AUTH"] == "desactivee" and environment["ATELIER_DEMO_NOW"]
-    assert environment["DATABASE_URL"] == "sqlite:////data/atelier.db"
-    assert environment["ATELIER_SHOP_URL"] == ""
-    assert service["volumes"] == ["atelier-demo:/data"]
-    assert demo["volumes"]["atelier-demo"]["name"] == "atelier-demo"
-    assert "depends_on: !override" in text and service["depends_on"] == ["boutique"]
-    assert "ANTHROPIC_API_KEY" not in str(demo)
