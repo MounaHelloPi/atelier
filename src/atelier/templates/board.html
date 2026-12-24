@@ -1,28 +1,21 @@
 {% extends "base.html" %}
+{% from "_garment.html" import garment %}
 {% block layout %}{{ "kiosk board-screen" }}{% endblock %}
 {% block header %}{% include "_kiosk_header.html" %}{% endblock %}
 {% block head %}<noscript><meta http-equiv="refresh" content="{{ refresh }}"></noscript>{% endblock %}
-{% macro batch(card) -%}
-{% if card %}<span class="card-work">{{ t("board.card_work", operation=card.operation or t("plan.cutting"), quantity=card.quantity) }}</span> <span class="card-what"><span class="article">{{ card.article }}</span> <span class="sku">{{ card.sku }}</span> <span class="card-no">{{ t("board.card_number", card=card.card_id) }}</span></span>{% else %}{{ t("board.nothing") }}{% endif %}
-{%- endmacro %}
 {% block content %}
 <div id="board" hx-get="/grand-ecran" hx-select="#board" hx-swap="outerHTML" hx-trigger="every {{ refresh }}s">
 <h1>{{ t("board.title") }}</h1>
 {% if rows %}
-{# Écran mural, jamais défilé : au-delà de six ouvrières, deux colonnes. #}
-{% set columns = rows|batch((rows|length + 1) // 2)|list if rows|length > 6 else [rows] %}
-{% if columns|length > 1 %}<div class="board-columns">{% endif %}
-{% for column in columns %}
-<table class="board">
-  <thead><tr><th>{{ t("board.worker") }}</th><th>{{ t("board.current") }}</th><th>{{ t("board.next") }}</th></tr></thead>
-  <tbody>
-  {% for row in column %}
-  <tr><td>{{ row.first_name }}</td><td>{{ batch(row.current) }}</td><td>{{ batch(row.next) }}</td></tr>
+{# Écran mural, jamais défilé : douze ouvrières tiennent en trois rangées. #}
+<ul class="posts{% if rows|length > 6 %} many{% endif %}">
+  {% for row in rows %}{% set now = row.current %}
+  <li class="post"><h2>{{ row.first_name }}</h2>
+    {% if now %}<div class="now">{{ garment(garment_of(now.article)) }}<p><b class="card-work">{{ now.operation or t("plan.cutting") }}</b> <span class="article">{{ now.article }}</span> <span class="sku">{{ t("board.sku", sku=now.sku, quantity=now.quantity) }}</span></p></div>
+    {% else %}<p class="now">{{ t("board.waiting") }}</p>{% endif %}
+    <p class="next">{% if row.next %}{{ t("board.then", operation=row.next.operation or t("plan.cutting"), article=row.next.article) }}{% else %}{{ t("board.no_next") }}{% endif %}</p></li>
   {% endfor %}
-  </tbody>
-</table>
-{% endfor %}
-{% if columns|length > 1 %}</div>{% endif %}
+</ul>
 {% else %}
 <p class="board-empty">{{ t("board.empty") }}</p>
 {% endif %}

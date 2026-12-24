@@ -1,19 +1,20 @@
 {% extends "base.html" %}
+{% from "_garment.html" import garment %}
 {% block layout %}{{ "kiosk" }}{% endblock %}
 {% block header %}{% with tablet = true %}{% include "_kiosk_header.html" %}{% endwith %}{% endblock %}
 {% block head %}<meta http-equiv="refresh" content="{{ back_seconds }};url=/pointage">{% endblock %}
+{% macro work(card) %}{{ card.operation or t("plan.cutting") }}{% if card.batch_number %} {{ t("punch.batch", number=card.batch_number) }}{% elif card.rework %} {{ t("punch.rework") }}{% endif %}{% endmacro %}
 {% block content %}
 <h1>{{ t("punch.hello", name=view.first_name) }}</h1>
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
 {% if message %}<p role="status">{{ t(message[0], **message[1]) }}</p>{% endif %}
 {% if view.card %}
-<section class="panel punch-card">
-  <p class="soft">{{ t("punch.card_running" if view.running else "punch.card_next") }}</p>
-  <p class="punch-work">{{ view.card.operation or t("plan.cutting") }}{% if view.card.batch_number %} {{ t("punch.batch", number=view.card.batch_number) }}{% elif view.card.rework %} {{ t("punch.rework") }}{% endif %}</p>
-  <p>{{ t("punch.pieces", article=view.card.article, quantity=view.card.quantity) }}</p>
-  <p class="soft">{{ t("board.card_number", card=view.card.id) }}</p>
+<section class="panel punch-card">{{ garment(garment_of(view.card.article)) }}
+  <div><p class="soft">{{ t("punch.card_running" if view.running else "punch.card_next") }}</p>
+  <p class="punch-work">{{ work(view.card) }}</p>
+  <p>{{ t("punch.pieces", article=view.card.article, quantity=view.card.quantity) }}</p></div>
 </section>
-{% elif view.can_choose %}
+{% elif view.others or view.can_choose %}
 <p class="punch-none">{{ t("punch.no_card") }}</p>
 {% endif %}
 <form class="punch-form" method="post" action="/pointage">
@@ -25,13 +26,12 @@
   {% endfor %}
   </div>
 </form>
-{% if view.can_choose %}
+{% if view.others %}
 <details class="punch-other">
   <summary>{{ t("punch.other_card") }}</summary>
-  <form class="punch-form" method="post" action="/pointage" autocomplete="off">
-    <input type="hidden" name="code" value="{{ code }}">
-    <label>{{ t("punch.card") }} <input name="card" inputmode="numeric" required></label>
-    <div class="punch-actions"><button type="submit" name="action" value="card_start" class="quiet">{{ t("punch.do.card_start") }}</button></div>
+  <form method="post" action="/pointage">
+    <input type="hidden" name="code" value="{{ code }}"><input type="hidden" name="action" value="card_start">
+    {% for card in view.others %}<button type="submit" name="card" value="{{ card.id }}" class="quiet">{{ garment(garment_of(card.article)) }}<span><b>{{ work(card) }}</b> {{ t("punch.pieces", article=card.article, quantity=card.quantity) }}</span></button>{% endfor %}
   </form>
 </details>
 {% endif %}

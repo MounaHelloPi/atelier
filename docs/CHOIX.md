@@ -621,5 +621,10 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Envois : le bouton dit combien de pièces partent. Les pièces abîmées se comptent sur la même ligne, « à retoucher » et « à jeter » séparés (la maquette n'avait qu'un nombre) : la suite n'est pas la même.
 - Le bouton d'envoi disparaît pendant ce compte, comme sur la page de la commande : des pièces comptées mais pas notées seraient parties.
 
+## 65. Grand écran et pointage (23 décembre 2026, **décidé par Claude**, maquette validée par la porteuse du projet)
+- Grand écran : une carte par ouvrière, « Ensuite : … » en bas. Le numéro de carte n'y est plus : plus personne n'a à le taper.
+- Pointage : pavé tactile avec les chiffres et les lettres des codes, six au plus ; au-delà, le clavier de la tablette. Le clavier marche toujours, et seul sans JavaScript.
+- « Commencer un autre lot » montre les lots possibles au lieu de demander un numéro : ceux qu'elle sait faire, ou tous si aucun savoir-faire n'est noté. Un lot bloqué n'y est pas, sans dire pourquoi : la propriétaire clique d'abord sur « C'est réglé ».
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

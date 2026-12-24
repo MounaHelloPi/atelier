@@ -7,8 +7,13 @@
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
 {% if message %}<p role="status">{{ t(message[0], **message[1]) }}</p>{% endif %}
 </div>
+{# Les touches remplissent la case (`atelier.js`) ; le clavier marche aussi, et seul sans JavaScript. #}
 <form class="punch-form punch-code" method="post" action="/pointage" autocomplete="off">
   <label>{{ t("punch.code") }} <input name="code" required maxlength="16" autofocus inputmode="text" autocapitalize="characters"></label>
+  <div class="keys needs-js" data-keys="code"{% if keys|length > 10 %} data-letters{% endif %}>
+    {% for key in keys %}<button type="button" data-key="{{ key }}">{{ key }}</button>{% endfor %}
+    <button type="button" data-key="" class="wide">{{ t("punch.erase") }}</button>
+  </div>
   <div class="punch-actions">
   <button type="submit">{{ t("punch.continue") }}</button>
   </div>

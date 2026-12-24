@@ -254,34 +254,28 @@ def test_board_screen_shows_name_current_and_next(client: TestClient) -> None:
     assert escape(translate("fr", "board.title")) in page
     assert "Prénomun" in page and "Prénomdeux" in page
     assert "Prénomtrois" not in page
-    for card in (ids["a2"], ids["a3"]):
-        number = escape(translate("fr", "board.card_number", card=card))
-        assert f'<span class="card-no">{number}</span>' in page
-    work = escape(translate("fr", "board.card_work", operation="Assemblage", quantity=10))
-    assert page.count(f'<span class="card-work">{work}</span>') == 2
-    # Le SKU a sa propre ligne, qui ne se coupe pas au trait d'union (feuille de style).
-    assert page.count('<span class="sku">HOOD-BLEU-M</span>') == 2
-    # Le nom de l'article parle plus que la référence (recette du 13 décembre 2026).
-    assert page.count('<span class="article">Hoodie</span>') == 2
-    assert page.count('<table class="board">') == 1
+    main = _visible_text(page)
+    assert "Assemblage" in main and "Hoodie" in main and "HOOD-BLEU-M" in main
+    then = escape(translate("fr", "board.then", operation="Assemblage", article="Hoodie"))
+    assert then in page
+    assert page.count('<li class="post">') == 2
+    assert str(ids["a3"]) not in re.findall(r"\d+", main)  # aucun numéro de carte au mur
     assert 'http-equiv="refresh"' in page
 
 
-def test_board_screen_splits_in_two_columns_beyond_six(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(("count", "tight"), [(6, False), (7, True)])
+def test_board_screen_tightens_beyond_six(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, count: int, tight: bool
 ) -> None:
-    """Un écran mural ne se fait pas défiler : au-delà de six ouvrières présentes, deux
-    colonnes (recette du 13 décembre 2026 : trois ouvrières visibles sur six)."""
+    """Un écran mural ne se fait pas défiler (recette du 13 décembre 2026)."""
     import atelier.web_board
 
     card = BoardCard(card_id=1, operation="Assemblage", article="Hoodie", sku="H-M", quantity=10)
-    rows = [BoardRow(first_name=f"Prénom{i}", current=card, next=None) for i in range(7)]
+    rows = [BoardRow(first_name=f"Prénom{i}", current=card, next=None) for i in range(count)]
     monkeypatch.setattr(atelier.web_board, "build_board", lambda session, at: rows)
     page = client.get("/grand-ecran").text
-    assert page.count('<table class="board">') == 2
-    assert 'class="board-columns"' in page
-    assert all(f"Prénom{i}" in page for i in range(7))
-    assert page.index("Prénom3") < page.index("Prénom4")  # colonne de gauche remplie d'abord
+    assert page.count('<li class="post">') == count
+    assert ('class="posts many"' in page) is tight
 
 
 def test_board_screen_shows_no_reason_delay_or_score(client: TestClient) -> None:
