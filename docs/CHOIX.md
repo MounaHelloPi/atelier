@@ -701,5 +701,14 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - `atelier.demo` devient `atelier.starting_data` et `ATELIER_DEMO_SKUS` devient `ATELIER_SHOP_SKUS` : ce sont des données de départ, pas une démo. Une ancienne ligne `ATELIER_DEMO_SKUS` est ignorée.
 - `docs/demo.md` reste : c'est le texte de la présentation, pas du code.
 
+## 76. Comparer l'ancienne et la nouvelle démarche (24 décembre 2026, **décidé par Claude**)
+- L'ancienne démarche est rejouée avec son vrai code (commit `7a0f3e5`), pas une imitation : la même journée tourne sur les deux versions, chacune dans son processus.
+- La semaine passée suit le même plan simple dans les deux cas : sinon les deux matins diffèrent (33 cartes ouvertes contre 17).
+- Un numéro ajouté à la consigne fait expirer le cache selon l'heure simulée. Sans lui, une journée rejouée en quelques minutes paraîtrait moins chère qu'une vraie.
+- Dépense plafonnée à 3 $ par défaut ; le relevé est écrit après chaque événement.
+- Planification seule (`tools.comparaison.plans`) : 9 cas de l'eval et 4 moments de l'atelier entier, donnés à l'identique à l'agent et au code. Les petits cas seuls ne départagent pas : l'agent les réussissait déjà tous dans les evals payées.
+- Résultats gardés : `docs/eval/comparaison-2026-12-24-1141.md` (avant l'ADR 0047) et `…-1222.md` (trois essais, après).
+- Outil gardé après le passage à PostgreSQL seul : la nouvelle version tourne sur une base jetable. L'ancienne garde sa base d'alors, dans son dossier temporaire ; rien de cela n'entre dans l'application.
+
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
