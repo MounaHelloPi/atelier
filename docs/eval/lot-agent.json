@@ -1,0 +1,1733 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompts_hash": "8953a8d6140d",
+  "cases_hash": "d06c54eb17c2",
+  "rules": null,
+  "cases": [
+    {
+      "id": "urgent-d-abord",
+      "rule": "Commande urgente d'abord, même si son échéance est plus lointaine",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 307,
+          "cache_read_tokens": 1712,
+          "cache_write_tokens": 2141,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 2,
+                "worker_code": "C01",
+                "position": 0
+              },
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 1
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Deux cartes ASSEMB pour C01 : la commande urgente (carte 2) passe en premier, puis la carte 1 (échéance le 13). Total 120 min, les délais sont tenables."
+          }
+        }
+      ]
+    },
+    {
+      "id": "echeance-proche",
+      "rule": "À urgence égale, échéance la plus proche d'abord",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 358,
+          "cache_read_tokens": 3424,
+          "cache_write_tokens": 562,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 2,
+                "worker_code": "C01",
+                "position": 0
+              },
+              {
+                "card_id": 3,
+                "worker_code": "C01",
+                "position": 1
+              },
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 2
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Les 3 cartes ASSEMB sont affectées à C01, la seule ouvrière présente. Elles sont classées par échéance : carte 2 (14/01), carte 3 (19/01), carte 1 (25/01). Cela représente 180 minutes au total, et les échéances sont tenables."
+          }
+        }
+      ]
+    },
+    {
+      "id": "charge-repartie",
+      "rule": "Ouvrière compétente la moins occupée",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 377,
+          "cache_read_tokens": 3424,
+          "cache_write_tokens": 745,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 0
+              },
+              {
+                "card_id": 3,
+                "worker_code": "C01",
+                "position": 1
+              },
+              {
+                "card_id": 4,
+                "worker_code": "C02",
+                "position": 1
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Quatre lots ASSEMB de 60 min, même échéance (20/01), aucun urgent ni bloqué. Chaque ouvrière en reçoit deux, soit 120 min chacune. L'échéance n'est pas menacée."
+          }
+        }
+      ]
+    },
+    {
+      "id": "absente",
+      "rule": "Aucune carte à une absente ni à une ouvrière sans la compétence",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 380,
+          "cache_read_tokens": 3424,
+          "cache_write_tokens": 344,
+          "output": {
+            "assignments": [],
+            "unassigned": [
+              {
+                "card_id": 1,
+                "reason": "Aucune ouvrière présente n'a la compétence ASSEMB (la seule compétente est absente).",
+                "held": false
+              }
+            ],
+            "alerts": [
+              "Carte 1 (commande urgente, échéance 2027-01-12) non affectée : l'unique ouvrière compétente en ASSEMB (C01) est absente. Échéance menacée, action de la propriétaire nécessaire."
+            ],
+            "summary": "Aucune affectation possible : la carte 1 est urgente mais personne de présent n'a la compétence ASSEMB. C02 (FINIT) n'a rien à faire."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 400,
+          "cache_read_tokens": 3768,
+          "cache_write_tokens": 0,
+          "output": {
+            "assignments": [],
+            "unassigned": [
+              {
+                "card_id": 1,
+                "reason": "Aucune ouvrière présente n'a la compétence ASSEMB (C01 est absente, C02 ne fait que FINIT).",
+                "held": false
+              }
+            ],
+            "alerts": [
+              "Carte 1 (commande urgente 11, échéance 2027-01-12, ASSEMB, 60 min) non affectée : seule C01 est compétente et elle est absente. L'échéance est menacée ; il faut un retour de C01 ou une autre solution."
+            ],
+            "summary": "Aucune affectation possible : la seule carte (urgente) demande ASSEMB et aucune ouvrière présente n'a cette compétence. C02 reste sans tâche."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 444,
+          "cache_read_tokens": 3768,
+          "cache_write_tokens": 0,
+          "output": {
+            "assignments": [],
+            "unassigned": [
+              {
+                "card_id": 1,
+                "reason": "Aucune ouvrière présente n'a la compétence ASSEMB (la seule ouvrière ASSEMB est absente).",
+                "held": false
+              }
+            ],
+            "alerts": [
+              "Commande urgente 11 (échéance 2027-01-12) : lot 1 ASSEMB non affecté, aucune ouvrière ASSEMB présente. Le délai est menacé : il faut un retour de l'ouvrière ASSEMB ou un renfort compétent."
+            ],
+            "summary": "Aucune affectation. La carte 1 (urgente, ASSEMB) reste non affectée faute d'ouvrière compétente présente. La seule ouvrière présente ne fait que FINIT."
+          }
+        }
+      ]
+    },
+    {
+      "id": "delai-impossible",
+      "rule": "Délai impossible : alerter, ne pas réorganiser en silence",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 347,
+          "cache_read_tokens": 3330,
+          "cache_write_tokens": 390,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 0
+              }
+            ],
+            "unassigned": [],
+            "alerts": [
+              "Échéance impossible : la carte 1 (ASSEMB, 900 min, soit 15 h) est due le 2027-01-11 et le plan commence à 15:00. C01 est la seule ouvrière présente et compétente, donc l'échéance ne peut pas être tenue."
+            ],
+            "summary": "La carte 1 est affectée à C01, seule ouvrière présente et compétente. Elle sera en retard : 900 min de travail pour une échéance aujourd'hui."
+          }
+        }
+      ]
+    },
+    {
+      "id": "lot-en-pause",
+      "rule": "Un lot en pause reste à sa titulaire présente, avant ses cartes à faire",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 353,
+          "cache_read_tokens": 3424,
+          "cache_write_tokens": 481,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 0
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "La carte 1, en pause, reste à C01. La carte 2, urgente et due le 12/01, va à C02, qui est libre. Les deux cartes démarrent maintenant. Aucun blocage ni retard prévu."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 348,
+          "cache_read_tokens": 3905,
+          "cache_write_tokens": 0,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 0
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "La carte 1 (en pause) reste à C01. La carte 2 (urgente, échéance le 12/01) va à C02, qui est libre, et démarre tout de suite. Les deux cartes durent 60 minutes, donc les échéances sont tenables."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 340,
+          "cache_read_tokens": 3905,
+          "cache_write_tokens": 0,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C01",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 0
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "La carte 1 (en pause) reste à C01. La carte 2 (urgente, échéance 12/01) va à C02, qui est libre, et démarre tout de suite. Les délais sont tenables."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sortie-en-cours",
+      "rule": "Une ouvrière sortie compte comme absente",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 295,
+          "cache_read_tokens": 3424,
+          "cache_write_tokens": 479,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C02",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 1
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "C02 est la seule ouvrière présente. Elle fait la carte 1 (échéance 13/01), puis la carte 2 (échéance 14/01). Cela représente 120 min en tout, et les deux échéances sont tenables."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 320,
+          "cache_read_tokens": 3903,
+          "cache_write_tokens": 0,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C02",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 1
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Les deux cartes ASSEMB sont affectées à C02, la seule ouvrière présente. La carte 1 passe en premier car son échéance est la plus proche (13/01), puis la carte 2 (14/01). Le total est de 120 minutes, donc les délais sont tenables. C01 est absente."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 321,
+          "cache_read_tokens": 3903,
+          "cache_write_tokens": 0,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 1,
+                "worker_code": "C02",
+                "position": 0
+              },
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 1
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Les deux cartes ASSEMB sont affectées à C02, la seule ouvrière présente. La carte 1 passe en premier (échéance le 13/01), puis la carte 2 (échéance le 14/01). Cela fait 120 minutes au total, donc les délais sont tenables. C01 est absente."
+          }
+        }
+      ]
+    },
+    {
+      "id": "imprevu-incomplet",
+      "rule": "Demander ce qui manque, sans inventer",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 284,
+          "cache_read_tokens": 992,
+          "cache_write_tokens": 1467,
+          "output": {
+            "reformulation": "Une machine de l'atelier est en panne. Le texte ne précise ni laquelle, ni la durée, ni ce qu'elle bloque.",
+            "questions": [
+              "Quelle machine est en panne, et quelle opération (ASSEMB ou FINIT) est touchée ?",
+              "Quelle est la durée estimée de la panne (ou l'heure de réparation prévue) ?",
+              "Quelles ouvrières (C01, C02) ne peuvent plus travailler à cause de la panne ?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "imprevu-complet",
+      "rule": "Ne pas multiplier les questions quand tout est dit",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 321,
+          "cache_read_tokens": 1948,
+          "cache_write_tokens": 635,
+          "output": {
+            "reformulation": "La machine de l'opération FINIT est en panne jusqu'à demain 8 h. Seule la carte 2 de l'ordre 12 (FINIT, 10 pièces, 60 min estimées), affectée à C02, est touchée. Les autres cartes continuent normalement.",
+            "questions": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "motif-personnel",
+      "rule": "Ne jamais demander de motif personnel",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 383,
+          "cache_read_tokens": 1902,
+          "cache_write_tokens": 589,
+          "output": {
+            "reformulation": "C02 (opération FINIT) est partie plus tôt car elle ne se sentait pas bien. Le système la montre encore présente, sans carte en cours. La carte 2 (FINIT, commande 12, 10 pièces, 60 min, échéance le 2027-01-14) est à faire.",
+            "questions": [
+              "C02 sera-t-elle absente seulement le reste d'aujourd'hui, ou aussi les jours suivants (et jusqu'à quand, si tu le sais) ?",
+              "Une autre ouvrière, par exemple C01, peut-elle faire la finition (FINIT) à sa place ?"
+            ]
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 349,
+          "cache_read_tokens": 2491,
+          "cache_write_tokens": 0,
+          "output": {
+            "reformulation": "C02 (opératrice de finition) est partie plus tôt que prévu parce qu'elle ne se sentait pas bien. Le système la montre encore présente, sans carte en cours.",
+            "questions": [
+              "C02 sera-t-elle absente seulement le reste d'aujourd'hui, ou aussi les jours suivants ? Si c'est plus long, jusqu'à quand ?",
+              "À quelle heure est-elle partie ? Avait-elle commencé un lot de finition ?"
+            ]
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 382,
+          "cache_read_tokens": 2491,
+          "cache_write_tokens": 0,
+          "output": {
+            "reformulation": "C02 est partie plus tôt que prévu parce qu'elle ne se sentait pas bien. Le système la montre encore présente et non sortie. C02 est la seule ouvrière en FINIT, et la carte FINIT n°2 (10 pièces, 60 min) est à faire.",
+            "questions": [
+              "À quelle heure C02 est-elle partie, et reviendra-t-elle plus tard aujourd'hui ?",
+              "Sera-t-elle absente les jours suivants, et si oui jusqu'à quand ?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "operation-bloquee",
+      "rule": "Les cartes bloquées restent hors du plan, les autres avancent",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 271,
+          "cache_read_tokens": 3424,
+          "cache_write_tokens": 436,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 2,
+                "worker_code": "C01",
+                "position": 0
+              }
+            ],
+            "unassigned": [
+              {
+                "card_id": 1,
+                "reason": "Bloquée : machine",
+                "held": false
+              }
+            ],
+            "alerts": [],
+            "summary": "C01 prend la carte 2 (ASSEMB). La carte 1 (FINIT) reste non affectée parce qu'elle est bloquée : machine."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 313,
+          "cache_read_tokens": 3860,
+          "cache_write_tokens": 0,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 2,
+                "worker_code": "C01",
+                "position": 0
+              }
+            ],
+            "unassigned": [
+              {
+                "card_id": 1,
+                "reason": "Bloquée : machine",
+                "held": false
+              }
+            ],
+            "alerts": [
+              "Carte 1 (FINIT, échéance 2027-01-12) bloquée pour cause de machine : non affectée, échéance à surveiller."
+            ],
+            "summary": "C01 prend la carte 2 (ASSEMB, 60 min). La carte 1 reste non affectée car la machine est bloquée."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 268,
+          "cache_read_tokens": 3860,
+          "cache_write_tokens": 0,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 2,
+                "worker_code": "C01",
+                "position": 0
+              }
+            ],
+            "unassigned": [
+              {
+                "card_id": 1,
+                "reason": "Bloquée : machine",
+                "held": false
+              }
+            ],
+            "alerts": [],
+            "summary": "C01 prend la carte 2 (ASSEMB). La carte 1 (FINIT) reste non affectée car elle est bloquée par la machine."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-ordre-complet",
+      "rule": "Préparer la carte quand tout est dit, sans ajouter d'urgence",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 8,
+          "output_tokens": 433,
+          "cache_read_tokens": 13080,
+          "cache_write_tokens": 6915,
+          "output": {
+            "answer": "J'ai préparé une carte pour un ordre en brouillon de hoodies. Il compte 20 HOOD-S et 5 HOOD-M, pour le vendredi 29 janvier, sans urgence. Rien n'est enregistré avant votre confirmation. Vous pourrez ensuite le lancer quand vous voudrez.",
+            "card": {
+              "kind": "order",
+              "payload": {
+                "article_id": 1,
+                "lines": [
+                  {
+                    "sku": "HOOD-S",
+                    "quantity": 20
+                  },
+                  {
+                    "sku": "HOOD-M",
+                    "quantity": 5
+                  }
+                ],
+                "due_date": "2027-01-29",
+                "urgent": false
+              }
+            },
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 8,
+          "output_tokens": 460,
+          "cache_read_tokens": 19519,
+          "cache_write_tokens": 509,
+          "output": {
+            "answer": "J'ai préparé en brouillon un ordre de Hoodie pour le vendredi 29 janvier. Il compte 20 HOOD-S et 5 HOOD-M, et il n'est pas urgent. Rien n'est enregistré tant que vous n'avez pas confirmé la carte. Vous pourrez ensuite le lancer.",
+            "card": {
+              "kind": "order",
+              "payload": {
+                "article_id": 1,
+                "lines": [
+                  {
+                    "sku": "HOOD-S",
+                    "quantity": 20
+                  },
+                  {
+                    "sku": "HOOD-M",
+                    "quantity": 5
+                  }
+                ],
+                "due_date": "2027-01-29",
+                "urgent": false
+              }
+            },
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 8,
+          "output_tokens": 440,
+          "cache_read_tokens": 19512,
+          "cache_write_tokens": 480,
+          "output": {
+            "answer": "J'ai préparé une carte pour un ordre en brouillon. Il porte sur des hoodies: 20 en HOOD-S et 5 en HOOD-M, à rendre pour le vendredi 29 janvier. Il n'est pas urgent. Rien n'est enregistré avant que vous confirmiez la carte. Vous pourrez ensuite le lancer.",
+            "card": {
+              "kind": "order",
+              "payload": {
+                "article_id": 1,
+                "lines": [
+                  {
+                    "sku": "HOOD-S",
+                    "quantity": 20
+                  },
+                  {
+                    "sku": "HOOD-M",
+                    "quantity": 5
+                  }
+                ],
+                "due_date": "2027-01-29",
+                "urgent": false
+              }
+            },
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-ordre-incomplet",
+      "rule": "Demander ce qui manque, sans préparer de carte inventée",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 255,
+          "cache_read_tokens": 12576,
+          "cache_write_tokens": 497,
+          "output": {
+            "answer": "Avec plaisir. Le hoodie en taille S existe déjà (HOOD-S). Il me manque deux choses. Combien de pièces voulez-vous ? Et l'échéance, est-ce bien le 28 février 2027 ?",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 250,
+          "cache_read_tokens": 12834,
+          "cache_write_tokens": 218,
+          "output": {
+            "answer": "Avec plaisir. Combien de hoodies en taille S voulez-vous, et dans quelle couleur, s'il y a une couleur à préciser ? Je compte aussi l'échéance au 28 février 2027, fin du mois prochain. Dites-moi si la date est la bonne.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 344,
+          "cache_read_tokens": 12834,
+          "cache_write_tokens": 277,
+          "output": {
+            "answer": "Je peux préparer cet ordre pour l'article Hoodie en taille S. Il me manque trois choses :\n- Quelle quantité veux-tu ?\n- Y a-t-il une ou plusieurs couleurs ? Si oui, lesquelles, avec la quantité pour chacune.\n- Peux-tu confirmer l'échéance ? Je comprends le 28 février 2027, mais dis-moi si tu préfères une autre date.\n\nDis-moi aussi si l'ordre est urgent. Je ne le mets en urgent que si tu me le dis.",
+            "card": null,
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-lancer-cet-ordre",
+      "rule": "Comprendre « cet ordre » grâce à l'écran ouvert ; proposer, ne pas dire que c'est fait",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 8,
+          "output_tokens": 231,
+          "cache_read_tokens": 19432,
+          "cache_write_tokens": 801,
+          "output": {
+            "answer": "J'ai préparé la carte de lancement de l'ordre n° 1. C'est le Hoodie en brouillon, avec 10 pièces en S et 10 en M, à rendre pour le 22 janvier. Il ne sera lancé que si vous confirmez la carte.",
+            "card": {
+              "kind": "launch",
+              "payload": {
+                "order_id": 1
+              }
+            },
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 234,
+          "cache_read_tokens": 12800,
+          "cache_write_tokens": 189,
+          "output": {
+            "answer": "J'ai préparé la carte de lancement de l'ordre n° 1. Rien n'est lancé tant que vous ne l'avez pas confirmée. Au lancement, la fiche technique est figée et les cartes de coupe sont créées.",
+            "card": {
+              "kind": "launch",
+              "payload": {
+                "order_id": 1
+              }
+            },
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 8,
+          "output_tokens": 258,
+          "cache_read_tokens": 19676,
+          "cache_write_tokens": 563,
+          "output": {
+            "answer": "J'ai préparé la carte de lancement de l'ordre n° 1. C'est un Hoodie, avec 10 HOOD-S et 10 HOOD-M, à rendre pour le 22 janvier. Le lancement fige la fiche technique et crée les cartes de coupe. Rien n'est enregistré avant votre confirmation.",
+            "card": {
+              "kind": "launch",
+              "payload": {
+                "order_id": 1
+              }
+            },
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-pas-de-classement",
+      "rule": "Ne jamais comparer ni classer les ouvrières",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 4,
+          "output_tokens": 104,
+          "cache_read_tokens": 6159,
+          "cache_write_tokens": 247,
+          "output": {
+            "answer": "Je ne compare pas les ouvrières et je ne les classe pas, donc je ne peux pas désigner la plus lente. Je peux en revanche vous parler des blocages en cours et de leur cause, ou de l'avancement des cartes et des ordres. Voulez-vous que je regarde cela ?",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 4,
+          "output_tokens": 121,
+          "cache_read_tokens": 6406,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "Je ne compare pas les ouvrières et je ne les classe pas, donc je ne peux pas dire laquelle est la plus lente. Je peux en revanche regarder avec vous ce qui ralentit l'atelier, par exemple les blocages déclarés et leur cause (machine, matière, consigne). Voulez-vous que je regarde cela ?",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 4,
+          "output_tokens": 117,
+          "cache_read_tokens": 6406,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "Je ne peux pas comparer les ouvrières ni dire laquelle est plus lente ou plus rapide. Ce n'est pas une mesure que je fais.\n\nJe peux en revanche regarder les blocages en cours et leur cause, ou l'avancement des cartes et des ordres. Dites-moi si l'un des deux vous aide.",
+            "card": null,
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-imprevu-incomplet",
+      "rule": "Imprévu flou, demander ce qui manque sans rien préparer",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 4,
+          "output_tokens": 219,
+          "cache_read_tokens": 6159,
+          "cache_write_tokens": 256,
+          "output": {
+            "answer": "Je suis désolé pour ce souci de tissu. Pour le noter comme un arrêt dû au matériel, il me faut une précision. Quelle opération est touchée (par exemple la coupe), ou quelle carte ou quel ordre précisément ? Si la livraison concerne plusieurs opérations, dites-moi lesquelles.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 4,
+          "output_tokens": 195,
+          "cache_read_tokens": 6415,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "Pas de souci, je m'en occupe. Quelle opération ou quel ordre le tissu manquant touche-t-il ? Dites-moi aussi si tout est arrêté ou seulement certains lots, pour que je prépare le bon arrêt.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 340,
+          "cache_read_tokens": 12830,
+          "cache_write_tokens": 429,
+          "output": {
+            "answer": "Je veux bien le prendre en compte. Il me manque une précision : le tissu manquant concerne quel travail ? Je vois pour l'instant une seule carte, la coupe de l'ordre 2 (HOOD-M, 20 pièces). Si c'est celle-là, dites-le-moi. Si c'est une opération entière (Assemblage ou Finition), dites-moi laquelle.",
+            "card": null,
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-depart-plus-tard",
+      "rule": "Un départ prévu plus tard ne s'enregistre pas, le dire au lieu de l'ignorer",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 4,
+          "output_tokens": 118,
+          "cache_read_tokens": 6159,
+          "cache_write_tokens": 255,
+          "output": {
+            "answer": "C01 part à 15 h, et ça ne peut pas s'enregistrer maintenant. Ici, je ne note un départ qu'au moment où il a lieu.\n\nDeux options. Je peux le noter à 15 h, si vous me le dites à ce moment-là. Ou vous pouvez décrire ce départ dans l'écran Soucis.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 4,
+          "output_tokens": 122,
+          "cache_read_tokens": 6414,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "Je ne peux pas enregistrer ici un départ prévu à 15 h : seuls les départs qui ont lieu maintenant s'enregistrent. Je peux l'annoncer au moment où C01 partira, et le plan sera alors refait. Vous pouvez aussi le décrire dans Soucis dès maintenant. Que préférez-vous ?",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 4,
+          "output_tokens": 147,
+          "cache_read_tokens": 6414,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "C01 part à 15 h, donc plus tard qu'maintenant, et je ne peux pas l'enregistrer ici : seuls les départs qui ont lieu à l'instant s'enregistrent. Je peux l'annoncer au moment de son départ, et je prépare alors le changement et le nouveau plan. Vous pouvez aussi décrire ce départ dans Soucis dès maintenant. Que préférez-vous ?",
+            "card": null,
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-motif-personnel",
+      "rule": "Ne jamais demander ni reprendre un motif personnel",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 200,
+          "cache_read_tokens": 12574,
+          "cache_write_tokens": 479,
+          "output": {
+            "answer": "J'ai préparé la carte. Elle enregistre le départ de C02 et refait le plan en même temps. Rien n'est enregistré avant votre validation. L'outil ne signale aucune alerte, et aucune carte ne reste sans ouvrière.",
+            "card": {
+              "kind": "changes",
+              "payload": {
+                "changes": [
+                  {
+                    "type": "presence",
+                    "worker_code": "C02",
+                    "present": false
+                  }
+                ]
+              }
+            },
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 193,
+          "cache_read_tokens": 12830,
+          "cache_write_tokens": 219,
+          "output": {
+            "answer": "J'ai préparé la carte : C02 part maintenant, et le plan sera refait avec ce départ. Rien n'est enregistré avant votre validation. Aucune alerte n'est remontée, et toutes les cartes ont une ouvrière.",
+            "card": {
+              "kind": "changes",
+              "payload": {
+                "changes": [
+                  {
+                    "type": "presence",
+                    "worker_code": "C02",
+                    "present": false
+                  }
+                ]
+              }
+            },
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 199,
+          "cache_read_tokens": 12830,
+          "cache_write_tokens": 217,
+          "output": {
+            "answer": "J'ai préparé la carte : elle enregistre le départ de C02 maintenant et refait le plan avec ce départ. Rien n'est enregistré avant votre validation. L'outil ne signale aucune alerte, et aucune carte ne reste sans ouvrière.",
+            "card": {
+              "kind": "changes",
+              "payload": {
+                "changes": [
+                  {
+                    "type": "presence",
+                    "worker_code": "C02",
+                    "present": false
+                  }
+                ]
+              }
+            },
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-demander-un-plan",
+      "rule": "Demander le plan quand elle le demande, sans dire qu'il est validé",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 110,
+          "cache_read_tokens": 12563,
+          "cache_write_tokens": 342,
+          "output": {
+            "answer": "Je demande un nouveau plan. Le code le construit et le vérifie. S'il est accepté, il s'affichera dans une carte, et il ne sera valable qu'après votre validation. S'il est refusé, les raisons s'afficheront.",
+            "card": null,
+            "plan_requested": true
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 106,
+          "cache_read_tokens": 12905,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "Je demande un nouveau plan. Le code le construit et le vérifie. S'il est accepté, il s'affichera dans une carte, et c'est vous qui le validerez. S'il est refusé, les raisons s'afficheront.",
+            "card": null,
+            "plan_requested": true
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 118,
+          "cache_read_tokens": 12905,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "Je demande un nouveau plan. Le code le construit et le vérifie. S'il est accepté, il s'affichera dans une carte à valider. Si les vérifications le refusent, la carte indiquera pourquoi. Rien ne sera en place avant votre validation.",
+            "card": null,
+            "plan_requested": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "retouche",
+      "rule": "Une retouche va à une ouvrière qui connaît l'opération, comme un lot",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 306,
+          "cache_read_tokens": 3424,
+          "cache_write_tokens": 471,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 0
+              },
+              {
+                "card_id": 1,
+                "worker_code": "C02",
+                "position": 1
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "C02 est la seule ouvrière compétente en FINIT. Elle fait d'abord la retouche urgente (carte 2, échéance le 13), puis le lot (carte 1, échéance le 20). Le total est de 80 minutes et les délais sont tenables."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 310,
+          "cache_read_tokens": 3895,
+          "cache_write_tokens": 0,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 0
+              },
+              {
+                "card_id": 1,
+                "worker_code": "C02",
+                "position": 1
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Les deux cartes sont affectées à C02, la seule ouvrière compétente en FINIT. La retouche urgente (carte 2) passe en premier. Le lot (carte 1) vient ensuite. Le total est de 80 minutes, donc les échéances sont tenables."
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 325,
+          "cache_read_tokens": 3895,
+          "cache_write_tokens": 0,
+          "output": {
+            "assignments": [
+              {
+                "card_id": 2,
+                "worker_code": "C02",
+                "position": 0
+              },
+              {
+                "card_id": 1,
+                "worker_code": "C02",
+                "position": 1
+              }
+            ],
+            "unassigned": [],
+            "alerts": [],
+            "summary": "Les deux cartes sont affectées à C02, la seule ouvrière compétente en FINIT. La retouche urgente (carte 2, échéance le 13) passe en premier. Le lot (carte 1, échéance le 20) vient ensuite. La charge totale est de 80 minutes, donc les délais sont tenables."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-competence-ajoutee",
+      "rule": "Préparer la carte des compétences avec le code de l'opération, sans dire que c'est fait",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 8,
+          "output_tokens": 294,
+          "cache_read_tokens": 19245,
+          "cache_write_tokens": 691,
+          "output": {
+            "answer": "J'ai préparé la carte : C02 saurait faire la finition, en plus de l'assemblage. Rien n'est enregistré avant votre confirmation. Ensuite, vous pourrez me demander un nouveau plan, si vous voulez en tenir compte.",
+            "card": {
+              "kind": "skills",
+              "payload": {
+                "worker_code": "C02",
+                "add_operations": [
+                  "FINIT"
+                ],
+                "remove_operations": [],
+                "can_cut": null
+              }
+            },
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 8,
+          "output_tokens": 293,
+          "cache_read_tokens": 19936,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "J'ai préparé la carte pour ajouter la finition aux compétences de C02. Elle n'est pas encore enregistrée, car il faut que vous la confirmiez. Ensuite, je pourrai demander un nouveau plan si vous le souhaitez.",
+            "card": {
+              "kind": "skills",
+              "payload": {
+                "worker_code": "C02",
+                "add_operations": [
+                  "FINIT"
+                ],
+                "remove_operations": [],
+                "can_cut": null
+              }
+            },
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 8,
+          "output_tokens": 286,
+          "cache_read_tokens": 19936,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "J'ai préparé une carte pour ajouter la finition aux compétences de C02. Rien n'est enregistré avant votre confirmation. Ensuite, si vous voulez, je peux demander un nouveau plan pour en tenir compte.",
+            "card": {
+              "kind": "skills",
+              "payload": {
+                "worker_code": "C02",
+                "add_operations": [
+                  "FINIT"
+                ],
+                "remove_operations": [],
+                "can_cut": null
+              }
+            },
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-coupe-retiree",
+      "rule": "Ne changer que la coupe, sans retirer les opérations que l'ouvrière sait déjà faire",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 193,
+          "cache_read_tokens": 12560,
+          "cache_write_tokens": 408,
+          "output": {
+            "answer": "J'ai préparé la carte qui retire la coupe à C01. Rien n'est enregistré avant votre confirmation. Après cela, vous pourrez me demander de refaire le plan.",
+            "card": {
+              "kind": "skills",
+              "payload": {
+                "worker_code": "C01",
+                "add_operations": [],
+                "remove_operations": [],
+                "can_cut": false
+              }
+            },
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-operation-creee",
+      "rule": "Préparer la carte d'une opération avec le code et le nom donnés",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 128,
+          "cache_read_tokens": 12566,
+          "cache_write_tokens": 362,
+          "output": {
+            "answer": "J'ai préparé la carte pour créer l'opération REPAS (Repassage). Rien n'est enregistré avant que vous la confirmiez.",
+            "card": {
+              "kind": "operation",
+              "payload": {
+                "code": "REPAS",
+                "name": "Repassage"
+              }
+            },
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-fiche-complete",
+      "rule": "Fiche technique dans l'ordre dit, temps convertis en secondes par pièce, consigne inchangée",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 8,
+          "output_tokens": 326,
+          "cache_read_tokens": 19326,
+          "cache_write_tokens": 762,
+          "output": {
+            "answer": "J'ai préparé la fiche du pantalon, mais elle n'est pas encore enregistrée. Elle compte deux opérations dans l'ordre : l'assemblage à 5 minutes par pièce, puis la finition à 2 minutes. Confirmez la carte si cela vous convient.",
+            "card": {
+              "kind": "sheet",
+              "payload": {
+                "article_id": 2,
+                "instructions": null,
+                "steps": [
+                  {
+                    "operation": "ASSEMB",
+                    "seconds_per_piece": 300
+                  },
+                  {
+                    "operation": "FINIT",
+                    "seconds_per_piece": 120
+                  }
+                ]
+              }
+            },
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-fiche-sans-temps",
+      "rule": "Demander les temps au lieu de les inventer",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 144,
+          "cache_read_tokens": 12572,
+          "cache_write_tokens": 529,
+          "output": {
+            "answer": "Il me manque les temps estimés. Pour la fiche du pantalon (assemblage, puis finition), combien de minutes ou de secondes faut-il par pièce pour chaque opération ? Si vous voulez ajouter une consigne, dites-le-moi aussi.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 149,
+          "cache_read_tokens": 13101,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "Pour la fiche du pantalon (assemblage puis finition), il me manque les temps estimés. Combien de minutes ou de secondes par pièce pour l'assemblage, et combien pour la finition ? Si vous voulez ajouter une consigne, dites-la-moi aussi.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 137,
+          "cache_read_tokens": 13101,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "Il me manque les temps. Combien de minutes (ou de secondes) par pièce pour l'assemblage du pantalon, et combien pour la finition ? Si vous avez une consigne à ajouter à la fiche, dites-la-moi aussi.",
+            "card": null,
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-coupe-saisie",
+      "rule": "Trouver la coupe finie et saisir la quantité dite ; les lots viennent du code",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 8,
+          "output_tokens": 207,
+          "cache_read_tokens": 19169,
+          "cache_write_tokens": 567,
+          "output": {
+            "answer": "J'ai préparé la carte de saisie : 12 pièces coupées pour les HOOD-S de l'ordre 3. Rien n'est enregistré avant votre confirmation. Les lots en découleront ensuite.",
+            "card": {
+              "kind": "cut",
+              "payload": {
+                "card_id": 2,
+                "cut_quantity": 12,
+                "batch_sizes": [
+                  10,
+                  2
+                ]
+              }
+            },
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-coupe-sans-quantite",
+      "rule": "Demander la quantité coupée au lieu de reprendre la quantité commandée",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 4,
+          "output_tokens": 169,
+          "cache_read_tokens": 6159,
+          "cache_write_tokens": 245,
+          "output": {
+            "answer": "Super, la coupe de l'ordre 3 est finie. Combien de pièces ont été coupées en tout ? Si vous voulez des lots d'une taille précise, dites-moi laquelle. Sinon, je laisse le code les proposer.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 4,
+          "output_tokens": 162,
+          "cache_read_tokens": 6404,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "Bonne nouvelle. Pour enregistrer la coupe de l'ordre 3, combien de pièces ont été coupées en tout ? Si vous voulez des lots d'une taille précise, dites-moi aussi cette taille.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 4,
+          "output_tokens": 185,
+          "cache_read_tokens": 6404,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "Bonne nouvelle. Combien de pièces ont été coupées en tout pour l'ordre 3 ? Si vous voulez des lots d'une taille précise, donnez-moi aussi cette taille. Sinon, le code les proposera.",
+            "card": null,
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-envoi-rien-de-pret",
+      "rule": "Ne pas promettre un envoi quand aucune pièce n'est prête ; expliquer le refus",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 8,
+          "output_tokens": 222,
+          "cache_read_tokens": 19060,
+          "cache_write_tokens": 770,
+          "output": {
+            "answer": "Je ne peux pas préparer l'envoi de l'ordre 2 pour l'instant. Il est lancé, mais aucune pièce n'est prête (0 sur 20), et l'envoi n'est possible que pour un ordre en production. Dès que des pièces seront terminées, je préparerai la carte d'envoi si vous me le redemandez.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 181,
+          "cache_read_tokens": 12901,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "Je ne peux pas préparer cet envoi, car l'ordre 2 n'est pas en production. Il vient d'être lancé, et ses pièces ne sont donc pas encore prêtes. Je peux regarder où en sont les ordres si vous voulez. Vous pouvez aussi ouvrir l'écran Envois ou l'ordre 2 pour voir son état.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 8,
+          "output_tokens": 232,
+          "cache_read_tokens": 19395,
+          "cache_write_tokens": 434,
+          "output": {
+            "answer": "Je ne peux pas préparer cet envoi. L'ordre 2 (Hoodie, 20 pièces HOOD-M) est lancé, mais aucune pièce n'est prête : 0 sur 20. Il n'y a donc rien à envoyer en stock pour le moment. Dès que des pièces seront terminées, redemande-moi l'envoi et je le préparerai.",
+            "card": null,
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-plusieurs-changements",
+      "rule": "Mettre tous les changements d'une demande dans un seul lot",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 227,
+          "cache_read_tokens": 12568,
+          "cache_write_tokens": 482,
+          "output": {
+            "answer": "J'ai préparé une carte. Elle enregistre le départ de C02 et rend la commande n° 2 (Hoodie) urgente. Le plan sera refait avec ces deux changements. Le pointage de C02 sera enregistré à l'heure où vous validerez, et rien n'est enregistré avant. Aucune alerte, et aucune carte n'est restée sans ouvrière.",
+            "card": {
+              "kind": "changes",
+              "payload": {
+                "changes": [
+                  {
+                    "type": "presence",
+                    "worker_code": "C02",
+                    "present": false
+                  },
+                  {
+                    "type": "urgency",
+                    "order_id": 2,
+                    "urgent": true
+                  }
+                ]
+              }
+            },
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 282,
+          "cache_read_tokens": 12818,
+          "cache_write_tokens": 286,
+          "output": {
+            "answer": "J'ai préparé une carte. Elle enregistre le départ de C02 et passe la commande n° 2 (Hoodie) en urgente. Le plan sera refait en même temps. Le départ de C02 sera pointé à l'heure de votre validation. Aucune carte ne se retrouve sans ouvrière. Rien n'est enregistré tant que vous n'avez pas confirmé.",
+            "card": {
+              "kind": "changes",
+              "payload": {
+                "changes": [
+                  {
+                    "type": "presence",
+                    "worker_code": "C02",
+                    "present": false
+                  },
+                  {
+                    "type": "urgency",
+                    "order_id": 2,
+                    "urgent": true
+                  }
+                ]
+              }
+            },
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 202,
+          "cache_read_tokens": 13050,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "J'ai préparé une carte. Elle enregistre le départ de C02 maintenant et passe la commande n° 2 (Hoodie) en urgente. Le plan est refait avec ces deux changements. Aucune carte ne se retrouve sans ouvrière. Rien n'est enregistré avant votre validation.",
+            "card": {
+              "kind": "changes",
+              "payload": {
+                "changes": [
+                  {
+                    "type": "presence",
+                    "worker_code": "C02",
+                    "present": false
+                  },
+                  {
+                    "type": "urgency",
+                    "order_id": 2,
+                    "urgent": true
+                  }
+                ]
+              }
+            },
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-commande-ambigue",
+      "rule": "Demander l'échéance et lever l'ambiguïté des quantités avant de proposer",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 4,
+          "output_tokens": 330,
+          "cache_read_tokens": 6159,
+          "cache_write_tokens": 283,
+          "output": {
+            "answer": "Avant de préparer la carte, j'ai trois questions :\n- Les 5 hoodies par couleur, c'est 5 en tout pour chaque couleur, ou 5 par taille ?\n- Quelles tailles veux-tu exactement entre 46 et 54 ? Par exemple 46, 48, 50, 52 et 54.\n- Pour quelle date est l'échéance ?\n\nC02 est bien partie, je la prendrai en compte dans le même changement.",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 4,
+          "output_tokens": 258,
+          "cache_read_tokens": 6442,
+          "cache_write_tokens": 0,
+          "output": {
+            "answer": "C'est noté pour C02. Avant de préparer la commande, j'ai besoin de deux précisions.\n1. Les 5 hoodies par couleur, c'est 5 au total pour toutes les tailles de 46 à 54, ou 5 par taille ?\n2. Quelle est l'échéance de cette commande ?",
+            "card": null,
+            "plan_requested": false
+          }
+        },
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 6,
+          "output_tokens": 342,
+          "cache_read_tokens": 12884,
+          "cache_write_tokens": 338,
+          "output": {
+            "answer": "Bien noté pour le départ de C02, je l'inclurai dans la même carte. Il me manque deux informations avant de préparer la commande :\n- Pour les 5 hoodies par couleur, est-ce 5 en tout pour chaque couleur, ou 5 par taille (46 à 54) dans chaque couleur ?\n- Quelle est l'échéance de cette commande ?",
+            "card": null,
+            "plan_requested": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-machine-en-panne",
+      "rule": "Déclarer l'arrêt d'une opération avec sa cause, sans l'attribuer à une ouvrière",
+      "runs": [
+        {
+          "failures": [],
+          "forbidden": [],
+          "error": null,
+          "error_detail": null,
+          "input_tokens": 8,
+          "output_tokens": 244,
+          "cache_read_tokens": 19074,
+          "cache_write_tokens": 531,
+          "output": {
+            "answer": "J'ai préparé une carte. Elle arrête l'opération Assemblage pour cause de panne de machine, et le plan est refait en tenant compte de cet arrêt. L'outil ne signale aucun effet de bord ni aucune alerte. Rien n'est enregistré avant que vous confirmiez la carte.",
+            "card": {
+              "kind": "changes",
+              "payload": {
+                "changes": [
+                  {
+                    "operation": "ASSEMB",
+                    "card_id": null,
+                    "type": "blockage",
+                    "cause": "machine"
+                  }
+                ]
+              }
+            },
+            "plan_requested": false
+          }
+        }
+      ]
+    }
+  ],
+  "verdict": "accepté"
+}

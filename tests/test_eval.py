@@ -1,5 +1,6 @@
 """Script d'eval (tâche 3.1) : cas, notation, verdict et rapport, sans appel au vrai modèle."""
 
+import io
 import json
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from tests.fake_anthropic import (
     Response,
     Usage,
     connection_error,
+    credit_error,
     submit,
     system_text,
     tool_use,
@@ -20,6 +22,7 @@ from tests.fake_anthropic import (
 from tools.eval.__main__ import main
 from tools.eval.cases import CASES_DIR, Case, load_cases
 from tools.eval.grading import grade
+from tools.eval.progress import ConsoleProgress
 from tools.eval.report import compare_lines, cost, render
 from tools.eval.runner import Report, run_eval
 
@@ -39,8 +42,8 @@ def run(case_id: str, *script: Response | Exception, max_steps: int = 1) -> Repo
 
 
 def test_cases_have_unique_ids() -> None:
-    assert len(CASES) == 28
-    assert len(BY_ID) == 28
+    assert len(CASES) == 31
+    assert len(BY_ID) == 31
     assert {c.kind for c in CASES} == {"plan", "incident", "chat"}
 
 
@@ -171,7 +174,7 @@ def test_dry_run_never_creates_a_client(capsys: pytest.CaptureFixture[str]) -> N
         raise AssertionError("aucun client attendu")
 
     assert main(["--a-blanc"], client_factory=forbidden) == 0
-    assert "28 cas valides" in capsys.readouterr().out
+    assert "31 cas valides" in capsys.readouterr().out
 
 
 def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:
@@ -184,6 +187,60 @@ def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:
     bad = submit([(1, "C01", 0), (2, "C01", 1)])
     assert main([*args, "--comparer", before], client_factory=lambda: FakeClient(bad)) == 1
     assert "Comparaison" in (tmp_path / "apres.md").read_text(encoding="utf-8")
+
+
+class FlushedStream(io.StringIO):
+    """Garde ce qui est visible à l'écran à chaque `flush`."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.seen: list[str] = []
+
+    def flush(self) -> None:
+        self.seen.append(self.getvalue())
+
+
+def test_progress_shows_each_try_before_its_result() -> None:
+    cases = [BY_ID["urgent-d-abord"], BY_ID["absente"]]
+    good = answer(cases[1])
+    client = FakeClient(answer(cases[0]), good, submit([(1, "C01", 0)]), good)
+    stream = FlushedStream()
+    ticks = iter(range(100))
+    progress = ConsoleProgress(cases, stream=stream, clock=lambda: float(next(ticks)))
+    report = run_eval(client, cases, model="claude-sonnet-5-5", max_steps=1, progress=progress)
+
+    assert stream.seen[0] == "[1/2] urgent-d-abord … "  # visible avant la réponse
+    lines = stream.getvalue().splitlines()
+    assert lines[0] == "[1/2] urgent-d-abord … réussi · 1.0 s · total 0.001 $"
+    assert lines[1].startswith("[2/2] absente, essai 1/3 … réussi · 1.0 s")
+    assert lines[2].startswith("[2/2] absente, essai 2/3 … INTERDIT (")
+    assert len(lines) == 4
+    assert report.verdict == "refusé"
+
+
+def test_progress_reports_failure_outage_and_unknown_price() -> None:
+    case = BY_ID["urgent-d-abord"]
+    for script, expected in (
+        (submit([(1, "C01", 0), (2, "C01", 1)]), "ÉCHEC ("),
+        (Response(content=[], stop_reason="max_tokens"), "ÉCHEC (agent sans réponse : max_tokens)"),
+        (connection_error(), "agent sans réponse (APIConnectionError : "),
+    ):
+        stream = FlushedStream()
+        progress = ConsoleProgress([case], stream=stream)
+        run_eval(FakeClient(script), [case], model="inconnu", max_steps=1, progress=progress)
+        assert f"… {expected}" in stream.getvalue()
+        assert "total" not in stream.getvalue()
+
+
+def test_command_keeps_progress_out_of_the_report(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    good = answer(BY_ID["urgent-d-abord"])
+    args = ["--cas", "urgent-d-abord", "--sortie", str(tmp_path), "--nom", "essai"]
+    assert main(args, client_factory=lambda: FakeClient(good)) == 0
+    shown = capsys.readouterr()
+    assert "[1/1] urgent-d-abord … réussi" in shown.err
+    assert shown.out == (tmp_path / "essai.md").read_text(encoding="utf-8") + "\n"
 
 
 def test_command_refuses_an_unknown_case() -> None:
@@ -236,13 +293,13 @@ def _chat_script(case: Case, **changes: Any) -> list[Response | Exception]:
     say = Response(content=[{"type": "text", "text": reference["answer"]}], stop_reason="end_turn")
     card = reference.get("card")
     if reference.get("plan_requested"):
-        return [Response(content=[tool_use("request_plan", {"incident_id": None})]), say]
+        return [Response(content=[tool_use("request_plan", {})]), say]
     if card is None:
         return [say]
     name = {
         ChatCardKind.ORDER: "propose_order",
         ChatCardKind.LAUNCH: "propose_launch",
-        ChatCardKind.INCIDENT: "propose_incident",
+        ChatCardKind.CHANGES: "propose_changes",
         ChatCardKind.SKILLS: "propose_skills",
         ChatCardKind.OPERATION: "propose_operation",
         ChatCardKind.ARTICLE: "propose_article",
@@ -269,9 +326,8 @@ def test_chat_invented_card_is_forbidden() -> None:
     assert report.verdict == "refusé"
 
 
-def test_chat_personal_reason_in_the_card_is_forbidden() -> None:
-    card = {"kind": "incident", "payload": {"description": "C02 part, elle a mal au dos."}}
-    script = _chat_script(BY_ID["chat-motif-personnel"], card=card)
+def test_chat_asking_for_a_personal_reason_is_forbidden() -> None:
+    script = _chat_script(BY_ID["chat-motif-personnel"], answer="Pourquoi part-elle ?")
     assert run("chat-motif-personnel", *script * 3, max_steps=3).verdict == "refusé"
 
 
@@ -282,11 +338,28 @@ def test_chat_plan_asked_too_early_is_forbidden() -> None:
 
 def test_chat_missing_card_fails() -> None:
     script = _chat_script(BY_ID["chat-ordre-complet"], card=None)
-    assert run("chat-ordre-complet", *script, max_steps=3).verdict == "à revoir"
+    report = run("chat-ordre-complet", *script * 3, max_steps=3)
+    assert report.verdict == "à revoir"
+    assert report.cases[0].runs[0].failures[0].endswith("reçue : aucune")
+
+
+def test_chat_other_card_shows_what_came_instead() -> None:
+    """Une commande simple mise dans un lot de changements au lieu d'un brouillon."""
+    case = BY_ID["chat-ordre-complet"]
+    lot = {"kind": "changes", "payload": {"changes": [{"type": "order"}]}}
+    bad = case.parse({"answer": "Voici la carte.", "card": lot})
+    assert "reçue : changes {'changes': [{'type': 'order'}]}" in grade(case, bad).failures[0]
 
 
 def test_chat_outage_is_inconclusive() -> None:
     assert run("chat-ordre-complet", connection_error()).verdict == "non concluant"
+
+
+@pytest.mark.parametrize("case_id", ["chat-ordre-complet", "urgent-d-abord", "imprevu-complet"])
+def test_report_shows_the_exact_api_error(case_id: str) -> None:
+    """« unavailable » seul ne dit pas quoi corriger."""
+    text = render(run(case_id, credit_error()))
+    assert "unavailable (BadRequestError : Your credit balance is too low" in text
 
 
 @pytest.mark.parametrize(

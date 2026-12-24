@@ -16,15 +16,15 @@ from sqlalchemy.orm import Session
 from atelier.clock import workshop_day
 from atelier.config import Settings
 from atelier.day import URLS, build_day
-from atelier.models import OrderStatus, ProductionOrder
+from atelier.models import CLOSED_ORDERS, OrderStatus, ProductionOrder
 from atelier.orders import set_urgent
 from atelier.picks import put_urgent_first
 from atelier.planning.service import plan_by_code
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
 
-# Un brouillon se lance d'abord ; une commande finie n'a plus rien d'urgent.
-NOT_RUNNING = (OrderStatus.DRAFT, OrderStatus.DONE)
+# Un brouillon se lance d'abord ; une commande finie ou annulée n'a plus rien d'urgent.
+NOT_RUNNING = (OrderStatus.DRAFT, *CLOSED_ORDERS)
 
 
 def register(

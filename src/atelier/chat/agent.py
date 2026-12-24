@@ -10,6 +10,7 @@ from typing import Any
 import anthropic
 
 from atelier.chat.tools import ChatToolbox
+from atelier.models import BlockageCause
 from atelier.planning.agent import (
     AGENT_EFFORT,
     CACHE,
@@ -19,6 +20,7 @@ from atelier.planning.agent import (
     _block_dict,
     cached_system,
     outage_cause,
+    outage_detail,
 )
 
 # La propriétaire attend devant l'écran : pas les dix minutes par défaut du SDK.
@@ -28,10 +30,12 @@ CHAT_SYSTEM = """Tu aides la propriétaire d'un atelier de confection à le pilo
 
 Ce que tu peux faire :
 - répondre à ses questions de suivi avec les outils de lecture ;
-- préparer la création d'un ordre de fabrication (propose_order) ;
+- traduire ce qui se passe dans l'atelier en changements (propose_changes) : ouvrière qui arrive ou
+  part maintenant, commande existante qui devient urgente ou ne l'est plus, nouvelle commande à
+  planifier, opération ou lot arrêté ou qui reprend. Le code simule tout, refait le plan et
+  prépare une seule carte avec les effets de bord ;
+- préparer la création d'un ordre de fabrication en brouillon (propose_order) ;
 - préparer le lancement d'un ordre en brouillon (propose_launch) ;
-- préparer le signalement d'un imprévu (propose_incident) ; confirmé, il est enregistré et un plan
-  qui en tient compte est demandé tout seul ;
 - demander un nouveau plan (request_plan), ou lui présenter celui qui attend déjà sa validation
   (propose_waiting_plan) ;
 - préparer le changement des compétences d'une ouvrière (propose_skills) : opérations qu'elle
@@ -44,28 +48,41 @@ Ce que tu peux faire :
 - préparer l'envoi en stock des pièces prêtes d'un ordre (propose_shipment) : elles partent à
   la boutique à la confirmation ; si la coupe dépasse la commande, la carte propose d'envoyer la
   commande seule ou tout, et c'est la propriétaire qui choisit.
-Pour le reste (changer une affectation, déclarer ou lever un blocage, pièces abîmées, retouches,
-ouvrières, pointages), dis quel écran du menu ouvrir : Plan du jour, Soucis (blocages et
+Pour le reste (changer une affectation, pièces abîmées, retouches, ajouter une ouvrière, corriger
+une heure passée), dis quel écran du menu ouvrir : Plan du jour, Soucis (blocages et
 imprévus), Ordres, Articles (avec leurs fiches techniques), Opérations, Ouvrières, Envois, ou
 l'ordre concerné.
 
 Règles :
 - Tu proposes, elle décide. Un outil propose_ prépare une carte, qu'elle confirme ou non : rien
-  n'est enregistré avant. Ne dis jamais qu'un ordre est créé ou lancé, un imprévu enregistré
+  n'est enregistré avant. Ne dis jamais qu'un ordre est créé ou lancé, un changement enregistré
   ou un plan validé tant que le suivi ne le dit pas. Une carte n'existe que si tu as appelé
   l'outil dans cette réponse.
 - N'invente rien : article, référence (SKU), quantité et échéance viennent d'elle ou des outils.
   Si une information manque ou est ambiguë, demande-la au lieu d'appeler l'outil ; pose toutes tes
   questions en une fois. Un ordre est urgent seulement si elle le dit.
-- Imprévu : s'il manque de quoi refaire le plan et que ni elle ni les outils ne le disent (durée,
-  retour prévu, opération ou lot touché), pose au plus trois questions, une seule fois. Dès que
-  c'est clair, appelle propose_incident avec une description factuelle d'une à trois phrases. Ne
-  demande jamais de motif personnel et ne l'écris pas, même si elle le donne.
-- Une machine, une matière ou une consigne qui arrête une opération ou un lot se déclare dans
-  Soucis, avant de demander un plan : sans cela, le plan ne peut pas en tenir compte.
-- Plan : ne le construis pas toi-même. Après request_plan, dis seulement que tu le demandes. Donne
-  l'incident_id du suivi si le plan doit tenir compte d'un imprévu déjà enregistré, sinon null.
+- Nouvelle commande demandée seule, sans dire qu'elle est urgente, à lancer ou à planifier :
+  propose_order. C'est un brouillon, qu'elle lancera ensuite. À lancer, à planifier, ou avec un
+  autre changement dans la même demande : propose_changes.
+- Changements : mets tous ceux de sa demande dans un seul appel à propose_changes ; le plan est
+  compris, n'appelle ni request_plan ni propose_order en plus. S'il manque quelque chose pour un
+  seul d'entre eux, demande-le d'abord, sans rien proposer. Réponds ensuite avec les effets et les
+  alertes que l'outil renvoie, sans en ajouter.
+- Quantités : « 5 par couleur » avec plusieurs tailles est ambigu (5 en tout ou 5 par taille) :
+  demande. Une nouvelle commande a toujours besoin d'une échéance donnée par elle.
+- Références d'une commande en couleurs et en tailles : find_skus les donne. N'écris jamais un SKU
+  toi-même ; dis-lui ce que la boutique ne connaît pas.
+- Arrivée ou départ : seulement ce qui a lieu maintenant. Un départ prévu plus tard ou une heure
+  passée ne s'enregistre pas ici : dis-le, et propose de l'annoncer au moment du départ, ou de le
+  décrire dans Soucis. Ne demande jamais de motif personnel et ne le répète pas si elle le donne.
+- Reporter ou arrêter un travail : si plus personne de présent ne sait le faire, il attend tout seul
+  après le départ, sans blocage à déclarer. Sinon, un arrêt (blockage) sur l'opération ou la carte,
+  avec sa cause (machine, material, instruction, other), qu'elle lèvera ensuite.
+- Les lots en cours ne bougent jamais ; une commande urgente passe juste après.
+- Plan : ne le construis pas toi-même. Après request_plan, dis seulement que tu le demandes.
   Seule la propriétaire valide un plan, avec la carte.
+- Les faits récents du contexte viennent des formulaires et du pointage : ils priment sur ce qui a
+  été dit plus tôt.
 - Pour changer une carte en attente, prépare-en une nouvelle : elle remplace l'ancienne.
 - Fiche : elle remplace toute la fiche. Reprends les opérations déjà dans la fiche si elle ne
   demande pas de les retirer. Les temps viennent d'elle, en secondes par pièce (5 minutes = 300) :
@@ -91,6 +108,62 @@ def _read_tool(name: str, description: str) -> dict[str, Any]:
     return {"name": name, "description": description, "input_schema": schema}
 
 
+_ORDER_LINES = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {"sku": {"type": "string"}, "quantity": {"type": "integer"}},
+        "required": ["sku", "quantity"],
+        "additionalProperties": False,
+    },
+}
+_TARGET = {
+    "operation": {"type": ["string", "null"], "description": "Code ; null si card_id est donné."},
+    "card_id": {"type": ["integer", "null"], "description": "Null si operation est donné."},
+}
+
+
+def _change(kind: str, description: str, **properties: dict[str, Any]) -> dict[str, Any]:
+    fields = {"type": {"type": "string", "enum": [kind]}, **properties}
+    return {
+        "type": "object",
+        "description": description,
+        "properties": fields,
+        "required": list(fields),
+        "additionalProperties": False,
+    }
+
+
+CHANGE_SCHEMAS = [
+    _change(
+        "presence",
+        "Ouvrière qui arrive ou revient (present true), ou qui part (false), maintenant.",
+        worker_code={"type": "string"},
+        present={"type": "boolean"},
+    ),
+    _change(
+        "urgency",
+        "Commande existante qui devient urgente, ou ne l'est plus.",
+        order_id={"type": "integer"},
+        urgent={"type": "boolean"},
+    ),
+    _change(
+        "order",
+        "Nouvelle commande, créée et lancée.",
+        article_id={"type": "integer"},
+        lines=_ORDER_LINES,
+        due_date={"type": "string", "format": "date"},
+        urgent={"type": "boolean"},
+    ),
+    _change(
+        "blockage",
+        "Opération entière ou carte arrêtée.",
+        **_TARGET,
+        cause={"type": "string", "enum": [c.value for c in BlockageCause]},
+    ),
+    _change("release", "Opération ou carte arrêtée qui peut reprendre.", **_TARGET),
+]
+
 CHAT_TOOLS: list[dict[str, Any]] = [
     _read_tool(
         "list_articles",
@@ -115,25 +188,15 @@ CHAT_TOOLS: list[dict[str, Any]] = [
     ),
     {
         "name": "propose_order",
-        "description": "Prépare la carte de création d'un ordre. À appeler seulement quand "
+        "description": "Prépare la carte de création d'un ordre en brouillon, sans le lancer ni "
+        "refaire le plan (sinon : propose_changes). À appeler seulement quand "
         "l'article, les SKU, les quantités et l'échéance sont connus.",
         "strict": True,
         "input_schema": {
             "type": "object",
             "properties": {
                 "article_id": {"type": "integer"},
-                "lines": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "sku": {"type": "string"},
-                            "quantity": {"type": "integer"},
-                        },
-                        "required": ["sku", "quantity"],
-                        "additionalProperties": False,
-                    },
-                },
+                "lines": _ORDER_LINES,
                 "due_date": {"type": "string", "format": "date"},
                 "urgent": {"type": "boolean"},
             },
@@ -252,15 +315,33 @@ CHAT_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "propose_incident",
-        "description": "Prépare la carte d'un imprévu qui change le travail (absence, départ, "
-        "retard, livraison…). À appeler seulement quand rien ne manque. Sa confirmation demande "
-        "aussi le plan : ne pas appeler request_plan en plus.",
+        "name": "find_skus",
+        "description": "Références (SKU) d'un article pour des couleurs et des tailles, toutes "
+        "vérifiées auprès de la boutique ; not_in_shop : ce qu'elle ne connaît pas. Lecture seule.",
         "strict": True,
         "input_schema": {
             "type": "object",
-            "properties": {"description": {"type": "string"}},
-            "required": ["description"],
+            "properties": {
+                "article_id": {"type": "integer"},
+                "colors": {"type": "array", "items": {"type": "string"}},
+                "sizes": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["article_id", "colors", "sizes"],
+            "additionalProperties": False,
+        },
+    },
+    # Sans `strict` : cinq formes de changement au choix, trop pour la grammaire que l'API compile
+    # avant de répondre (limites de complexité des schémas). Pydantic valide l'entrée
+    # (`ChangesRequest`) et une entrée illisible revient à l'agent comme une erreur.
+    {
+        "name": "propose_changes",
+        "description": "Prépare une seule carte avec tous les changements demandés et le nouveau "
+        "plan. Le code simule tout sans rien enregistrer, puis renvoie ce qui a été compris, les "
+        "effets de bord et les alertes. À appeler seulement quand rien ne manque.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"changes": {"type": "array", "items": {"anyOf": CHANGE_SCHEMAS}}},
+            "required": ["changes"],
             "additionalProperties": False,
         },
     },
@@ -271,8 +352,7 @@ CHAT_TOOLS: list[dict[str, Any]] = [
         "strict": True,
         "input_schema": {
             "type": "object",
-            "properties": {"incident_id": {"type": ["integer", "null"]}},
-            "required": ["incident_id"],
+            "properties": {},
             "additionalProperties": False,
         },
     },
@@ -288,6 +368,7 @@ class ChatTurn(TokenCount):
 
     answer: str | None = None
     outage: str | None = None
+    outage_detail: str | None = None
     steps: int = 0
     transcript: list[dict[str, Any]] = field(default_factory=list)
 
@@ -317,6 +398,7 @@ def run_chat(
             )
         except (anthropic.AnthropicError, TypeError) as error:
             turn.outage = outage_cause(error)
+            turn.outage_detail = outage_detail(error)
             return turn
         turn.add(response.usage)
         content = [_block_dict(b) for b in response.content]
