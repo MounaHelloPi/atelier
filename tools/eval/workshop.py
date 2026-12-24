@@ -1,4 +1,4 @@
-"""Atelier fictif des cas de chat : base en mémoire, vrais outils, faux catalogue de boutique.
+"""Atelier fictif des cas de chat : base jetable, vrais outils, faux catalogue de boutique.
 
 - Article 1, Hoodie : fiche faite, références HOOD-S et HOOD-M ; ordre n° 1 en brouillon.
 - Article 2, Pantalon : sans fiche, référence PANT-M connue de la boutique seulement.
@@ -13,18 +13,20 @@ from contextlib import contextmanager
 from datetime import date, datetime
 
 from pydantic import BaseModel
+from sqlalchemy import Engine
 
 from atelier.chat.agent import ChatTurn, run_chat
 from atelier.chat.service import conversation
 from atelier.chat.tools import ChatToolbox, kind_of
 from atelier.cutting import cutting_cards
-from atelier.db import create_all, make_engine, make_session_factory
+from atelier.db import make_session_factory
 from atelier.models import Article, CardStatus, ChatAuthor, ChatMessage, Operation, PunchKind
 from atelier.orders import StepInput, create_order, launch_order, save_tech_sheet
 from atelier.planning.agent import AgentClient
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
+from tools.scratch_database import scratch_database
 
 NOW = datetime(2027, 1, 11, 8, 0)  # lundi
 SKUS = ("HOOD-S", "HOOD-M", "PANT-M")
@@ -46,8 +48,13 @@ class ChatOutput(BaseModel):
 
 @contextmanager
 def toolbox(text: str, screen: str) -> Iterator[tuple[ChatToolbox, list[dict[str, object]]]]:
-    engine = make_engine("sqlite://")
-    create_all(engine)
+    with scratch_database() as engine:
+        yield from _toolbox(engine, text, screen)
+
+
+def _toolbox(
+    engine: Engine, text: str, screen: str
+) -> Iterator[tuple[ChatToolbox, list[dict[str, object]]]]:
     factory = make_session_factory(engine)
     shop = FakeShop(dict.fromkeys(SKUS, "active"))
     with factory() as s:

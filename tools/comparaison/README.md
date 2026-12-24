@@ -1,8 +1,12 @@
 # Comparaison des deux démarches
 
+**Résultats du 24 décembre 2026** : `docs/eval/comparaison-2026-12-24-1222.md`, trois journées par démarche, avec le planificateur corrigé (ADR 0047). Le premier essai, `…-1141.md`, date d'avant cette correction ; son avertissement « pas du même matin » était un défaut du script, corrigé depuis. L'atelier a changé depuis (base, assistant, règles) : une nouvelle mesure ne se compare pas à celles-ci.
+
 Rejoue la même journée chargée (15 janvier 2027, 33 cartes ouvertes, 12 événements) avec le vrai modèle :
 - **ancienne** : l'agent construit chaque plan. C'est le code du commit `7a0f3e5`, dernier `master` avant l'ADR 0038, copié dans un dossier temporaire ;
 - **nouvelle** : le code construit chaque plan, l'agent traduit le texte libre. C'est le code de la branche en cours.
+
+Base jetable pour chaque journée, effacée à la fin : PostgreSQL doit tourner (`docker compose up -d postgres`). L'ancienne version, elle, garde sa base d'alors, dans le dossier temporaire.
 
 Hors CI : le script consomme du crédit API. Il lit la clé comme l'eval (`ANTHROPIC_API_KEY`, sinon le compte Windows) et ne l'affiche jamais.
 

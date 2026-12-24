@@ -20,6 +20,7 @@ from atelier.models import (
     ProductionOrder,
 )
 from atelier.planning.service import active_rules
+from tests.database import database_url
 from tests.test_owner_forms import client, clock, db, post, presence, validated
 
 __all__ = ["client", "clock"]  # fixtures reprises des formulaires
@@ -120,7 +121,7 @@ def test_finished_card_is_marked_in_the_plan(client: TestClient, url: str) -> No
 # Deux écrans à la fois -------------------------------------------------------------------
 def test_two_screens_can_create_the_rules_at_the_same_time(tmp_path: Path) -> None:
     """Sur une base neuve, un autre écran enregistre les règles entre la lecture et l'écriture."""
-    engine = make_engine(f"sqlite:///{tmp_path / 'neuve.db'}")
+    engine = make_engine(database_url(tmp_path / "neuve.db"))
     create_all(engine)
     factory = make_session_factory(engine)
     with factory() as late:

@@ -32,6 +32,7 @@ from atelier.planning.service import manual_plan, set_skills
 from atelier.punching import create_worker, punch
 from atelier.shipments import validate_shipment
 from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.owner import login_owner
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -125,7 +126,7 @@ def test_team_shows_present_workers_only(session: Session) -> None:
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    app = create_app(database_url="sqlite://", clock=lambda: NOW, replan_check_seconds=None)
+    app = create_app(database_url=database_url(), clock=lambda: NOW, replan_check_seconds=None)
     create_all(app.state.engine)
     with app.state.session_factory() as s:
         _draft(s)

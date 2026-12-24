@@ -12,16 +12,15 @@ La seule liste de priorités du projet, à jour le 24 décembre 2026. Critères 
 | 3 | Écran Soucis supprimé : formulaires ou assistant (ADR 0045) | Claude | fait, PR 131 ; reste la consigne de l'assistant (tâche 8.14), qui demande une eval réelle |
 | 4 | Écrans épurés, travail choisi par tickets, lots rangés sous leur commande (étape 8, tâche 4.8) | Claude | fait, PR 120 à 125 ; écrans sous « Plus » et compteur de l'assistant codés (8.7 à 8.13), PR 128, 130 à 134 et 138 fusionnées le 24 décembre |
 | 5 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
-| 6 | Premier essai réel de l'auto-apprentissage (A.2, A.3) | porteuse du projet, avec Claude | jamais fait ; possible depuis le retour du crédit API |
-| 7 | Démo : relever les tokens réels (tâche 7.6) | Claude | à faire |
-| 8 | Faire essayer « Préparer ma journée » et le pointage à une personne qui ne connaît pas l'outil (tâche 3.10) | porteuse du projet | en retard : prévu vers le 20 décembre |
-| 9 | Répétition complète dans Docker, connectée, puis plan B (tâches 6.4 et 6.5) | porteuse du projet | jamais fait avec la connexion ; dernier essai Docker le 12 décembre |
-| 10 | Vidéo de secours, pendant une répétition réussie | porteuse du projet | attend le n° 9 ; prévue du 11 au 14 janvier |
+| 6 | Démo : relever les tokens réels (tâche 7.6) | Claude | à faire |
+| 7 | Faire essayer « Préparer ma journée » et le pointage à une personne qui ne connaît pas l'outil (tâche 3.10) | porteuse du projet | en retard : prévu vers le 20 décembre |
+| 8 | Répétition complète dans Docker, connectée (tâches 6.4 et 6.5) | porteuse du projet | jamais fait avec la connexion ; dernier essai Docker le 12 décembre |
+| 9 | Vidéo de secours, pendant une répétition réussie | porteuse du projet | attend le n° 8 ; prévue du 11 au 14 janvier |
 
-Si le temps manque, réduire d'abord les n° 4 à 6. Les n° 9 et 10 ne se sautent pas.
+Si le temps manque, réduire d'abord les n° 4 et 5. Les n° 8 et 9 ne se sautent pas.
 
-### À vérifier à la répétition (n° 9)
-- Mot de passe de démo posé dans `.env`, sous forme de haché (`docs/installation.md` §4 ter).
+### À vérifier à la répétition (n° 8)
+- Mot de passe de démo posé dans `.env`, sous forme de haché (`docs/installation.md` §4 bis).
 - Session close après 15 minutes, vue dans un vrai navigateur.
 - Pointage ouvert dans un autre profil du navigateur, sinon une ouvrière atteint les écrans de la propriétaire tant que sa session est ouverte (ADR 0040).
 - Cartes du chat avec le vrai agent, dans le navigateur.
@@ -31,7 +30,7 @@ Si le temps manque, réduire d'abord les n° 4 à 6. Les n° 9 et 10 ne se saute
 2. Eval réelle avec Haiku 5.5, effort moyen, pour réduire le coût ; ajouter d'abord son tarif dans `tools/eval/report.py`.
 3. Points restants de l'audit des écrans : simulation en ligne sur téléphone.
 4. Alerte de délai avec les vrais horaires, et temps de coupe réel.
-5. PostgreSQL et hébergement, avec l'autorisation INPDP et l'avis juridique.
+5. Hébergement, avec l'autorisation INPDP et l'avis juridique (PostgreSQL : fait, ADR 0048).
 6. Étape 5 : pause sur consigne, première pièce bloquante.
 7. Essai d'un modèle local, seulement si l'indépendance compte plus que le coût.
 8. Le reste : « Après la démo » et « Idées » dans `docs/planification.md`.
@@ -39,8 +38,10 @@ Si le temps manque, réduire d'abord les n° 4 à 6. Les n° 9 et 10 ne se saute
 ## Décidé, à ne pas rouvrir sans raison nouvelle
 - La commande regroupe ses lots, dans une liste de tâches toujours accessible (23 décembre 2026).
 - Le code construit le plan, l'agent n'est pas nécessaire (ADR 0038).
-- Règle « même ouvrière pour tout le lot » : disponible, non activée (ADR 0041).
+- Pas d'auto-apprentissage, ni de règle « même ouvrière pour tout le lot » (ADR 0053, 24 décembre 2026).
 - Réutiliser tel quel un ancien plan validé : écarté, aucune situation ne s'est répétée sur 16 plans de démo.
 - Page GitHub Pages : une simulation de planification sans connexion, ni documentation ni vitrine.
 - Code d'ouvrière : lettres et chiffres, sans tiret.
-- Boutique suspendue et SQLite jusqu'à la démo (ADR 0024).
+- Boutique suspendue jusqu'à la démo (ADR 0024).
+- PostgreSQL et une seule base (ADR 0048 et 0049, 24 décembre 2026).
+- Une seule version de l'atelier, sans plan B, sur PostgreSQL seul (ADR 0052 et 0054, 24 décembre 2026).

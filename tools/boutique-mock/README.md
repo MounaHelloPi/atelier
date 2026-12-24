@@ -15,7 +15,7 @@ Clé API de test : `dev-key` (variable `WORKSHOP_API_KEY`). Documentation intera
 - `POST /api/workshop/stock/{sku}/entries` : entrée de stock idempotente par (`sku`, `batch_id`) ; 201, rejeu 200, autres valeurs 409, `batch_id` vide ou blanc 422.
 - Les deux : 401 sans clé, 429 avec `Retry-After` quand le débit est dépassé (rien n'est enregistré).
 
-Références fictives au démarrage : `HOOD-MOL-BLEU-48` (publié), `PANT-CRE-NOIR-40` (brouillon), `VEST-MOL-NUIT-50` (archivé).
+Références fictives au démarrage : `HOOD-MOL-BLEU-48` (publié), `PANT-CRE-NOIR-40` (brouillon), `VEST-MOL-NUIT-50` (archivé), et `PANT-LARGE-{BLANC,NOIR,BLEU}-{46 à 54}` (publié), pour la démo.
 
 ## Pilotage du scénario (hors contrat)
 - POST /_mock/reset : remet l'état de départ.

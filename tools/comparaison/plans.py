@@ -2,7 +2,7 @@
 
 Seulement les cas de planification, sans conversation : chaque situation est donnée à l'identique
 aux deux démarches, et la même fonction note les deux plans. L'agent planificateur n'a pas changé
-depuis le commit `7a0f3e5` (`AGENT_UNCHANGED`, vérifié au lancement et par un test) : il est donc
+depuis le commit `7a0f3e5` (`AGENT_UNCHANGED`, vérifié au lancement) : il est donc
 appelé depuis le code actuel. Mode d'emploi : tools/comparaison/README.md.
 """
 

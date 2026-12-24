@@ -11,10 +11,6 @@
   {% block head %}{% endblock %}
 </head>
 <body class="{% block layout %}{{ "owner" }}{% endblock %}">
-  {% if demo_mode or auth_disabled %}<div class="top-banners">
-  {% if demo_mode %}<p class="demo-banner" role="note">{{ t("demo.banner") }}{% if can_leave_demo and self.layout() == "owner" %} <a href="/parametres">{{ t("settings.demo.leave") }}</a>{% endif %}</p>{% endif %}
-  {% if auth_disabled %}<p class="demo-banner auth-off-banner" role="alert">{{ t("auth.disabled_banner") }}</p>{% endif %}
-  </div>{% endif %}
   {% block header %}
   <div class="sidebar">
   <header class="site-header">

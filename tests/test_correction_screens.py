@@ -12,6 +12,7 @@ from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import Punch, PunchCorrection, PunchKind, Worker
 from atelier.punching import create_worker, punch
+from tests.database import database_url
 from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
@@ -21,7 +22,7 @@ T0 = datetime(2027, 1, 4, 8, 0)  # UTC ; 9 h à l'atelier (Africa/Tunis)
 @pytest.fixture
 def client() -> Iterator[TestClient]:
     app = create_app(
-        database_url="sqlite://", clock=lambda: T0 + timedelta(days=1), replan_check_seconds=None
+        database_url=database_url(), clock=lambda: T0 + timedelta(days=1), replan_check_seconds=None
     )
     create_all(app.state.engine)
     with app.state.session_factory() as s:

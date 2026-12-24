@@ -9,6 +9,7 @@ est ce que l'application sait en faire :
 Aucune note ici : le relevé (JSON) est noté ensuite par `grading.py`, le même pour les deux.
 """
 
+import importlib
 import json
 import os
 import sys
@@ -21,7 +22,6 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-import atelier.demo as demo
 from atelier import web_chat, web_plan
 from atelier.blockages import close_blockage, open_blockage, open_blockages
 from atelier.chat.tools import ChatToolbox
@@ -55,6 +55,15 @@ from tools.comparaison.meter import DayStoppedError, Meter
 from tools.comparaison.scripted import ScriptedModel
 from tools.comparaison.week_plan import propose
 
+try:
+    import atelier.starting_data as demo
+except ModuleNotFoundError:  # ancienne version : le même module, sous son premier nom
+    demo = importlib.import_module("atelier.demo")
+try:
+    from atelier.guards import require_owner
+except ImportError:  # ancienne version : `ATELIER_AUTH=desactivee` suffit
+    require_owner = None  # type: ignore[assignment]
+
 OLD, NEW = "ancienne", "nouvelle"
 DAY = date(2027, 1, 15)
 START, END = time(8, 10), time(16)
@@ -81,7 +90,8 @@ class DayRun:
         create_all(engine)
         self.s = make_session_factory(engine)()
         self._play_past_week()
-        self.shop = FakeShop(dict.fromkeys(demo.DEMO_SKUS, "active"))
+        skus = demo.STARTING_SKUS if hasattr(demo, "STARTING_SKUS") else demo.DEMO_SKUS
+        self.shop = FakeShop(dict.fromkeys(skus, "active"))
         self.meter = Meter(
             client,
             lambda: self.week.at,
@@ -94,7 +104,9 @@ class DayRun:
         self.app = create_app(
             shop=self.shop, agent_client=lambda: self.meter, replan_check_seconds=None
         )
-        simulate(lambda: self.week.at)  # `create_app` pose sa propre horloge de démo
+        simulate(lambda: self.week.at)  # l'ancien `create_app` pose sa propre horloge
+        if require_owner is not None:  # la connexion n'est pas ce qui est mesuré
+            self.app.dependency_overrides[require_owner] = lambda: None
         self.web = TestClient(
             self.app,
             base_url="http://atelier",

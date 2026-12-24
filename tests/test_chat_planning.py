@@ -32,6 +32,7 @@ from atelier.planning.schemas import PlannedCard, PlanProposal
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.fake_anthropic import FakeClient, Response, connection_error, submit
 from tests.owner import login_owner
 from tests.test_chat import HTMX, ORDER, T0, Script, _seed, act, count, db, say, send, use
@@ -77,7 +78,7 @@ def script() -> Scripts:
 def client(script: Scripts) -> Iterator[TestClient]:
     shop = FakeShop({"H-S": "active"})
     app = create_app(
-        database_url="sqlite://",
+        database_url=database_url(),
         shop=shop,
         clock=lambda: T0 + timedelta(hours=2),
         agent_client=script,

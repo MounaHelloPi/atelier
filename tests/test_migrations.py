@@ -11,12 +11,13 @@ from sqlalchemy.exc import DatabaseError
 
 from atelier.db import make_engine
 from atelier.models import Base
+from tests.database import database_url
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def _upgrade(tmp_path: Path) -> str:
-    url = f"sqlite:///{(tmp_path / 'migr.db').as_posix()}"
+    url = database_url(tmp_path / "migr.db")
     cfg = Config(str(ROOT / "alembic.ini"))
     cfg.set_main_option("script_location", str(ROOT / "migrations"))
     cfg.set_main_option("sqlalchemy.url", url)
@@ -25,7 +26,7 @@ def _upgrade(tmp_path: Path) -> str:
     return url
 
 
-def test_migration_applies_on_empty_sqlite_and_matches_models(tmp_path: Path) -> None:
+def test_migration_applies_on_empty_database_and_matches_models(tmp_path: Path) -> None:
     engine = create_engine(_upgrade(tmp_path))
     with engine.connect() as conn:
         diff = compare_metadata(MigrationContext.configure(conn), Base.metadata)
@@ -42,8 +43,9 @@ def test_migration_installs_append_only_triggers(tmp_path: Path) -> None:
                 "VALUES ('2026-12-01 08:00:00', 'k', 'order', 1, 'owner', '{}')"
             )
         )
-    with pytest.raises(DatabaseError), engine.begin() as conn:
-        conn.execute(text("DELETE FROM event"))
+    for order in ("DELETE FROM event", "UPDATE event SET kind = 'x'", "TRUNCATE event CASCADE"):
+        with pytest.raises(DatabaseError, match="append-only"), engine.begin() as conn:
+            conn.execute(text(order))
     engine.dispose()
 
 
@@ -80,11 +82,11 @@ def test_migration_0011_keeps_cards_already_used(tmp_path: Path) -> None:
         for sql in (
             "INSERT INTO article (id, name) VALUES (1, 'Robe')",
             "INSERT INTO production_order (id, article_id, due_date, urgent, status, instructions)"
-            " VALUES (1, 1, '2027-01-10', 0, 'in_production', '')",
+            " VALUES (1, 1, '2027-01-10', false, 'in_production', '')",
             "INSERT INTO card (id, order_id, kind, quantity, status)"
             " VALUES (7, 1, 'batch', 10, 'done')",
             "INSERT INTO worker (id, code, first_name, active, can_cut)"
-            " VALUES (1, 'W1', 'Test', 1, 0)",
+            " VALUES (1, 'W1', 'Test', true, false)",
             "INSERT INTO punch (worker_id, kind, at, card_id)"
             " VALUES (1, 'card_end', '2027-01-04 08:00:00', 7)",
         ):
@@ -97,7 +99,6 @@ def test_migration_0011_keeps_cards_already_used(tmp_path: Path) -> None:
             (7, 10, None)
         ]
         assert conn.execute(text("SELECT card_id FROM punch")).scalar_one() == 7
-        assert conn.execute(text("PRAGMA foreign_key_check")).all() == []
     engine.dispose()
 
 
@@ -115,7 +116,7 @@ def test_migration_0013_numbers_defects_already_noted(tmp_path: Path) -> None:
             "INSERT INTO article (id, name) VALUES (1, 'Robe')",
             "INSERT INTO variant (id, article_id, sku) VALUES (1, 1, 'ROBE-M')",
             "INSERT INTO production_order (id, article_id, due_date, urgent, status, instructions)"
-            " VALUES (1, 1, '2027-01-10', 0, 'in_production', '')",
+            " VALUES (1, 1, '2027-01-10', false, 'in_production', '')",
             "INSERT INTO defect (id, created_at, order_id, variant_id, rework, scrap)"
             " VALUES (4, '2027-01-04 08:00:00', 1, 1, 2, 0)",
         ):
@@ -152,7 +153,7 @@ def test_migration_0014_upgrades_existing_0013_database(tmp_path: Path) -> None:
     """Base existante arrêtée en 0013, avec des données : la 0014 monte sans rien perdre."""
     from sqlalchemy import inspect
 
-    url = f"sqlite:///{(tmp_path / 'old.db').as_posix()}"
+    url = database_url(tmp_path / "old.db")
     cfg = Config(str(ROOT / "alembic.ini"))
     cfg.set_main_option("script_location", str(ROOT / "migrations"))
     cfg.set_main_option("sqlalchemy.url", url)

@@ -41,11 +41,11 @@ from atelier.models import (
 )
 from atelier.picks import card_ranks
 from atelier.planning.agent import AgentClient, AgentResult, run_agent
-from atelier.planning.learning import clean_reason
 from atelier.planning.moves import Board, fill
 from atelier.planning.planner import build_plan
 from atelier.planning.rules import RulesError, parse_rules
 from atelier.planning.schemas import (
+    NO_WISH,
     CardView,
     NextStep,
     PlannedCard,
@@ -53,6 +53,7 @@ from atelier.planning.schemas import (
     Snapshot,
     UnassignedCard,
     Violation,
+    Wishes,
     WorkerView,
 )
 from atelier.planning.verifier import verify
@@ -66,7 +67,7 @@ from atelier.punching import (
 )
 
 # Règles de la propriétaire : un fichier du dépôt, modifié seulement par une PR passée à l'eval
-# (ADR 0024, ADR 0036). Un texte différent de la version active en base en devient la version
+# (ADR 0024, ADR 0053). Un texte différent de la version active en base en devient la version
 # suivante à la première utilisation, tracée au journal.
 RULES_FILE = Path(__file__).with_name("regles.txt")
 DEFAULT_RULES = RULES_FILE.read_text(encoding="utf-8").strip()
@@ -101,7 +102,7 @@ def active_rules(session: Session, *, actor: str = "system") -> PlanningRules:
     version = last.version + 1 if last is not None else 1
     try:
         # Point de sauvegarde : si un autre écran vient d'enregistrer cette version, seul cet
-        # ajout est annulé, et on lit la sienne. Aucune lecture dedans (verrou SQLite).
+        # ajout est annulé, et on lit la sienne.
         with session.begin_nested():
             return _add_rules(session, rules, version, text, actor=actor)
     except IntegrityError:
@@ -465,15 +466,23 @@ def propose_plan(
 
 
 def plan_by_code(
-    session: Session, *, at: datetime, min_batches: int, actor: str, locale: str = "fr"
+    session: Session,
+    *,
+    at: datetime,
+    min_batches: int,
+    actor: str,
+    locale: str = "fr",
+    wishes: Wishes = NO_WISH,
 ) -> Decision:
     """Plan construit par le code (ADR 0038) : aucun appel au modèle, donc une seule
-    transaction. Même vérification et même trace que l'agent ; `actor` a fait la demande."""
+    transaction. Même vérification et même trace que l'agent ; `actor` a fait la demande.
+    `wishes` : ce qu'elle a demandé en refusant le plan précédent (ADR 0050)."""
     planning = prepare_planning(session, at=at, min_batches=min_batches, actor=actor)
     proposal: PlanProposal | None = None
     error: str | None = None
     try:
-        proposal = build_plan(planning.snapshot, parse_rules(planning.rules_text), locale=locale)
+        rules = parse_rules(planning.rules_text)
+        proposal = build_plan(planning.snapshot, rules, wishes=wishes, locale=locale)
     except RulesError:
         error = "rules"
     violations = verify(planning.snapshot, proposal) if proposal else []
@@ -487,6 +496,7 @@ def plan_by_code(
         payload={
             "source": PlanSource.CODE.value,
             "rules_version": planning.rules_version,
+            "wishes": wishes.model_dump(mode="json"),
             "error": error,
             "snapshot": planning.snapshot.model_dump(mode="json"),
             "proposal": proposal.model_dump(mode="json") if proposal else None,
@@ -577,16 +587,13 @@ def change_assignment(
     at: datetime,
     min_batches: int,
     actor: str,
-    reason: str | None = None,
     locale: str = "fr",
 ) -> None:
     """La propriétaire change une carte du plan proposé ; le code revérifie tout.
     `worker_code` : à qui la donner ; None : la remettre « Sans ouvrière », avec la suite du lot.
-    `position` : place dans la file, les suivantes sont décalées ; None : à la fin.
-    `reason` : motif facultatif, sans prénom, tracé pour le rapport des écarts (ADR 0035)."""
+    `position` : place dans la file, les suivantes sont décalées ; None : à la fin."""
     if plan.status is not PlanStatus.PROPOSED:
         raise ValueError("plan is not pending")
-    reason = clean_reason(session, reason)
     snapshot = build_snapshot(session, at, min_batches=min_batches)
     board = Board(snapshot, plan_as_proposal(plan))
     if card_id not in board.cards:
@@ -606,11 +613,7 @@ def change_assignment(
         entity="plan",
         entity_id=plan.id,
         actor=actor,
-        payload={
-            "card_id": card_id,
-            "reason": reason,
-            **_trace(snapshot, proposal, violations),
-        },
+        payload={"card_id": card_id, **_trace(snapshot, proposal, violations)},
     )
 
 
@@ -622,7 +625,7 @@ def fill_plan(
         raise ValueError("plan is not pending")
     planning = prepare_planning(session, at=at, min_batches=min_batches, actor=actor)
     board = Board(planning.snapshot, plan_as_proposal(plan))
-    fill(board, parse_rules(planning.rules_text))
+    fill(board, parse_rules(planning.rules_text), wishes_of(session, plan))
     proposal = board.proposal(locale)
     violations = verify(planning.snapshot, proposal)
     if violations:
@@ -736,12 +739,73 @@ def invalidate_plan(
     )
 
 
-def reject_plan(session: Session, plan: Plan, *, actor: str) -> None:
+def reject_plan(session: Session, plan: Plan, *, actor: str, wish: Wishes | None = None) -> None:
+    """`wish` : ce qui n'allait pas, tracé avec le refus."""
     if plan.status is not PlanStatus.PROPOSED:
         raise ValueError("plan is not pending")
     plan.status = PlanStatus.REJECTED
     session.flush()
-    record_event(session, kind="plan.rejected", entity="plan", entity_id=plan.id, actor=actor)
+    record_event(
+        session,
+        kind="plan.rejected",
+        entity="plan",
+        entity_id=plan.id,
+        actor=actor,
+        payload={"wish": wish.model_dump(mode="json")} if wish is not None else {},
+    )
+
+
+def wishes_of(session: Session, plan: Plan) -> Wishes:
+    """Demandes dont ce plan tient compte ; aucune pour un plan fait à la main ou par l'agent."""
+    if plan.decision_event_id is None:
+        return NO_WISH
+    payload: dict[str, Any] = session.get_one(Event, plan.decision_event_id).payload
+    return Wishes.model_validate(payload.get("wishes", {}))
+
+
+def refuse_and_replan(
+    session: Session,
+    plan: Plan,
+    wish: Wishes,
+    *,
+    at: datetime,
+    min_batches: int,
+    actor: str,
+    locale: str = "fr",
+) -> Decision:
+    """Refuse le plan et en refait un avec ce que la propriétaire demande (ADR 0050), en plus de
+    ses demandes précédentes. `ValueError` : commande ou ouvrière qui n'est pas dans l'atelier."""
+    snapshot = build_snapshot(session, at, min_batches=min_batches)
+    orders = {c.order_id for c in snapshot.cards}
+    present = {w.code for w in snapshot.workers if w.present}
+    if wish == NO_WISH or set(wish.first_orders) - orders or set(wish.spared_workers) - present:
+        raise ValueError("unknown wish")
+    wishes = wishes_of(session, plan).then(wish)
+    reject_plan(session, plan, actor=actor, wish=wish)
+    return plan_by_code(
+        session, at=at, min_batches=min_batches, actor=actor, locale=locale, wishes=wishes
+    )
+
+
+def already_refused(session: Session, plan: Plan) -> bool:
+    """Vrai si la propriétaire a déjà refusé ce même plan depuis le dernier plan validé : mêmes
+    cartes, aux mêmes ouvrières, dans le même ordre."""
+
+    def content(p: Plan) -> tuple[set[tuple[int, int, int]], set[int]]:
+        given = {(a.card_id, a.worker_id, a.position) for a in p.assignments}
+        return given, {u["card_id"] for u in p.unassigned}
+
+    followed = current_plan(session)
+    refused = (
+        session.query(Plan)
+        .join(Event, (Event.entity_id == Plan.id) & (Event.entity == "plan"))
+        .filter(
+            Event.kind == "plan.rejected",
+            Plan.id < plan.id,
+            Plan.id > (followed.id if followed else 0),
+        )
+    )
+    return any(content(p) == content(plan) for p in refused)
 
 
 @dataclass(frozen=True)

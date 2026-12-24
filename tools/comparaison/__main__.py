@@ -12,6 +12,8 @@ import sys
 import tarfile
 import tempfile
 import uuid
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from datetime import datetime
 from io import TextIOWrapper
 from pathlib import Path
@@ -21,6 +23,7 @@ from atelier.config import load_settings
 from tools.comparaison.day import NEW, OLD
 from tools.comparaison.report import render, totals
 from tools.eval.report import CACHE_WRITE, PRICES, cost
+from tools.scratch_database import scratch_database
 
 ROOT = Path(__file__).resolve().parents[2]
 # Dernier `master` où l'agent construisait tous les plans, juste avant l'ADR 0038 (PR 107 à 110).
@@ -50,6 +53,12 @@ def old_source(target: Path) -> Path:
     return target / "src"
 
 
+@contextmanager
+def _scratch_url() -> Iterator[str]:
+    with scratch_database() as engine:
+        yield engine.url.render_as_string(hide_password=False)
+
+
 def play(
     mode: str,
     source: Path,
@@ -62,6 +71,12 @@ def play(
 ) -> dict[str, Any] | None:
     """Joue une journée dans un processus à part, sur une base neuve ; None si rien n'est relevé."""
     folder.mkdir(parents=True)
+    if mode == OLD:  # cette version tourne sur SQLite, la nouvelle sur PostgreSQL seul
+        database: AbstractContextManager[str] = nullcontext(
+            f"sqlite:///{(folder / 'atelier.db').as_posix()}"
+        )
+    else:
+        database = _scratch_url()
     output, config = folder / "releve.json", folder / "config.json"
     price_in, price_out, price_read = PRICES[model]
     settings = {
@@ -80,14 +95,16 @@ def play(
     env |= {
         "PYTHONPATH": os.pathsep.join([str(source), str(ROOT)]),
         "PYTHONUTF8": "1",
-        "DATABASE_URL": f"sqlite:///{(folder / 'atelier.db').as_posix()}",
-        "ATELIER_DEMO_NOW": "2027-01-15T08:10",
-        "ATELIER_AUTH": "desactivee",
         "ATELIER_AGENT_MODEL": model,
     }
-    subprocess.run(
-        [sys.executable, "-m", "tools.comparaison.day", str(config)], cwd=folder, env=env
-    )
+    if mode == OLD:  # réglages retirés depuis (ADR 0052)
+        env |= {"ATELIER_DEMO_NOW": "2027-01-15T08:10", "ATELIER_AUTH": "desactivee"}
+    with database as url:
+        subprocess.run(
+            [sys.executable, "-m", "tools.comparaison.day", str(config)],
+            cwd=folder,
+            env=env | {"DATABASE_URL": url},
+        )
     if not output.is_file():
         return None
     day: dict[str, Any] = json.loads(output.read_text(encoding="utf-8"))

@@ -1,15 +1,22 @@
 """Planificateur en code (tâche 7.2, ADR 0038) : priorités, choix, alertes, règles du fichier."""
 
 import random
-from dataclasses import replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
 import pytest
 
 from atelier.planning.planner import build_plan
-from atelier.planning.rules import Criterion, Rules, RulesError, parse_rules, render_rules
-from atelier.planning.schemas import CardView, NextStep, PlanProposal, Snapshot, WorkerView
+from atelier.planning.rules import Criterion, Rules, RulesError, parse_rules
+from atelier.planning.schemas import (
+    NO_WISH,
+    CardView,
+    NextStep,
+    PlanProposal,
+    Snapshot,
+    Wishes,
+    WorkerView,
+)
 from atelier.planning.service import DEFAULT_RULES
 from atelier.planning.verifier import verify
 from tools.eval.cases import Case, load_cases
@@ -48,9 +55,11 @@ def cutting(card_id: int, **extra: Any) -> CardView:
     return card(card_id, **(base | {"estimated_minutes": None} | extra))
 
 
-def plan(cards: list[CardView], *workers: WorkerView, rules: Rules = RULES) -> PlanProposal:
+def plan(
+    cards: list[CardView], *workers: WorkerView, rules: Rules = RULES, wishes: Wishes = NO_WISH
+) -> PlanProposal:
     snapshot = Snapshot(at=AT, workers=list(workers) or [worker()], cards=cards)
-    proposal = build_plan(snapshot, rules)
+    proposal = build_plan(snapshot, rules, wishes=wishes)
     assert verify(snapshot, proposal) == []
     return proposal
 
@@ -156,15 +165,15 @@ def test_delay_counts_the_work_that_follows_the_cut() -> None:
     assert plan([shared], worker(), worker("C02")).alerts == []
 
 
-# Critère facultatif « même ouvrière » (ADR 0041) ------------------------------------------
-SAME = replace(RULES, same_worker=True)
+# Demande « un lot change trop de mains » (ADR 0050) ---------------------------------------
+SAME = Wishes(same_worker=True)
 
 
-def test_next_step_stays_with_the_same_worker_only_when_the_rule_is_written() -> None:
+def test_next_step_stays_with_the_same_worker_only_when_asked() -> None:
     cards = [card(1, order_id=1), card(2, order_id=1, operation="FIN", step=2)]
     team = [worker(operations=["ASM", "FIN"]), worker("C02", operations=["FIN"])]
     assert order_of(plan(cards, *team), "C02") == [2]
-    assert order_of(plan(cards, *team, rules=SAME), "C01") == [1, 2]
+    assert order_of(plan(cards, *team, wishes=SAME), "C01") == [1, 2]
 
 
 def test_finished_step_counts_too() -> None:
@@ -174,14 +183,14 @@ def test_finished_step_counts_too() -> None:
     ]
     team = [worker(operations=["FIN"]), worker("C02", operations=["FIN"])]
     assert order_of(plan(cards, *team), "C02") == [2]
-    assert order_of(plan(cards, *team, rules=SAME), "C01") == [1, 2]
+    assert order_of(plan(cards, *team, wishes=SAME), "C01") == [1, 2]
 
 
 @pytest.mark.parametrize("change", [{"present": False}, {"operations": ["ASM"]}])
 def test_absent_or_unskilled_worker_does_not_keep_the_batch(change: dict[str, Any]) -> None:
     cards = [card(2, operation="FIN", step=2, previous_worker="C01")]
     team = [worker(**({"operations": ["FIN"]} | change)), worker("C02", operations=["FIN"])]
-    assert order_of(plan(cards, *team, rules=SAME), "C02") == [2]
+    assert order_of(plan(cards, *team, wishes=SAME), "C02") == [2]
 
 
 def test_threatened_due_date_goes_to_who_finishes_first() -> None:
@@ -191,7 +200,7 @@ def test_threatened_due_date_goes_to_who_finishes_first() -> None:
         card(2, operation="FIN", step=2, previous_worker="C01", due_date=today),
     ]
     team = [worker(operations=["FIN"]), worker("C02", operations=["FIN"])]
-    assert order_of(plan(cards, *team, rules=SAME), "C02") == [2]
+    assert order_of(plan(cards, *team, wishes=SAME), "C02") == [2]
 
 
 # Règles du fichier ------------------------------------------------------------------------
@@ -199,21 +208,10 @@ def test_rules_of_the_repository_are_understood() -> None:
     assert RULES.ranking == (Criterion.URGENT, Criterion.DUE_DATE)
 
 
-def test_same_worker_is_known_but_not_in_service() -> None:
-    assert not RULES.same_worker
-
-
-@pytest.mark.parametrize("ranking", [RULES.ranking, RULES.ranking[::-1]])
-@pytest.mark.parametrize("same_worker", [False, True])
-def test_rules_written_by_the_code_are_read_back(
-    ranking: tuple[Criterion, ...], same_worker: bool
-) -> None:
-    rules = Rules(ranking=ranking, same_worker=same_worker)
-    assert parse_rules(render_rules(rules)) == rules
-
-
-def test_code_writes_the_file_of_the_repository() -> None:
-    assert render_rules(RULES) == DEFAULT_RULES
+def test_due_date_can_come_before_urgency() -> None:
+    others = DEFAULT_RULES.splitlines()[2:]
+    text = ["1. Échéance la plus proche d'abord.", "2. Puis commande urgente.", *others]
+    assert parse_rules("\n".join(text)).ranking == RULES.ranking[::-1]
 
 
 def test_numbers_case_accents_and_spaces_do_not_matter() -> None:
@@ -297,14 +295,16 @@ def random_workshop(rng: random.Random) -> Snapshot:
     return Snapshot.model_validate({"at": AT, "workers": workers, "cards": cards})
 
 
-@pytest.mark.parametrize("rules", [RULES, SAME], ids=["en service", "même ouvrière"])
-def test_random_workshops_are_never_refused_and_ready_urgent_work_never_waits(rules: Rules) -> None:
+@pytest.mark.parametrize("wishes", [NO_WISH, SAME], ids=["en service", "même ouvrière"])
+def test_random_workshops_are_never_refused_and_ready_urgent_work_never_waits(
+    wishes: Wishes,
+) -> None:
     rng = random.Random(20270115)
     for _ in range(1000):
         snapshot = random_workshop(rng)
-        proposal = build_plan(snapshot, rules)
+        proposal = build_plan(snapshot, RULES, wishes=wishes)
         assert verify(snapshot, proposal) == [], snapshot
-        assert build_plan(snapshot, rules) == proposal
+        assert build_plan(snapshot, RULES, wishes=wishes) == proposal
         cards = {c.id: c for c in snapshot.cards}
         for w in snapshot.workers:
             queue = [cards[i] for i in order_of(proposal, w.code)]
@@ -315,3 +315,35 @@ def test_random_workshops_are_never_refused_and_ready_urgent_work_never_waits(ru
                 if urgent.urgent:
                     before = own[: own.index(urgent)]
                     assert all(c.urgent for c in before), snapshot
+
+
+# Demandes faites en refusant un plan (ADR 0050) ----------------------------------------------
+def test_asked_order_comes_before_an_urgent_one_but_not_before_started_work() -> None:
+    cards = [card(1, status="in_progress"), card(2, urgent=True), card(3)]
+    me = worker(current_card_id=1)
+    assert order_of(plan(cards, me)) == [1, 2, 3]
+    assert order_of(plan(cards, me, wishes=Wishes(first_orders=[3]))) == [1, 3, 2]
+
+
+def test_spared_worker_keeps_only_what_nobody_else_can_do() -> None:
+    cards = [card(1), card(2), card(3, operation="FIN")]
+    workers = [worker("C01", operations=["ASM", "FIN"]), worker("C02")]
+    wishes = Wishes(spared_workers=["C01"])
+    assert order_of(plan(cards, *workers, wishes=wishes), "C01") == [3]
+    assert order_of(plan(cards, *workers, wishes=wishes), "C02") == [1, 2]
+
+
+def test_same_worker_can_be_asked_for_one_plan() -> None:
+    cards = [
+        card(1, order_id=1, estimated_minutes=60),
+        card(2, order_id=1, step=2, operation="FIN", estimated_minutes=30),
+    ]
+    workers = [worker(c, operations=["ASM", "FIN"]) for c in ("C01", "C02")]
+    assert order_of(plan(cards, *workers)) == [1]
+    assert order_of(plan(cards, *workers, wishes=Wishes(same_worker=True))) == [1, 2]
+
+
+def test_a_second_refusal_keeps_the_first_wish() -> None:
+    first = Wishes(first_orders=[1], spared_workers=["C01"])
+    both = first.then(Wishes(first_orders=[2], same_worker=True))
+    assert both == Wishes(first_orders=[2, 1], spared_workers=["C01"], same_worker=True)

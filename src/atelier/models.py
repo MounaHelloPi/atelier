@@ -25,7 +25,7 @@ from atelier.clock import simulated
 
 
 def utcnow() -> datetime:
-    """Heure des lignes et du journal ; celle de la démo en mode démo (ADR 0030)."""
+    """Heure des lignes et du journal ; celle des données de départ pendant qu'on les joue."""
     return simulated() or datetime.now(UTC).replace(tzinfo=None)
 
 
@@ -106,7 +106,9 @@ class Article(Base):
     __tablename__ = "article"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
-    variants: Mapped[list["Variant"]] = relationship(back_populates="article")
+    variants: Mapped[list["Variant"]] = relationship(
+        order_by="Variant.id", back_populates="article"
+    )
 
 
 class Variant(Base):
@@ -154,7 +156,9 @@ class ProductionOrder(Base):
     status: Mapped[OrderStatus] = mapped_column(_enum(OrderStatus), default=OrderStatus.DRAFT)
     instructions: Mapped[str] = mapped_column(Text, default="")
     article: Mapped[Article] = relationship()
-    lines: Mapped[list["OrderLine"]] = relationship(cascade="all, delete-orphan")
+    lines: Mapped[list["OrderLine"]] = relationship(
+        order_by="OrderLine.id", cascade="all, delete-orphan"
+    )
     steps: Mapped[list["OrderStep"]] = relationship(
         order_by="OrderStep.position", cascade="all, delete-orphan", back_populates="order"
     )
@@ -215,7 +219,7 @@ class Card(Base):
         CheckConstraint("cut_quantity >= 0", name="ck_card_cut_quantity"),
         CheckConstraint("estimated_minutes > 0", name="ck_card_estimated_minutes"),
         # Ne vise que les lots : batch_number est NULL sur coupe et retouche, et NULL est
-        # toujours distinct dans SQLite et PostgreSQL.
+        # toujours distinct dans PostgreSQL.
         UniqueConstraint(
             "order_id", "variant_id", "operation_id", "batch_number", name="uq_card_batch"
         ),
@@ -290,14 +294,12 @@ class Plan(Base):
             "uq_plan_one_proposed",
             "status",
             unique=True,
-            sqlite_where=text("status = 'proposed'"),
             postgresql_where=text("status = 'proposed'"),
         ),
         Index(
             "uq_plan_one_validated",
             "status",
             unique=True,
-            sqlite_where=text("status = 'validated'"),
             postgresql_where=text("status = 'validated'"),
         ),
     )
@@ -361,7 +363,9 @@ class Shipment(Base):
     entered_at: Mapped[datetime] = mapped_column(DateTime)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime)
     order: Mapped[ProductionOrder] = relationship()
-    lines: Mapped[list["ShipmentLine"]] = relationship(back_populates="shipment")
+    lines: Mapped[list["ShipmentLine"]] = relationship(
+        order_by="ShipmentLine.id", back_populates="shipment"
+    )
 
 
 class ShipmentLine(Base):
@@ -498,7 +502,7 @@ class Machine(Base):
 
 
 class Setting(Base):
-    """Réglage choisi à l'écran « Paramètres » (ADR 0044)."""
+    """Réglage choisi à l'écran « Paramètres » (ADR 0049)."""
 
     __tablename__ = "setting"
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -560,7 +564,6 @@ class ChatCard(Base):
             "uq_chat_card_one_pending",
             "status",
             unique=True,
-            sqlite_where=text("status = 'pending'"),
             postgresql_where=text("status = 'pending'"),
         ),
     )

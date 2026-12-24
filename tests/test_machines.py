@@ -23,6 +23,7 @@ from atelier.machines import (
 from atelier.main import create_app
 from atelier.models import BlockageCause, Card, CardKind, Event, Machine
 from atelier.planning.service import build_snapshot, manual_plan, validate_plan
+from tests.database import database_url
 from tests.owner import login_owner
 from tests.test_blockages import NOW, _plan, _workshop
 
@@ -121,7 +122,7 @@ def test_every_change_is_in_the_journal_once(session: Session) -> None:
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    app = create_app(database_url="sqlite://", clock=lambda: NOW, replan_check_seconds=None)
+    app = create_app(database_url=database_url(), clock=lambda: NOW, replan_check_seconds=None)
     create_all(app.state.engine)
     with TestClient(app) as c:
         login_owner(c)

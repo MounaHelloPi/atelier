@@ -17,6 +17,7 @@ from atelier.guards import RefusalLimiter
 from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import Base, Event, Operation
+from tests.database import database_url
 from tests.owner import TEST_HASH, TEST_PASSWORD, define_owner_password, login_owner
 
 FORM = {"Content-Type": "application/x-www-form-urlencoded"}
@@ -37,7 +38,7 @@ def no_wait(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 @pytest.fixture
 def app() -> FastAPI:
-    application = create_app("sqlite://", replan_check_seconds=None)
+    application = create_app(database_url(), replan_check_seconds=None)
     create_all(application.state.engine)
     return application
 

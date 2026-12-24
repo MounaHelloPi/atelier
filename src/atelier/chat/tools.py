@@ -19,6 +19,7 @@ from atelier.chat.changes import (
 from atelier.chat.drafts import CardRefusedError, OrderDraft, _Draft, order_errors, order_request
 from atelier.clock import workshop_day
 from atelier.cutting import CuttingRefusedError, propose_batch_sizes, record_cut
+from atelier.db import trial
 from atelier.home import order_decision
 from atelier.i18n import translate
 from atelier.models import (
@@ -413,7 +414,7 @@ class ChatToolbox:
         montre : ce qui a été compris, les effets de bord et ce qui reste sans ouvrière."""
         if self.has_proposal:
             return ONE_PROPOSAL, True
-        try:
+        with trial(session):
             result = apply_changes(
                 session,
                 self._shop,
@@ -423,8 +424,6 @@ class ChatToolbox:
                 actor="chat",
                 locale=self._locale,
             ).result
-        finally:
-            session.rollback()
         self.draft = ChangesDraft(changes=request.changes, result=result)
         shown = {
             "carte": "préparée, pas encore enregistrée : la propriétaire doit la valider",
@@ -456,16 +455,12 @@ class ChatToolbox:
             sheet_request(session, draft)
         elif isinstance(draft, CutDraft):
             sizes = draft.batch_sizes or propose_batch_sizes(draft.cut_quantity, self._batch_size)
-            try:  # essai complet, puis rien n'est gardé : la carte montre les lots exacts
+            with trial(session):  # la carte montre les lots exacts
                 save_cut(session, draft, batch_sizes=sizes, actor="chat")
-            finally:
-                session.rollback()
             draft = draft.model_copy(update={"batch_sizes": sizes})
         elif isinstance(draft, ShipmentDraft):
-            try:  # essai sans appel à la boutique, puis rien n'est gardé
+            with trial(session):  # sans appel à la boutique
                 validate_shipment_of(session, draft, actor="chat", choice=ShipmentChoice.ALL)
-            finally:
-                session.rollback()
         else:
             waiting_plan(session, draft)
         self.draft = draft

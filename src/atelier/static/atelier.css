@@ -210,6 +210,8 @@ a.row:hover { background: var(--muted); }
   .tiles { grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
   .tile { padding: 0.875rem 1rem; }
   .people .line { flex-wrap: wrap; }
+  .setting .line { flex-wrap: wrap; }
+  .setting .line .grow { flex: 1 0 100%; }
   .people .line .grow { flex: 1 1 9rem; }
   .people .fallback { padding-left: 1.125rem; }
 }
@@ -441,6 +443,7 @@ a.job:focus-visible, .job:target { outline: 3px solid var(--focus); outline-offs
 form.punch-form { display: grid; gap: 1rem; max-width: 44rem; margin: 1rem auto; }
 .punch-form label { display: flex; margin: 0; font-size: 1.5rem; }
 .punch-form input { font-size: 2.5rem; min-height: 4.5rem; letter-spacing: 0.1em; width: 100%; text-align: center; }
+.setup-form p { margin: 0; }
 .punch-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
 .punch-actions button { min-height: 5.5rem; font-size: 1.6rem; }
 .punch-actions button:not(.quiet), .punch-actions button:only-child { grid-column: 1 / -1; }
@@ -575,13 +578,6 @@ button:disabled { opacity: 0.6; cursor: wait; }
 @media (max-width: 760px) { .chat-side { width: 100vw; border: 0; } }
 @media (min-width: 1100px) { .owner:has(.chat-side:popover-open) { padding-right: 25rem; } }
 
-/* Mode démo (ADR 0030) et connexion désactivée (ADR 0034) : une seule bande fine, sur toute
-   la largeur, au-dessus du menu et du chat ; même taille sur les écrans de poste. */
-.top-banners { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; padding: 0.25rem 1rem; background: var(--card); border-bottom: 1px solid var(--hairline); font-size: 0.875rem; }
-.top-banners .demo-banner { margin: 0; padding: 0; border: 0; background: none; color: var(--soft-ink); font-size: 0.875rem; font-weight: 400; text-align: center; }
-.top-banners .auth-off-banner { color: var(--danger); font-weight: 600; }
-.top-banners .auth-off-banner::before { content: "\25CF\00A0"; }
-
 /* Démarche guidée (ADR 0031) : une action principale par écran, en grand. */
 .guide { margin-bottom: 1rem; }
 .guide p { margin: 0 0 0.75rem; }
@@ -590,7 +586,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .action.quiet { background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .urgent-form { display: block; }
 .day-list.urgent-choice > li { padding: 0; background: none; box-shadow: none; }
-.urgent-choice button { display: grid; gap: 0.25rem; width: 100%; margin: 0; padding: 1rem 1.25rem; border-radius: var(--radius); text-align: left; }
+.urgent-choice :is(button, .action) { display: grid; gap: 0.25rem; width: 100%; margin: 0; padding: 1rem 1.25rem; border-radius: var(--radius); text-align: left; }
 .day-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 1.5rem; padding: 1rem; list-style: none; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
 .day-steps li { position: relative; }
 .day-steps li:not(:last-child)::after { content: ""; position: absolute; top: 0.7rem; left: 2rem; right: 0.5rem; height: 2px; background: var(--hairline); }

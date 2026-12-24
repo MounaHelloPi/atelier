@@ -16,10 +16,27 @@ jobs:
   qualite-et-tests:
     name: Qualité et tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     env:
       # Aucun secret en CI : un appel au vrai modèle doit échouer, jamais facturer.
       ANTHROPIC_API_KEY: ""
+      # Chaque test crée ses propres bases sur ce serveur jetable (ADR 0054).
+      ATELIER_TEST_DATABASE_URL: postgresql+psycopg://atelier@localhost:5432/postgres
+    services:
+      postgres:
+        # Même version et mêmes réglages que compose.yaml.
+        image: postgres:17
+        env:
+          POSTGRES_USER: atelier
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_INITDB_ARGS: --locale=C --encoding=UTF8
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U atelier"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v7
 

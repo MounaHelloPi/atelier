@@ -17,11 +17,11 @@ import sys
 from datetime import timedelta
 
 from sqlalchemy import select, update
-from sqlalchemy.exc import OperationalError, SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from atelier.config import load_settings
-from atelier.db import make_engine, make_session_factory
+from atelier.db import is_missing_table, make_engine, make_session_factory
 from atelier.events import record_event
 from atelier.i18n import translate
 from atelier.models import OwnerCredential, OwnerSession, utcnow
@@ -33,6 +33,8 @@ SCRYPT_P = 1
 # Le défaut d'OpenSSL (32 Mo) refuse n=2**15, r=8 : il faut 128 * n * r octets et un peu plus.
 SCRYPT_MAXMEM = 64 * 1024 * 1024
 SALT_BYTES = 16
+# Un seul compte, donc une seule ligne : deux créations au même instant se heurtent sur ce numéro.
+OWNER_ID = 1
 KEY_BYTES = 64
 MIN_LENGTH = 10
 PREFIX = "scrypt"
@@ -145,13 +147,28 @@ def set_owner_password(session: Session, password_hash: str) -> None:
         existing[0].password_hash = password_hash
         existing[0].set_at = now
     else:
-        session.add(OwnerCredential(password_hash=password_hash, set_at=now))
+        session.add(OwnerCredential(id=OWNER_ID, password_hash=password_hash, set_at=now))
     session.execute(
         update(OwnerSession).where(OwnerSession.closed_at.is_(None)).values(closed_at=now)
     )
     session.flush()
     record_event(session, kind="owner_password_set", entity="owner", entity_id=0, actor="owner")
     session.flush()
+
+
+def create_owner_password(session: Session, password_hash: str) -> bool:
+    """Premier mot de passe, depuis l'écran (ADR 0051). Faux si un mot de passe existe déjà, même
+    créé au même instant par un autre envoi : il n'est jamais remplacé."""
+    if owner_password_hash(session) is not None:
+        return False
+    session.add(OwnerCredential(id=OWNER_ID, password_hash=password_hash, set_at=utcnow()))
+    try:
+        session.flush()
+    except IntegrityError:
+        session.rollback()
+        return False
+    record_event(session, kind="owner_password_set", entity="owner", entity_id=0, actor="owner")
+    return True
 
 
 # Fin de session (ADR 0040) : sans action pendant IDLE_MINUTES, et au plus tard SESSION_HOURS
@@ -238,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
     except SQLAlchemyError as exc:
         # Ni trace, ni requête, ni paramètres : le haché y figurerait.
         key = "auth.error.db_generic"
-        if isinstance(exc, OperationalError) and "no such table" in str(exc.orig or ""):
+        if is_missing_table(exc):
             key = "auth.error.db_not_migrated"
         print(translate(locale, key), file=sys.stderr)
         return 1
@@ -246,6 +263,9 @@ def main(argv: list[str] | None = None) -> int:
         del value
         engine.dispose()
     print(translate(locale, "auth.password_set"))
+    # L'adresse dit quelle base a changé, sans son mot de passe.
+    address = engine.url.render_as_string()
+    print(translate(locale, "auth.password_set_where", database=address))
     if (os.environ.get(HASH_ENV) or "").strip():
         print(translate(locale, "auth.env_overrides"))
     return 0

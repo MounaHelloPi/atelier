@@ -3,37 +3,30 @@
 import os
 import sys
 from dataclasses import dataclass, field
-from datetime import datetime
 
-# Début de la démo choisie à l'écran (ADR 0044) : toujours le même, pour la même semaine.
-DEMO_START = datetime(2027, 1, 15, 9, 0)
-# Références de la semaine de démo, connues aussi de la boutique factice.
+# Références des données de départ, connues aussi de la boutique factice.
 WEEK_SKUS = ("HOOD-MOL-BLEU-48", "PANT-CRE-NOIR-40", "VEST-MOL-NUIT-50")
-# Article à commander pendant la démo : la boutique a toutes ses références, l'atelier une seule.
+# Article sans commande au départ : la boutique a toutes ses références, l'atelier une seule.
 WIDE_SKUS = tuple(
     f"PANT-LARGE-{color}-{size}"
     for color in ("BLANC", "NOIR", "BLEU")
     for size in (46, 48, 50, 52, 54)
 )
-DEMO_SKUS = (*WEEK_SKUS, *WIDE_SKUS)
+STARTING_SKUS = (*WEEK_SKUS, *WIDE_SKUS)
 
 
 @dataclass(frozen=True)
 class Settings:
     database_url: str
     locale: str
-    demo_skus: tuple[str, ...] = ()
+    shop_skus: tuple[str, ...] = ()
     median_min_batches: int = 5
     default_batch_size: int = 10
     agent_model: str = "claude-sonnet-5-5"
     agent_max_steps: int = 6
     exit_replan_minutes: int = 30
     timezone: str = "Africa/Tunis"
-    # Mode démo (ADR 0030) : heure de l'atelier au démarrage ; None = heure réelle.
-    demo_now: datetime | None = None
     shop_url: str | None = None
-    # Connexion de la propriétaire coupée (ADR 0034 point 7) : plan B du mode démo seulement.
-    auth_disabled: bool = False
     # Secret : jamais affiché, ni dans `repr` (journaux d'erreur) ni dans le journal.
     shop_api_key: str | None = field(default=None, repr=False)
 
@@ -53,33 +46,17 @@ def _positive_int(name: str, default: int) -> int:
     return value
 
 
-def _demo_now() -> datetime | None:
-    raw = os.environ.get("ATELIER_DEMO_NOW")
-    if not raw:
-        return None
-    try:
-        value = datetime.fromisoformat(raw)
-    except ValueError as exc:
-        raise SettingsError(f"ATELIER_DEMO_NOW must be like 2027-01-15T09:00, got {raw!r}") from exc
-    if value.tzinfo is not None:
-        raise SettingsError("ATELIER_DEMO_NOW is a workshop local time, without an offset")
-    return value
+# Base de l'atelier de Docker, vue du poste (`compose.yaml`) : une commande lancée hors de Docker
+# agit sur le même atelier, jamais sur une base à part (ADR 0054).
+DEFAULT_DATABASE_URL = "postgresql+psycopg://atelier:atelier@127.0.0.1:5433/atelier"
 
 
-AUTH_VALUES = ("active", "desactivee")
-
-
-def _auth_disabled(locale: str, demo_now: datetime | None) -> bool:
-    """`ATELIER_AUTH` : `active` par défaut ; `desactivee` refusée hors mode démo, comme une
-    valeur inconnue (ADR 0034 point 7). Message du catalogue : il s'affiche au démarrage."""
-    from atelier.i18n import translate
-
-    raw = (os.environ.get("ATELIER_AUTH") or "active").strip()
-    if raw not in AUTH_VALUES:
-        raise SettingsError(translate(locale, "auth.error.auth_unknown", value=raw))
-    if raw == "desactivee" and demo_now is None:
-        raise SettingsError(translate(locale, "auth.error.auth_outside_demo"))
-    return raw == "desactivee"
+def _database_url() -> str:
+    url = os.environ.get("DATABASE_URL") or DEFAULT_DATABASE_URL
+    if not url.startswith("postgresql+psycopg://"):
+        # L'adresse n'est pas répétée : elle peut contenir un mot de passe.
+        raise SettingsError("DATABASE_URL must start with postgresql+psycopg://")
+    return url
 
 
 MODEL_KEY = "ANTHROPIC_API_KEY"
@@ -115,17 +92,12 @@ def load_settings() -> Settings:
     shop_api_key = os.environ.get("ATELIER_SHOP_API_KEY") or None
     if shop_url and not shop_api_key:
         raise SettingsError("ATELIER_SHOP_URL is set but ATELIER_SHOP_API_KEY is missing")
-    demo_now = _demo_now()
-    locale = os.environ.get("ATELIER_LOCALE") or "fr"
-    auth_disabled = _auth_disabled(locale, demo_now)
-    demo_skus = tuple(
-        sku.strip() for sku in os.environ.get("ATELIER_DEMO_SKUS", "").split(",") if sku.strip()
+    shop_skus = tuple(
+        sku.strip() for sku in os.environ.get("ATELIER_SHOP_SKUS", "").split(",") if sku.strip()
     )
     return Settings(
-        demo_now=demo_now,
-        database_url=os.environ.get("DATABASE_URL") or "sqlite:///./atelier.db",
-        locale=locale,
-        auth_disabled=auth_disabled,
+        database_url=_database_url(),
+        locale=os.environ.get("ATELIER_LOCALE") or "fr",
         # Nombre de lots mesurés d'une opération avant de remplacer l'estimation par la médiane.
         median_min_batches=_positive_int("ATELIER_MEDIAN_MIN_BATCHES", 5),
         # Taille de lot proposée après la coupe ; la propriétaire ajuste à l'écran.
@@ -142,6 +114,6 @@ def load_settings() -> Settings:
         shop_url=shop_url,
         shop_api_key=shop_api_key,
         # SKU fictifs acceptés par l'adaptateur en mémoire, séparés par des virgules.
-        # En mode démo, ceux de la semaine fictive, pour que ses envois puissent partir.
-        demo_skus=demo_skus or (DEMO_SKUS if demo_now else ()),
+        # Par défaut, ceux des données de départ, pour que leurs envois puissent partir.
+        shop_skus=shop_skus or STARTING_SKUS,
     )

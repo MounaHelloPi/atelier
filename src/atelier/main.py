@@ -5,17 +5,9 @@ Pas d'application créée à l'import : aucune base n'est ouverte par un simple 
 
 import asyncio
 import logging
-import time
-from collections.abc import AsyncIterator, Callable, Iterator
-from contextlib import (
-    AbstractAsyncContextManager,
-    AbstractContextManager,
-    asynccontextmanager,
-    contextmanager,
-    suppress,
-)
-from dataclasses import replace
-from datetime import datetime, timedelta
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager, suppress
+from datetime import datetime
 from functools import partial
 from pathlib import Path
 from urllib.parse import urlencode
@@ -25,28 +17,26 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import Engine, func, inspect, select
-from sqlalchemy.orm import Session
+from sqlalchemy import Engine
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException
 
-from atelier.clock import from_local, running_at, set_workshop_timezone, simulate, utc_now
-from atelier.config import DEMO_SKUS, DEMO_START, Settings, load_settings
+from atelier.clock import set_workshop_timezone, utc_now
+from atelier.config import Settings, load_settings
 from atelier.db import make_engine, make_session_factory
-from atelier.demo_mode import DemoMode, DemoSwitch, demo_path
-from atelier.events import record_event
 from atelier.guards import (
-    NoPasswordError,
     OriginRefusedError,
     OwnerRequiredError,
     RefusalLimiter,
+    SetupRequiredError,
+    UnreadablePasswordError,
     require_owner,
 )
 from atelier.i18n import translate
-from atelier.models import ChatMessage, Punch
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import replan_after_exits
 from atelier.shop import FakeShop, HttpShop, ShopGateway
-from atelier.web_auth import REQUIRED_REASON
+from atelier.web_auth import REQUIRED_REASON, SETUP_PATH
 from atelier.web_auth import register as register_auth_screens
 from atelier.web_board import register as register_board_screen
 from atelier.web_chat import register as register_chat
@@ -86,34 +76,6 @@ def _problem(
     return JSONResponse(body, status_code=status, media_type=PROBLEM)
 
 
-def _record_auth_disabled(engine: Engine, factory: Callable[[], Session]) -> None:
-    """Démarrage sans connexion tracé (`auth_disabled_start`). Base sans tables : rien à
-    écrire, l'avertissement suffit (la migration vient d'abord, `compose.demo.yaml`)."""
-    logger.warning("ATELIER_AUTH=desactivee: owner login disabled (demo mode)")
-    if not inspect(engine).has_table("event"):
-        return
-    with factory() as db:
-        record_event(db, kind="auth_disabled_start", entity="owner", entity_id=0, actor="system")
-        db.commit()
-
-
-def demo_clock(start: datetime, factory: Callable[[], Session]) -> Callable[[], datetime]:
-    """Heure simulée : part de `start` et avance comme une vraie horloge. Après un redémarrage,
-    elle repart du dernier moment enregistré : sinon les pointages suivants seraient refusés."""
-    origin: datetime | None = None
-    started = time.monotonic()
-
-    def now() -> datetime:
-        nonlocal origin
-        if origin is None:
-            with factory() as session:
-                seen = [session.scalar(select(func.max(c))) for c in (Punch.at, ChatMessage.at)]
-            origin = max([start, *(at for at in seen if at is not None)])
-        return origin + timedelta(seconds=int(time.monotonic() - started))
-
-    return now
-
-
 def create_app(
     database_url: str | None = None,
     shop: ShopGateway | None = None,
@@ -122,7 +84,7 @@ def create_app(
     replan_check_seconds: float | None = 60.0,
 ) -> FastAPI:
     """`shop` : adaptateur boutique. Par défaut : HTTP si `ATELIER_SHOP_URL` est défini,
-    sinon l'adaptateur en mémoire, rempli avec les SKU fictifs de `ATELIER_DEMO_SKUS`.
+    sinon l'adaptateur en mémoire, rempli avec les SKU fictifs de `ATELIER_SHOP_SKUS`.
     `replan_check_seconds` : intervalle de la tâche de fond qui demande un plan après une
     sortie sans retour (tâche 2.2) ; None la désactive."""
     settings = load_settings()
@@ -130,56 +92,22 @@ def create_app(
     url = database_url or settings.database_url
     engine = make_engine(url)
     session_factory = make_session_factory(engine)
-    demo_now = settings.demo_now
-    simulate(demo_clock(from_local(demo_now), session_factory) if demo_now else None)
     client_factory = agent_client or default_agent_client
 
-    @contextmanager
-    def real_sessions() -> Iterator[Session]:
-        """Connexion et refus d'accès : toujours la base réelle, à l'heure réelle (ADR 0044)."""
-        with running_at(None), session_factory() as session:
-            yield session
-
-    def build_demo(demo_url: str) -> tuple[FastAPI, Callable[[], datetime]]:
-        """Boutique en mémoire : un envoi de démo n'arrive jamais à la vraie."""
-        demo_engine = make_engine(demo_url)
-        now = demo_clock(from_local(DEMO_START), make_session_factory(demo_engine))
-        app = _build_app(
-            replace(settings, demo_now=DEMO_START, demo_skus=DEMO_SKUS),
-            demo_engine,
-            FakeShop(dict.fromkeys(DEMO_SKUS, "active")),
-            utc_now,
-            client_factory,
-            auth_sessions=real_sessions,
-            demo=demo,
-        )
-        return app, now
-
-    # Le mode fixé au démarrage (`ATELIER_DEMO_NOW`) ne se change pas à l'écran.
-    path = demo_path(url) if demo_now is None else None
-    demo = DemoMode(path, DEMO_START, session_factory, build_demo) if path else None
     if shop is None:
         if settings.shop_url and settings.shop_api_key:
             shop = HttpShop.connect(settings.shop_url, settings.shop_api_key)
         else:
-            shop = FakeShop(dict.fromkeys(settings.demo_skus, "active"))
+            shop = FakeShop(dict.fromkeys(settings.shop_skus, "active"))
 
     def check_exits() -> None:
-        def check(sessions: Callable[[], Session], at: datetime) -> None:
-            replan_after_exits(
-                sessions,
-                at=at,
-                minutes=settings.exit_replan_minutes,
-                min_batches=settings.median_min_batches,
-                locale=settings.locale,
-            )
-
-        check(session_factory, clock())
-        running = demo.current() if demo else None
-        if running is not None:
-            demo_app, now = running
-            with running_at(now):
-                check(demo_app.state.session_factory, now())
+        replan_after_exits(
+            session_factory,
+            at=clock(),
+            minutes=settings.exit_replan_minutes,
+            min_batches=settings.median_min_batches,
+            locale=settings.locale,
+        )
 
     async def watch_exits(interval: float) -> None:
         while True:
@@ -207,12 +135,8 @@ def create_app(
         shop,
         clock,
         client_factory,
-        auth_sessions=session_factory,
-        demo=demo,
         lifespan=lifespan,
     )
-    if demo is not None:
-        app.add_middleware(DemoSwitch, demo=demo)
     return app
 
 
@@ -223,11 +147,9 @@ def _build_app(
     clock: Callable[[], datetime],
     client_factory: Callable[[], AgentClient],
     *,
-    auth_sessions: Callable[[], AbstractContextManager[Session]],
-    demo: DemoMode | None,
     lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None,
 ) -> FastAPI:
-    """Une application complète sur une base. `auth_sessions` : base de la connexion."""
+    """Une application complète sur une base."""
     locale = settings.locale
     session_factory = make_session_factory(engine)
     # Garde par défaut sur toutes les routes, documentation automatique coupée (ADR 0034).
@@ -241,11 +163,7 @@ def _build_app(
     )
     app.state.engine = engine
     app.state.session_factory = session_factory
-    app.state.auth_sessions = auth_sessions
     app.state.refusal_limiter = RefusalLimiter(utc_now)
-    app.state.auth_disabled = settings.auth_disabled
-    if settings.auth_disabled:
-        _record_auth_disabled(engine, session_factory)
     # Feuille de style servie depuis le dépôt (tâche 1.10) : aucun CDN.
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     templates = Jinja2Templates(directory=TEMPLATES_DIR)
@@ -255,9 +173,6 @@ def _build_app(
     templates.env.globals["style_version"] = lambda: int(
         max((STATIC_DIR / name).stat().st_mtime for name in ("atelier.css", "atelier.js"))
     )
-    templates.env.globals["demo_mode"] = settings.demo_now is not None
-    templates.env.globals["can_leave_demo"] = settings.demo_now is not None and demo is not None
-    templates.env.globals["auth_disabled"] = settings.auth_disabled
 
     @app.exception_handler(HTTPException)
     async def _http_error(_req: Request, exc: HTTPException) -> JSONResponse:
@@ -268,9 +183,22 @@ def _build_app(
         errors = [{"loc": list(e["loc"]), "type": e["type"]} for e in exc.errors()]
         return _problem(locale, 422, errors)
 
-    @app.exception_handler(NoPasswordError)
-    async def _no_password(_req: Request, exc: NoPasswordError) -> Response:
+    @app.exception_handler(DataError)
+    async def _refused_by_database(_req: Request, exc: DataError) -> JSONResponse:
+        """PostgreSQL refuse un texte trop long ou un nombre trop grand.
+        Les formulaires posent déjà ces limites : ceci ne sert qu'à une saisie hors formulaire."""
+        logger.warning("value refused by the database: %s", type(exc.orig).__name__)
+        return _problem(locale, 422)
+
+    @app.exception_handler(UnreadablePasswordError)
+    async def _unreadable_password(_req: Request, exc: UnreadablePasswordError) -> Response:
         return PlainTextResponse(translate(locale, exc.key), status_code=503)
+
+    @app.exception_handler(SetupRequiredError)
+    async def _setup_required(req: Request, _exc: SetupRequiredError) -> Response:
+        if req.headers.get("HX-Request"):
+            return Response(status_code=401, headers={"HX-Redirect": SETUP_PATH})
+        return RedirectResponse(SETUP_PATH, status_code=303)
 
     @app.exception_handler(OriginRefusedError)
     async def _origin_refused(_req: Request, _exc: OriginRefusedError) -> Response:
@@ -313,6 +241,6 @@ def _build_app(
     register_board_screen(app, templates, clock)
     register_correction_screens(app, templates, clock)
     register_machine_screens(app, templates, clock, locale)
-    register_settings_screen(app, templates, demo)
+    register_settings_screen(app, templates)
 
     return app

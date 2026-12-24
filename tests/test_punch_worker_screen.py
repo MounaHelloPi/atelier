@@ -30,6 +30,7 @@ from atelier.models import (
 )
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, find_worker
+from tests.database import database_url
 from tests.owner import define_owner_password
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
@@ -51,7 +52,7 @@ def clock() -> Clock:
 @pytest.fixture
 def client(clock: Clock) -> Iterator[TestClient]:
     """Trois lots d'assemblage ; le plan validé donne les deux premiers à ZK7Q."""
-    app = create_app(database_url="sqlite://", clock=clock, replan_check_seconds=None)
+    app = create_app(database_url=database_url(), clock=clock, replan_check_seconds=None)
     create_all(app.state.engine)
     with app.state.session_factory() as s:
         op, article = Operation(code="ASM", name="Assemblage"), Article(name="Hoodie")

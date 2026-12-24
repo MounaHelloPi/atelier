@@ -32,6 +32,7 @@ from atelier.orders import StepInput, create_article, create_order, launch_order
 from atelier.planning.service import pending_plan, set_skills
 from atelier.punching import create_worker, current_card, is_available, punch
 from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.owner import login_owner
 
 T0 = datetime(2027, 1, 4, 8, 0)
@@ -58,7 +59,7 @@ def _no_agent() -> object:
 def client(clock: Clock) -> Iterator[TestClient]:
     shop = FakeShop({"P-46": "active", "H-M": "active"})
     app = create_app(
-        database_url="sqlite://",
+        database_url=database_url(),
         shop=shop,
         clock=clock,
         agent_client=_no_agent,  # type: ignore[arg-type]

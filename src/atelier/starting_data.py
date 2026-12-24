@@ -1,10 +1,13 @@
-"""Semaine de démo (tâche 4.4, ADR 0030) : `python -m atelier.demo`.
+"""Données de départ de l'atelier (ADR 0049) : `python -m atelier.starting_data`.
+
+La semaine se termine la veille au soir : des lots sont ouverts depuis hier et personne n'est
+encore arrivé.
 
 Données fictives, toujours identiques : même graine et même date, mêmes données. L'atelier est
 *joué* avec ses vraies fonctions (pointage, coupe, plan vérifié, contrôle, envoi), pas rempli
 table par table : ce que la démo montre est un état que l'application sait produire.
 
-Le plan de chaque journée passée vient d'une règle figée (`atelier.demo_plan`), enregistré comme
+Le plan de chaque journée passée vient d'une règle figée (`atelier.starting_plan`), enregistré comme
 un plan fait à la main : aucune décision n'est attribuée à l'agent. Ni le modèle ni la boutique ne
 sont appelés (`FakeShop`). Une base qui contient déjà quelque chose est refusée.
 """
@@ -23,16 +26,14 @@ from sqlalchemy.orm import Session
 
 from atelier.blockages import open_blockage
 from atelier.board import next_card
-from atelier.clock import from_local, set_workshop_timezone, simulate, to_local
-from atelier.config import DEMO_SKUS, WEEK_SKUS, WIDE_SKUS, load_settings
+from atelier.clock import from_local, set_workshop_timezone, simulate, to_local, utc_now
+from atelier.config import STARTING_SKUS, WEEK_SKUS, WIDE_SKUS, load_settings
 from atelier.cutting import record_cut
-from atelier.db import make_engine, make_session_factory
-from atelier.demo_plan import past_plan
+from atelier.db import is_empty, make_engine, make_session_factory
 from atelier.i18n import translate
 from atelier.machines import add_machine, machines, set_down, set_running
 from atelier.models import (
     Article,
-    Base,
     BlockageCause,
     Card,
     CardKind,
@@ -70,6 +71,7 @@ from atelier.shipments import (
     validate_shipment,
 )
 from atelier.shop import FakeShop
+from atelier.starting_plan import past_plan
 
 SEED = 20270115
 OWNER = "owner"
@@ -141,13 +143,6 @@ class DatabaseNotEmptyError(RuntimeError):
     """La base contient déjà des données : rien n'est écrit."""
 
 
-def is_empty(session: Session) -> bool:
-    return all(
-        session.execute(select(table).limit(1)).first() is None
-        for table in Base.metadata.sorted_tables
-    )
-
-
 def _days(last: date) -> list[date]:
     """Les jours ouvrés de la semaine, puis le jour de la démo."""
     days: list[date] = []
@@ -166,7 +161,7 @@ class _Week:
     session: Session
     at: datetime
     rng: random.Random = field(default_factory=lambda: random.Random(SEED))
-    shop: FakeShop = field(default_factory=lambda: FakeShop(dict.fromkeys(DEMO_SKUS, "active")))
+    shop: FakeShop = field(default_factory=lambda: FakeShop(dict.fromkeys(STARTING_SKUS, "active")))
     here: set[str] = field(default_factory=set)
     busy: dict[str, datetime] = field(default_factory=dict)  # code -> fin prévue de sa carte
     remaining: dict[int, timedelta] = field(default_factory=dict)  # carte en pause -> reste
@@ -393,18 +388,18 @@ class _Week:
             self.at += TICK
 
 
-def fill(session: Session, now: datetime, *, week_type: type[_Week] = _Week) -> None:
-    """Joue la semaine qui précède `now` (UTC), puis le début de la journée ; l'appelant valide
-    la transaction. Pendant ce temps, l'heure de l'application est celle de la semaine jouée.
-    `week_type` : variante de la semaine (démonstration de l'apprentissage, ADR 0041)."""
+def fill(session: Session, now: datetime, *, play_today: bool = True) -> None:
+    """Joue la semaine qui précède `now` (UTC), puis, avec `play_today`, le début de la journée ;
+    l'appelant valide la transaction. Pendant ce temps, l'heure de l'application est celle de la
+    semaine jouée. `play_today` sert aux outils et aux tests, pas à l'atelier (ADR 0052)."""
     if not is_empty(session):
         raise DatabaseNotEmptyError
     days = _days(to_local(now).date())
-    week = week_type(session, from_local(datetime.combine(days[0], time(7, 30))))
+    week = _Week(session, from_local(datetime.combine(days[0], time(7, 30))))
     simulate(lambda: week.at)
     try:
         week.setup()
-        for index, day in enumerate(days):
+        for index, day in enumerate(days if play_today else days[:-1]):
             week.play(index, day, now)
         session.flush()
     finally:
@@ -412,7 +407,7 @@ def fill(session: Session, now: datetime, *, week_type: type[_Week] = _Week) -> 
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m atelier.demo")
+    parser = argparse.ArgumentParser(prog="python -m atelier.starting_data")
     # Au redémarrage du conteneur : une base déjà remplie n'est pas une erreur.
     parser.add_argument("--si-vide", action="store_true", dest="if_empty")
     args = parser.parse_args(argv)
@@ -421,25 +416,22 @@ def main(argv: list[str] | None = None) -> int:
     def say(key: str) -> None:
         print(translate(settings.locale, key))
 
-    if settings.demo_now is None:
-        say("demo.error.no_date")
-        return 1
     set_workshop_timezone(settings.timezone)
     engine = make_engine(settings.database_url)
     try:
         if not inspect(engine).has_table(Event.__tablename__):
-            say("demo.error.no_schema")
+            say("starting.error.no_schema")
             return 1
         with make_session_factory(engine)() as session:
             try:
-                fill(session, from_local(settings.demo_now))
+                fill(session, utc_now(), play_today=False)
             except DatabaseNotEmptyError:
-                say("demo.kept" if args.if_empty else "demo.error.not_empty")
+                say("starting.kept" if args.if_empty else "starting.error.not_empty")
                 return 0 if args.if_empty else 1
             session.commit()
     finally:
         engine.dispose()
-    say("demo.ready")
+    say("starting.ready")
     return 0
 
 

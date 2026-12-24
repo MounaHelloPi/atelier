@@ -8,4 +8,4 @@ __pycache__/
 
 # Réglages locaux de l'IDE
 .idea/
-.claude/settings.json
+.claude/settings.json*.dump

@@ -7,7 +7,7 @@ from atelier.models import Base
 
 config = context.config
 if os.environ.get("DATABASE_URL") and not config.attributes.get("ignore_env"):
-    config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"])
+    config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"].replace("%", "%%"))
 
 target_metadata = Base.metadata
 

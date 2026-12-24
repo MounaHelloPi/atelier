@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from atelier.clock import simulate
@@ -17,6 +18,18 @@ from atelier.models import (
     ProductionOrder,
     Variant,
 )
+from tests.database import SERVER, check_server, database_url, drop_databases, existing_databases
+
+
+def pytest_sessionstart() -> None:
+    try:
+        check_server()
+    except OperationalError:
+        pytest.exit(
+            "Les tests demandent PostgreSQL : `docker compose up -d postgres`, "
+            "ou un autre serveur dans ATELIER_TEST_DATABASE_URL.",
+            returncode=1,
+        )
 
 
 @pytest.fixture(autouse=True)
@@ -27,9 +40,15 @@ def no_real_model_key(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def never_the_workshop_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sans adresse, le code ouvre la base de l'atelier de ce poste : jamais pendant un test."""
+    monkeypatch.setenv("DATABASE_URL", SERVER)
+
+
+@pytest.fixture(autouse=True)
 def real_clock_after_each_test() -> Iterator[None]:
-    """L'horloge du mode démo vaut pour tout le processus : sans ce retour à l'heure réelle, le
-    test suivant lirait l'heure dans la base du test de démo, déjà effacée."""
+    """L'horloge simulée vaut pour tout le processus : sans ce retour à l'heure réelle, le test
+    suivant garderait la date du précédent."""
     yield
     simulate(None)
 
@@ -49,9 +68,23 @@ def same_origin_test_client(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(TestClient, "__init__", init)
 
 
+@pytest.fixture(autouse=True, scope="module")
+def no_module_database_left() -> Iterator[None]:
+    yield
+    drop_databases()
+
+
+@pytest.fixture(autouse=True)
+def no_database_left(no_module_database_left: None) -> Iterator[None]:
+    """Sauf celles que des tests du même fichier partagent, créées avant ce test."""
+    shared = existing_databases()
+    yield
+    drop_databases(keep=shared)
+
+
 @pytest.fixture
 def session() -> Iterator[Session]:
-    engine = make_engine("sqlite://")
+    engine = make_engine(database_url())
     create_all(engine)
     with make_session_factory(engine)() as s:
         yield s

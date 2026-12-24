@@ -15,7 +15,7 @@ L'atelier suit le travail d'un atelier de 12 personnes au plus, de l'ordre de fa
 - **Le code construit le plan** à partir des règles de [`regles.txt`](src/atelier/planning/regles.txt), puis le vérifie : absentes, compétences, ordre des opérations, lots oubliés ou en double, lot en cours non déplacé. Un plan refusé n'est jamais affiché.
 - **Tout se fait par formulaire**, sans agent : commande, travail du jour choisi par tickets, présence, machine en panne, matière manquante.
 - **Un seul agent**, l'assistant, traduit le texte libre en appels aux mêmes fonctions que les formulaires. Il montre ce qu'il a compris, les effets et le nouveau plan ; rien n'est enregistré avant la validation, et tout s'annule tant que le travail n'a pas avancé.
-- **La propriétaire valide** chaque plan et chaque mise à jour ; elle peut refuser et demander un autre plan.
+- **La propriétaire valide** chaque plan et chaque mise à jour. Si elle refuse un plan, elle dit ce qui ne va pas : le code en refait un qui en tient compte, ou explique pourquoi il ne change pas.
 - **Les ouvrières pointent** avec un code, sans nom.
 
 ## Les écrans
@@ -30,22 +30,29 @@ Le menu a cinq entrées :
 | **Assistant** | Écrire en texte libre. Un compteur montre en direct les tokens, le contexte et les outils appelés. |
 | **Plus** | Ouvrières, machines, articles, envois, grand écran, pointage, paramètres. |
 
-Le **mode démo** s'active dans « Plus », « Paramètres » ; « Revenir à mon atelier » ramène à l'atelier réel, sans rien effacer.
+Le **mode démo** affiche le compteur de l'assistant (contexte, tokens, outils appelés) ; il se règle dans « Plus », « Paramètres ».
 
 ## Parcours
 
 ```mermaid
 flowchart LR
-    A[Formulaires] --> P[Plan construit par le code]
-    T[Texte libre] --> L[Agent] --> P
+    T[Texte libre] --> L[Agent] --> P[Plan construit par le code]
+    A[Formulaires] --> P
     P --> C[Vérification par le code]
     C --> D{Propriétaire}
-    D -- refuse --> P
+    D -- refuse --> M[Ce qui ne va pas]
+    M --> P
     D -- valide --> E[Lots et pointage]
     E --> F[Retouche si besoin]
     F --> G[Envoi en stock]
     E --> G
 ```
+
+1. **Demander.** Par formulaire, ou en texte libre : l'agent traduit alors la phrase en appels aux mêmes fonctions.
+2. **Planifier.** Le code construit le plan à partir des règles, puis le vérifie. Même atelier, mêmes règles : même plan.
+3. **Décider.** La propriétaire valide, donne elle-même un travail à une autre ouvrière, ou refuse en disant ce qui ne va pas : une commande à passer d'abord, une ouvrière trop chargée, un lot qui change trop de mains. Sa demande vaut pour le plan suivant seulement ; les règles ne changent pas.
+4. **Travailler.** Les ouvrières pointent leurs lots avec leur code.
+5. **Terminer.** Retouche si besoin, puis envoi en stock.
 
 ## Principes
 
@@ -59,55 +66,44 @@ flowchart LR
 
 ## Démarrer en 5 minutes
 
-### Avec Docker (démo locale)
+### Avec Docker
 
-Docker Compose 2.24 ou plus. Clé de l'agent facultative, dans un fichier `.env` (modèle : `.env.example`).
+Docker Compose 2.24.4 ou plus. Clé de l'agent facultative, dans un fichier `.env` (modèle : `.env.example`).
 
 ```bash
 docker compose up -d --build
 ```
 
-La première fois, définir le mot de passe de la propriétaire, l'atelier démarré :
+Ouvrir http://localhost:8000. La première fois, l'atelier demande de créer le mot de passe de la propriétaire, puis s'ouvre. En secours, ou si le mot de passe est oublié :
 
 ```bash
 docker compose exec atelier python -m atelier.auth definir-mot-de-passe
 ```
 
-Ouvrir http://localhost:8000. Une boutique factice tourne sur http://localhost:8081. Les deux ne s'ouvrent que sur ce poste.
+Une boutique factice tourne sur http://localhost:8081. Les deux ne s'ouvrent que sur ce poste.
 
-Sous Windows, si la clé est enregistrée dans les variables du compte, ce script PowerShell la transmet à Docker (`-Demo` ouvre le mode démo) :
+L'atelier s'ouvre avec une semaine de travail fictive, terminée la veille. Les données sont dans PostgreSQL, gardées dans le volume `atelier-postgres`.
+
+Sous Windows, si la clé est enregistrée dans les variables du compte, ce script PowerShell la transmet à Docker :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/docker/demarrer.ps1
 ```
 
-Mode démo dès le démarrage, avec une semaine de travail fictive déjà remplie :
-
-```bash
-docker compose -f compose.yaml -f compose.demo.yaml up -d --build
-```
-
 Détails, arrêt et remise à zéro : [docs/installation.md](docs/installation.md).
 
-### Sans Docker
+### Pour développer
 
-Installation et serveur (bash) :
+La base reste celle de Docker, le serveur se recharge à chaque changement de code. Arrêter d'abord l'atelier de Docker, qui utilise le même port :
 
 ```bash
 pip install -e ".[dev]"
+docker compose stop atelier
+docker compose up -d postgres
+alembic upgrade head
+python -m atelier.starting_data --si-vide
 uvicorn --factory atelier.main:create_app --reload
 ```
-
-Mode démo sur une base neuve (PowerShell, comme dans docs/installation.md) :
-
-```powershell
-$env:DATABASE_URL = "sqlite:///demo.db"; $env:ATELIER_DEMO_NOW = "2027-01-15T09:00"
-alembic upgrade head
-python -m atelier.demo
-uvicorn --factory atelier.main:create_app
-```
-
-Hors Docker aussi, définir le mot de passe avant la première connexion : `python -m atelier.auth definir-mot-de-passe`.
 
 Sans clé API, seul l'assistant est coupé : les formulaires et la planification marchent.
 
@@ -118,11 +114,14 @@ Sans clé API, seul l'assistant est coupé : les formulaires et la planification
 - Eval réelle acceptée le 24 décembre 2026 : 31 cas sur 31 ([rapport](docs/eval/lot-agent.md)).
 - À venir : répétition complète dans Docker, vidéo de secours.
 - Démo prévue le 15 janvier 2027 (déroulé : [docs/demo.md](docs/demo.md)).
-- Données fictives uniquement. Base SQLite jusqu'à la démo.
+- Données fictives uniquement. Base PostgreSQL.
 
 ## Tests
 
+Sur PostgreSQL : chaque test crée puis efface sa propre base, jamais celle de l'atelier.
+
 ```bash
+docker compose up -d postgres
 pytest
 ruff check . && ruff format --check .
 python -m tools.eval --a-blanc
@@ -147,7 +146,6 @@ src/atelier/        application FastAPI : modèles, services, écrans, chat, pla
 migrations/         migrations Alembic
 tests/              tests pytest (modèle simulé)
 tools/eval/         eval des consignes de l'agent
-tools/apprentissage/  rapport des écarts et règles proposées
 tools/boutique-mock/  serveur factice de la boutique
 tools/docker/       script de démarrage Windows
 docs/               feuille de route, installation, démo, planification, glossaire, choix

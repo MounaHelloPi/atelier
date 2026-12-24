@@ -16,6 +16,7 @@ from atelier.main import create_app
 from atelier.models import Article, Card, CardKind, CardStatus, ChatCard, ChatCardStatus
 from atelier.orders import create_order, launch_order
 from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.owner import login_owner
 from tests.test_chat import T0, Script, _seed, act, count, db, say, send, use
 
@@ -29,7 +30,7 @@ def script() -> Script:
 def client(script: Script) -> Iterator[TestClient]:
     shop = FakeShop({"H-S": "active", "H-M": "active"})
     app = create_app(
-        database_url="sqlite://",
+        database_url=database_url(),
         shop=shop,
         clock=lambda: T0 + timedelta(hours=2),
         agent_client=script,

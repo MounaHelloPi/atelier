@@ -4,8 +4,8 @@ Seulement ce que Claude ne peut pas faire ou décider seul, et les écarts connu
 
 ## À faire
 - [ ] **Faire essayer l'outil** à une ou deux personnes qui ne le connaissent pas, 10 minutes, sans les aider : « Préparer ma journée » sur une base vide, puis le pointage. Noter où elles hésitent.
-- [ ] **Répéter la démo dans Docker**, connectée puis avec le plan B (`docs/demo.md`). Points à vérifier : `docs/FEUILLE-DE-ROUTE.md`.
-- [ ] **Tourner la vidéo de secours** pendant une répétition réussie.
+- [ ] **Répéter la démo dans Docker**, connectée (`docs/demo.md`). Points à vérifier : `docs/FEUILLE-DE-ROUTE.md`.
+- [ ] **Tourner la vidéo de secours** pendant une répétition réussie : c'est le seul secours si l'atelier ne démarre pas (ADR 0052).
 - [ ] **La veille de la démo :** vérifier le solde du crédit API. Un abonnement Claude ne fournit pas de crédit API.
 - [ ] **Supprimer les branches déjà fusionnées** sur la page des branches de GitHub : Claude n'en a pas le droit. Garder celles des PR ouvertes.
 
@@ -18,7 +18,7 @@ Seulement ce que Claude ne peut pas faire ou décider seul, et les écarts connu
 | Signaler chaque matin les lots restés en cours la veille ? | Après la démo. |
 
 ## Écarts connus, à corriger plus tard
-- **Avant tout hébergement :** étape 6 bis ; protection du journal et index uniques du plan sur PostgreSQL (`src/atelier/events.py` ne protège que SQLite).
+- **Avant tout hébergement :** étape 6 bis ; sauvegarde automatique de la base ; données de départ retirées du démarrage (ADR 0049).
 - Une carte de retouche, ou un résultat de retouche, mal saisi ne se corrige pas à l'écran.
 - « Typage complet » n'est vérifié par aucun outil en CI.
 - Versions non figées : outils de développement et dépendances indirectes de la boutique factice.
