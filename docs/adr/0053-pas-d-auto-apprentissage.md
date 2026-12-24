@@ -1,6 +1,6 @@
 # ADR 0053 : Pas d'auto-apprentissage, les règles se changent à la main
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-24
 - **Remplace :** ADR 0035 (rapport des écarts, motif d'un changement), ADR 0036 (règle proposée par l'agent), ADR 0041 (règles proposées par critères)
 - **Remplace en partie :** ADR 0037 (la commande `adopter` ; le fichier de règles et ses versions restent)
