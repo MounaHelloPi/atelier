@@ -1,21 +1,31 @@
 {% extends "base.html" %}
 {% from "_garment.html" import garment %}
 {% from "_stepper.html" import stepper %}
-{% macro step(rank, chosen, minutes) %}<div class="size"><span class="rank">{{ rank }}</span><select name="operation_id" aria-label="{{ t("sheet.step", rank=rank) }}"><option value="">{{ t("sheet.no_step") }}</option>{% for op in operations %}<option value="{{ op.id }}"{% if op.id == chosen %} selected{% endif %}>{{ op.name }}</option>{% endfor %}</select>{{ stepper("minutes", minutes, t("sheet.minutes", rank=rank), decimal=true) }}</div>{% endmacro %}
+{% macro step(rank, chosen, minutes) %}<div class="size"><span class="rank">{{ rank }}</span><select name="operation_id" aria-label="{{ t("sheet.step", rank=rank) }}"><option value="">{{ t("sheet.no_step") }}</option>{% for work, _ in works %}<option value="{{ work.value }}"{% if work.value == chosen|string %} selected{% endif %}>{{ work.name }}</option>{% endfor %}</select>{{ stepper("minutes", minutes, t("sheet.minutes", rank=rank), decimal=true) }}</div>{% endmacro %}
 {% block content %}
 <div class="ask">
 <a class="text-link" href="/articles">{{ t("sheet.back") }}</a>
-<div class="line sheet-head">{{ garment(garment_of(article.name)) }}<div class="grow"><h1>{{ article.name }}</h1><p class="soft">{% if steps %}{{ t("sheet.total", minutes=steps|sum(attribute="estimated_seconds_per_piece")|minutes) }}{% else %}{{ t("sheet.empty") }}{% endif %}</p></div></div>
+{% if not steps %}
+<div><h1>{{ t("works.title", article=article.name) }}</h1><p class="soft">{{ t("works.help") }}</p></div>
+{% include "_error.html" %}
+<form method="post" action="/articles/{{ article.id }}/fiche" class="ask-form">
+  <input type="hidden" name="instructions" value="{{ instructions }}">
+  {% include "_works.html" %}
+  <div class="foot"><button type="submit" class="big">{{ t("works.save") }}</button></div>
+</form>
+{% else %}
+<div class="line sheet-head">{{ garment(garment_of(article.name)) }}<div class="grow"><h1>{{ article.name }}</h1><p class="soft">{{ t("sheet.total", minutes=steps|sum(attribute="estimated_seconds_per_piece")|minutes) }}</p></div></div>
 {% include "_error.html" %}
 <form method="post" action="/articles/{{ article.id }}/fiche" class="ask-form">
   <div><h2>{{ t("sheet.steps") }}</h2><p class="soft">{{ t("sheet.help") }}</p></div>
-  {% if steps %}<div class="row">{% for s in steps %}{{ step(loop.index, s.operation_id, s.estimated_seconds_per_piece|minutes) }}{% endfor %}</div>{% endif %}
-  <details class="fallback"{% if not steps %} open{% endif %}>
+  <div class="row">{% for s in steps %}{{ step(loop.index, s.operation_id, s.estimated_seconds_per_piece|minutes) }}{% endfor %}</div>
+  <details class="fallback">
     <summary>{{ t("sheet.add_steps") }}</summary>
     {% for n in range(empty_rows) %}{{ step(steps|length + n + 1, none, "") }}{% endfor %}
   </details>
   <label>{{ t("sheet.instructions") }} <textarea name="instructions" rows="3">{{ instructions }}</textarea></label>
   <div class="foot"><button type="submit" class="big">{{ t("sheet.save") }}</button></div>
 </form>
+{% endif %}
 </div>
 {% endblock %}

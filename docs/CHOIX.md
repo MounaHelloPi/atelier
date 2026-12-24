@@ -639,6 +639,15 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Lu dans le journal après la réponse : rien de nouveau en base. Pas de coût en argent : les prix changent.
 - « Paramètres » le masque ou l'affiche ; affiché au départ.
 
+## 68. Retours après essai (24 décembre 2026, demandés par la porteuse du projet, le reste **décidé par Claude**)
+- La démo lancée par Docker se quitte à l'écran (ADR 0046).
+- L'accueil d'un atelier encore vide a la même image que la démo, avec un bouton « Commencer » qui mène à la première étape pas faite.
+- « Plus » ne montre que ce qui n'est pas dans le menu : « Préparer ma journée » en sort (l'accueil y mène), « Toutes les commandes » passe en bas d'« À faire ».
+- Écarts entre atelier réel et démo, écran par écran : même menu, mêmes écrans. Trois écarts, corrigés : le retour à l'atelier, l'image de l'accueil, et les travaux (la démo en avait, un atelier neuf aucun).
+- Travaux courants proposés partout (ouvrières, machines, articles) : assemblage, surjet, broderie, finition. Enregistrés seulement quand ils servent. Écarté : les écrire d'avance dans la base, qui ne serait plus vide.
+- Nouvel article : son nom, puis les minutes par travail, à zéro pour ce qui ne sert pas. L'ordre est celui de la liste ; la fiche permet ensuite de le changer.
+- Simulation en ligne : l'étape « Un souci ? » disparaît ; la matière se note sur la commande, les machines sous les commandes.
+
 ## 69. Personne n'attend tant qu'un travail est prêt (24 décembre 2026, correction demandée par la porteuse du projet, le détail **décidé par Claude**, ADR 0047)
 - Le planificateur place d'abord la carte qui peut commencer le plus tôt, puis la plus prioritaire. Avant, une ouvrière libre pouvait attendre des heures une étape urgente pas encore prête.
 - À début égal, la moins occupée, comme l'écrit la règle. Préférer celle qui vient de finir l'étape d'avant allait un peu plus vite, mais activait en douce la règle « même ouvrière ».
@@ -649,6 +658,7 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - La semaine passée suit le même plan simple dans les deux cas : sinon les deux matins diffèrent (33 cartes ouvertes contre 17).
 - Un numéro ajouté à la consigne fait expirer le cache selon l'heure simulée. Sans lui, une journée rejouée en quelques minutes paraîtrait moins chère qu'une vraie.
 - Dépense plafonnée à 3 $ par défaut ; le relevé est écrit après chaque événement.
+- Planification seule (`tools.comparaison.plans`) : 9 cas de l'eval et 4 moments de l'atelier entier, donnés à l'identique à l'agent et au code. Les petits cas seuls ne départagent pas : l'agent les réussissait déjà tous dans les evals payées.
 
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

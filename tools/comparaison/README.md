@@ -16,7 +16,21 @@ python -m tools.comparaison --seulement nouvelle
 
 Le rapport va dans `docs/eval/comparaison-<date>.md`, avec les réponses de l'agent, et le relevé complet dans le `.json` du même nom.
 
-## Ce qui est mesuré
+## Seulement la planification
+```
+python -m tools.comparaison.plans --a-blanc              # vérifie le déroulé, aucun appel
+python -m tools.comparaison.plans --essais 3 --plafond 2 # 13 situations, trois essais (environ 0,80 $)
+```
+
+Sans conversation : l'agent, puis le code, reçoivent exactement la même situation, et la même fonction note les deux plans. Rapport dans `docs/eval/planification-<date>.md`.
+- **Petits cas** : les 9 cas de plan de l'eval (`tools/eval/cas`), avec leur attendu.
+- **Atelier entier** : 4 moments de la journée chargée, 31 à 33 cartes (`situations.json`) : matin avec une absente, surjet arrêté, départ avec un lot en pause, sortie sans retour. Pas d'attendu écrit à la main : le vérificateur, les règles 1 et 2, et la fin estimée du travail.
+- L'agent planificateur n'a pas changé depuis `7a0f3e5` : le script refuse de partir si sa consigne, ses outils, son effort ou ses règles changent.
+- Le code donne toujours le même plan : ses trois essais le confirment, sans rien coûter. L'agent peut varier.
+- Les 4 moments viennent d'une journée jouée avec le code : l'agent n'y serait pas arrivé par le même chemin, mais les deux partent du même point.
+- Les 9 petits cas ont servi à régler les deux démarches : elles y sont proches de 100 %. La différence se lit surtout sur l'atelier entier.
+
+## Ce qui est mesuré (journée entière)
 - Tokens (hors cache, lus, écrits, sortie), coût avec et sans cache, durée d'attente du modèle.
 - Plans : le vérificateur actuel et les règles 1 et 2 (urgence, puis échéance) notent les plans des deux démarches ; fin estimée du travail si chacune suit sa file.
 - Phrases : carte attendue, question posée quand l'information manque, rien d'annoncé comme fait avant la validation, aucun prénom. Mêmes principes que l'eval.

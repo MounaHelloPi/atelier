@@ -4,13 +4,14 @@
 <div class="stack">
 <div class="page-head"><div><h1>{{ t("articles.title") }}</h1><p class="soft">{{ t("articles.help") }}</p></div></div>
 {% include "_error.html" %}
+{% if ready %}<p role="status" class="all-good">{{ t("articles.ready", article=ready.name) }} <a class="text-link" href="/journee/articles/{{ ready.id }}">{{ t("home.new_order") }}</a></p>{% endif %}
 {% if articles %}<ul class="arts wide">{% for a in articles %}<li><a class="art" href="/articles/{{ a.id }}/fiche">{{ garment(garment_of(a.name)) }}<span>{{ a.name }}</span></a></li>{% endfor %}</ul>
 {% else %}<p>{{ t("articles.none") }}</p>{% endif %}
 <details class="fallback"{% if not articles or error %} open{% endif %}>
   <summary>{{ t("articles.new") }}</summary>
   <form method="post" action="/articles" class="row new-worker">
     <label>{{ t("articles.name") }} <input name="name" required maxlength="200"></label>
-    <button type="submit">{{ t("articles.add") }}</button>
+    <button type="submit">{{ t("ask.next") }}</button>
   </form>
 </details>
 </div>

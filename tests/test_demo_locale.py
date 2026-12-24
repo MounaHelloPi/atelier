@@ -31,7 +31,7 @@ def test_compose_runs_the_workshop_and_the_fake_shop() -> None:
     assert "127.0.0.1:8000:8000" in [str(p) for p in services["atelier"]["ports"]]
 
 
-@pytest.mark.parametrize("file", ["compose.yaml", "compose.demo.yaml"])
+@pytest.mark.parametrize("file", ["compose.yaml", "compose.demo.yaml", "compose.secours.yaml"])
 def test_ports_are_bound_to_the_workstation_only(file: str) -> None:
     """Aucun écran ni route `/_mock` n'est ouvert au réseau local (ADR 0034 point 7) : le
     plan B `ATELIER_AUTH=desactivee` n'a de sens que sur le poste seul. Forme longue

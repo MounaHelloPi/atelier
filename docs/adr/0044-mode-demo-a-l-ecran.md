@@ -1,6 +1,6 @@
 # ADR 0044 : Le mode démo se choisit à l'écran, avec deux bases séparées
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-23
 - **Complète :** ADR 0030 (semaine fictive et date simulée), ADR 0034 (connexion de la propriétaire)
 

@@ -1,5 +1,6 @@
 """Mode démo choisi à l'écran (tâche 8.12, ADR 0044) : deux bases, deux heures, une connexion."""
 
+import re
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
@@ -80,6 +81,21 @@ def test_switching_keeps_both_workshops_and_the_login(client: TestClient, base: 
     assert demo_path(f"sqlite:///{base.as_posix()}") == base.with_name("atelier-demo.db")
 
 
+def test_both_workshops_have_the_same_screens(client: TestClient) -> None:
+    """Retour d'essai du 24 décembre : la démo ne diffère que par ses données."""
+
+    def links() -> list[list[str]]:
+        pages = [client.get(url).text.split("<body", 1)[1] for url in ("/plus", "/a-faire")]
+        return [re.findall(r'<a [^>]*href="([^"]+)"', page) for page in pages]
+
+    real = links()
+    _post(client, "/parametres/demo")
+    back = "/parametres"  # le retour, dans le bandeau de la démo
+    demo = links()
+    assert [page[0] for page in demo] == [back, back]
+    assert [page[1:] for page in demo] == real
+
+
 def test_each_workshop_has_its_own_time(client: TestClient) -> None:
     _post(client, "/pointage", "code=R01&action=arrival")
     _post(client, "/parametres/demo")
@@ -109,6 +125,32 @@ def test_mode_survives_a_restart(client: TestClient, base: Path) -> None:
     with _open(base) as again:
         again.cookies = client.cookies
         assert "DEM1" in again.get("/ouvrieres").text
+
+
+def test_workshop_started_in_demo_mode_can_be_left(
+    client: TestClient, base: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Commande Docker de la démo (ADR 0046) : le retour à l'atelier réel reste possible."""
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{base.as_posix()}")
+    assert demo_mode.main() == 0
+    with _open(base) as again:
+        again.cookies = client.cookies
+        page = again.get("/").text
+        assert text("demo.banner") in page and text("settings.demo.leave") in page
+        assert text("settings.demo.leave") not in again.get("/pointage").text
+        assert "/parametres/demo/quitter" in again.get("/parametres").text
+        assert _post(again, "/parametres/demo/quitter") == 303
+        page = again.get("/ouvrieres").text
+        assert "R01" in page and text("settings.demo.leave") not in page
+
+
+def test_command_refuses_a_mode_fixed_at_startup(
+    base: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{base.as_posix()}")
+    monkeypatch.setenv("ATELIER_DEMO_NOW", "2027-01-15T09:00")
+    assert demo_mode.main() == 1
+    assert capsys.readouterr().err and not base.exists()
 
 
 def test_failure_changes_nothing(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -171,6 +213,7 @@ def test_empty_workshop_says_where_to_start(base: Path) -> None:
         login_owner(c)
         page = c.get("/").text
         assert text("setup.title") in page and 'href="/parametres"' in page
+        assert 'class="rail"' in page  # même image qu'à l'accueil de la démo
         assert page.index('href="/journee/equipe"') < page.index('href="/machines"')
         with c.app.state.session_factory() as s:  # type: ignore[attr-defined]
             s.add(Worker(code="A1", first_name="Une"))

@@ -12,7 +12,6 @@ from urllib.parse import urlencode
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
-from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -38,7 +37,6 @@ from atelier.models import (
     Worker,
 )
 from atelier.orders import (
-    StepInput,
     create_article,
     get_tech_sheet,
     launch_order,
@@ -50,10 +48,10 @@ from atelier.planning.agent import AgentClient
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, exit_in_progress, is_present
 from atelier.shop import ShopGateway
-from atelier.web_forms import FormError, field, read_form, rows, seconds_from_minutes
+from atelier.web_forms import FormError, field, read_form, rows
 from atelier.web_orders import OWNER, check_pieces, order_from_form
+from atelier.works import operation_of, read_works, typed_works, work_choices
 
-STEP_ROWS = 5
 NEW_VARIANT_ROWS = 3
 DUE_IN_WEEKS = (1, 2, 3)  # échéances proposées ; toute autre date reste possible
 OTHER_DATE = "autre"
@@ -61,34 +59,6 @@ WORKERS = "/ouvrieres"
 Form = dict[str, list[str]]
 # Passé d'une question à la suivante dans l'adresse : le retour arrière garde tout.
 KEPT = ("sku", "quantity", "due_date", "urgent")
-
-
-def _steps(session: Session, form: Form) -> list[StepInput]:
-    """Une opération de la liste ou une nouvelle, avec son temps ; lignes vides ignorées."""
-    steps = []
-    for op_id, new_name, minutes in rows(form, "operation_id", "new_operation", "minutes"):
-        if not (op_id.strip() or new_name.strip() or minutes.strip()):
-            continue
-        # Une seule des deux cases : sinon on ne sait pas laquelle la propriétaire voulait.
-        if bool(op_id.strip()) == bool(new_name.strip()):
-            raise FormError("day.error.step")
-        try:
-            operation_id = (
-                int(op_id)
-                if op_id.strip()
-                else ensure_operation(session, new_name.strip(), actor=OWNER).id
-            )
-            steps.append(
-                StepInput(
-                    operation_id=operation_id,
-                    estimated_seconds_per_piece=seconds_from_minutes(minutes),
-                )
-            )
-        except (ValueError, ValidationError) as exc:
-            raise FormError("day.error.step") from exc
-    if not steps:
-        raise FormError("day.error.no_step")
-    return steps
 
 
 def register(
@@ -162,6 +132,7 @@ def register(
             ],
             "nobody_cuts": bool(workers) and not any(w.can_cut for w in workers),
             "operations": operations(session),
+            "work_choices": work_choices(session, settings.locale),
             "code": suggested_code(session),
             "typed": typed or {},
             "error": error,
@@ -175,7 +146,10 @@ def register(
         return URLS["team"] if request.url.path.startswith(URLS["team"]) else WORKERS
 
     def save_skills(session: Session, worker: Worker, form: Form) -> None:
-        known = {int(value) for value in form.get("operation_id", [])}
+        known = {
+            operation_of(session, value, settings.locale, actor=OWNER)
+            for value in form.get("operation_id", [])
+        }
         if new_name := field(form, "new_operation"):
             known.add(ensure_operation(session, new_name, actor=OWNER).id)
         set_skills(session, worker, known, can_cut=field(form, "can_cut") == "on", actor=OWNER)
@@ -241,16 +215,10 @@ def register(
         return go(team_url(request))
 
     # 2. Commandes ---------------------------------------------------------------------
-    def typed_steps(form: Form | None) -> list[tuple[str, ...]]:
-        names = ("operation_id", "new_operation", "minutes")
-        typed = list(zip(*((form or {}).get(n, []) for n in names), strict=False))
-        return typed + [("", "", "")] * (STEP_ROWS - len(typed))
-
     def orders_page(
         request: Request,
         session: Session,
         error: FormError | None = None,
-        typed: Form | None = None,
     ) -> Response:
         waiting = session.query(ProductionOrder).filter(
             ProductionOrder.status.not_in(CLOSED_ORDERS)
@@ -260,11 +228,7 @@ def register(
             "drafts": [o for o in orders if o.status is OrderStatus.DRAFT],
             "running": [o for o in orders if o.status is not OrderStatus.DRAFT],
             "articles": session.query(Article).order_by(Article.name).all(),
-            "operations": operations(session),
             "unknown_work": unknown_work(session),
-            "step_rows": typed_steps(typed),
-            "name": field(typed, "name") if typed else "",
-            "new_article": typed is not None,
             "error": error,
         }
         return render(request, "day_orders.html", ctx)
@@ -286,8 +250,7 @@ def register(
         ctx = {
             "article": article,
             "has_steps": sheet is not None and bool(sheet.steps),
-            "operations": operations(session),
-            "step_rows": typed_steps(typed),
+            **typed_works(session, typed, settings.locale),
             "lines": [(sku, asked.get(sku, "")) for sku in known_skus],
             "new_lines": new + [("", "")] * (NEW_VARIANT_ROWS - len(new)),
             "new_open": bool(new) or not known_skus,
@@ -341,11 +304,14 @@ def register(
         """Ce que l'écran précédent a passé dans l'adresse."""
         return {name: request.query_params.getlist(name) for name in KEPT}
 
+    def choice_page(request: Request, session: Session, error: FormError | None = None) -> Response:
+        articles = session.query(Article).order_by(Article.name).all()
+        return render(request, "day_new_order.html", {"articles": articles, "error": error})
+
     @app.get("/journee/nouvelle-commande", response_class=HTMLResponse)
     def choose_article(request: Request) -> Response:
         with factory() as session:
-            articles = session.query(Article).order_by(Article.name).all()
-            return render(request, "day_new_order.html", {"articles": articles})
+            return choice_page(request, session)
 
     @app.get("/journee/commandes", response_class=HTMLResponse)
     def show_orders(request: Request) -> Response:
@@ -354,7 +320,7 @@ def register(
 
     def save_steps(session: Session, article: Article, form: Form) -> None:
         sheet = get_tech_sheet(session, article)
-        steps = _steps(session, form)
+        steps = read_works(session, form, settings.locale, actor=OWNER)
         try:
             save_tech_sheet(
                 session,
@@ -368,18 +334,15 @@ def register(
 
     @app.post("/journee/articles")
     async def post_article(request: Request) -> Response:
+        """Le nom seul ; l'écran suivant demande les travaux, puis les pièces."""
         form = await read_form(request)
         with factory() as session:
             try:
-                try:
-                    article = create_article(session, field(form, "name"), actor=OWNER)
-                except ValueError as exc:
-                    raise FormError("form.error.article_name") from exc
-                save_steps(session, article, form)
-                session.commit()
-            except FormError as err:
+                article = create_article(session, field(form, "name"), actor=OWNER)
+            except ValueError:
                 session.rollback()
-                return orders_page(request, session, err, form)
+                return choice_page(request, session, FormError("form.error.article_name"))
+            session.commit()
             return go(f"/journee/articles/{article.id}")
 
     @app.get("/journee/articles/{article_id}", response_class=HTMLResponse)
