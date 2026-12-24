@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from atelier.clock import workshop_day
 from atelier.day import URLS, Day, build_day
 from atelier.garments import garment
-from atelier.home import build_home, build_more
+from atelier.home import build_home, build_more, setup_steps
 from atelier.i18n import translate
 
 DECISIONS_SHOWN = 3
@@ -61,6 +61,7 @@ def register(
         )
 
     templates.env.globals["decision_label"] = lambda part, d: f"decision.{part}.{d.kind}"
+    templates.env.globals["setup_key"] = lambda step: f"setup.{step.key}"
     templates.env.globals["garment_of"] = garment
     templates.env.globals["long_date"] = long_date
 
@@ -68,6 +69,9 @@ def register(
     def home(request: Request) -> Response:
         now = clock()
         with factory() as session:
+            todo = setup_steps(session)
+            if not todo[-1].done:  # sans article, rien à fabriquer ni à planifier
+                return templates.TemplateResponse(request, "home_empty.html", {"steps": todo})
             view = build_home(session, now)
             day = build_day(session, now, min_batches=min_batches)
         today = workshop_day(now)

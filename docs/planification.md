@@ -44,8 +44,8 @@ Suite, maquette validée par la porteuse du projet le même jour (écrans sous �
 - ☑ **8.9 Pas d'écran Soucis** (ADR 0045, décision du 24 décembre 2026). *Critères :* une matière ou une consigne qui manque se note et se lève dans « À faire », sans numéro de carte ; un travail arrêté par l'assistant se lève sans lui ; plus aucun lien vers Soucis ni Imprévus.
 - ☑ **8.10 Articles et envois.** *Critères :* fiche lisible d'un coup d'œil ; envoi et pièces abîmées sur la même ligne ; contrôles inchangés.
 - ☑ **8.11 Grand écran et pointage.** *Critères :* lisible de loin ; code au pavé tactile ; aucune cause de blocage au mur.
+- ☑ **8.12 Paramètres et mode démo** (ADR 0044). *Critères :* deux bases séparées, rien n'est effacé en changeant de mode ; l'atelier réel demande toujours le mot de passe.
 - ☐ **8.14 Consigne de l'assistant sans l'écran Soucis.** *Critères :* aucun écran absent n'est cité ; eval réelle acceptée avant la fusion.
-- ☐ **8.12 Paramètres et mode démo** (ADR 0044). *Critères :* deux bases séparées, rien n'est effacé en changeant de mode ; l'atelier réel demande toujours le mot de passe.
 - ☐ **8.13 Compteur de l'assistant**, après la fusion des PR 112 et 118. *Critères :* tokens, taille du contexte et outils appelés, en direct.
 
 ## Auto-apprentissage de l'agent de planification (ADR 0035)

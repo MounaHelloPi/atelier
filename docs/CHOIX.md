@@ -626,5 +626,11 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - Pointage : pavé tactile avec les chiffres et les lettres des codes, six au plus ; au-delà, le clavier de la tablette. Le clavier marche toujours, et seul sans JavaScript.
 - « Commencer un autre lot » montre les lots possibles au lieu de demander un numéro : ceux qu'elle sait faire, ou tous si aucun savoir-faire n'est noté. Un lot bloqué n'y est pas, sans dire pourquoi : la propriétaire clique d'abord sur « C'est réglé ».
 
+## 66. Paramètres et mode démo (23 décembre 2026, deux bases choisies par la porteuse du projet, le reste **décidé par Claude**)
+- Deux applications dans le même serveur, une par base (ADR 0044), plutôt qu'un filtre dans chaque requête.
+- La démo garde la connexion de l'atelier réel : un seul mot de passe, et une remise à zéro ne l'efface pas.
+- La démo commence toujours le vendredi 15 janvier 2027 à 9 h : la même semaine à chaque remise à zéro.
+- Un atelier sans article ouvre sur « Votre atelier est vide » : ouvrières, machines, articles, dans cet ordre.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

@@ -497,6 +497,14 @@ class Machine(Base):
     operation: Mapped[Operation | None] = relationship()
 
 
+class Setting(Base):
+    """Réglage choisi à l'écran « Paramètres » (ADR 0044)."""
+
+    __tablename__ = "setting"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(String(200))
+
+
 class ChatAuthor(StrEnum):
     OWNER = "owner"
     AGENT = "agent"

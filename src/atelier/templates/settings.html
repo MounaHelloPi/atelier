@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="stack">
+<div class="page-head"><div><h1>{{ t("settings.title") }}</h1></div></div>
+{% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+<section class="row setting" aria-labelledby="demo-title">
+  <div class="line"><div class="grow"><h2 id="demo-title">{{ t("settings.demo") }}</h2><p class="soft">{{ t("settings.demo.on" if demo_mode else "settings.demo.off") }}</p></div>
+    <span class="tag{% if demo_mode %} good{% endif %}">{{ t("settings.on" if demo_mode else "settings.is_off") }}</span></div>
+  {% if not can_switch %}<p class="soft">{{ t("settings.demo.fixed") }}</p>
+  {% elif demo_mode %}
+  <details class="fallback"><summary>{{ t("settings.demo.leave") }}</summary>
+    <p>{{ t("settings.demo.leave_help") }}</p>
+    <form method="post" action="/parametres/demo/quitter"><button type="submit">{{ t("settings.demo.leave_yes") }}</button></form></details>
+  <details class="fallback"><summary>{{ t("settings.demo.reset") }}</summary>
+    <p>{{ t("settings.demo.reset_help") }}</p>
+    <form method="post" action="/parametres/demo/zero"><button type="submit">{{ t("settings.demo.reset_yes") }}</button></form></details>
+  {% else %}
+  <details class="fallback"><summary>{{ t("settings.demo.enter") }}</summary>
+    <p>{{ t("settings.demo.enter_help") }}</p>
+    <form method="post" action="/parametres/demo"><button type="submit">{{ t("settings.demo.enter_yes") }}</button></form></details>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

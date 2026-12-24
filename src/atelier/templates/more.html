@@ -15,6 +15,7 @@
   <ul class="tiles">
   {{- go("/grand-ecran", "nav.board", "board", t("more.board")) }}
   {{- go("/pointage", "nav.punch", "punch", t("more.punch")) }}
+  {{- go("/parametres", "settings.title", "settings", t("settings.demo_on" if demo_mode else "settings.demo_off")) }}
   </ul>
 </section>
 <nav class="also" aria-label="{{ t("more.also") }}"><a class="text-link" href="/journee">{{ t("day.title") }}</a> <a class="text-link" href="/ordres">{{ t("more.all_orders") }}</a> <a class="text-link" href="/operations">{{ t("nav.operations") }}</a></nav>

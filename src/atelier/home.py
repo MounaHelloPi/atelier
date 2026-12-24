@@ -11,11 +11,14 @@ from sqlalchemy.orm import Session
 
 from atelier.board import BoardRow, build_board
 from atelier.cutting import cutting_cards
+from atelier.day import URLS
 from atelier.machines import machines
 from atelier.models import (
     CLOSED_ORDERS,
     PRODUCING,
+    Article,
     CardStatus,
+    Machine,
     OrderStatus,
     ProductionOrder,
     Worker,
@@ -108,3 +111,23 @@ def build_more(session: Session, at: datetime) -> More:
         broken=sum(m.down_since is not None for m in known),
         shipments=sum(d.kind in {"ship", "resend"} for d in build_decisions(session)),
     )
+
+
+@dataclass(frozen=True)
+class SetupStep:
+    """Ce qu'un atelier neuf doit remplir une fois : titre `setup.<key>` au catalogue."""
+
+    key: str
+    url: str
+    done: bool
+
+
+def setup_steps(session: Session) -> list[SetupStep]:
+    def any_of(model: type[Worker] | type[Machine] | type[Article]) -> bool:
+        return session.query(model).first() is not None
+
+    return [
+        SetupStep("team", URLS["team"], any_of(Worker)),
+        SetupStep("machines", "/machines", any_of(Machine)),
+        SetupStep("articles", "/articles", any_of(Article)),
+    ]
