@@ -41,11 +41,9 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0034 | Rôles et gardes de routes (version allégée avant la démo) | Accepté ; durée de session remplacée par 0040 |
 | 0035 | L'agent apprend des écarts entre plan proposé et plan validé, par PR seulement | Accepté |
 | 0036 | L'agent propose une règle et un cas d'eval, la PR et l'eval décident | Accepté |
-| 0037 | Les règles vivent dans un fichier du dépôt ; adoption avec une eval réelle acceptée | Proposé |
+| 0037 | Les règles vivent dans un fichier du dépôt ; adoption avec une eval réelle acceptée | Accepté |
 | 0038 | Le code construit le plan, l'agent traduit le texte libre | Accepté |
 | 0039 | L'agent propose un lot de changements, simulé puis appliqué après validation | Accepté |
-| 0040 | Session de la propriétaire close après 15 minutes sans action | Proposé |
-| 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Proposé |
-| 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Proposé |
-
-**Acceptés aussi, PR fusionnées :** 0037 (PR 105), 0038 et 0039 (PR 107), 0040 (PR 111), 0041 (PR 116). Le statut en tête de chaque ADR fait foi ; leurs lignes du tableau seront corrigées après la fusion de la PR 113, qui modifie les mêmes lignes.
+| 0040 | Session de la propriétaire close après 15 minutes sans action | Accepté |
+| 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Accepté |
+| 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Accepté |
