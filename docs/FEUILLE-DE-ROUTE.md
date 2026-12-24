@@ -1,31 +1,30 @@
 # Feuille de route
 
-La seule liste de priorités du projet, à jour le 23 décembre 2026. Critères d'acceptation : `docs/planification.md`. Ce que la porteuse du projet doit faire ou décider elle-même : `docs/A-FAIRE.md`.
+La seule liste de priorités du projet, à jour le 24 décembre 2026. Critères d'acceptation : `docs/planification.md`. Ce que la porteuse du projet doit faire ou décider elle-même : `docs/A-FAIRE.md`.
 
 **Cap :** le 15 janvier 2027, montrer un outil de gestion qui planifie seul, en code, et un agent qui traduit une phrase en appels à ce même code (ADR 0038 et 0039).
 
 ## Avant la démo, dans l'ordre
 | # | Travail | Qui | État |
 |---|---|---|---|
-| 1 | Eval réelle acceptée sur les 31 cas (tâche 7.5) | porteuse du projet | 30 sur 31 le 22 décembre ; correctif dans la PR 118, à relancer |
-| 2 | Fusionner les PR 118, 112 puis 113 | Claude, après le verdict « accepté » | attend le n° 1 |
+| 1 | Eval réelle acceptée sur les 31 cas (tâche 7.5) | porteuse du projet | fait le 24 décembre : 31 sur 31, `docs/eval/lot-agent.md` |
+| 2 | Fusionner les PR 118, 112 puis 113 | Claude | fait le 24 décembre |
 | 3 | Imprévus de l'écran Soucis : dernier plan encore construit par l'agent (ADR 0038) | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
 | 4 | Écrans épurés, travail choisi par tickets, lots rangés sous leur commande (étape 8, tâche 4.8) | Claude | fait, PR 120 à 125 |
 | 5 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
 | 6 | Premier essai réel de l'auto-apprentissage (A.2, A.3) | porteuse du projet, avec Claude | jamais fait ; possible depuis le retour du crédit API |
-| 7 | Démo : relever les tokens réels (tâche 7.6) | Claude | attend le n° 2 |
+| 7 | Démo : relever les tokens réels (tâche 7.6) | Claude | à faire |
 | 8 | Faire essayer « Préparer ma journée » et le pointage à une personne qui ne connaît pas l'outil (tâche 3.10) | porteuse du projet | en retard : prévu vers le 20 décembre |
 | 9 | Répétition complète dans Docker, connectée, puis plan B (tâches 6.4 et 6.5) | porteuse du projet | jamais fait avec la connexion ; dernier essai Docker le 12 décembre |
 | 10 | Vidéo de secours, pendant une répétition réussie | porteuse du projet | attend le n° 9 ; prévue du 11 au 14 janvier |
 
-Si le temps manque, réduire d'abord les n° 4 à 6. Les n° 1, 2, 9 et 10 ne se sautent pas.
+Si le temps manque, réduire d'abord les n° 4 à 6. Les n° 9 et 10 ne se sautent pas.
 
 ### À vérifier à la répétition (n° 9)
 - Mot de passe de démo posé dans `.env`, sous forme de haché (`docs/installation.md` §4 ter).
 - Session close après 15 minutes, vue dans un vrai navigateur.
 - Pointage ouvert dans un autre profil du navigateur, sinon une ouvrière atteint les écrans de la propriétaire tant que sa session est ouverte (ADR 0040).
 - Cartes du chat avec le vrai agent, dans le navigateur.
-- `docs/demo.md`, étape 10 : après la PR 118, `--a-blanc` annonce 71 essais, pas 69.
 
 ## Après la démo, dans l'ordre
 1. Étape 6 bis, sécurité : obligatoire avant tout hébergement.
