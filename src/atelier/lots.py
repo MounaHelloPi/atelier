@@ -5,8 +5,8 @@ pas notée, la variante forme une seule ligne. Aucune ouvrière n'est nommée ic
 """
 
 from collections import defaultdict
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
 
@@ -52,6 +52,7 @@ class Lot:
     state: LotState
     operation: str | None  # prochaine opération ; None pour la coupe et la retouche
     cause: BlockageCause | None = None
+    card_id: int | None = None  # carte du moment ; None : plus rien à faire
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,11 @@ class OrderWork:
     @property
     def percent(self) -> int:
         return min(100, self.ready * 100 // self.total) if self.total else 0
+
+    def keep(self, wanted: Callable[[Lot], bool]) -> "OrderWork":
+        """La commande avec ses seuls lots encore à faire et voulus."""
+        lots = (lot for lot in self.lots if lot.card_id is not None and wanted(lot))
+        return replace(self, lots=tuple(lots))
 
 
 _RUNNING = {
@@ -106,6 +112,7 @@ def _lot(cards: list[Card], later: int, stops: Stops) -> Lot:
         state=state,
         operation=operation.name if operation is not None else None,
         cause=cause,
+        card_id=current.id if current is not None else None,
     )
 
 

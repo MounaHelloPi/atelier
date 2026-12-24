@@ -48,3 +48,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Accepté |
 | 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Accepté |
 | 0043 | Table des machines, une panne arrête un travail si aucune autre machine ne le fait | Proposé |
+| 0045 | Pas d'écran Soucis, un souci se note là où il se trouve ou se dit à l'assistant | Proposé |

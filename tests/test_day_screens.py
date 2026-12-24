@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Iterator
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from urllib.parse import urlencode
 
 import pytest
@@ -16,9 +16,7 @@ from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import (
     Article,
-    Blockage,
     Card,
-    Incident,
     Operation,
     OrderStatus,
     Plan,
@@ -30,16 +28,15 @@ from atelier.models import (
     Worker,
 )
 from atelier.orders import create_order
-from atelier.planning.incidents import SUBMIT_INCIDENT
 from atelier.punching import punch
 from atelier.shop import FakeShop
-from tests.fake_anthropic import FakeClient, Response, connection_error, submit, tool_use
+from tests.fake_anthropic import FakeClient, Response, submit
 from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 NOW = datetime(2027, 1, 4, 8, 0)
 SHOP = {"H-S": "active", "H-M": "active"}
-STEPS = ["/journee/equipe", "/journee/commandes", "/journee/soucis", "/journee/plan"]
+STEPS = ["/journee/equipe", "/journee/commandes", "/journee/plan"]
 
 
 class Script:
@@ -124,7 +121,6 @@ def ready_for_plan(client: TestClient) -> None:
     add_worker(client)
     arrive(client)
     assert order(client, add_article(client)).status_code == 303
-    assert go(client, "/journee/soucis/aucun") == "/journee"
 
 
 # Parcours ------------------------------------------------------------------------------
@@ -161,10 +157,6 @@ def test_from_an_empty_database_to_a_validated_plan_without_the_menu(
     launched = order(client, article).headers["location"]
     assert launched == "/a-faire?commande=1"
     assert says(client.get(launched).text, "todo.launched", order=1)
-
-    assert next_step() == "/journee/soucis"
-    assert 'action="/journee/soucis/aucun"' in client.get("/journee/soucis").text
-    assert go(client, "/journee/soucis/aucun") == "/journee"
 
     assert next_step() == "/journee/plan"
     with client.factory() as s:  # type: ignore[attr-defined]
@@ -359,70 +351,15 @@ def test_another_date_is_written_by_hand(client: TestClient) -> None:
         assert s.query(ProductionOrder).one().due_date == date(2027, 1, 13)
 
 
-# Soucis --------------------------------------------------------------------------------
-def test_blockage_is_declared_then_lifted_from_the_guide(client: TestClient) -> None:
-    ready_for_plan(client)
-    url = "/journee/soucis/blocage"
-    fields = [("target", "operation:1"), ("cause", "machine")]
-    assert go(client, url, *fields) == "/journee/soucis"
-    page = client.get("/journee/soucis").text
-    assert 'action="/journee/soucis/blocages/1/lever"' in page
-    again = post(client, url, *fields)
-    assert again.status_code == 422 and says(again.text, "blockage.error.already")
-    assert go(client, "/journee/soucis/blocages/1/lever") == "/journee/soucis"
-    with client.factory() as s:  # type: ignore[attr-defined]
-        assert s.query(Blockage).one().closed_at == NOW
-
-
-def test_incident_is_read_answered_and_planned_inside_the_guide(
-    client: TestClient, script: Script
-) -> None:
-    ready_for_plan(client)
-    reading = {"reformulation": "Le fil manque.", "questions": ["Jusqu'à quand ?"]}
-    script.next = [Response(content=[tool_use(SUBMIT_INCIDENT, reading)])]
-    fields = [("text", "Plus de fil")]
-    assert go(client, "/journee/soucis/imprevu", *fields) == "/journee/soucis"
-    page = client.get("/journee/soucis").text
-    assert "Le fil manque." in page
-    assert 'action="/imprevus/1/plan?journee=1"' in page
-    assert go(client, "/imprevus/1/plan?journee=1", ("answer", "")).startswith(
-        "/journee/soucis?erreur="
-    )
-    script.next = [submit([(1, "C01", 0)])]
-    answer = [("answer", "Demain")]
-    assert go(client, "/imprevus/1/plan?journee=1", *answer) == "/journee/plan"
-    assert "/plan/1/valider?journee=1" in client.get("/journee/plan").text
-
-
-def test_incident_survives_an_agent_failure(client: TestClient, script: Script) -> None:
-    script.next = [connection_error()]
-    assert go(client, "/journee/soucis/imprevu", ("text", "Plus de fil")) == "/journee/soucis"
-    page = client.get("/journee/soucis").text
-    assert "Plus de fil" in page and says(page, "incident.not_read")
-    assert 'action="/imprevus/1/lecture?journee=1"' in page
-
-
-def test_incident_with_a_first_name_is_refused(client: TestClient, script: Script) -> None:
-    add_worker(client)
-    response = post(client, "/journee/soucis/imprevu", ("text", "FictiveC01 est malade"))
-    assert response.status_code == 422 and says(response.text, "incident.error.name")
-    with client.factory() as s:  # type: ignore[attr-defined]
-        assert s.query(Incident).count() == 0
-    assert script.clients == []
-
-
 # Avancement ----------------------------------------------------------------------------
 def test_progress_comes_from_the_database(client: TestClient) -> None:
     ready_for_plan(client)
     with client.factory() as s:  # type: ignore[attr-defined]
         day = build_day(s, NOW, min_batches=5)
-        assert [step.done for step in day.steps] == [True, True, True, False]
+        assert [step.done for step in day.steps] == [True, True, False]
         assert day.next_step is not None and day.next_step.key == "plan"
-        # Le lendemain, la question du jour est posée à nouveau.
-        tomorrow = build_day(s, NOW + timedelta(days=1), min_batches=5)
-        assert not {x.key: x.done for x in tomorrow.steps}["issues"]
     page = client.get("/journee/plan").text
-    assert page.count(str(escape(translate("fr", "day.state.done")))) >= 3
+    assert page.count(str(escape(translate("fr", "day.state.done")))) >= 2
     assert 'aria-current="step"' in page
 
 
@@ -465,7 +402,6 @@ def test_unknown_ids_are_not_found(client: TestClient) -> None:
         "/journee/equipe/99",
         "/journee/articles/99/commande",
         "/journee/ordres/99/lancer",
-        "/journee/soucis/blocages/99/lever",
     ):
         assert post(client, url).status_code == 404
 
