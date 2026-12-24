@@ -83,7 +83,7 @@ def test_accepted_eval_prepares_the_pr_files(proposed: Path, tmp_path: Path) -> 
     )
     assert result.refusals == []
     assert rules_file.read_text(encoding="utf-8").strip() == NEW_RULES
-    assert (cases_dir / "29-finition-par-qui-a-assemble.yaml").is_file()
+    assert (cases_dir / "32-finition-par-qui-a-assemble.yaml").is_file()
     assert "verdict accepté" in (proposed / "adoption.md").read_text(encoding="utf-8")
 
 

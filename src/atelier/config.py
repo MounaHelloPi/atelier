@@ -8,7 +8,14 @@ from datetime import datetime
 # Début de la démo choisie à l'écran (ADR 0044) : toujours le même, pour la même semaine.
 DEMO_START = datetime(2027, 1, 15, 9, 0)
 # Références de la semaine de démo, connues aussi de la boutique factice.
-DEMO_SKUS = ("HOOD-MOL-BLEU-48", "PANT-CRE-NOIR-40", "VEST-MOL-NUIT-50")
+WEEK_SKUS = ("HOOD-MOL-BLEU-48", "PANT-CRE-NOIR-40", "VEST-MOL-NUIT-50")
+# Article à commander pendant la démo : la boutique a toutes ses références, l'atelier une seule.
+WIDE_SKUS = tuple(
+    f"PANT-LARGE-{color}-{size}"
+    for color in ("BLANC", "NOIR", "BLEU")
+    for size in (46, 48, 50, 52, 54)
+)
+DEMO_SKUS = (*WEEK_SKUS, *WIDE_SKUS)
 
 
 @dataclass(frozen=True)

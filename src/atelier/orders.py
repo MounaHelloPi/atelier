@@ -15,7 +15,10 @@ from sqlalchemy.orm import Session, UOWTransaction
 from atelier.cutting import create_cutting_cards
 from atelier.events import record_event
 from atelier.models import (
+    CLOSED_ORDERS,
     Article,
+    Card,
+    CardStatus,
     Operation,
     OrderLine,
     OrderStatus,
@@ -228,8 +231,8 @@ def launch_order(session: Session, order: ProductionOrder, *, actor: str) -> Non
 def set_urgent(session: Session, order: ProductionOrder, urgent: bool, *, actor: str) -> None:
     """Rend un ordre urgent, ou retire l'urgence, même après le lancement. Le plan ne change
     qu'à la prochaine planification."""
-    if order.status is OrderStatus.DONE:
-        raise ValueError("order is done")
+    if order.status in CLOSED_ORDERS:
+        raise ValueError("order is closed")
     if order.urgent is urgent:
         return
     order.urgent = urgent
@@ -242,6 +245,15 @@ def set_urgent(session: Session, order: ProductionOrder, urgent: bool, *, actor:
         actor=actor,
         payload={"urgent": urgent},
     )
+
+
+def cancel_order(session: Session, order: ProductionOrder, *, actor: str) -> None:
+    """Annule un ordre lancé dont aucune carte n'a commencé. Il reste en base et au journal ;
+    ses cartes ne sont plus proposées nulle part. Seulement pour défaire un lot (ADR 0039)."""
+    cards = session.query(Card).filter_by(order_id=order.id)
+    if any(card.status is not CardStatus.TODO for card in cards):
+        raise ValueError("order has started")
+    transition_order(session, order, OrderStatus.CANCELLED, actor=actor)
 
 
 _FROZEN_ORDER_ATTRS = ("article_id", "instructions", "steps", "lines")

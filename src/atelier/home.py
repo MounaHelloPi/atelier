@@ -14,6 +14,7 @@ from atelier.cutting import cutting_cards
 from atelier.day import URLS
 from atelier.machines import machines
 from atelier.models import (
+    CLOSED_ORDERS,
     PRODUCING,
     Article,
     CardStatus,
@@ -71,7 +72,7 @@ def order_decision(session: Session, order: ProductionOrder) -> Decision | None:
 def _open_orders(session: Session) -> list[ProductionOrder]:
     return (
         session.query(ProductionOrder)
-        .filter(ProductionOrder.status != OrderStatus.DONE)
+        .filter(ProductionOrder.status.not_in(CLOSED_ORDERS))
         .order_by(ProductionOrder.urgent.desc(), ProductionOrder.due_date, ProductionOrder.id)
         .all()
     )

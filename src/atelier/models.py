@@ -50,8 +50,11 @@ class OrderStatus(StrEnum):
     IN_PRODUCTION = "in_production"
     PARTIALLY_DELIVERED = "partially_delivered"
     DONE = "done"
+    CANCELLED = "cancelled"  # lot de changements annulé (ADR 0039), avant toute coupe
 
 
+# Plus rien à faire sur l'ordre.
+CLOSED_ORDERS = frozenset({OrderStatus.DONE, OrderStatus.CANCELLED})
 # L'ordre a des lots : contrôle, retouches et envois sont possibles.
 PRODUCING = frozenset({OrderStatus.IN_PRODUCTION, OrderStatus.PARTIALLY_DELIVERED})
 
@@ -535,6 +538,7 @@ class ChatCardKind(StrEnum):
     SHEET = "sheet"
     CUT = "cut"
     SHIPMENT = "shipment"
+    CHANGES = "changes"  # lot de changements avec son plan (ADR 0039)
 
 
 class ChatCardStatus(StrEnum):
@@ -543,6 +547,7 @@ class ChatCardStatus(StrEnum):
     REFUSED = "refused"  # par la propriétaire
     REPLACED = "replaced"  # par une carte plus récente
     INVALID = "invalid"  # par le code, à la confirmation
+    UNDONE = "undone"  # lot enregistré puis annulé en bloc (ADR 0039)
 
 
 class ChatCard(Base):

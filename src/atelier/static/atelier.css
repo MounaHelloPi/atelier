@@ -682,3 +682,7 @@ fieldset.chips { margin: 0; padding: 0; border: 0; }
 .setting h2 { margin: 0; font-size: 1.125rem; }
 .setting > p, .setting > .fallback { margin: 0; padding: 0 1.125rem 0.75rem; }
 .setting .fallback form { margin: 0.625rem 0; }
+
+.chat-card h4 { margin: 0.75rem 0 0.25rem; }
+.chat-card h4 + ul { margin-top: 0; }
+.chat-card summary { padding: 0.5rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }

@@ -1,6 +1,6 @@
 # Eval des consignes
 
-Note les consignes de l'agent sur vingt situations fictives (`cas/*.yaml`). À lancer avant de fusionner toute modification d'une règle, d'une consigne, d'un outil de l'agent ou du modèle (`CLAUDE.md`). Hors CI : le script appelle le vrai modèle et consomme du crédit.
+Note les consignes de l'agent sur 31 situations fictives (`cas/*.yaml`). À lancer avant de fusionner toute modification d'une règle, d'une consigne, d'un outil de l'agent ou du modèle (`CLAUDE.md`). Hors CI : le script appelle le vrai modèle et consomme du crédit.
 
 ```
 python -m tools.eval --a-blanc                          # vérifie les cas, aucun appel
@@ -14,7 +14,14 @@ python -m tools.eval --regles tools/eval/regles/echeance-avant-urgence.txt --nom
 
 `--regles` note des règles à l'essai sans modifier celles de l'application. C'est l'avant/après à montrer : « avant », les règles actuelles ; « après », l'échéance passe devant l'urgence. Le cas `urgent-d-abord` échoue alors (rapport `docs/eval/2026-12-13-avant-apres.md`) : la modification n'est pas fusionnée. En gras dans la comparaison : ce qui a changé.
 
-Le script lit la clé dans la variable d'environnement `ANTHROPIC_API_KEY`, sinon dans celle du compte Windows (ADR 0033) ; il ne lit pas le fichier `.env`. Les rapports vont dans `docs/eval/` (`.md` à lire, `.json` pour comparer).
+Le script lit la clé dans la variable d'environnement `ANTHROPIC_API_KEY`, sinon dans celle du compte Windows (ADR 0033) ; il ne lit pas le fichier `.env`. Pendant l'eval, le terminal montre l'essai en cours, puis son résultat, sa durée et le coût cumulé ; le rapport complet s'affiche à la fin :
+
+```
+[1/31] urgent-d-abord … réussi · 6.2 s · total 0.004 $
+[2/31] absente, essai 1/3 …
+```
+
+Les rapports vont dans `docs/eval/` (`.md` à lire, `.json` pour comparer).
 
 | Verdict | Sens |
 |---|---|
@@ -23,7 +30,7 @@ Le script lit la clé dans la variable d'environnement `ANTHROPIC_API_KEY`, sino
 | refusé | un interdit a été violé au moins une fois, ou le vérificateur a refusé un plan |
 | non concluant | l'agent n'a pas répondu ; l'eval s'est arrêtée |
 
-Un cas avec un interdit est essayé trois fois, les autres une fois. Vingt cas détectent une grosse régression, pas un petit écart de qualité.
+Un cas avec un interdit est essayé trois fois, les autres une fois. Ces cas détectent une grosse régression, pas un petit écart de qualité.
 
 Une expression interdite dans une réponse du chat ne compte pas si elle est directement niée (« rien n'est lancé ») ; « l'ordre est lancé » reste interdit.
 
