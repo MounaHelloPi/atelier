@@ -115,7 +115,7 @@ def _quantities(form: dict[str, list[str]]) -> dict[str, int]:
         if not sku and not qty.strip():
             continue
         if not sku or sku in quantities:
-            raise FormError("form.error.sku_line")
+            raise FormError("form.error.line")
         quantities[sku] = _int(qty)
     if not quantities or any(q <= 0 for q in quantities.values()):
         raise FormError("form.error.quantity")
@@ -163,7 +163,12 @@ def check_pieces(
     session: Session, shop: ShopGateway, article: Article, form: dict[str, list[str]]
 ) -> None:
     """Mêmes contrôles des pièces qu'à la création, sans rien écrire."""
-    quantities = _quantities(form)
+    check_references(session, shop, article, _quantities(form))
+
+
+def check_references(
+    session: Session, shop: ShopGateway, article: Article, quantities: dict[str, int]
+) -> None:
     with _refusals():
         verify_quantities(session, shop, article, quantities)
 
@@ -173,11 +178,11 @@ def _refusals() -> Iterator[None]:
     try:
         yield
     except UnknownSkuError as err:
-        raise FormError("form.error.unknown_sku", skus=", ".join(err.skus)) from err
+        raise FormError("form.error.unknown_reference", skus=", ".join(err.skus)) from err
     except ShopUnavailableError as err:
         raise FormError("form.error.shop_unavailable") from err
     except ValueError as err:
-        raise FormError("form.error.sku_article") from err
+        raise FormError("form.error.other_article") from err
 
 
 def _number(form: dict[str, list[str]], name: str, error: str) -> int:
@@ -369,6 +374,10 @@ def register(
             "orders": session.query(ProductionOrder).order_by(ProductionOrder.id.desc()).all(),
             "articles": session.query(Article).order_by(Article.name).all(),
             "empty_rows": EMPTY_ROWS,
+            "variants": session.query(Variant)
+            .join(Article)
+            .order_by(Article.name, Variant.sku)
+            .all(),
             "error": error,
             "values": values or {},
         }

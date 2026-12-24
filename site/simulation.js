@@ -417,7 +417,9 @@ function proposalBox() {
     valide = propose;
     propose = null;
     changements.clear();
-    go("plan", "Plan validé : la journée est prête.");
+    // « Prête » seulement si tout le travail prévu a une ouvrière.
+    const alone = valide.unassigned.length > 0;
+    go("plan", `Plan validé${alone ? ". Il reste du travail sans ouvrière." : " : la journée est prête."}`);
   };
   const refuse = () => {
     propose = null;

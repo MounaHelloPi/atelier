@@ -13,7 +13,7 @@
       {% if m.text %}<p class="bubble from-{{ m.author }}"><span class="visually-hidden">{{ t(chat_key("from", m.author)) }}</span>{{ m.text }}</p>{% endif %}
       {% for card in m.cards %}
       <div class="chat-card {{ card.status }}">
-        <h3>{{ t(chat_key("card", card.kind), article=card.article, order=card.order_id or card.ordered, worker=card.worker, name=card.name, sku=card.sku) }}</h3>
+        <h3>{{ t(chat_key("card", card.kind), article=card.article, order=card.order_id or card.ordered, worker=card.worker, name=card.name, sku=card.sku|variant) }}</h3>
         {% if card.kind == "incident" %}
         <p>{{ card.text }}</p>
         {% if card.status == "pending" %}<p class="soft">{{ t("chat.card.incident_note") }}</p>{% endif %}
@@ -23,7 +23,7 @@
         {% if card.lot.effects %}<h4>{{ t("chat.changes.effects") }}</h4>
         <ul>{% for effect in card.lot.effects %}<li>{{ effect }}</li>{% endfor %}</ul>{% endif %}
         {% for alert in card.lot.alerts %}<p class="alert">{{ alert }}</p>{% endfor %}
-        {% macro lot_line(c) %}{{ t("chat.changes.line_new" if c.new_order else "chat.changes.line", card=c.card_id, order=c.order_id, new=c.new_order, sku=c.sku, operation=c.operation or t("plan.cutting")) }}{% if c.changed %} <strong class="tag">{{ t("chat.card.plan_changed") }}</strong>{% endif %}{% endmacro %}
+        {% macro lot_line(c) %}{{ t("chat.changes.line_new" if c.new_order else "chat.changes.line", card=c.card_id, order=c.order_id, new=c.new_order, sku=c.sku|variant, operation=c.operation or t("plan.cutting")) }}{% if c.changed %} <strong class="tag">{{ t("chat.card.plan_changed") }}</strong>{% endif %}{% endmacro %}
         <details>
           <summary>{{ t("chat.changes.plan", assigned=card.lot.assigned|length, waiting=card.lot.unassigned|length) }}</summary>
           <dl class="chat-plan">
@@ -33,8 +33,8 @@
           <ul>{% for c in card.lot.unassigned %}<li>{{ lot_line(c) }} <span class="soft">{{ c.reason }}</span></li>{% endfor %}</ul>{% endif %}
         </details>
         {% elif card.kind == "shipment" %}
-        {% if card.lines %}<ul>{% for sku, quantity in card.lines %}<li>{{ t("chat.card.line", sku=sku, quantity=quantity) }}</li>{% endfor %}</ul>{% endif %}
-        {% if card.status == "pending" %}{% for sku, quantity in card.surplus %}<p>{{ t("shipment.surplus", sku=sku, quantity=quantity) }}</p>{% endfor %}<p class="soft">{{ t("shipment.surplus_note" if card.surplus else "chat.card.shipment_note") }}</p>{% endif %}
+        {% if card.lines %}<ul>{% for sku, quantity in card.lines %}<li>{{ t("chat.card.line", sku=sku|variant, quantity=quantity) }}</li>{% endfor %}</ul>{% endif %}
+        {% if card.status == "pending" %}{% for sku, quantity in card.surplus %}<p>{{ t("shipment.surplus", sku=sku|variant, quantity=quantity) }}</p>{% endfor %}<p class="soft">{{ t("shipment.surplus_note" if card.surplus else "chat.card.shipment_note") }}</p>{% endif %}
         {% elif card.kind == "cut" %}
         <ul><li>{{ t("chat.card.cut_quantity", quantity=card.quantity, ordered=card.ordered) }}</li><li>{{ t("chat.card.cut_batches", sizes=card.sizes) }}</li></ul>
         {% if card.status == "pending" %}<p class="soft">{{ t("chat.card.cut_note") }}</p>{% endif %}
@@ -61,7 +61,7 @@
         <p><a href="/plan">{{ t("chat.card.see_plan") }}</a></p>
         {% endif %}
         {% else %}
-        <ul>{% for sku, quantity in card.lines %}<li>{{ t("chat.card.line", sku=sku, quantity=quantity) }}</li>{% endfor %}</ul>
+        <ul>{% for sku, quantity in card.lines %}<li>{{ t("chat.card.line", sku=sku|variant, quantity=quantity) }}</li>{% endfor %}</ul>
         <p>{{ t("chat.card.due", date=card.due_date.strftime("%d/%m/%Y")) }}{% if card.urgent %} <strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}</p>
         {% if card.kind == "launch" and card.status == "pending" %}<p class="soft">{{ t("chat.card.launch_note") }}</p>{% endif %}
         {% endif %}

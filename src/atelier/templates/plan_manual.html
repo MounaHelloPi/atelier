@@ -13,7 +13,7 @@
     <tr>
       <td><input type="hidden" name="card_id" value="{{ c.id }}">{{ c.id }}</td>
       <td>{% if c.operation %}{{ operation_names.get(c.operation, c.operation) }}{% if c.kind == "rework" %} {{ t("punch.rework") }}{% endif %}{% else %}{{ t("plan.cutting") }}{% endif %}</td>
-      <td>{{ articles[c.id] }}<br><span class="soft">{% if c.batch_number %}{{ t("plan.manual_card", order=c.order_id, batch=c.batch_number, sku=c.variant) }}{% else %}{{ t("plan.manual_card_nobatch", order=c.order_id, sku=c.variant) }}{% endif %}</span></td>
+      <td>{{ articles[c.id] }}<br><span class="soft">{% if c.batch_number %}{{ t("plan.manual_card", order=c.order_id, batch=c.batch_number, sku=c.variant|variant) }}{% else %}{{ t("plan.manual_card_nobatch", order=c.order_id, sku=c.variant|variant) }}{% endif %}</span></td>
       <td>{{ c.quantity }}</td>
       {% if c.blocked and c.status != "in_progress" %}
       <td colspan="2"><input type="hidden" name="worker_code" value=""><input type="hidden" name="position" value="">{{ t("blockage.held", cause=t(cause_key(c.blocked))) }}</td>

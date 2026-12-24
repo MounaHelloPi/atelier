@@ -26,7 +26,7 @@ Un seul agent (ADR 0013), SDK Anthropic direct, Sonnet 5.5 configurable à versi
 - Lecture : réponse immédiate. Modification : l'agent prépare, le code vérifie, la propriétaire confirme sur une carte, le code enregistre. Rien n'est enregistré sans confirmation.
 - Une demande qui porte plusieurs faits donne un seul lot : faits compris, nouveau plan, effets de bord. Simulé, validé ou refusé en bloc, annulable ; recalculé si l'atelier a changé entre-temps (ADR 0039).
 - Les formulaires font la même chose sans agent ; ils ne sont plus réservés aux pannes.
-- Mode secours : si l'agent est en panne (pas de connexion, clé absente ou refusée, crédit épuisé, service saturé), un bandeau en donne la cause et les formulaires s'affichent, avec un bouton « Réessayer l'agent ».
+- Mode secours : si l'agent est en panne (pas de connexion, clé absente ou refusée, crédit épuisé, service saturé), un bandeau en donne la cause et les formulaires s'affichent, avec un bouton « Réessayer l'assistant ».
 - Toujours hors du chat : pointage des ouvrières (par code), correction d'une heure passée (interdite à l'agent, qui peut seulement proposer un départ ou une arrivée à l'heure actuelle), prénoms (création d'une ouvrière par formulaire).
 
 ## 4. Parcours

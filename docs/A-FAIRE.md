@@ -13,7 +13,6 @@ Seulement ce que Claude ne peut pas faire ou décider seul, et les écarts connu
 ## À décider
 | Question | Recommandation |
 |---|---|
-| Audit des écrans, à corriger avant la démo : choisir taille et couleur dans une liste au lieu de taper un SKU ; ne plus dire « journée prête » quand il reste une étape ; remplacer les mots techniques ? | Oui pour les trois ; le reste de l'audit après la démo. |
 | Horaires et jours de travail de l'atelier ? Sans eux, l'alerte de délai ne signale que les retards certains. | Les donner après la démo. |
 | Temps de coupe : 2 minutes par pièce, valeur supposée ? | Garder pour la démo, mesurer ensuite. |
 | Essayer un modèle local, sans API ? | Après la démo, seulement si l'indépendance compte plus que le coût. |

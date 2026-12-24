@@ -19,7 +19,11 @@
 {% if pending %}{% for alert in pending.alerts %}<p class="alert">{{ alert }}</p>{% endfor %}{% endif %}
 {% if not day.anyone_present %}<p class="alert">{{ t("day.plan.nobody") }} <a href="/journee/equipe" hx-boost="false">{{ t("day.step.team") }}</a></p>
 {% elif not day.open_cards %}<p class="alert">{{ t("day.plan.no_card") }} <a href="/journee/commandes" hx-boost="false">{{ t("day.step.orders") }}</a></p>
-{% elif not pending %}{% if day.steps[-1].done %}<p class="all-good">{{ t("day.plan.done") }}</p>{% elif board %}<p class="alert">{{ t("day.plan.again") }}</p>{% else %}<p>{{ t("plan.none") }}</p>{% endif %}{% endif %}
+{% elif not pending %}{% if day.steps[-1].done %}
+{% set alone = board.unassigned|rejectattr("done")|list|length %}{% set decisions = waiting_decisions()["all"] %}
+{% if alone or decisions %}<div class="alert"><p>{{ t("day.plan.left") }}</p><ul>{% if alone %}<li>{{ t("day.plan.left_unassigned", count=alone) }}</li>{% endif %}{% if decisions %}<li><a href="/a-faire" hx-boost="false">{{ t("day.plan.left_decisions", count=decisions) }}</a></li>{% endif %}</ul></div>
+{% else %}<p class="all-good">{{ t("day.plan.done") }}</p>{% endif %}
+{% elif board %}<p class="alert">{{ t("day.plan.again") }}</p>{% else %}<p>{{ t("plan.none") }}</p>{% endif %}{% endif %}
 
 {% if board %}
 {% with plan_id = pending.id if pending else none %}{% include "_plan_board.html" %}{% endwith %}
@@ -28,7 +32,7 @@
 {% if pending and selected %}
 <form method="post" action="/plan/{{ pending.id }}/affectation{{ query }}" class="foot give" id="donner">
   <input type="hidden" name="card_id" value="{{ selected.id }}">
-  <p><b>{{ t("plan.card.name", operation=selected.operation or t("plan.cutting"), article=selected.article) }}</b> <span class="soft">{{ t("plan.card.pieces", sku=selected.sku, quantity=selected.quantity) }} {{ t("board.card_number", card=selected.id) }}</span></p>
+  <p><b>{{ t("plan.card.name", operation=selected.operation or t("plan.cutting"), article=selected.article) }}</b> <span class="soft">{{ t("plan.card.pieces", sku=selected.sku|variant, quantity=selected.quantity) }} {{ t("board.card_number", card=selected.id) }}</span></p>
   <div class="give-to" role="group" aria-label="{{ t("plan.card.give_to") }}"><span>{{ t("plan.card.give_to") }}</span>
   {% for code, name in givers %}<button type="submit" name="vers" value="{{ code }}">{{ name }}</button>{% endfor %}
   {% if holder and earlier is not none %}<button type="submit" class="quiet" name="place" value="{{ holder }}:{{ earlier }}">{{ t("plan.card.earlier") }}</button>{% endif %}

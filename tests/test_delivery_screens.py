@@ -12,11 +12,14 @@ from atelier.i18n import translate
 from atelier.main import create_app
 from atelier.models import OrderStatus, ProductionOrder, Punch, Shipment, ShipmentStatus
 from atelier.shop import FakeShop
+from atelier.variants import variant_name
 from tests.database import database_url
 from tests.owner import login_owner
 from tests.test_delivery import L, M, Workshop
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
+
+M_NAME = variant_name(M, "fr")
 
 
 class Screen:
@@ -143,12 +146,12 @@ def _main(page: str) -> str:
 def test_shipments_page_sends_and_comes_back(screen: Screen) -> None:
     url = f"/ordres/{screen.order_id}/envois?liste=1"
     page = _main(screen.client.get("/envois").text)
-    assert M in page and f'action="{url}"' in page
+    assert M_NAME in page and f'action="{url}"' in page
     sent = screen.client.post(url, content="", headers=FORM)
     assert sent.status_code == 303 and sent.headers["location"] == "/envois"
     assert screen.shop.stock == {M: 12}
     page = _main(screen.client.get("/envois").text)
-    assert "<form" not in page and M in page  # plus rien à envoyer, l'envoi reçu est listé
+    assert "<form" not in page and M_NAME in page  # l'envoi reçu est listé
 
 
 def test_shipments_page_keeps_a_failed_shipment_then_replays_it(screen: Screen) -> None:

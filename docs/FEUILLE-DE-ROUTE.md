@@ -11,7 +11,7 @@ La seule liste de priorités du projet, à jour le 24 décembre 2026. Critères 
 | 2 | Fusionner les PR 118, 112 puis 113 | Claude | fait le 24 décembre |
 | 3 | Écran Soucis supprimé : formulaires ou assistant (ADR 0045) | Claude | fait, PR 131 ; reste la consigne de l'assistant (tâche 8.14), qui demande une eval réelle |
 | 4 | Écrans épurés, travail choisi par tickets, lots rangés sous leur commande (étape 8, tâche 4.8) | Claude | fait, PR 120 à 125 ; écrans sous « Plus » et compteur de l'assistant codés (8.7 à 8.13), PR 128, 130 à 134 et 138 fusionnées le 24 décembre |
-| 5 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | décision, puis Claude | à décider, `docs/A-FAIRE.md` |
+| 5 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | Claude | fait, tâche 8.18, à fusionner |
 | 6 | Relever les tokens réels (tâche 7.6) | Claude | fait le 24 décembre sur une journée chargée : 0,25 $ quand le code planifie, 0,63 $ quand l'agent planifiait (`docs/eval/comparaison-2026-12-24-1222.md`) |
 | 7 | Mettre à jour le poste Windows et essayer la version finale (tâches 6.7 et 6.8) | porteuse du projet | à faire ; première connexion déjà essayée |
 | 8 | Démo complète dans Docker, connectée, avec le vrai assistant, en suivant `docs/demo.md` (tâches 6.4 et 6.5) | porteuse du projet | à faire après le n° 7 ; étapes 0 à 4, 7 et 8 vues sous Linux le 24 décembre, sans le vrai modèle |

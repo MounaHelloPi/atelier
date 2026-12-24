@@ -6,7 +6,7 @@
 | Ouvrière | Personne qui pointe et réalise les lots, identifiée par un code | opératrice, employée |
 | Code d'ouvrière | Identifiant opaque tapé au pointage, seul envoyé à l'agent | badge, matricule |
 | Article | Modèle vendu (côté boutique) | produit |
-| Variante | Article + taille + couleur, identifiée par un SKU | |
+| Variante | Article + taille + couleur, identifiée par un SKU. À l'écran : « Bleu, taille 48 » | SKU, variante (à l'écran) |
 | Fiche technique | Dossier technique d'un article : opérations ordonnées, consigne, temps estimés | gamme |
 | Opération | Étape de fabrication choisie dans la liste gérée par la propriétaire | |
 | Mode démo | Affichage du compteur de l'assistant : contexte, tokens, outils appelés (ADR 0049) | atelier de démo |
@@ -29,7 +29,7 @@
 | Première pièce | Pièce validée par la propriétaire avant les autres lots d'une opération | |
 | Défaut | Pièce non conforme au contrôle : un seul type, sans classe (ADR 0024) | |
 | Retouche | Carte de reprise de pièces abîmées sur une opération ; la propriétaire note ensuite les pièces « vendables », les autres sont au rebut | |
-| Partiellement livré | Ordre dont un envoi est passé et dont il reste des pièces à finir, à retoucher ou à envoyer | |
+| Partiellement livré | À l'écran : « Envoyée en partie ». Ordre dont un envoi est passé et dont il reste des pièces à finir, à retoucher ou à envoyer | |
 | Annulé | Commande ajoutée par un lot de changements défait avant sa première coupe ; elle reste lisible, rien n'y est à faire | supprimé |
 | Envoi | Entrée de stock vers la boutique, avec son propre identifiant | livraison |
 | Temps estimé | Temps par pièce saisi dans la fiche | |

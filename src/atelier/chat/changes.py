@@ -5,7 +5,6 @@ construit par le code. L'outil de l'agent l'appelle et annule la transaction ; l
 propriétaire l'appelle et la garde, si le résultat est encore celui qu'elle a vu.
 """
 
-import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -48,6 +47,7 @@ from atelier.planning.service import (
 )
 from atelier.punching import UnknownWorkerError, find_worker, valid_punches
 from atelier.shop import ShopGateway, SkuCheck
+from atelier.variants import possible_skus, sku_part
 
 APPLIED = "changes.applied"
 
@@ -153,11 +153,6 @@ class AppliedLot:
 
 
 # Références -----------------------------------------------------------------------------------
-def _sku_part(text: str) -> str:
-    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-    return "".join(c for c in plain.upper() if c.isalnum())
-
-
 def find_skus(
     session: Session, shop: ShopGateway, article_id: int, colors: list[str], sizes: list[str]
 ) -> dict[str, list[str]]:
@@ -166,12 +161,11 @@ def find_skus(
     if session.get(Article, article_id) is None:
         raise CardRefusedError("form.error.article")
     known = [v.sku for v in session.query(Variant).filter_by(article_id=article_id)]
-    prefixes = sorted({sku.rsplit("-", 2)[0] for sku in known if sku.count("-") >= 2})
     found: list[str] = []
     missing: list[str] = []
-    for color in dict.fromkeys(_sku_part(c) for c in colors):
-        for size in dict.fromkeys(_sku_part(s) for s in sizes):
-            skus = [f"{prefix}-{color}-{size}" for prefix in prefixes]
+    for color in dict.fromkeys(sku_part(c) for c in colors):
+        for size in dict.fromkeys(sku_part(s) for s in sizes):
+            skus = possible_skus(known, color, size)
             existing = [sku for sku in skus if shop.check_sku(sku).exists]
             found += existing
             if not existing:

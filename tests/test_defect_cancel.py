@@ -13,10 +13,13 @@ from atelier.models import Defect, Event, ProductionOrder
 from atelier.quality import DefectRefusedError, cancel_last_defects, last_defects
 from atelier.rework import create_rework
 from atelier.shipments import defect_totals
+from atelier.variants import variant_name
 from tests.test_delivery import M, Workshop
 from tests.test_delivery_screens import FORM, Screen
 from tests.test_quality import note
 from tests.test_quality_screens import post
+
+M_NAME = variant_name(M, "fr")
 
 
 @pytest.fixture
@@ -88,7 +91,7 @@ def test_order_screen_shows_the_last_entry_and_cancels_it(screen: Screen) -> Non
     assert post(screen, M, "2", "1").status_code == 303
     page = screen.client.get(f"/ordres/{screen.order_id}").text
     assert escape(translate("fr", "quality.last_entry")) in page
-    assert escape(translate("fr", "quality.entry_line", sku=M, rework=2, scrap=1)) in page
+    assert escape(translate("fr", "quality.entry_line", sku=M_NAME, rework=2, scrap=1)) in page
     assert escape(translate("fr", "quality.cancel")) in page
     response = screen.client.post(
         f"/ordres/{screen.order_id}/pieces-abimees/annuler", content="", headers=FORM

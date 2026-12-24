@@ -5,7 +5,7 @@
 <p class="meta"><span>{{ t("orders.due_date") }} {{ order.due_date.strftime("%d/%m/%Y") }}</span>{% if due_today(order.due_date) %} <strong class="tag">{{ t("orders.due_today") }}</strong>{% endif %}{% if order.urgent %} <strong>{{ t("orders.urgent") }}</strong>{% endif %} <span>{{ t(order_status_key(order.status)) }}</span></p>
 <table>
   <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
-  <tbody>{% for line in order.lines %}<tr><td>{{ line.variant.sku }}</td><td>{{ line.quantity }}</td></tr>{% endfor %}</tbody>
+  <tbody>{% for line in order.lines %}<tr><td>{{ line.variant.sku|variant }}{% if line.variant.sku|variant != line.variant.sku %} <span class="soft">{{ line.variant.sku }}</span>{% endif %}</td><td>{{ line.quantity }}</td></tr>{% endfor %}</tbody>
 </table>
 {% if editable %}
 <h2>{{ t("order.copy_editable") }}</h2>
@@ -27,7 +27,7 @@
   <tbody>
   {% for s in order.steps %}{% set tm = times[s.id] %}
   <tr>
-    <td>{{ s.operation.code }} {{ s.operation.name }}</td>
+    <td>{{ s.operation.name }}</td>
     <td>{{ t("steps.minutes_value", minutes=tm.estimated_seconds_per_piece|minutes) }}</td>
     <td>{% if tm.measured_seconds_per_piece is not none %}{{ t("steps.minutes_value", minutes=tm.measured_seconds_per_piece|minutes) }}{% else %}{{ t("times.not_enough", count=tm.batches_measured, needed=min_batches) }}{% endif %}</td>
     <td>{{ t("steps.minutes_value", minutes=tm.used_seconds_per_piece|minutes) }}</td>
@@ -44,7 +44,7 @@
 <h3>{{ t("shipment.ready_title") }}</h3>
 <table>
   <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
-  <tbody>{% for variant, quantity in ready %}<tr><td>{{ variant.sku }}</td><td>{{ quantity }}</td></tr>{% endfor %}</tbody>
+  <tbody>{% for variant, quantity in ready %}<tr><td>{{ variant.sku|variant }}</td><td>{{ quantity }}</td></tr>{% endfor %}</tbody>
 </table>
 <details class="fallback defects"{% if defect_error %} open{% endif %}>
 <summary>{{ t("quality.question") }}</summary>
@@ -52,7 +52,7 @@
   <p>{{ t("quality.help") }}</p>
   {% for variant, quantity in ready %}{% set values = typed.get(variant.id|string, ("", "")) %}
   <fieldset>
-    <legend>{{ t("quality.variant", sku=variant.sku, quantity=quantity) }}</legend>
+    <legend>{{ t("quality.variant", sku=variant.sku|variant, quantity=quantity) }}</legend>
     <input type="hidden" name="variant_id" value="{{ variant.id }}"><input type="hidden" name="ready" value="{{ quantity }}">
     <label>{{ t("quality.rework") }} <input name="rework" type="number" min="0" inputmode="numeric" value="{{ values[0] }}"></label>
     <label>{{ t("quality.scrap") }} <input name="scrap" type="number" min="0" inputmode="numeric" value="{{ values[1] }}"></label>
@@ -69,14 +69,14 @@
 <h3>{{ t("quality.title") }}</h3>
 <ul>
 {% for sku, total in defects %}
-  {% if total.rework %}<li>{{ t("quality.rework_line", sku=sku, count=total.rework) }}</li>{% endif %}
-  {% if total.scrap %}<li>{{ t("quality.scrap_line", sku=sku, count=total.scrap) }}</li>{% endif %}
+  {% if total.rework %}<li>{{ t("quality.rework_line", sku=sku|variant, count=total.rework) }}</li>{% endif %}
+  {% if total.scrap %}<li>{{ t("quality.scrap_line", sku=sku|variant, count=total.scrap) }}</li>{% endif %}
 {% endfor %}
 </ul>
 {% with scrapped = defects|map(attribute="1.scrap")|sum %}{% if scrapped %}<p>{{ t("quality.scrap_note", count=scrapped) }}</p>{% endif %}{% endwith %}
 {% if last_defects %}
 <p>{{ t("quality.last_entry") }}</p>
-<ul>{% for sku, rework, scrap in last_defects %}<li>{{ t("quality.entry_line", sku=sku, rework=rework, scrap=scrap) }}</li>{% endfor %}</ul>
+<ul>{% for sku, rework, scrap in last_defects %}<li>{{ t("quality.entry_line", sku=sku|variant, rework=rework, scrap=scrap) }}</li>{% endfor %}</ul>
 <form method="post" action="/ordres/{{ order.id }}/pieces-abimees/annuler"><button type="submit" class="quiet">{{ t("quality.cancel") }}</button></form>
 <p class="soft">{{ t("quality.cancel_note") }}</p>
 {% endif %}
@@ -87,7 +87,7 @@
 {% for variant, waiting in waiting_rework %}{% set values = rework_typed if rework_typed.variant_id == variant.id|string else {} %}
 <form method="post" action="/ordres/{{ order.id }}/retouches">
   <fieldset>
-    <legend>{{ t("rework.variant", sku=variant.sku, count=waiting) }}</legend>
+    <legend>{{ t("rework.variant", sku=variant.sku|variant, count=waiting) }}</legend>
     <input type="hidden" name="variant_id" value="{{ variant.id }}"><input type="hidden" name="waiting" value="{{ waiting }}">
     <label>{{ t("rework.quantity") }} <input name="quantity" type="number" min="1" inputmode="numeric" required value="{{ values.quantity|default(waiting) }}"></label>
     <label>{{ t("rework.operation") }} <select name="operation_id" required><option value=""></option>{% for s in order.steps %}<option value="{{ s.operation_id }}"{% if values.operation_id == s.operation_id|string %} selected{% endif %}>{{ s.operation.name }}</option>{% endfor %}</select></label>
@@ -101,7 +101,7 @@
 <h3>{{ t("rework.cards") }}</h3>
 <ul>
 {% for card in reworks %}
-  <li>{{ t("rework.card", card=card.id, operation=card.operation.name, sku=card.variant.sku, count=card.quantity, minutes=card.estimated_minutes) }} <strong>{{ t("rework.checked") if card.checked_at else t(card_status_key(card.status)) }}</strong>
+  <li>{{ t("rework.card", card=card.id, operation=card.operation.name, sku=card.variant.sku|variant, count=card.quantity, minutes=card.estimated_minutes) }} <strong>{{ t("rework.checked") if card.checked_at else t(card_status_key(card.status)) }}</strong>
   {% if awaits_result(card) %}
   <form method="post" action="/ordres/{{ order.id }}/retouches/{{ card.id }}">
     <label>{{ t("rework.sellable", count=card.quantity) }} <input name="sellable" type="number" min="0" inputmode="numeric" required></label>
@@ -114,13 +114,13 @@
 </ul>
 {% if reworks|selectattr("status.value", "equalto", "todo")|list %}<p>{{ t("rework.plan_note") }} <a href="/plan">{{ t("nav.plan") }}</a></p>{% endif %}
 {% endif %}
-{% if kept %}<ul>{% for sku, quantity in kept %}<li>{{ t("shipment.kept_line", sku=sku, quantity=quantity) }}</li>{% endfor %}</ul>{% endif %}
+{% if kept %}<ul>{% for sku, quantity in kept %}<li>{{ t("shipment.kept_line", sku=sku|variant, quantity=quantity) }}</li>{% endfor %}</ul>{% endif %}
 {% if shipments %}
 <table>
   <thead><tr><th>{{ t("shipment.date") }}</th><th>{{ t("shipment.status_label") }}</th><th>{{ t("shipment.lines") }}</th></tr></thead>
   <tbody>
   {% for s in shipments %}
-  <tr><td>{{ local_time(s.entered_at) }}</td><td>{{ t(shipment_status_key(s.status)) }}</td><td>{% for line in s.lines %}{{ t("shipment.line", sku=line.variant.sku, quantity=line.quantity) }} {% endfor %}</td></tr>
+  <tr><td>{{ local_time(s.entered_at) }}</td><td>{{ t(shipment_status_key(s.status)) }}</td><td>{% for line in s.lines %}{{ t("shipment.line", sku=line.variant.sku|variant, quantity=line.quantity) }} {% endfor %}</td></tr>
   {% endfor %}
   </tbody>
 </table>

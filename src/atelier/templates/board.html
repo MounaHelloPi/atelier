@@ -11,7 +11,7 @@
 <ul class="posts{% if rows|length > 6 %} many{% endif %}">
   {% for row in rows %}{% set now = row.current %}
   <li class="post"><h2>{{ row.first_name }}</h2>
-    {% if now %}<div class="now">{{ garment(garment_of(now.article)) }}<p><b class="card-work">{{ now.operation or t("plan.cutting") }}</b> <span class="article">{{ now.article }}</span> <span class="sku">{{ t("board.sku", sku=now.sku, quantity=now.quantity) }}</span></p></div>
+    {% if now %}<div class="now">{{ garment(garment_of(now.article)) }}<p><b class="card-work">{{ now.operation or t("plan.cutting") }}</b> <span class="article">{{ now.article }}</span> <span class="sku">{{ t("board.sku", sku=now.sku|variant, quantity=now.quantity) }}</span></p></div>
     {% else %}<p class="now">{{ t("board.waiting") }}</p>{% endif %}
     <p class="next">{% if row.next %}{{ t("board.then", operation=row.next.operation or t("plan.cutting"), article=row.next.article) }}{% else %}{{ t("board.no_next") }}{% endif %}</p></li>
   {% endfor %}
