@@ -1,0 +1,122 @@
+"""Compteur de l'assistant (tâche 8.13) : tokens, contexte et outils appelés."""
+
+from datetime import timedelta
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from atelier.chat.agent import CHAT_TOOLS
+from atelier.chat.meter import last_meter, tokens_today
+from atelier.clock import running_at
+from atelier.i18n import load_catalog, translate
+from atelier.models import Event
+from tests.fake_anthropic import Response, Usage, connection_error, tool_use
+from tests.test_chat import FORM, T0, Script, client, db, say, script, send, shop
+
+__all__ = ["client", "script", "shop"]  # fixtures
+NOW = T0 + timedelta(hours=2)
+
+
+@pytest.fixture(autouse=True)
+def _same_clock() -> Any:
+    """Le journal prend la même heure que l'écran."""
+    with running_at(lambda: NOW):
+        yield
+
+
+def _call(*tools: str, usage: Usage) -> Response:
+    return Response(content=[tool_use(name) for name in tools], usage=usage)
+
+
+def _ask(client: TestClient, script: Script) -> None:
+    script.next = [
+        _call(
+            "list_orders",
+            "list_workers",
+            usage=Usage(200, 50, cache_creation_input_tokens=9000),
+        ),
+        Response(
+            content=[{"type": "text", "text": "Rien en cours."}],
+            stop_reason="end_turn",
+            usage=Usage(300, 40, cache_read_input_tokens=9250),
+        ),
+    ]
+    send(client, "Où en est-on ?")
+
+
+def test_numbers_come_from_the_journal(client: TestClient, script: Script) -> None:
+    _ask(client, script)
+    with db(client) as s:
+        meter = last_meter(s, NOW)
+    assert meter.context == 300 + 9250 + 40  # le dernier appel seulement
+    assert (meter.read, meter.cached, meter.written) == (200 + 9000 + 300 + 9250, 9250, 90)
+    assert meter.tools == ("list_orders", "list_workers") and meter.today == meter.read + 90
+    page = client.get("/assistant").text
+    assert "9\u202f590" in page and "list_workers" in page
+    assert translate("fr", "meter.tool.list_orders") in page
+
+
+def test_only_today_is_added_up(client: TestClient, script: Script) -> None:
+    _ask(client, script)
+    with db(client) as s:
+        assert tokens_today(s, NOW) > 0
+        assert tokens_today(s, NOW + timedelta(days=1)) == 0
+
+
+def test_numbers_move_during_the_answer(
+    client: TestClient, script: Script, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Vu depuis l'écran entre deux appels au modèle, avant que rien ne soit au journal."""
+    seen: list[str] = []
+    from atelier.chat.tools import ChatToolbox
+
+    run = ChatToolbox.run
+
+    def spy(self: ChatToolbox, name: str, payload: dict[str, Any]) -> tuple[str, bool]:
+        seen.append(client.get("/assistant/compteur", headers={"HX-Request": "true"}).text)
+        return run(self, name, payload)
+
+    monkeypatch.setattr(ChatToolbox, "run", spy)
+    _ask(client, script)
+    assert translate("fr", "meter.running") in seen[0] and "9\u202f250" in seen[0]
+    after = client.get("/assistant/compteur").text
+    assert translate("fr", "meter.running") not in after
+
+
+def test_agent_failure_keeps_the_meter_working(client: TestClient, script: Script) -> None:
+    script.next = [connection_error()]
+    send(client, "Bonjour")
+    assert translate("fr", "meter.last") in client.get("/assistant/compteur").text
+
+
+def test_old_turns_without_the_new_numbers_are_read(client: TestClient) -> None:
+    with db(client) as s:
+        payload = {"input_tokens": 10, "output_tokens": 5}
+        s.add(Event(kind="chat.turn", entity="chat", entity_id=1, actor="agent", payload=payload))
+        s.commit()
+        meter = last_meter(s, NOW)
+    assert (meter.read, meter.written, meter.context, meter.today) == (10, 5, 0, 15)
+
+
+def test_owner_hides_the_meter(client: TestClient, script: Script) -> None:
+    assert 'class="meter"' in client.get("/assistant").text
+    for value, shown in (("non", False), ("oui", True)):
+        answer = client.post("/parametres/compteur", content=f"compteur={value}", headers=FORM)
+        assert answer.headers["location"] == "/parametres"
+        assert ('class="meter"' in client.get("/assistant").text) is shown
+    script.next = [say("Bonjour")]
+    send(client, "Bonjour")
+
+
+def test_every_tool_has_a_name(client: TestClient, script: Script) -> None:
+    for tool in CHAT_TOOLS:
+        assert load_catalog("fr")[f"meter.tool.{tool['name']}"]
+    script.next = [_call("invented", usage=Usage()), say("Impossible.")]
+    send(client, "Supprime tout")
+    assert translate("fr", "meter.tool.other") in client.get("/assistant").text
+
+
+@pytest.mark.parametrize("path", ["/pointage", "/grand-ecran"])
+def test_no_meter_on_kiosk_screens(client: TestClient, path: str) -> None:
+    assert "chat-meter" not in client.get(path).text

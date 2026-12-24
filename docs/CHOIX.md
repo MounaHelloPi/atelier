@@ -632,5 +632,12 @@ Décisions de la propriétaire, sauf mention « décidé par Claude ». Chaque l
 - La démo commence toujours le vendredi 15 janvier 2027 à 9 h : la même semaine à chaque remise à zéro.
 - Un atelier sans article ouvre sur « Votre atelier est vide » : ouvrières, machines, articles, dans cet ordre.
 
+## 67. Compteur de l'assistant (24 décembre 2026, demandé par la porteuse du projet, le reste **décidé par Claude**)
+- Sous la conversation : taille du contexte, tokens de la demande et du jour, outils appelés, avec leur nom technique à côté.
+- En direct : l'écran relit les chiffres chaque seconde pendant la réponse ; ils changent après chaque appel au modèle, pas mot à mot. Écarté : un flux continu, pour le même effet visible.
+- Le contexte est ce que le modèle a lu et écrit à son dernier appel, sur 1 000 000 de tokens, la fenêtre annoncée par Anthropic. La maquette disait 200 000 : chiffre inventé.
+- Lu dans le journal après la réponse : rien de nouveau en base. Pas de coût en argent : les prix changent.
+- « Paramètres » le masque ou l'affiche ; affiché au départ.
+
 ## Écarts à traiter (résumé)
 déclencheurs du journal absents sous PostgreSQL · aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.

@@ -147,3 +147,26 @@ if (assistant?.showPopover) {
   const wide = window.matchMedia("(min-width: 1100px)").matches;
   if (wide && sessionStorage.getItem(memory.key) === memory.open) assistant.showPopover();
 }
+
+// Compteur de l'assistant : relu chaque seconde pendant que l'agent répond. L'en-tête dit au serveur
+// que ce n'est pas une action de la propriétaire : la session n'en est pas prolongée.
+let metering = null;
+document.addEventListener("htmx:beforeRequest", (event) => {
+  const path = event.detail.pathInfo?.requestPath;
+  if (metering || !document.getElementById("chat-meter") || !/^\/chat(\/reessayer)?$/.test(path)) return;
+  metering = setInterval(async () => {
+    try {
+      const answer = await fetch("/assistant/compteur", { headers: { "HX-Request": "true" } });
+      const html = answer.ok ? await answer.text() : "";
+      const meter = document.getElementById("chat-meter");
+      if (html && meter && metering) meter.outerHTML = html;
+    } catch {
+      // Réseau coupé : les chiffres reviennent avec la réponse.
+    }
+  }, 1000);
+});
+document.addEventListener("htmx:afterRequest", (event) => {
+  if (!/^\/chat(\/reessayer)?$/.test(event.detail.pathInfo?.requestPath)) return;
+  clearInterval(metering);
+  metering = null;
+});

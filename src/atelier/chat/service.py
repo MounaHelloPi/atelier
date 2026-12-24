@@ -368,6 +368,8 @@ def record_turn(
             "max_steps": max_steps,
             "steps": turn.steps,
             **turn.tokens(),
+            "context_tokens": turn.context_tokens,
+            "tools": turn.tools,
             "error": turn.outage,
             "error_detail": turn.outage_detail,
             "answer": turn.answer,

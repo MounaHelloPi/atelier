@@ -20,5 +20,10 @@
     <form method="post" action="/parametres/demo"><button type="submit">{{ t("settings.demo.enter_yes") }}</button></form></details>
   {% endif %}
 </section>
+<section class="row setting" aria-labelledby="meter-title">
+  <div class="line"><div class="grow"><h2 id="meter-title">{{ t("settings.meter") }}</h2><p class="soft">{{ t("settings.meter.help") }}</p></div>
+    <span class="tag{% if meter %} good{% endif %}">{{ t("settings.on" if meter else "settings.is_off") }}</span>
+    <form method="post" action="/parametres/compteur" class="inline-actions"><button type="submit" name="compteur" value="{{ "non" if meter else "oui" }}" class="quiet">{{ t("settings.meter.hide" if meter else "settings.meter.show") }}</button></form></div>
+</section>
 </div>
 {% endblock %}
