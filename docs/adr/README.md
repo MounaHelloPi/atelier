@@ -39,23 +39,23 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0032 | Style clair et violet (remplace les couleurs de l'ADR 0027) | Accepté |
 | 0033 | L'atelier retrouve la clé de l'agent dans le compte Windows | Accepté |
 | 0034 | Rôles et gardes de routes (version allégée avant la démo) | Accepté ; durée de session remplacée par 0040, point 7 par 0052 |
-| 0035 | L'agent apprend des écarts entre plan proposé et plan validé, par PR seulement | Remplacé par 0053 à sa fusion |
-| 0036 | L'agent propose une règle et un cas d'eval, la PR et l'eval décident | Remplacé par 0053 à sa fusion |
-| 0037 | Les règles vivent dans un fichier du dépôt ; adoption avec une eval réelle acceptée | Accepté ; partiellement remplacé par 0053 à sa fusion |
+| 0035 | L'agent apprend des écarts entre plan proposé et plan validé, par PR seulement | Remplacé par 0053 |
+| 0036 | L'agent propose une règle et un cas d'eval, la PR et l'eval décident | Remplacé par 0053 |
+| 0037 | Les règles vivent dans un fichier du dépôt ; adoption avec une eval réelle acceptée | Accepté ; partiellement remplacé par 0053 |
 | 0038 | Le code construit le plan, l'agent traduit le texte libre | Accepté |
 | 0039 | L'agent propose un lot de changements, simulé puis appliqué après validation | Accepté |
 | 0040 | Session de la propriétaire close après 15 minutes sans action | Accepté |
-| 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Remplacé par 0053 à sa fusion |
+| 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Remplacé par 0053 |
 | 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Accepté |
 | 0043 | Table des machines, une panne arrête un travail si aucune autre machine ne le fait | Accepté |
 | 0044 | Le mode démo se choisit à l'écran, avec deux bases séparées | Remplacé par 0049 |
 | 0045 | Pas d'écran Soucis, un souci se note là où il se trouve ou se dit à l'assistant | Accepté |
 | 0046 | La démo lancée par Docker se quitte à l'écran | Remplacé par 0049 |
-| 0047 | Personne n'attend tant qu'un travail est prêt | Proposé |
+| 0047 | Personne n'attend tant qu'un travail est prêt | Accepté |
 | 0048 | PostgreSQL dès maintenant, dans un volume Docker | Accepté ; partiellement remplacé par 0052 et 0054 |
 | 0049 | Une seule base, remplie avec des données de départ | Accepté ; partiellement remplacé par 0052 |
-| 0050 | Refuser un plan dit ce qui ne va pas, et le code en tient compte | Proposé |
+| 0050 | Refuser un plan dit ce qui ne va pas, et le code en tient compte | Accepté |
 | 0051 | La propriétaire crée son mot de passe à l'écran, à la première connexion | Accepté |
 | 0052 | Une seule version de l'atelier, sans plan B | Accepté ; partiellement remplacé par 0054 |
-| 0053 | Pas d'auto-apprentissage, les règles se changent à la main | Proposé |
-| 0054 | PostgreSQL est le seul moteur de base | Proposé |
+| 0053 | Pas d'auto-apprentissage, les règles se changent à la main | Accepté |
+| 0054 | PostgreSQL est le seul moteur de base | Accepté |

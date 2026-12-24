@@ -1,6 +1,6 @@
 # ADR 0046 : La démo lancée par Docker se quitte à l'écran
 
-- **Statut :** Proposé
+- **Statut :** Remplacé par l'ADR 0049
 - **Date :** 2026-12-24
 - **Modifie :** ADR 0044 (dernier point de la décision), ADR 0030 (rôle de `compose.demo.yaml`)
 

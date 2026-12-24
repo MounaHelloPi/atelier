@@ -1,6 +1,6 @@
 # ADR 0047 : Personne n'attend tant qu'un travail est prêt
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-24
 - **Précise :** ADR 0038 (sens des règles 1 et 2 pour le code)
 
