@@ -210,6 +210,8 @@ a.row:hover { background: var(--muted); }
   .tiles { grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
   .tile { padding: 0.875rem 1rem; }
   .people .line { flex-wrap: wrap; }
+  .setting .line { flex-wrap: wrap; }
+  .setting .line .grow { flex: 1 0 100%; }
   .people .line .grow { flex: 1 1 9rem; }
   .people .fallback { padding-left: 1.125rem; }
 }

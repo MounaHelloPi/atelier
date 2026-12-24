@@ -19,7 +19,7 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 
    Compter une à deux minutes. **Avant chaque passage**, refaire ces trois commandes. Elles effacent tout l'atelier : pour garder un travail, le sauvegarder d'abord (`docs/installation.md` §4).
 3. **Ouvrir http://localhost:8000**, jamais http://127.0.0.1:8000 (les envois seraient refusés). La page « Connexion de la propriétaire » s'affiche : **se connecter** (étape 0 du parcours) pour vérifier le mot de passe, puis laisser la session ouverte ou se déconnecter pour la montrer au public. L'accueil dit la date du jour et « Qui est là aujourd'hui ? ».
-   **Mode démo :** « Plus », « Paramètres », le compteur de l'assistant doit être « Activé ». C'est tout ce que change ce mode.
+   **Mode démo :** « Plus », « Paramètres », « Mode démo » doit être « Activé ». C'est tout ce que change ce mode.
    **Faire arriver cinq ouvrières :** au pointage, `C01` à `C05`, chacune **Continuer** puis **J'arrive**. Garder `C06` pour l'étape 2.
 4. **Vérifier la clé de l'agent**, sans montrer ni lire la clé : cliquer **Assistant** dans le menu, écrire « Bonjour » et **Envoyer**.
    - L'agent répond : tout va bien.

@@ -662,6 +662,7 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - La boutique factice connaît le pantalon large : la phrase de la démo passe maintenant par elle.
 - Références acceptées sans boutique : celles des données de départ, avec ou sans date simulée.
 - Texte trop long ou nombre trop grand envoyé hors formulaire : refus 422, au lieu d'une erreur 500 de PostgreSQL.
+- « Paramètres » appelle ce réglage « Mode démo », avec « Activer » et « Désactiver » : ce sont les mots de la porteuse du projet.
 - Port de la base pour pgAdmin ou DBeaver (demandé par la porteuse du projet) : 5433 et non 5432, souvent pris par un PostgreSQL installé sous Windows. Ouvert sur le poste seul.
 - Plan B gardé sur SQLite, avec sa base à part : il doit marcher si PostgreSQL ne démarre pas. (Supprimé, §73.)
 - Tests : SQLite par défaut, PostgreSQL avec `ATELIER_TEST_DATABASE_URL`. La CI fait les deux.
