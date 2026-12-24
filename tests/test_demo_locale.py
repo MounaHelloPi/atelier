@@ -60,9 +60,10 @@ def test_database_lives_in_a_named_volume() -> None:
     assert compose["volumes"]["atelier-donnees"]["name"] == "atelier-donnees"
 
 
-def test_database_is_closed_to_the_network_and_shares_one_password() -> None:
+def test_database_opens_on_the_workstation_only_and_shares_one_password() -> None:
+    """Un port pour pgAdmin ou DBeaver, sur le poste seul, autre que 5432, souvent pris."""
     services = _compose()["services"]
-    assert "ports" not in services["postgres"]
+    assert services["postgres"]["ports"] == ["127.0.0.1:${ATELIER_DB_PORT:-5433}:5432"]
     password = _env(services["postgres"])["POSTGRES_PASSWORD"]
     assert password == _env(services["atelier"])["PGPASSWORD"] == "${ATELIER_DB_PASSWORD:-atelier}"
 

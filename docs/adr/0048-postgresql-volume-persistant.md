@@ -9,7 +9,7 @@ La base devait rester SQLite jusqu'au 15 janvier 2027. La porteuse du projet a d
 
 ## Décision
 - `compose.yaml` lance PostgreSQL 17. Ses données sont dans le volume `atelier-postgres`, gardé quand les conteneurs sont recréés ; seul `docker compose down -v` l'efface.
-- La base n'ouvre aucun port sur le poste. Son mot de passe vient de `ATELIER_DB_PASSWORD` (`atelier` par défaut) et passe à part de l'adresse.
+- La base s'ouvre sur le poste seul (`127.0.0.1:5433`, réglable par `ATELIER_DB_PORT`), pour pgAdmin ou DBeaver, à la demande de la porteuse du projet. Jamais sur le réseau. Son mot de passe vient de `ATELIER_DB_PASSWORD` (`atelier` par défaut) et passe à part de l'adresse.
 - Pilote : `psycopg` 3, avec ses binaires. Dépendance nouvelle.
 - Tri en ordre binaire (`--locale=C`) : le même que SQLite, et le même d'une image à l'autre.
 - Le journal en ajout seul a ses déclencheurs sur PostgreSQL (migration 0018). Ils refusent aussi de vider la table.

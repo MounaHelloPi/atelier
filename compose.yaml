@@ -38,9 +38,13 @@ services:
         exec uvicorn --factory atelier.main:create_app --host 0.0.0.0 --port 8000
     restart: unless-stopped
 
-  # Base de l'atelier (ADR 0048). Aucun port ouvert : seul l'atelier s'y connecte.
+  # Base de l'atelier (ADR 0048).
   postgres:
     image: postgres:17
+    ports:
+      # Pour pgAdmin ou DBeaver, sur ce poste seulement. 5433 : un PostgreSQL installé sur le poste
+      # occupe déjà 5432. L'atelier, lui, passe par le réseau de Docker.
+      - "127.0.0.1:${ATELIER_DB_PORT:-5433}:5432"
     environment:
       POSTGRES_USER: atelier
       POSTGRES_DB: atelier

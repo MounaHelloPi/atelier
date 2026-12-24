@@ -851,6 +851,8 @@
   "auth.error.db_not_migrated": "Base non migrée : lancez « alembic upgrade head », puis recommencez. Rien n'a été changé.",
   "auth.error.db_generic": "Le mot de passe n'a pas pu être enregistré en base. Rien n'a été changé.",
   "auth.password_set": "Mot de passe enregistré. Les sessions ouvertes sont closes.",
+  "auth.password_set_where": "Base modifiée : {database}",
+  "auth.password_set_outside_docker": "Si l'atelier tourne dans Docker, ce mot de passe n'y sert pas. Lancez plutôt : docker compose exec atelier python -m atelier.auth definir-mot-de-passe",
   "auth.env_overrides": "Attention : ATELIER_OWNER_PASSWORD_HASH est défini et reste prioritaire sur la base.",
   "login.title": "Connexion de la propriétaire",
   "login.password": "Mot de passe",
@@ -874,6 +876,5 @@
   "auth.disabled_banner": "Connexion désactivée (mode démo) : tout écran est ouvert à qui utilise ce poste.",
   "auth.error.auth_unknown": "ATELIER_AUTH vaut « {value} » : valeurs possibles « active » (par défaut) ou « desactivee ». L'atelier ne démarre pas.",
   "auth.error.auth_outside_demo": "ATELIER_AUTH=desactivee n'est accepté qu'en mode démo (ATELIER_DEMO_NOW défini). L'atelier ne démarre pas : retirez ce réglage ou lancez le mode démo.",
-  "auth.error.origin": "Envoi refusé : la page ne vient pas de cette adresse de l'atelier. Ouvrez http://localhost:8000, puis recommencez.",
-  "auth.error.no_password": "Aucun mot de passe de la propriétaire n'est défini. Sur le poste de l'atelier, lancez « python -m atelier.auth definir-mot-de-passe », puis rechargez la page."
+  "auth.error.origin": "Envoi refusé : la page ne vient pas de cette adresse de l'atelier. Ouvrez http://localhost:8000, puis recommencez."
 }

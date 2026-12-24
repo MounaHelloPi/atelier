@@ -2,9 +2,9 @@
 
 Pour la propriétaire de l'atelier : installer l'atelier sur son poste et essayer le parcours simple, de l'ordre de fabrication à l'entrée en stock à la boutique. Données fictives uniquement. Décision : ADR 0017.
 
-La démo lance trois programmes : **l'atelier** (http://localhost:8000), **sa base de données** PostgreSQL, qui n'est ouverte à personne d'autre, et **une boutique factice** (http://localhost:8081) qui joue le rôle de la vraie boutique. Rien n'est envoyé à la vraie boutique.
+La démo lance trois programmes : **l'atelier** (http://localhost:8000), **sa base de données** PostgreSQL, et **une boutique factice** (http://localhost:8081) qui joue le rôle de la vraie boutique. Rien n'est envoyé à la vraie boutique.
 
-L'atelier et la boutique ne s'ouvrent **que sur ce poste** : ni tablette ni autre ordinateur ne peut s'y connecter (ports liés à `127.0.0.1`), car la connexion de la propriétaire est une version allégée, pas prête pour un réseau (ADR 0034). Les écrans de la propriétaire demandent son mot de passe (§4 ter) ; le pointage et le grand écran restent ouverts sans connexion. Pour la démo, le pointage et le grand écran s'essaient donc dans d'autres onglets du même navigateur.
+L'atelier, sa base et la boutique ne s'ouvrent **que sur ce poste** : ni tablette ni autre ordinateur ne peut s'y connecter (ports liés à `127.0.0.1`), car la connexion de la propriétaire est une version allégée, pas prête pour un réseau (ADR 0034). Les écrans de la propriétaire demandent son mot de passe (§4 ter) ; le pointage et le grand écran restent ouverts sans connexion. Pour la démo, le pointage et le grand écran s'essaient donc dans d'autres onglets du même navigateur.
 
 ## 1. Une seule fois : installer
 
@@ -88,7 +88,23 @@ Pour noter ce qui ne va pas : l'écran, ce qui a été fait, ce qui était atten
       docker compose exec postgres pg_restore -U atelier -d atelier --clean --if-exists --single-transaction /tmp/atelier.dump
       docker compose up -d
 
-**Mot de passe de la base :** `atelier` par défaut, car elle n'est joignable que par l'atelier. Pour en choisir un autre, ajouter `ATELIER_DB_PASSWORD=…` dans `.env` **avant le premier démarrage** : ensuite, il est gardé dans le volume.
+**Mot de passe de la base :** `atelier` par défaut, car elle n'est joignable que depuis ce poste. Pour en choisir un autre, ajouter `ATELIER_DB_PASSWORD=…` dans `.env` **avant le premier démarrage** : ensuite, il est gardé dans le volume.
+
+**Voir la base dans pgAdmin ou DBeaver**, l'atelier démarré :
+
+| Réglage | Valeur |
+|---|---|
+| Hôte (*Host*) | `localhost` |
+| Port | `5433` |
+| Base (*Database*, *Maintenance database*) | `atelier` |
+| Utilisateur (*Username*) | `atelier` |
+| Mot de passe | celui de `ATELIER_DB_PASSWORD` dans `.env` ; sans cette ligne, `atelier` |
+
+- **DBeaver** : « Nouvelle connexion », « PostgreSQL », remplir ces cases, « Tester la connexion ». Il propose de télécharger son pilote la première fois : accepter.
+- **pgAdmin** : clic droit sur « Servers », « Register », « Server… » ; un nom au choix dans « General », le reste dans « Connection ». Si pgAdmin tourne lui-même dans Docker, l'hôte est `host.docker.internal`.
+- Les tables sont dans `atelier`, « Schemas », « public », « Tables ».
+
+Y regarder sans modifier : un changement fait là ne passe par aucune vérification de l'atelier. Le plan B a sa propre base SQLite, elle ne se voit pas ici.
 
 ## 4 bis. Reprendre une ancienne base SQLite
 
@@ -118,13 +134,15 @@ Le message « Ancienne base reprise » donne le nombre de lignes copiées et rel
 
 Le mot de passe fait au moins 10 caractères. Il n'est jamais écrit en clair, ni dans le dépôt ni dans `.env` : seulement son haché. Deux autres façons de le poser, en secours, pour le changer ou s'il est oublié ; la seconde gagne si les deux existent.
 
-**1. Dans la base, par une commande** (saisie masquée, deux fois ; la relancer remplace l'ancien et ferme les sessions ouvertes) :
-
-    python -m atelier.auth definir-mot-de-passe
-
-Dans Docker, la même commande dans le conteneur, l'atelier démarré :
+**1. Dans la base, par une commande**, l'atelier démarré (saisie masquée, deux fois ; la relancer remplace l'ancien et ferme les sessions ouvertes) :
 
     docker compose exec atelier python -m atelier.auth definir-mot-de-passe
+
+**Avec Docker, ne pas oublier `docker compose exec atelier`** : sans ce début, la commande écrit dans une autre base, sur le poste, et rien ne change dans l'atelier. La commande affiche la base qu'elle a modifiée : avec Docker, elle commence par `postgresql`.
+
+Sans Docker, dans le même dossier et avec la même `DATABASE_URL` que le serveur :
+
+    python -m atelier.auth definir-mot-de-passe
 
 Effacer la base efface aussi ce mot de passe, et l'écran de création revient ; la seconde façon l'évite.
 
@@ -151,7 +169,7 @@ Changer le mot de passe : refaire l'une ou l'autre. Mot de passe oublié : refai
 | Ce qu'on voit | Que faire |
 |---|---|
 | `docker` n'est pas reconnu, ou « Cannot connect to the Docker daemon » | Lancer Docker Desktop et attendre « Engine running ». |
-| « port is already allocated » ou « ports are not available » | Un autre programme utilise le port 8000 ou 8081 (par exemple un autre serveur de l'atelier lancé à la main) : le fermer, ou redémarrer le poste. |
+| « port is already allocated » ou « ports are not available » | Un autre programme utilise le port 8000 ou 8081 (par exemple un autre serveur de l'atelier lancé à la main) : le fermer, ou redémarrer le poste. Si c'est le port 5433 (la base), en choisir un autre dans `.env`, par exemple `ATELIER_DB_PORT=5434`, puis `docker compose up -d`. |
 | La clé est dans `.env` mais « aucune clé API » s'affiche | Vérifier que le fichier ne s'appelle pas `.env.txt` (voir l'étape 3 de l'installation), puis `docker compose up -d`. |
 | « L'agent n'est pas configuré : aucune clé API. » | Docker n'a pas reçu la clé : démarrer avec `tools/docker/demarrer.ps1` (étape 2), puis « Réessayer l'agent » dans le chat. Hors Docker, l'atelier lit seul la clé du compte Windows ; s'il affiche quand même ce message, il a été lancé avec la variable vide, exprès (essai sans agent). |
 | `env_file`, `required` ou `!override` refusé au démarrage | Docker Compose trop ancien : mettre à jour Docker Desktop. |
