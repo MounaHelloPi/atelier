@@ -1,8 +1,4 @@
-"""Écrans de la démarche guidée (tâche 3.10, ADR 0031) : une question par écran.
-
-Équipe et commandes sont ici ; ils appellent les mêmes fonctions que les écrans du menu,
-donc avec les mêmes contrôles. L'écran du plan guidé est dans `web_plan`, avec l'autre.
-"""
+"""Écrans « Ouvrières » et « Nouvelle commande » : une question par écran."""
 
 from collections.abc import Callable
 from datetime import datetime, timedelta
@@ -19,21 +15,12 @@ from atelier.board import without_task
 from atelier.clock import workshop_day
 from atelier.config import Settings
 from atelier.corrections import CorrectionError, set_presence
-from atelier.day import (
-    URLS,
-    build_day,
-    ensure_operation,
-    suggested_code,
-    unknown_work,
-)
+from atelier.day import Day, build_day, ensure_operation, suggested_code
 from atelier.i18n import translate
 from atelier.llm.port import LanguageModel
 from atelier.models import (
-    CLOSED_ORDERS,
     Article,
     Operation,
-    OrderStatus,
-    ProductionOrder,
     Skill,
     Variant,
     Worker,
@@ -43,7 +30,6 @@ from atelier.orders import (
     get_tech_sheet,
     launch_order,
     save_tech_sheet,
-    set_urgent,
 )
 from atelier.picks import put_urgent_first
 from atelier.planning.service import set_skills
@@ -64,6 +50,14 @@ from atelier.works import operation_of, read_works, typed_works, work_choices
 DUE_IN_WEEKS = (1, 2, 3)  # échéances proposées ; toute autre date reste possible
 OTHER = "autre"
 WORKERS = "/ouvrieres"
+MOVED = {
+    "/journee/equipe": WORKERS,
+    "/journee/commandes": "/ordres",
+    "/journee/plan": "/plan",
+    "/journee/nouvelle-commande": "/ordres/nouveau",
+    "/journee/urgence": "/ordres/urgence",
+    "/journee/articles": "/ordres/nouveau/articles",
+}
 Form = dict[str, list[str]]
 # Passé d'une question à la suivante dans l'adresse : le retour arrière garde tout.
 KEPT = ("sku", "quantity", "due_date", "urgent")
@@ -81,16 +75,11 @@ def register(
 ) -> None:
     factory: Callable[[], Session] = app.state.session_factory
     min_batches = settings.median_min_batches
-    templates.env.globals["day_step_key"] = lambda step: f"day.step.{step.key}"
 
-    def day_view(current: str | None = None) -> dict[str, Any]:
+    def day_view() -> Day:
         with factory() as session:
-            return {
-                "day": build_day(session, clock(), min_batches=min_batches),
-                "current": current,
-            }
+            return build_day(session, clock(), min_batches=min_batches)
 
-    # Appelée par l'en-tête commun des quatre écrans.
     templates.env.globals["day_view"] = day_view
 
     def render(request: Request, name: str, ctx: dict[str, Any]) -> Response:
@@ -109,14 +98,7 @@ def register(
     def operations(session: Session) -> list[Operation]:
         return session.query(Operation).order_by(Operation.name).all()
 
-    @app.get("/journee")
-    def next_screen() -> Response:
-        """Reprendre : la première étape à faire, ou le plan si tout est prêt."""
-        step = day_view()["day"].next_step
-        return RedirectResponse(step.url if step else URLS["plan"], status_code=303)
-
-    # 1. Équipe ------------------------------------------------------------------------
-    # Le même écran sous deux adresses : dans la démarche guidée, et « Ouvrières » dans le menu.
+    # Ouvrières ------------------------------------------------------------------------
     def team_page(
         request: Request,
         session: Session,
@@ -124,7 +106,6 @@ def register(
         typed: Form | None = None,
         opened: int | None = None,
     ) -> Response:
-        base = team_url(request)
         now = clock()
         workers = session.query(Worker).filter_by(active=True).order_by(Worker.first_name).all()
         skills: dict[int, set[int]] = {}
@@ -147,14 +128,9 @@ def register(
             "code": suggested_code(session),
             "typed": typed or {},
             "error": error,
-            "base": base,
-            "guided": base == URLS["team"],
             "opened": opened,  # ouvrière dont le savoir-faire est déplié
         }
         return render(request, "team.html", ctx)
-
-    def team_url(request: Request) -> str:
-        return URLS["team"] if request.url.path.startswith(URLS["team"]) else WORKERS
 
     def save_skills(session: Session, worker: Worker, form: Form) -> None:
         known = {
@@ -165,14 +141,13 @@ def register(
             known.add(ensure_operation(session, new_name, actor=OWNER).id)
         set_skills(session, worker, known, can_cut=field(form, "can_cut") == "on", actor=OWNER)
 
-    @app.get("/journee/equipe", response_class=HTMLResponse)
-    @app.get("/ouvrieres", response_class=HTMLResponse)
-    def show_team(request: Request) -> Response:
+    @app.get(WORKERS, response_class=HTMLResponse)
+    def show_team(request: Request, ouverte: int | None = None) -> Response:
+        """`ouverte` : ouvrière dont le savoir-faire est montré, depuis une carte de l'assistant."""
         with factory() as session:
-            return team_page(request, session)
+            return team_page(request, session, opened=ouverte)
 
-    @app.post("/journee/equipe")
-    @app.post("/ouvrieres")
+    @app.post(WORKERS)
     async def post_worker(request: Request) -> Response:
         form = await read_form(request)
         with factory() as session:
@@ -188,9 +163,8 @@ def register(
             except (ValueError, IntegrityError):
                 session.rollback()
                 return team_page(request, session, "workers.error", form)
-        return go(team_url(request))
+        return go(WORKERS)
 
-    @app.post("/journee/equipe/{worker_id}")
     @app.post("/ouvrieres/{worker_id}")
     async def post_worker_skills(request: Request, worker_id: int) -> Response:
         form = await read_form(request)
@@ -202,9 +176,8 @@ def register(
             except (ValueError, IntegrityError):
                 session.rollback()
                 return team_page(request, session, "skills.error", opened=worker_id)
-        return go(team_url(request))
+        return go(WORKERS)
 
-    @app.post("/journee/equipe/{worker_id}/presence")
     @app.post("/ouvrieres/{worker_id}/presence")
     async def post_presence(request: Request, worker_id: int) -> Response:
         """Présence corrigée en un clic, à l'heure actuelle."""
@@ -226,27 +199,9 @@ def register(
             except CorrectionError as err:
                 session.rollback()
                 return team_page(request, session, err.key)
-        return go(team_url(request))
+        return go(WORKERS)
 
-    # 2. Commandes ---------------------------------------------------------------------
-    def orders_page(
-        request: Request,
-        session: Session,
-        error: FormError | None = None,
-    ) -> Response:
-        waiting = session.query(ProductionOrder).filter(
-            ProductionOrder.status.not_in(CLOSED_ORDERS)
-        )
-        orders = waiting.order_by(ProductionOrder.due_date, ProductionOrder.id).all()
-        ctx = {
-            "drafts": [o for o in orders if o.status is OrderStatus.DRAFT],
-            "running": [o for o in orders if o.status is not OrderStatus.DRAFT],
-            "articles": session.query(Article).order_by(Article.name).all(),
-            "unknown_work": unknown_work(session),
-            "error": error,
-        }
-        return render(request, "day_orders.html", ctx)
-
+    # Nouvelle commande ---------------------------------------------------------------------
     def article_page(
         request: Request,
         session: Session,
@@ -367,24 +322,23 @@ def register(
         articles = session.query(Article).order_by(Article.name).all()
         return render(request, "day_new_order.html", {"articles": articles, "error": error})
 
-    # Adresses d'avant l'entrée « Commandes » du menu : un favori ou un onglet ouvert marche encore.
+    # Adresses d'avant le menu actuel (ADR 0066) : un favori ou un onglet ouvert marche encore.
+    @app.get("/journee/equipe")
+    @app.get("/journee/commandes")
+    @app.get("/journee/plan")
     @app.get("/journee/nouvelle-commande")
     @app.get("/journee/urgence")
     @app.get("/journee/articles/{article_id}")
     def moved(request: Request) -> Response:
-        path = request.url.path.replace("/journee/nouvelle-commande", "/ordres/nouveau")
-        path = path.replace("/journee/articles", "/ordres/nouveau/articles")
-        return go(path.replace("/journee/urgence", "/ordres/urgence"))
+        path = request.url.path
+        for old, new in MOVED.items():
+            path = path.replace(old, new)
+        return go(path)
 
     @app.get("/ordres/nouveau", response_class=HTMLResponse)
     def choose_article(request: Request) -> Response:
         with factory() as session:
             return choice_page(request, session)
-
-    @app.get("/journee/commandes", response_class=HTMLResponse)
-    def show_orders(request: Request) -> Response:
-        with factory() as session:
-            return orders_page(request, session)
 
     def save_steps(session: Session, article: Article, form: Form) -> None:
         sheet = get_tech_sheet(session, article)
@@ -484,34 +438,3 @@ def register(
                     return due_page(request, article, kept, err)
                 return article_page(request, session, article, err, form)
         return go(f"/a-faire?commande={number}")
-
-    @app.post("/journee/ordres/{order_id}/lancer")
-    def post_launch(request: Request, order_id: int) -> Response:
-        with factory() as session:
-            order = get(session, ProductionOrder, order_id)
-            try:
-                launch_order(session, order, actor=OWNER)
-                if order.urgent:
-                    put_urgent_first(session, workshop_day(clock()), order.id, actor=OWNER)
-                session.commit()
-            except ValueError:
-                session.rollback()
-                return orders_page(request, session, FormError("form.error.launch"))
-        return go(URLS["orders"])
-
-    @app.post("/journee/ordres/{order_id}/urgence")
-    async def post_urgent(request: Request, order_id: int) -> Response:
-        choice = field(await read_form(request), "urgent")
-        with factory() as session:
-            order = get(session, ProductionOrder, order_id)
-            try:
-                if choice not in {"oui", "non"}:
-                    raise ValueError(choice)
-                set_urgent(session, order, choice == "oui", actor=OWNER)
-                if order.urgent:
-                    put_urgent_first(session, workshop_day(clock()), order.id, actor=OWNER)
-                session.commit()
-            except ValueError:
-                session.rollback()
-                return orders_page(request, session, FormError("day.error.urgent"))
-        return go(URLS["orders"])

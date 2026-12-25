@@ -109,18 +109,20 @@ _SCREENS = [
     r"/plan/manuel",
     r"/ordres/nouveau(?:/articles/\d+)?",
     r"/ordres/urgence",
-    r"/journee/(?:equipe|commandes|plan)",
-    r"/(?:assistant|a-faire|envois|ordres|plan|ouvrieres|articles|operations)",
+    r"/(?:assistant|a-faire|envois|ordres|planifier|plan|ouvrieres|machines|articles|operations"
+    r"|parametres)",
 ]
 _SCREEN_KEYS = {
     "a-faire": "todo.title",
     "envois": "shipment.title",
-    "journee": "day.title",
     "ordres": "nav.orders",
+    "planifier": "nav.plan_work",
     "plan": "nav.day_plan",
     "ouvrieres": "nav.workers",
+    "machines": "nav.machines",
     "articles": "nav.sheets",
     "operations": "nav.operations",
+    "parametres": "settings.title",
 }
 
 

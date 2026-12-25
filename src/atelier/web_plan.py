@@ -1,4 +1,4 @@
-"""Écrans du plan (tâche 1.6) et des compétences des ouvrières.
+"""Écrans du plan (tâche 1.6).
 
 Le plan proposé s'affiche seulement s'il a passé la vérification ; un refus n'affiche que
 ses raisons. Le plan validé reste affiché et suivi tant que le nouveau n'est pas validé.
@@ -18,10 +18,9 @@ from sqlalchemy.orm import Session
 from atelier.blockages import open_blockages
 from atelier.board import without_task
 from atelier.config import Settings
-from atelier.day import URLS
 from atelier.i18n import translate
 from atelier.machines import machines, stopped_operations
-from atelier.models import Card, Event, Operation, Plan, ProductionOrder, Skill, Worker
+from atelier.models import Card, Event, Operation, Plan, ProductionOrder
 from atelier.names import worker_names
 from atelier.planning.auto import AUTO_ACTOR
 from atelier.planning.columns import PlanColumns, build_columns
@@ -51,7 +50,6 @@ from atelier.planning.service import (
     refuse_and_replan,
     reject_plan,
     reopen_plan,
-    set_skills,
     validate_plan,
     was_edited,
     wishes_of,
@@ -162,58 +160,9 @@ def register(
     def render(request: Request, name: str, ctx: dict[str, Any], status: int = 200) -> Response:
         return templates.TemplateResponse(request, name, ctx, status_code=status)
 
-    # Compétences -------------------------------------------------------------
-    def skills_page(
-        request: Request, session: Session, worker: Worker, error: str | None = None
-    ) -> Response:
-        ctx = {
-            "worker": worker,
-            "name": worker_names(session)[worker.code],
-            "operations": session.query(Operation).order_by(Operation.code).all(),
-            "skills": {s.operation_id for s in session.query(Skill).filter_by(worker_id=worker.id)},
-            "error": error,
-        }
-        return render(request, "skills.html", ctx, 422 if error else 200)
-
-    def _worker(session: Session, worker_id: int) -> Worker:
-        worker = session.get(Worker, worker_id)
-        if worker is None:
-            raise HTTPException(404)
-        return worker
-
-    @app.get("/ouvrieres/{worker_id}/competences", response_class=HTMLResponse)
-    def show_skills(request: Request, worker_id: int) -> Response:
-        with factory() as session:
-            return skills_page(request, session, _worker(session, worker_id))
-
-    @app.post("/ouvrieres/{worker_id}/competences")
-    async def post_skills(request: Request, worker_id: int) -> Response:
-        form = await read_form(request)
-        with factory() as session:
-            worker = _worker(session, worker_id)
-            try:
-                ids = {int(x) for x in form.get("operation_id", [])}
-                set_skills(
-                    session, worker, ids, can_cut=field(form, "can_cut") == "on", actor=OWNER
-                )
-                session.commit()
-            except ValueError:
-                session.rollback()
-                return skills_page(request, session, worker, "skills.error")
-        return RedirectResponse("/ouvrieres", status_code=303)
-
     # Plan ---------------------------------------------------------------------------
-    # Mêmes routes pour l'écran Plan et pour la démarche guidée (ADR 0031) : `?journee=1`
-    # choisit seulement l'écran affiché ensuite.
-    def guided(request: Request) -> bool:
-        return request.url.path == URLS["plan"] or request.query_params.get("journee") == "1"
-
-    def back(request: Request, suffix: str = "") -> Response:
-        url = URLS["plan"] if guided(request) else "/plan"
-        return RedirectResponse(url + suffix, status_code=303)
-
-    def guide_ctx(request: Request) -> dict[str, Any]:
-        return {"guided": guided(request), "query": "?journee=1" if guided(request) else ""}
+    def back(suffix: str = "") -> Response:
+        return RedirectResponse(f"/plan{suffix}", status_code=303)
 
     def plan_page(
         request: Request,
@@ -284,14 +233,12 @@ def register(
             "urgent_order": urgent_order,
             "urgent_planned": urgent_planned,
             "error": error,
-            **guide_ctx(request),
         }
         session.commit()  # règles par défaut enregistrées au premier affichage
         status = 422 if (refusal or error) else 200
         return render(request, "plan.html", ctx, status)
 
     @app.get("/plan", response_class=HTMLResponse)
-    @app.get(URLS["plan"], response_class=HTMLResponse)
     def show_plan(
         request: Request,
         refus: int | None = None,
@@ -342,12 +289,12 @@ def register(
                 session.commit()
             except IntegrityError:
                 session.rollback()
-                return back(request, "?erreur=concurrent")
+                return back("?erreur=concurrent")
         if decision.error:
-            return back(request, f"?erreur={decision.error}")
+            return back(f"?erreur={decision.error}")
         if decision.plan is None:
-            return back(request, f"?refus={decision.event_id}")
-        return back(request)
+            return back(f"?refus={decision.event_id}")
+        return back()
 
     def _pending(session: Session, plan_id: int) -> Plan:
         plan = session.get(Plan, plan_id)
@@ -368,7 +315,7 @@ def register(
                 invalidate_plan(session, plan, err.violations, actor=OWNER)
                 session.commit()
                 return plan_page(request, session, refusal=err.violations)
-        return back(request)
+        return back()
 
     @app.get("/plan/{plan_id}/refuser", response_class=HTMLResponse)
     def ask_why(request: Request, plan_id: int, motif: str | None = None) -> Response:
@@ -377,7 +324,7 @@ def register(
         with factory() as session:
             plan = pending_plan(session)
             if plan is None or plan.id != plan_id:
-                return back(request)
+                return back()
             snapshot = build_snapshot(session, clock(), min_batches=min_batches)
             wishes = wishes_of(session, plan)
             # Seul un travail à commencer, que quelqu'un de présent sait faire, peut changer.
@@ -408,8 +355,6 @@ def register(
                 "workers": [(c, names[c]) for c in sorted(loaded & here)],
                 "same_worker": not wishes.same_worker and any(c.kind == "batch" for c in free),
                 "edited": was_edited(session, plan),
-                "home": URLS["plan"] if guided(request) else "/plan",
-                **guide_ctx(request),
             }
             return render(request, "plan_refuse.html", ctx)
 
@@ -424,7 +369,7 @@ def register(
                 if wish == NO_WISH:
                     reject_plan(session, plan, actor=OWNER)
                     session.commit()
-                    return back(request)
+                    return back()
                 decision = refuse_and_replan(
                     session,
                     plan,
@@ -437,15 +382,15 @@ def register(
                 session.commit()
             except IntegrityError:
                 session.rollback()
-                return back(request, "?erreur=concurrent")
+                return back("?erreur=concurrent")
             except ValueError:
                 session.rollback()
                 return plan_page(request, session, error="unreadable")
         if decision.error:
-            return back(request, f"?erreur={decision.error}")
+            return back(f"?erreur={decision.error}")
         if decision.plan is None:
-            return back(request, f"?refus={decision.event_id}")
-        return back(request)
+            return back(f"?refus={decision.event_id}")
+        return back()
 
     @app.post("/plan/changer")
     def post_reopen(request: Request) -> Response:
@@ -466,8 +411,8 @@ def register(
                 return plan_page(request, session, refusal=err.violations)
             except IntegrityError:
                 session.rollback()
-                return back(request, "?erreur=concurrent")
-        return back(request)
+                return back("?erreur=concurrent")
+        return back()
 
     @app.post("/plan/{plan_id}/repartir")
     def post_fill(request: Request, plan_id: int) -> Response:
@@ -488,8 +433,8 @@ def register(
                 return plan_page(request, session, refusal=err.violations, change_refused=True)
             except RulesError:
                 session.rollback()
-                return back(request, "?erreur=rules")
-        return back(request)
+                return back("?erreur=rules")
+        return back()
 
     @app.post("/plan/{plan_id}/affectation")
     async def post_assignment(request: Request, plan_id: int) -> Response:
@@ -518,7 +463,7 @@ def register(
                 session.rollback()
                 return plan_page(request, session, error="unreadable")
         # Retour sur la carte changée : le clavier et le regard restent au même endroit.
-        return back(request, f"#carte-{card_id}")
+        return back(f"#carte-{card_id}")
 
     @app.post("/plan/{plan_id}/machine")
     async def post_machine(request: Request, plan_id: int) -> Response:
@@ -544,7 +489,7 @@ def register(
             except ValueError:
                 session.rollback()
                 return plan_page(request, session, error="machine")
-        return back(request, "#machines-du-jour")
+        return back("#machines-du-jour")
 
     # Repli manuel -----------------------------------------------------------------------
     def manual_page(
@@ -577,7 +522,6 @@ def register(
             "operation_names": operations,
             "prefill": prefill,
             "worker_names": worker_names(session),
-            **guide_ctx(request),
             "refusal": refusal or [],
             "error": error,
         }
@@ -646,4 +590,4 @@ def register(
             except ValueError:
                 session.rollback()
                 return manual_page(request, session, error="unreadable", typed=typed)
-        return back(request)
+        return back()

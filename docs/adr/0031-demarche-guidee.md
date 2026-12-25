@@ -1,6 +1,6 @@
 # ADR 0031 : Une démarche guidée « Préparer ma journée », en plus du chat
 
-- **Statut :** Accepté
+- **Statut :** Remplacé par 0066
 - **Date :** 2026-12-12
 - **Complète :** ADR 0025 (chat et mode secours), ADR 0027 (pages du serveur et htmx)
 - **Modifié par :** ADR 0045 (plus d'écran Soucis)

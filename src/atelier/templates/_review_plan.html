@@ -1,2 +1,2 @@
 {# L'atelier a changé depuis le plan : un bouton l'ouvre, sans ce qui n'est plus possible. #}
-{% if day_view().day.plan_outdated %}<div class="alert review"><p>{{ t("plan.outdated") }}</p><form method="post" action="/plan/changer"><button type="submit">{{ t("plan.review") }}</button></form></div>{% endif %}
+{% if day_view().plan_outdated %}<div class="alert review"><p>{{ t("plan.outdated") }}</p><form method="post" action="/plan/changer"><button type="submit">{{ t("plan.review") }}</button></form></div>{% endif %}

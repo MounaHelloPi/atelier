@@ -248,22 +248,6 @@ def test_client_without_any_credential_is_refused(monkeypatch: pytest.MonkeyPatc
         default_model()
 
 
-def test_skills_screen(client: TestClient) -> None:
-    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
-        b2 = s.query(Worker).filter_by(code="B2").one()
-        asm = s.query(Operation).filter_by(code="ASM").one()
-        b2_id, asm_id = b2.id, asm.id
-    assert client.get(f"/ouvrieres/{b2_id}/competences").status_code == 200
-    ok = _post(client, f"/ouvrieres/{b2_id}/competences", f"operation_id={asm_id}")
-    assert ok.status_code == 303  # type: ignore[attr-defined]
-    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
-        b2 = s.get(Worker, b2_id)
-        assert b2 is not None and b2.can_cut is False
-    bad = _post(client, f"/ouvrieres/{b2_id}/competences", "operation_id=999")
-    assert bad.status_code == 422  # type: ignore[attr-defined]
-    assert client.get("/ouvrieres/999/competences").status_code == 404
-
-
 def test_unknown_or_non_pending_plan_is_404(client: TestClient) -> None:
     assert _post(client, "/plan/42/valider").status_code == 404  # type: ignore[attr-defined]
 

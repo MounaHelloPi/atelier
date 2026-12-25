@@ -99,7 +99,7 @@ def post(client: TestClient, url: str, **fields: str):  # type: ignore[no-untype
 def presence(client: TestClient, code: str, value: str):  # type: ignore[no-untyped-def]
     with db(client) as s:
         pk = s.query(Worker.id).filter_by(code=code).scalar()
-    return post(client, f"/journee/equipe/{pk}/presence", present=value)
+    return post(client, f"/ouvrieres/{pk}/presence", present=value)
 
 
 def available(client: TestClient, code: str, at: datetime) -> bool:
@@ -121,7 +121,7 @@ def validated(client: TestClient) -> dict[int, tuple[str, int]]:
 
 # Présence ----------------------------------------------------------------------------
 def test_present_in_one_click_is_a_traced_arrival(client: TestClient) -> None:
-    assert presence(client, "C01", "oui").headers["location"] == "/journee/equipe"
+    assert presence(client, "C01", "oui").headers["location"] == "/ouvrieres"
     assert available(client, "C01", T0)
     with db(client) as s:
         p = s.query(Punch).one()
@@ -155,7 +155,7 @@ def test_present_ends_an_exit_and_resumes_the_batch(client: TestClient, clock: C
         punch(s, "C01", PunchKind.EXIT, at=T0 + timedelta(minutes=5))
         s.commit()
     clock.now = T0 + timedelta(minutes=20)
-    assert translate("fr", "day.team.out") in client.get("/journee/equipe").text
+    assert translate("fr", "day.team.out") in client.get("/ouvrieres").text
     assert presence(client, "C01", "oui").status_code == 303
     assert available(client, "C01", clock.now)
     with db(client) as s:
@@ -180,7 +180,7 @@ def test_a_double_click_records_one_arrival(client: TestClient) -> None:
 # Commande urgente ----------------------------------------------------------------------
 def test_urgent_is_traced_once_and_can_be_removed(client: TestClient) -> None:
     for value in ("oui", "oui", "non"):
-        assert post(client, "/journee/ordres/2/urgence", urgent=value).status_code == 303
+        assert post(client, "/ordres/2/urgence", urgent=value).status_code == 303
     with db(client) as s:
         order = s.get(ProductionOrder, 2)
         assert order is not None and order.urgent is False
@@ -189,19 +189,6 @@ def test_urgent_is_traced_once_and_can_be_removed(client: TestClient) -> None:
             (2, "owner", {"urgent": True}),
             (2, "owner", {"urgent": False}),
         ]
-
-
-def test_urgent_refusals(client: TestClient) -> None:
-    assert post(client, "/journee/ordres/99/urgence", urgent="oui").status_code == 404
-    assert post(client, "/journee/ordres/2/urgence").status_code == 422
-    with db(client) as s:
-        order = s.get(ProductionOrder, 2)
-        assert order is not None
-        order.status = OrderStatus.DONE
-        s.commit()
-    assert post(client, "/journee/ordres/2/urgence", urgent="oui").status_code == 422
-    with db(client) as s:
-        assert s.query(Event).filter_by(kind="order.urgency_changed").count() == 0
 
 
 def test_urgent_from_the_order_page(client: TestClient) -> None:
@@ -218,6 +205,8 @@ def test_urgent_from_the_order_page(client: TestClient) -> None:
         s.commit()
     assert "/ordres/2/urgence" not in client.get("/ordres/2").text
     assert post(client, "/ordres/2/urgence", urgent="oui").status_code == 422
+    with db(client) as s:
+        assert s.query(Event).filter_by(kind="order.urgency_changed").count() == 2
 
 
 # Parcours --------------------------------------------------------------------------------
@@ -228,15 +217,14 @@ def test_urgency_absence_and_new_plan_without_the_agent(client: TestClient) -> N
     before = validated(client)
     assert {worker for worker, _ in before.values()} == {"C01", "C02"}
 
-    post(client, "/journee/ordres/2/urgence", urgent="oui")
+    post(client, "/ordres/2/urgence", urgent="oui")
     label = str(escape(translate("fr", "day.orders.not_urgent")))
-    assert label in client.get("/journee/commandes").text
+    assert label in client.get("/ordres/2").text
     review = str(escape(translate("fr", "plan.review")))
     assert review not in client.get("/ouvrieres").text
     presence(client, "C02", "non")
     # Le plan suivi n'est plus possible : un bouton l'ouvre, sans le travail de celle qui part.
-    for url in ("/ouvrieres", "/journee/equipe"):
-        assert review in client.get(url).text
+    assert review in client.get("/ouvrieres").text
     client.post("/plan/changer")
     with db(client) as s:
         draft = pending_plan(s)

@@ -211,13 +211,13 @@ def test_every_screen_opens_and_the_ready_order_ships(demo_file: str) -> None:
         assert plan is not None
         screens = ["/", "/plan", "/plan/manuel", f"/plan/{plan.id}/refuser?motif=ouvriere"]
         screens += ["/machines", "/ordres", "/grand-ecran", "/assistant", "/a-faire"]
-        screens += [f"/ouvrieres/{worker}/pointages", f"/ouvrieres/{worker}/competences"]
+        screens += [f"/ouvrieres/{worker}/pointages", f"/ouvrieres?ouverte={worker}"]
         for path in (*screens, "/ouvrieres"):
             page = client.get(path)
             assert page.status_code == 200
             shown = re.sub(r"<[^>]*>", " ", page.text)  # sans les identifiants des formulaires
             # Le code ne se lit que dans « Ouvrières », pour le donner à celle qui l'a oublié.
-            assert bool(re.search(r"\bC0\d\b", shown)) == (path == "/ouvrieres"), path
+            assert bool(re.search(r"\bC0\d\b", shown)) == (path.split("?")[0] == "/ouvrieres"), path
         assert "15 janvier" in client.get("/").text
         ready = next(d for d in _home(app).decisions if d.kind == "ship")
         sent = client.post(f"{ready.url}/envois", follow_redirects=False)
@@ -287,7 +287,7 @@ def test_empty_workshop_says_where_to_start() -> None:
         page = c.get("/").text.split("<main", 1)[1]
         assert translate("fr", "setup.title") in page
         assert 'class="rail"' in page  # même image qu'à l'accueil habituel
-        assert page.index('href="/journee/equipe"') < page.index('href="/machines"')
+        assert page.index('href="/ouvrieres"') < page.index('href="/machines"')
         with app.state.session_factory() as s:
             s.add(Worker(code="A1", first_name="Une"))
             s.commit()

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from atelier.clock import workshop_day
 from atelier.config import Settings
-from atelier.day import URLS, build_day
+from atelier.day import build_day
 from atelier.models import CLOSED_ORDERS, OrderStatus, ProductionOrder
 from atelier.orders import set_urgent
 from atelier.picks import put_urgent_first
@@ -80,4 +80,4 @@ def register(
                 except IntegrityError:
                     session.rollback()
                     answer["erreur"] = "concurrent"
-        return RedirectResponse(f"{URLS['plan']}?{urlencode(answer)}", status_code=303)
+        return RedirectResponse(f"/plan?{urlencode(answer)}", status_code=303)

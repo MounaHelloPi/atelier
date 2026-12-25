@@ -309,6 +309,9 @@ def test_dates_are_written_one_way_and_today_stands_out(client: TestClient) -> N
     [
         ("/journee/nouvelle-commande", "/ordres/nouveau"),
         ("/journee/urgence", "/ordres/urgence"),
+        ("/journee/equipe", "/ouvrieres"),
+        ("/journee/commandes", "/ordres"),
+        ("/journee/plan", "/plan"),
         ("/journee/articles/1", "/ordres/nouveau/articles/1"),
     ],
 )

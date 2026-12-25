@@ -12,7 +12,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from atelier.clock import workshop_day
-from atelier.day import URLS, Day, build_day
+from atelier.day import Day, build_day
 from atelier.garments import garment
 from atelier.home import build_home, setup_steps
 from atelier.i18n import translate
@@ -30,12 +30,12 @@ class Hero:
 
 def hero_of(day: Day, *, plan_waits: bool) -> Hero:
     if not day.anyone_present:
-        return Hero("home.hero.team", URLS["team"])
+        return Hero("home.hero.team", "/ouvrieres")
     if plan_waits:
         return Hero("home.hero.validate", "/plan")
     if not day.open_cards:
-        return Hero("home.hero.order", URLS["orders"])
-    if next(step for step in day.steps if step.key == "plan").done:
+        return Hero("home.hero.order", "/ordres")
+    if day.plan_ready:
         return Hero("home.hero.ready", "/plan")
     return Hero("home.hero.choose", "/planifier")
 

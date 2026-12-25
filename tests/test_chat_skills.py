@@ -91,7 +91,7 @@ def test_confirmation_saves_like_the_skills_screen(client: TestClient, script: S
         event = s.query(Event).filter_by(kind="worker.skills_set").order_by(Event.id).all()[-1]
         assert (event.actor, event.payload["can_cut"]) == ("owner", True)
     page = client.get("/assistant").text
-    assert 'href="/ouvrieres/1/competences"' in page
+    assert 'href="/ouvrieres?ouverte=1#ouvriere-1"' in page
 
 
 def test_confirming_twice_saves_once(client: TestClient, script: Script) -> None:
