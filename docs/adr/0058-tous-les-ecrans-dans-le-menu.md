@@ -1,4 +1,4 @@
-# ADR 0057 : Tous les écrans dans le menu, sans page « Plus »
+# ADR 0058 : Tous les écrans dans le menu, sans page « Plus »
 
 - **Statut :** Proposé
 - **Date :** 2026-12-25

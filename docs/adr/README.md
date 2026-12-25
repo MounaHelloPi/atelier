@@ -46,7 +46,7 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0039 | L'agent propose un lot de changements, simulé puis appliqué après validation | Accepté |
 | 0040 | Session de la propriétaire close après 15 minutes sans action | Accepté |
 | 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Remplacé par 0053 |
-| 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Accepté ; partiellement remplacé par 0057 |
+| 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Accepté ; partiellement remplacé par 0058 |
 | 0043 | Table des machines, une panne arrête un travail si aucune autre machine ne le fait | Accepté ; partiellement remplacé par 0056 |
 | 0044 | Le mode démo se choisit à l'écran, avec deux bases séparées | Remplacé par 0049 |
 | 0045 | Pas d'écran Soucis, un souci se note là où il se trouve ou se dit à l'assistant | Accepté |
@@ -61,4 +61,5 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0054 | PostgreSQL est le seul moteur de base | Accepté |
 | 0055 | Le motif d'un refus se dit aussi à l'assistant | Proposé |
 | 0056 | Une ouvrière placée sur une machine, « Sans tâche » quand la machine tombe en panne | Proposé |
-| 0057 | Tous les écrans dans le menu, sans page « Plus » | Proposé |
+| 0057 | L'atelier d'essai sur internet, avec Render et Neon | Proposé |
+| 0058 | Tous les écrans dans le menu, sans page « Plus » | Proposé |

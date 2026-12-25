@@ -37,7 +37,7 @@ OWNER_PAGES = [
     "/parametres",
 ]
 KIOSK_PAGES = ["/pointage", "/grand-ecran"]
-# Tous les écrans sont dans le menu, dans cet ordre (ADR 0057).
+# Tous les écrans sont dans le menu, dans cet ordre (ADR 0058).
 MENU = [
     "/",
     "/a-faire",

@@ -59,7 +59,7 @@ Demande de la porteuse du projet (25 décembre 2026, ADR 0056), plan validé le 
 - ☑ **8.20 Le plan suit les machines.** *Critères :* une ouvrière placée ne reçoit que le travail de sa machine ; ce travail ne va qu'à celles qui y sont placées ; personne de placé, plan inchangé ; vérificateur et simulation en ligne d'accord.
 - ◐ **8.21 L'assistant et les machines.** Code et tests faits, reste l'eval réelle. *Critères :* placer, noter une panne ou une remise en marche en une carte, annulable ; codes seulement ; eval réelle acceptée avant la fusion, avec celle de la 8.14.
 - ☑ **8.22 Réponse de l'assistant au fil de l'eau** (demande du 25 décembre 2026). *Critères :* le texte s'affiche pendant que le modèle l'écrit, écran et panneau ; compteur, outils et cartes inchangés ; une coupure garde le message.
-- ☑ **8.23 Tous les écrans dans le menu** (ADR 0057, demande du 25 décembre 2026). *Critères :* ni page ni entrée « Plus » ; chaque écran à un clic sur ordinateur ; « Planifier » et « Plan du jour » séparés ; même liste sur téléphone.
+- ☑ **8.23 Tous les écrans dans le menu** (ADR 0058, demande du 25 décembre 2026). *Critères :* ni page ni entrée « Plus » ; chaque écran à un clic sur ordinateur ; « Planifier » et « Plan du jour » séparés ; même liste sur téléphone.
 
 ## Auto-apprentissage : retiré (ADR 0053)
 Tâches A.1 à A.3, lancées le 21 décembre 2026 et retirées par la porteuse du projet le 24 décembre 2026, avant tout essai réel.
@@ -68,7 +68,9 @@ Tâches A.1 à A.3, lancées le 21 décembre 2026 et retirées par la porteuse d
 Décision de la porteuse du projet (23 décembre 2026). Fait évoluer le tableau « À faire » (tâche 4.6), sans nouvel écran ni nouvelle entrée de menu. Plan à valider avant de coder.
 - ☑ **4.8 Lots par commande** (tâche 8.2, PR 121). *Critères :* chaque commande lancée et non terminée montre son avancement et s'ouvre sur ses lots ; chaque lot montre son opération en cours et son état (à faire, en cours, en pause, bloqué, terminé) ; les lots pas encore commencés sont visibles ; les décisions à prendre restent en tête ; lecture seule, état lu dans les pointages ; aucune ouvrière nommée (ADR 0024) ; lisible sur téléphone et sans JavaScript.
 
-## Étape 6 bis : après la démo (rôles, obligatoire avant tout hébergement)
+## Étape 6 bis : après la démo (rôles, obligatoire avant toute donnée réelle sur internet)
+Fait en avance pour l'atelier d'essai (ADR 0057) : cookie `Secure`, limite des échecs de connexion, code d'installation.
+
 Reporté de l'étape 6 par la porteuse du projet (21 décembre 2026), ADR 0034 point 9. Plan détaillé à proposer après la démo.
 - ⊘ Jeton CSRF lié à la session (champ caché par macro Jinja, en-tête `X-CSRF-Token` pour htmx, cookie temporaire pour `/connexion`).
 - ⊘ Délai progressif des échecs : connexion par adresse, pointage par adresse et par code, plafonné, compteur en base ; remplace le délai fixe de 2 secondes.

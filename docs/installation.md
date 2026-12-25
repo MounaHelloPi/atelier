@@ -1,5 +1,7 @@
 # Installer et essayer la démo locale
 
+Pour l'essayer loin du poste : `docs/hebergement.md`.
+
 Pour la propriétaire de l'atelier : installer l'atelier sur son poste et essayer le parcours simple, de l'ordre de fabrication à l'entrée en stock à la boutique. Données fictives uniquement. Décision : ADR 0017.
 
 La démo lance trois programmes : **l'atelier** (http://localhost:8000), **sa base de données** PostgreSQL, et **une boutique factice** (http://localhost:8081) qui joue le rôle de la vraie boutique. Rien n'est envoyé à la vraie boutique.

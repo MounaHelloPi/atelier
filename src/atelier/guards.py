@@ -32,6 +32,11 @@ PUBLIC_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
         ("GET", "/health"),
     }
 )
+# Postes de l'atelier : publics sur le poste, réservés à la propriétaire connectée sur internet,
+# où un code d'ouvrière se devine et où les prénoms seraient lisibles par tous (ADR 0057).
+WORKSHOP_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
+    {("GET", "/pointage"), ("POST", "/pointage"), ("GET", "/grand-ecran")}
+)
 # Montages publics (fichiers statiques), sans méthode déclarée.
 PUBLIC_MOUNTS: Final[frozenset[str]] = frozenset({"/static"})
 # Seule route ouverte même sans mot de passe défini (supervision).
@@ -229,12 +234,14 @@ def require_owner(request: Request) -> None:
             if key in SETUP_ROUTES:
                 return
             raise SetupRequiredError
-        if key in PUBLIC_ROUTES:
+        workshop = key in WORKSHOP_ROUTES
+        if key in PUBLIC_ROUTES and not (workshop and request.app.state.hosted):
             return
         token = request.cookies.get(COOKIE_NAME)
         current = find_session(db, token) if token else None
         if current is not None:
-            if not _is_automatic(request) and renew_session(current):
+            # Un pointage ne prolonge pas la session (ADR 0040).
+            if not workshop and not _is_automatic(request) and renew_session(current):
                 db.commit()
             return
     _log_refusal(request, "access_denied")
