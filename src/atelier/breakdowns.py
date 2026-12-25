@@ -10,8 +10,9 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from atelier.machines import free_machine, set_down
-from atelier.models import Card, CardStatus, Machine, PunchKind
+from atelier.board import without_task
+from atelier.machines import free_machine, machine_of, machines, set_down
+from atelier.models import Card, CardStatus, Event, Machine, PunchKind, Worker
 from atelier.planning.service import release_cards
 from atelier.punching import current_card, punch, started_by
 from atelier.states import transition_card
@@ -69,6 +70,22 @@ def break_down(
         paused_ids=tuple(card.id for card in paused),
         released_ids=tuple(released),
     )
+
+
+def stranded(session: Session, at: datetime) -> list[Worker]:
+    """Ouvrières sans tâche depuis la panne de leur machine, tant que cette machine est en panne :
+    lues au journal. Celle qui a simplement fini son travail n'y est pas."""
+    codes = set()
+    for machine in machines(session):
+        if machine.down_since is None:
+            continue
+        journal = session.query(Event).filter_by(entity="machine", entity_id=machine.id)
+        last = journal.order_by(Event.id.desc()).limit(2).all()
+        if [e.kind for e in last] == ["machine.freed", "machine.down"]:
+            codes.add(last[0].payload["worker"])
+    return [
+        w for w in without_task(session, at) if w.code in codes and machine_of(session, w) is None
+    ]
 
 
 def _uses(card: Card, machine: Machine) -> bool:
