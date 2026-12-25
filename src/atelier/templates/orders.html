@@ -2,13 +2,13 @@
 {# Une référence refusée reste dans la liste : la propriétaire voit ce qui ne va pas. #}
 {% macro variant_select(chosen) %}<select name="sku" aria-label="{{ t("orders.sku") }}"><option value="">{{ t("orders.pick_variant") }}</option>{% if chosen and chosen not in variants|map(attribute="sku")|list %}<option value="{{ chosen }}" selected>{{ chosen }}</option>{% endif %}{% for group in variants|groupby("article.name") %}<optgroup label="{{ group.grouper }}">{% for v in group.list %}<option value="{{ v.sku }}"{% if v.sku == chosen %} selected{% endif %}>{{ v.sku|variant }}</option>{% endfor %}</optgroup>{% endfor %}</select>{% endmacro %}
 {% block content %}
-<h1>{{ t("orders.title") }}</h1>
+<div class="page-head"><h1>{{ t("orders.title") }}</h1><a class="action" href="/ordres/nouveau">{{ t("home.new_order") }}</a></div>
 {% include "_error.html" %}
 <table>
   <thead><tr><th>{{ t("orders.number") }}</th><th>{{ t("orders.article") }}</th><th>{{ t("orders.due_date") }}</th><th>{{ t("orders.urgent") }}</th><th>{{ t("orders.status") }}</th></tr></thead>
   <tbody>
   {% for o in orders %}
-  <tr><td><a href="/ordres/{{ o.id }}">{{ o.id }}</a></td><td>{{ o.article.name }}</td><td>{{ o.due_date.strftime("%d/%m/%Y") }}{% if due_today(o.due_date) %} <strong class="tag">{{ t("orders.due_today") }}</strong>{% endif %}</td><td>{% if o.urgent %}{{ t("orders.yes") }}{% endif %}</td><td>{{ t(order_status_key(o.status)) }}</td></tr>
+  <tr><td><a href="/ordres/{{ o.id }}">{{ o.id }}</a></td><td>{{ o.article.name }}</td><td>{{ o.due_date.strftime("%d/%m/%Y") }}{% if due_today(o.due_date) %} <strong class="tag">{{ t("orders.due_today") }}</strong>{% endif %}</td><td>{% if o.urgent %}<strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}</td><td>{{ t(order_status_key(o.status)) }}</td></tr>
   {% endfor %}
   </tbody>
 </table>
@@ -27,7 +27,7 @@
     {% endfor %}
     </tbody>
   </table>
-  <p class="soft">{{ t("orders.other_variant") }} <a class="text-link" href="/journee/nouvelle-commande">{{ t("home.new_order") }}</a></p>
+  <p class="soft">{{ t("orders.other_variant") }} <a class="text-link" href="/ordres/nouveau">{{ t("home.new_order") }}</a></p>
   <button type="submit">{{ t("orders.create") }}</button>
 </form>
 </details>

@@ -97,8 +97,8 @@ def arrive(client: TestClient, code: str = "C01") -> None:
 
 
 def add_article(client: TestClient) -> str:
-    url = go(client, "/journee/articles", ("name", "Hoodie"))
-    assert re.fullmatch(r"/journee/articles/\d+", url)
+    url = go(client, "/ordres/nouveau/articles", ("name", "Hoodie"))
+    assert re.fullmatch(r"/ordres/nouveau/articles/\d+", url)
     steps = [
         *[("operation_id", ""), ("new_operation", "Assemblage"), ("minutes", "10")],
         *[("operation_id", ""), ("new_operation", "Finition"), ("minutes", "5")],
@@ -147,10 +147,10 @@ def test_from_an_empty_database_to_a_validated_plan_without_the_menu(
     arrive(client)
 
     assert next_step() == "/journee/commandes"
-    assert 'href="/journee/nouvelle-commande#nouvel' in client.get("/journee/commandes").text
-    assert 'action="/journee/articles"' in client.get("/journee/nouvelle-commande").text
+    assert 'href="/ordres/nouveau#nouvel' in client.get("/journee/commandes").text
+    assert 'action="/ordres/nouveau/articles"' in client.get("/ordres/nouveau").text
     article = add_article(client)
-    assert f'href="{article}"' in client.get("/journee/nouvelle-commande").text
+    assert f'href="{article}"' in client.get("/ordres/nouveau").text
     assert f'action="{article}/pieces"' in client.get(article).text
     due = go(client, f"{article}/pieces", ("sku", "H-S"), ("quantity", 10))
     assert due == f"{article}/date?sku=H-S&quantity=10&due_date="
@@ -280,9 +280,9 @@ def test_a_free_code_is_suggested(client: TestClient) -> None:
 # Commandes -----------------------------------------------------------------------------
 def test_article_needs_a_name_and_one_operation(client: TestClient) -> None:
     empty = [("operation_id", ""), ("new_operation", ""), ("minutes", "")]
-    no_name = post(client, "/journee/articles", ("name", " "))
+    no_name = post(client, "/ordres/nouveau/articles", ("name", " "))
     assert no_name.status_code == 422 and says(no_name.text, "form.error.article_name")
-    sheet = go(client, "/journee/articles", ("name", "Hoodie")) + "/fiche"
+    sheet = go(client, "/ordres/nouveau/articles", ("name", "Hoodie")) + "/fiche"
     no_step = post(client, sheet, *empty)
     assert no_step.status_code == 422 and says(no_step.text, "day.error.no_step")
     half = [("operation_id", ""), ("new_operation", "Couture"), ("minutes", "")]
@@ -297,11 +297,14 @@ def test_article_without_a_sheet_asks_for_its_steps_first(client: TestClient) ->
     with client.factory() as s:  # type: ignore[attr-defined]
         s.add(Article(name="Veste"))
         s.commit()
-    page = client.get("/journee/articles/1").text
-    assert 'action="/journee/articles/1/fiche"' in page and "/1/pieces" not in page
+    page = client.get("/ordres/nouveau/articles/1").text
+    assert 'action="/ordres/nouveau/articles/1/fiche"' in page and "/1/pieces" not in page
     step = [("operation_id", ""), ("new_operation", "Assemblage"), ("minutes", "1")]
-    assert go(client, "/journee/articles/1/fiche", *step) == "/journee/articles/1"
-    assert 'action="/journee/articles/1/pieces"' in client.get("/journee/articles/1").text
+    assert go(client, "/ordres/nouveau/articles/1/fiche", *step) == "/ordres/nouveau/articles/1"
+    assert (
+        'action="/ordres/nouveau/articles/1/pieces"'
+        in client.get("/ordres/nouveau/articles/1").text
+    )
 
 
 def test_order_errors_say_what_to_do_and_keep_the_form(client: TestClient) -> None:
@@ -411,7 +414,7 @@ def test_plan_must_be_done_again_when_the_workshop_changed(client: TestClient) -
             return build_day(s, NOW, min_batches=5).steps[-1].done
 
     assert plan_done()
-    order(client, "/journee/articles/1")  # une coupe de plus, absente du plan
+    order(client, "/ordres/nouveau/articles/1")  # une coupe de plus, absente du plan
     assert not plan_done()
 
 
@@ -435,10 +438,10 @@ def test_every_step_links_to_the_others_and_shows_no_figure(client: TestClient, 
 
 
 def test_unknown_ids_are_not_found(client: TestClient) -> None:
-    assert client.get("/journee/articles/99").status_code == 404
+    assert client.get("/ordres/nouveau/articles/99").status_code == 404
     for url in (
         "/journee/equipe/99",
-        "/journee/articles/99/commande",
+        "/ordres/nouveau/articles/99/commande",
         "/journee/ordres/99/lancer",
     ):
         assert post(client, url).status_code == 404

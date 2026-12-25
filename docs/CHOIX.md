@@ -841,3 +841,9 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Le compteur montre toujours le modèle, pas seulement lors d'un relais : un relais se voit sans être cherché.
 - Vérifié : la demande envoyée à Claude est identique à celle d'avant, octet pour octet, avec la même empreinte de consignes. Pas de nouvelle eval pour lui.
 - Pas vérifié : un appel réel à Gemini ou à OpenRouter, faute de clé.
+
+## 95. « Commandes » dans le menu (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : la liste des commandes n'était qu'un lien en bas d'« À faire », et une nouvelle commande se saisissait sous `/journee/…`. Après : « Commandes » dans le menu, sous « À faire », ouvre la liste avec « Nouvelle commande » en haut.
+- Adresses : `/ordres/nouveau`, `/ordres/nouveau/articles/…` et `/ordres/urgence`. Les anciennes pages redirigent. Le mot « ordre » reste dans les adresses, comme dans le glossaire ; écarté : tout renommer en `/commandes`, ce qui touchait aussi les cas de l'eval réelle déjà acceptée.
+- `/journee` garde seulement la démarche guidée « Préparer ma journée » (équipe, commandes, plan).
+- « Rendre urgente » et « Retirer l'urgence » sont aussi sur la page de la commande. Écarté : un bouton par ligne dans la liste, trop chargé sur téléphone.

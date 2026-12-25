@@ -70,7 +70,7 @@ def dollars(amount: float) -> str:
 def shows_workshop(screen: str) -> bool:
     """L'écran montre ce qu'une carte change : il est rechargé, sauf un formulaire en cours."""
     return screen in PLAN_SCREENS | {"/journee/equipe", "/journee/commandes"} or (
-        screen.startswith(("/ordres", "/ouvrieres"))
+        screen.startswith(("/ordres", "/ouvrieres")) and not screen.startswith("/ordres/nouveau")
     )
 
 
