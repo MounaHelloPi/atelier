@@ -757,3 +757,7 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - La conversation au milieu, le compteur et les 10 dernières demandes (heure, tokens lus et écrits, nombre d'outils) dans une colonne à droite, seulement si le compteur est affiché. Sur les autres écrans, le compteur reste sous la conversation. Sous 1 100 px, la colonne passe sous la conversation.
 - Le menu mène à cet écran ; le panneau de droite s'ouvre par un bouton rond en bas à droite de chaque écran, avec « Agrandir » vers l'écran Assistant (demandé par la porteuse du projet). Remplace l'ouverture du panneau par le menu.
 - Le bouton rond ne cache aucun bouton : au-dessus du menu sur téléphone, et une place libre à droite des barres du bas.
+
+## 81. Historique de l'assistant : outils cliquables (25 décembre 2026, demandé par la porteuse du projet)
+- Une demande qui a appelé des outils s'ouvre sur leur liste ; chaque outil s'ouvre sur ce qui a été demandé et ce qui a été répondu, avec « refusé » si le code a dit non. Une demande sans outil ne s'ouvre pas et n'a pas l'air cliquable.
+- Tout vient de la transcription déjà gardée au journal : ni migration, ni nouvelle donnée, et les anciennes demandes s'ouvrent aussi (**décidé par Claude**).
