@@ -116,7 +116,7 @@ Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par co
 
 ## Commandes
 - `pip install -e ".[dev]"` : installation.
-- `pytest` : tests, sur PostgreSQL (`docker compose up -d postgres`, ou un autre serveur dans `ATELIER_TEST_DATABASE_URL`). `ruff check . && ruff format --check .` : qualité.
+- `pytest -n auto` : tests en parallèle, sur PostgreSQL (`docker compose up -d postgres`, ou un autre serveur dans `ATELIER_TEST_DATABASE_URL`). `ruff check . && ruff format --check .` : qualité.
 - `python -m tools.eval` : eval des consignes, avec le vrai modèle (`tools/eval/README.md`) ; `--a-blanc` pour vérifier les cas sans appel.
 - `uvicorn --factory atelier.main:create_app --reload` : serveur (à partir de la tâche 1.1).
 - `python -m atelier.starting_data` : données de départ sur une base vide (ADR 0049).

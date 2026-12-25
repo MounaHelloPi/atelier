@@ -792,3 +792,7 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 ## 85. Écran Assistant : toute la hauteur (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
 - La carte de la conversation prend toute la hauteur et la largeur libres (remplace les 75 rem du § 81) ; la conversation défile dedans, la zone de saisie reste collée en bas de l'écran.
 - Le compteur défile à part, à droite. Sous 1 100 px et sur téléphone, il passe sous la carte.
+
+## 86. Tests plus rapides sur GitHub (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0059)
+- Avant : tous les tests l'un après l'autre à chaque PR, environ 11 minutes, même pour un guide. Après : une PR qui ne touche que la documentation ou l'hébergement ne lance que les tests qui lisent ces fichiers ; une PR de code lance tout, en parallèle.
+- Un fichier que la liste ne connaît pas compte comme du code. Sur `master`, tout passe toujours, car c'est cette version qui part en ligne.

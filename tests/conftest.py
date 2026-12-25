@@ -21,6 +21,19 @@ from atelier.models import (
 from tests.database import SERVER, check_server, database_url, drop_databases, existing_databases
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption("--part", help="Une part des tests, par exemple 1/3 (ADR 0059).")
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Un test sur N, dans l'ordre : les tests longs d'un même fichier se répartissent."""
+    if part := config.getoption("--part"):
+        number, total = (int(n) for n in part.split("/"))
+        if not 1 <= number <= total:
+            raise pytest.UsageError(f"--part={part} : attendu 1/N à N/N")
+        items[:] = items[number - 1 :: total]
+
+
 def pytest_sessionstart() -> None:
     try:
         check_server()

@@ -13,10 +13,52 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  qualite-et-tests:
-    name: Qualité et tests
+  qualite:
+    name: Qualité
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.choix.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Le commit de fusion de la PR et ses parents, pour lister les fichiers changés.
+          fetch-depth: 2
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Installation de ruff
+        run: pip install "ruff>=0.6"
+
+      - name: Lint (ruff check)
+        run: ruff check .
+
+      - name: Format (ruff format --check)
+        run: ruff format --check .
+
+      # Une PR sans code ne lance que quelques tests (ADR 0059). Sur `master`, toujours tout.
+      - name: Choix des tests
+        id: choix
+        run: |
+          set -o pipefail
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/fichiers"
+          else
+            : > "$RUNNER_TEMP/fichiers"
+          fi
+          parts=$(python -m tools.ci_tests < "$RUNNER_TEMP/fichiers")
+          echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"
+
+  tests:
+    name: Tests (${{ matrix.part.nom }})
+    needs: qualite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        part: ${{ fromJSON(needs.qualite.outputs.parts) }}
     env:
       # Aucun secret en CI : un appel au vrai modèle doit échouer, jamais facturer.
       ANTHROPIC_API_KEY: ""
@@ -51,14 +93,27 @@ jobs:
       - name: Installation
         run: pip install -c constraints.txt -e ".[dev]"
 
-      - name: Lint (ruff check)
-        run: ruff check .
-
-      - name: Format (ruff format --check)
-        run: ruff format --check .
+      # Bases jetables : inutile d'attendre le disque à chaque écriture.
+      - name: PostgreSQL sans attente du disque
+        run: >-
+          psql -h localhost -U atelier -d postgres
+          -c "ALTER SYSTEM SET fsync = off"
+          -c "ALTER SYSTEM SET synchronous_commit = off"
+          -c "ALTER SYSTEM SET full_page_writes = off"
+          -c "SELECT pg_reload_conf()"
 
       - name: Tests (pytest)
-        run: pytest
+        run: pytest -n auto --dist worksteal --durations=5 ${{ matrix.part.options }}
+
+  # Un seul résultat à regarder, le même nom qu'avant, quel que soit le nombre de parts.
+  qualite-et-tests:
+    name: Qualité et tests
+    needs: [qualite, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.qualite.result }} ${{ needs.tests.result }}" = "success success"
 
   secrets:
     name: Recherche de secrets
