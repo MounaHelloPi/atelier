@@ -1,6 +1,6 @@
 # ADR 0061 : Le temps prévu de chaque ouvrière est montré à la propriétaire
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-25
 - **Remplace en partie :** ADR 0024 et 0027 (ni total, ni durée, ni charge par ouvrière dans le plan)
 

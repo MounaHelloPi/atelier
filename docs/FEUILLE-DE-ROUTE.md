@@ -9,16 +9,16 @@ La seule liste de priorités du projet, à jour le 25 décembre 2026. Critères 
 |---|---|---|---|
 | 1 | Eval réelle acceptée sur les 31 cas (tâche 7.5) | porteuse du projet | fait le 24 décembre : 31 sur 31, `docs/eval/lot-agent.md` |
 | 2 | Fusionner les PR 118, 112 puis 113 | Claude | fait le 24 décembre |
-| 3 | Écran Soucis supprimé : formulaires ou assistant (ADR 0045) | Claude | fait, PR 131 ; consigne de l'assistant et refus d'un plan en texte libre (tâche 8.14) codés, à fusionner après une eval réelle acceptée |
+| 3 | Écran Soucis supprimé : formulaires ou assistant (ADR 0045) | Claude | fait, PR 131 ; consigne de l'assistant et refus d'un plan en texte libre (tâche 8.14) fusionnés, eval réelle acceptée le 25 décembre (n° 11) |
 | 4 | Écrans épurés, travail choisi par tickets, lots rangés sous leur commande (étape 8, tâche 4.8) | Claude | fait, PR 120 à 125 ; écrans sous « Plus » et compteur de l'assistant codés (8.7 à 8.13), PR 128, 130 à 134 et 138 fusionnées le 24 décembre |
 | 5 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | Claude | fait, tâche 8.18, à fusionner |
 | 6 | Relever les tokens réels (tâche 7.6) | Claude | fait le 24 décembre sur une journée chargée : 0,25 $ quand le code planifie, 0,63 $ quand l'agent planifiait (`docs/eval/comparaison-2026-12-24-1222.md`) |
 | 7 | Mettre à jour le poste Windows et essayer la version finale (tâches 6.7 et 6.8) | porteuse du projet | à faire ; première connexion déjà essayée |
-| 8 | Démo complète dans Docker, connectée, avec le vrai assistant, en suivant `docs/demo.md` (tâches 6.4 et 6.5) | porteuse du projet | fait le 25 décembre, répétition réussie ; après la fusion du n° 11, revoir seulement les machines |
+| 8 | Démo complète dans Docker, connectée, avec le vrai assistant, en suivant `docs/demo.md` (tâches 6.4 et 6.5) | porteuse du projet | fait le 25 décembre, répétition réussie ; revoir seulement les machines (n° 11, fusionné) |
 | 9 | Faire essayer « Préparer ma journée » et le pointage à une personne qui ne connaît pas l'outil (tâche 3.10) | porteuse du projet | en retard : prévu vers le 20 décembre |
-| 10 | Vidéo de secours, pendant une répétition réussie : seul recours si l'atelier ne démarre pas (ADR 0052) | porteuse du projet | peut se tourner, après la fusion du n° 11 ; prévue du 11 au 14 janvier |
-| 11 | Ouvrière placée sur une machine, panne et assistant (tâches 8.19 à 8.21, ADR 0056) | Claude, puis eval réelle par la porteuse du projet | en cours ; à fusionner avant la vidéo |
-| 12 | Atelier d'essai sur internet, données fictives (ADR 0057, `docs/hebergement.md`) | Claude, puis la porteuse du projet pour ses comptes | codé, à fusionner ; la démo reste sur le poste |
+| 10 | Vidéo de secours, pendant une répétition réussie : seul recours si l'atelier ne démarre pas (ADR 0052) | porteuse du projet | peut se tourner : le n° 11 est fusionné ; prévue du 11 au 14 janvier |
+| 11 | Ouvrière placée sur une machine, panne et assistant (tâches 8.19 à 8.21, ADR 0056) | Claude, puis eval réelle par la porteuse du projet | fait, fusionné ; eval réelle acceptée le 25 décembre sur les 39 cas, prénoms et machines du plan compris (`docs/CHOIX.md`, section 93) |
+| 12 | Atelier d'essai sur internet, données fictives (ADR 0057, `docs/hebergement.md`) | Claude, puis la porteuse du projet pour ses comptes | fait le 25 décembre : en ligne, assistant compris ; la démo reste sur le poste |
 
 Si le temps manque, réduire d'abord le n° 5. Les n° 7, 8 et 10 ne se sautent pas.
 

@@ -1,6 +1,6 @@
 # ADR 0056 : Une ouvrière placée sur une machine, « Sans tâche » quand la machine tombe en panne
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-25
 - **Remplace en partie :** ADR 0043 (l'agent ne touche pas aux machines ; le plan ne connaît que l'opération), ADR 0013 et 0026 (un lot en cours ne bouge jamais)
 - **Complète :** ADR 0016 et 0019 (états d'une carte, durées), ADR 0038 (planificateur), ADR 0039 (lot de changements)
