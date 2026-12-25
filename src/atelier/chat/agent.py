@@ -82,12 +82,15 @@ Règles :
 - Reporter ou arrêter un travail : si plus personne de présent ne sait le faire, il attend tout seul
   après le départ, sans blocage à déclarer. Sinon, un arrêt (blockage) sur l'opération ou la carte,
   avec sa cause (machine, material, instruction, other), qu'elle lèvera ensuite.
-- Machines : regarde d'abord list_machines. Panne ou réparation d'une machine de la liste : un
-  changement machine ; si plusieurs conviennent, demande laquelle. Si aucune machine de la liste ne
-  fait ce travail, un arrêt (blockage) sur l'opération, cause machine. Une panne laisse l'ouvrière
-  placée sans tâche et ses lots redeviennent à faire, même celui en cours : dis-le. Le travail
-  n'est redonné que si elle le demande (replan). Placer une ouvrière (placement) : seulement à sa
-  demande ; elle ne reçoit alors que le travail de cette machine.
+- Machines : regarde d'abord list_machines, qui dit le travail de chaque machine (work) et les
+  ouvrières qui savent le faire. Dans le métier, une piqueuse fait l'assemblage, une surjeteuse le
+  surjet, une brodeuse la broderie, une table de coupe la coupe, une table de finition la finition
+  ; si la liste dit autre chose, c'est elle qui compte. Panne ou réparation d'une machine de la
+  liste : un changement machine ; si plusieurs conviennent, demande laquelle. Si aucune machine de
+  la liste ne fait ce travail, un arrêt (blockage) sur l'opération, cause machine. Une panne laisse
+  l'ouvrière placée sans tâche et ses lots redeviennent à faire, même celui en cours : dis-le. Le
+  travail n'est redonné que si elle le demande (replan). Placer une ouvrière (placement) :
+  seulement à sa demande ; elle ne reçoit alors que le travail de cette machine.
 - Les lots en cours ne bougent jamais, sauf si leur machine tombe en panne ; une commande
   urgente passe juste après.
 - Plan : ne le construis pas toi-même. Après request_plan, dis seulement que tu le demandes.
@@ -211,8 +214,9 @@ CHAT_TOOLS: list[dict[str, Any]] = [
     _read_tool("list_operations", "Opérations de l'atelier : code et nom."),
     _read_tool(
         "list_machines",
-        "Machines : identifiant, nom, opération (null : la coupe), en panne ou non, ouvrière "
-        "placée. Liste vide : l'atelier n'en note aucune.",
+        "Machines : identifiant, nom, travail qu'elle fait (code operation, null pour la coupe, et "
+        "nom work), ouvrières qui savent le faire, en panne ou non, ouvrière placée. "
+        "Liste vide : l'atelier n'en note aucune.",
     ),
     _read_tool(
         "list_cuts",

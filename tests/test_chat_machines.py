@@ -102,10 +102,13 @@ def test_the_assistant_reads_the_machines_without_first_names(
         "machine_id": FIRST,
         "name": "Assembleuse 1",
         "operation": "ASM",
+        "work": "Assemblage",
         "cutting": False,
+        "able_worker_codes": ["A1", "B2"],
         "down": False,
         "worker_code": "A1",
     }
+    assert machines[4]["work"] == "Coupe"
     assert machines[4]["cutting"] and machines[4]["name"] == "Machine n° 4"
 
 

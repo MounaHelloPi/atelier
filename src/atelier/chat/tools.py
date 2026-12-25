@@ -23,7 +23,7 @@ from atelier.cutting import CuttingRefusedError, propose_batch_sizes, record_cut
 from atelier.db import trial
 from atelier.home import order_decision
 from atelier.i18n import translate
-from atelier.machines import machines, shown_name
+from atelier.machines import knows_work, machines, shown_name
 from atelier.models import (
     CLOSED_ORDERS,
     Article,
@@ -567,12 +567,18 @@ class ChatToolbox:
         return [{"code": op.code, "name": op.name} for op in operations]
 
     def _machines(self, session: Session) -> list[dict[str, Any]]:
+        """Chaque machine avec son travail en clair et celles qui savent le faire : l'assistant n'a
+        rien à recouper pour relier « piqueuse » à « assemblage »."""
+        team = session.query(Worker).filter_by(active=True).order_by(Worker.code).all()
+        cutting = translate(self._locale, "plan.cutting")
         return [
             {
                 "machine_id": m.id,
                 "name": shown_name(session, m),
                 "operation": m.operation.code if m.operation else None,
+                "work": m.operation.name if m.operation else cutting,
                 "cutting": m.operation is None,
+                "able_worker_codes": [w.code for w in team if knows_work(session, w, m)],
                 "down": m.down_since is not None,
                 "worker_code": m.worker.code if m.worker else None,
             }
