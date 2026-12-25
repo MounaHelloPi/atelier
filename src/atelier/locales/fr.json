@@ -545,6 +545,8 @@
   "chat.title": "Parler à l'assistant",
   "chat.history": "Conversation",
   "chat.close": "Fermer",
+  "chat.open": "Parler à l'assistant",
+  "chat.expand": "Agrandir",
   "chat.welcome": "Bonjour ! Demandez où en sont les commandes, dites ce qui change dans l'atelier, ou demandez un plan.",
   "chat.from.owner": "Vous : ",
   "chat.from.agent": "Assistant : ",

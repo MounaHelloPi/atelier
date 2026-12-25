@@ -726,4 +726,5 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Écarté : `--reload-include "*.json"`, qui demande la dépendance `watchfiles` et que chacun pense à l'option.
 
 ## 80. Écran Assistant : compteur à droite (25 décembre 2026, **décidé par Claude**)
-- Écran Assistant : la conversation au milieu, le compteur et les 10 dernières demandes (heure, tokens lus et écrits, nombre d'outils) dans une colonne à droite, seulement si le compteur est affiché. Sur les autres écrans, le compteur reste sous la conversation. Sous 1 100 px, la colonne passe sous la conversation. (décidé par Claude)
+- La conversation au milieu, le compteur et les 10 dernières demandes (heure, tokens lus et écrits, nombre d'outils) dans une colonne à droite, seulement si le compteur est affiché. Sur les autres écrans, le compteur reste sous la conversation. Sous 1 100 px, la colonne passe sous la conversation.
+- Le menu mène à cet écran ; le panneau de droite s'ouvre par un bouton rond en bas à droite de chaque écran, avec « Agrandir » vers l'écran Assistant (demandé par la porteuse du projet).

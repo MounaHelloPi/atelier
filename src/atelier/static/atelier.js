@@ -119,7 +119,7 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") endDrag();
 });
 
-// Assistant : le menu l'ouvre à droite sans quitter la page, ni perdre un formulaire en cours. Il
+// Assistant : le bouton rond en bas à droite l'ouvre à droite sans quitter la page, ni perdre un formulaire en cours. Il
 // reste ouvert d'une page à l'autre. Sans ce script, le lien ouvre la page de l'assistant.
 const assistant = document.getElementById("assistant");
 if (assistant?.showPopover) {
