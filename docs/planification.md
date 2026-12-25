@@ -53,6 +53,7 @@ Suite, maquette validée par la porteuse du projet le même jour (écrans sous �
 - ☐ **8.14 Consigne de l'assistant sans l'écran Soucis.** *Critères :* aucun écran absent n'est cité ; eval réelle acceptée avant la fusion. À joindre, pour ne payer qu'une eval : le motif d'un refus dit en texte libre (« pas trop pour B2 »), traduit dans les demandes de l'ADR 0050.
 - ☑ **8.17 Refuser un plan utilement** (ADR 0050). *Critères :* un motif donne un plan qui le suit ; un plan identique au plan refusé est annoncé, avec la raison ; aucune règle activée ; tout marche sans agent.
 - ☑ **8.13 Compteur de l'assistant.** *Critères :* tokens, taille du contexte et outils appelés, en direct.
+- ☑ **8.18 Couleur et taille dans une liste, message juste, mots simples.** *Critères :* aucune référence à écrire pour un article déjà fabriqué ; « la journée est prête » seulement s'il ne reste ni travail sans ouvrière ni décision ; plus de « SKU », « ordre » ni « brouillon » dans les textes que l'assistant ne lit pas.
 
 ## Auto-apprentissage : retiré (ADR 0053)
 Tâches A.1 à A.3, lancées le 21 décembre 2026 et retirées par la porteuse du projet le 24 décembre 2026, avant tout essai réel.

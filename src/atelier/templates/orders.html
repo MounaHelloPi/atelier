@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{# Une référence refusée reste dans la liste : la propriétaire voit ce qui ne va pas. #}
+{% macro variant_select(chosen) %}<select name="sku" aria-label="{{ t("orders.sku") }}"><option value="">{{ t("orders.pick_variant") }}</option>{% if chosen and chosen not in variants|map(attribute="sku")|list %}<option value="{{ chosen }}" selected>{{ chosen }}</option>{% endif %}{% for group in variants|groupby("article.name") %}<optgroup label="{{ group.grouper }}">{% for v in group.list %}<option value="{{ v.sku }}"{% if v.sku == chosen %} selected{% endif %}>{{ v.sku|variant }}</option>{% endfor %}</optgroup>{% endfor %}</select>{% endmacro %}
 {% block content %}
 <h1>{{ t("orders.title") }}</h1>
 {% include "_error.html" %}
@@ -21,10 +23,11 @@
     <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
     <tbody>
     {% for i in range(empty_rows) %}
-    <tr><td><input name="sku" maxlength="64" value="{{ (values['sku'] or [])[i] }}"></td><td><input name="quantity" type="number" min="1" value="{{ (values['quantity'] or [])[i] }}"></td></tr>
+    <tr><td>{{ variant_select((values['sku'] or [])[i]) }}</td><td><input name="quantity" type="number" min="1" value="{{ (values['quantity'] or [])[i] }}"></td></tr>
     {% endfor %}
     </tbody>
   </table>
+  <p class="soft">{{ t("orders.other_variant") }} <a class="text-link" href="/journee/nouvelle-commande">{{ t("home.new_order") }}</a></p>
   <button type="submit">{{ t("orders.create") }}</button>
 </form>
 </details>

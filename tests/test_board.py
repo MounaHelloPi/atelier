@@ -256,7 +256,7 @@ def test_board_screen_shows_name_current_and_next(client: TestClient) -> None:
     assert "Prénomun" in page and "Prénomdeux" in page
     assert "Prénomtrois" not in page
     main = _visible_text(page)
-    assert "Assemblage" in main and "Hoodie" in main and "HOOD-BLEU-M" in main
+    assert "Assemblage" in main and "Hoodie" in main and "Bleu, taille M" in main
     then = escape(translate("fr", "board.then", operation="Assemblage", article="Hoodie"))
     assert then in page
     assert page.count('<li class="post">') == 2

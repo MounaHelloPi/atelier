@@ -106,7 +106,7 @@ def test_unknown_sku_is_shown_and_nothing_created(client: TestClient) -> None:
     body = "article_id=1&due_date=2027-01-10&sku=H-S&quantity=10&sku=NOPE&quantity=1"
     response = client.post("/ordres", content=body, headers=FORM)
     assert response.status_code == 422
-    assert escape(translate("fr", "form.error.unknown_sku", skus="NOPE")) in response.text
+    assert escape(translate("fr", "form.error.unknown_reference", skus="NOPE")) in response.text
     assert 'value="NOPE"' in response.text
     with _session(client) as s:
         assert s.query(ProductionOrder).count() == 0

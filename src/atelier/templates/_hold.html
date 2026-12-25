@@ -10,7 +10,7 @@
     {% for cause in hold_causes %}<label class="chip"><input type="radio" name="cause" value="{{ cause }}" required>{{ t(hold_key(cause)) }}</label> {% endfor %}
     </fieldset>
     {% if hold.free|length > 1 %}<fieldset class="chips"><legend>{{ t("hold.lots") }}</legend>
-    {% for lot in hold.free %}<label class="chip"><input type="checkbox" name="lot" value="{{ lot.card_id }}" checked>{{ t(lot_name_key(lot), number=lot.number) }} <span class="soft">{{ lot.sku }}</span></label> {% endfor %}
+    {% for lot in hold.free %}<label class="chip"><input type="checkbox" name="lot" value="{{ lot.card_id }}" checked>{{ t(lot_name_key(lot), number=lot.number) }} <span class="soft">{{ lot.sku|variant }}</span></label> {% endfor %}
     </fieldset>{% else %}<input type="hidden" name="lot" value="{{ hold.free[0].card_id }}">{% endif %}
     <button type="submit">{{ t("hold.save") }}</button>
   </form>

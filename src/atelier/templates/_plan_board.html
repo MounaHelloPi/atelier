@@ -3,7 +3,7 @@
 {% from "_garment.html" import garment %}
 {% macro inside(c) %}{{ garment(garment_of(c.article)) }}<span><b>{{ c.operation or t("plan.cutting") }}{% if c.rework %} {{ t("punch.rework") }}{% endif %}</b>{% if c.urgent %} <strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}
   <small>{{ t("plan.card.lot" if c.batch else "plan.card.order", article=c.article, order=c.order, batch=c.batch) }}</small>{% if c.sku %}
-  <small>{{ c.sku }}</small>{% endif %}
+  <small>{{ c.sku|variant }}</small>{% endif %}
   {% if c.then %}<small>{{ t("plan.card.then", operations=c.then|join(", ")) }}</small>{% endif %}
   {% if c.done %}<small class="note">{{ t("plan.card.done") }}</small>{% elif c.in_progress %}<small class="note">{{ t("plan.card.in_progress") }}</small>{% endif %}
   {% if c.moved_from %}<small class="note plan-change">{{ t("plan.card.moved", worker=c.moved_from) }}</small>{% elif c.is_new %}<small class="note plan-change">{{ t("plan.card.new") }}</small>{% endif %}

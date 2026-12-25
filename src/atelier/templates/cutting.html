@@ -6,7 +6,7 @@
 <div><h1>{{ t("cut.title") }}</h1><p class="soft">{{ t("order.name", article=order.article.name, order=order.id) }}</p></div>
 {% for row in rows %}{% set card = row.card %}
 <section class="cut" aria-labelledby="coupe-{{ card.id }}">
-  <h2 id="coupe-{{ card.id }}">{{ card.variant.sku }}</h2>
+  <h2 id="coupe-{{ card.id }}">{{ card.variant.sku|variant }}</h2>
   {% if row.error %}<p role="alert" class="error">{{ t(row.error) }}</p>{% endif %}
   {% if created == card.id and row.lots %}<p role="status">{{ t("cut.created", count=row.lots|length) }}</p>{% endif %}
   {% if not row.finished %}<p class="soft">{{ t("cut.wait_end") }}</p>

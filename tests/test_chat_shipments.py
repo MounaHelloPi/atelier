@@ -14,10 +14,13 @@ from atelier.main import create_app
 from atelier.models import ChatCard, ChatCardStatus, OrderStatus, ProductionOrder, Shipment
 from atelier.shipments import validate_shipment
 from atelier.shop import FakeShop
+from atelier.variants import variant_name
 from tests.database import database_url
 from tests.owner import login_owner
 from tests.test_chat import Script, act, count, db, say, send, use
 from tests.test_delivery import L, M, Workshop
+
+M_NAME = variant_name(M, "fr")
 
 
 @pytest.fixture
@@ -61,7 +64,7 @@ def test_nothing_leaves_before_confirmation(
     assert shop.stock == {} and count(client, Shipment) == 0
     page = client.get("/assistant").text
     assert escape(translate("fr", "chat.card.shipment", order=1, article="Robe")) in page
-    assert escape(translate("fr", "chat.card.line", sku=M, quantity=12)) in page
+    assert escape(translate("fr", "chat.card.line", sku=M_NAME, quantity=12)) in page
     assert escape(translate("fr", "chat.card.shipment_note")) in page
 
 

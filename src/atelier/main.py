@@ -36,6 +36,7 @@ from atelier.i18n import translate
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import replan_after_exits
 from atelier.shop import FakeShop, HttpShop, ShopGateway
+from atelier.variants import variant_name
 from atelier.web_auth import REQUIRED_REASON, SETUP_PATH
 from atelier.web_auth import register as register_auth_screens
 from atelier.web_board import register as register_board_screen
@@ -169,6 +170,7 @@ def _build_app(
     templates = Jinja2Templates(directory=TEMPLATES_DIR)
     templates.env.globals["t"] = partial(translate, locale)
     templates.env.globals["locale"] = locale
+    templates.env.filters["variant"] = partial(variant_name, locale=locale)
     # Adresse différente à chaque changement de style : le navigateur ne garde pas l'ancien.
     templates.env.globals["style_version"] = lambda: int(
         max((STATIC_DIR / name).stat().st_mtime for name in ("atelier.css", "atelier.js"))

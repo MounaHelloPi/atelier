@@ -47,18 +47,20 @@ from atelier.picks import put_urgent_first
 from atelier.planning.agent import AgentClient
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, exit_in_progress, is_present
-from atelier.shop import ShopGateway
+from atelier.shop import ShopGateway, ShopUnavailableError
+from atelier.variants import piece_name, possible_skus, read_reference, sku_part, variant_choices
 from atelier.web_forms import FormError, field, read_form, rows
-from atelier.web_orders import OWNER, check_pieces, order_from_form
+from atelier.web_orders import OWNER, check_pieces, check_references, order_from_form
 from atelier.works import operation_of, read_works, typed_works, work_choices
 
-NEW_VARIANT_ROWS = 3
 DUE_IN_WEEKS = (1, 2, 3)  # échéances proposées ; toute autre date reste possible
-OTHER_DATE = "autre"
+OTHER = "autre"
 WORKERS = "/ouvrieres"
 Form = dict[str, list[str]]
 # Passé d'une question à la suivante dans l'adresse : le retour arrière garde tout.
 KEPT = ("sku", "quantity", "due_date", "urgent")
+# La couleur et la taille choisies dans les listes, pas encore ajoutées aux pièces.
+CHOICE = ("color", "other_color", "size", "other_size", "new_quantity")
 
 
 def register(
@@ -245,15 +247,24 @@ def register(
         form = typed or {}
         typed_lines = zip(form.get("sku", []), form.get("quantity", []), strict=False)
         asked = {sku.strip(): quantity for sku, quantity in typed_lines if sku.strip()}
-        known_skus = [v.sku for v in known]
-        new = [(sku, quantity) for sku, quantity in asked.items() if sku not in known_skus]
+        listed = {*(v.sku for v in known), *form.get("listed", [])}
+        # Une référence refusée reste dans son champ ; acceptée, elle devient une ligne.
+        refused = {sku: q for sku, q in asked.items() if sku not in listed} if error else {}
+        skus = list(dict.fromkeys([*(v.sku for v in known), *asked]))
+        lines = [sku for sku in skus if sku not in refused]
+        by_choice = any(read_reference(sku) for sku in lines)
+        choice = {name: field(form, name) for name in CHOICE}
         ctx = {
             "article": article,
             "has_steps": sheet is not None and bool(sheet.steps),
             **typed_works(session, typed, settings.locale),
-            "lines": [(sku, asked.get(sku, "")) for sku in known_skus],
-            "new_lines": new + [("", "")] * (NEW_VARIANT_ROWS - len(new)),
-            "new_open": bool(new) or not known_skus,
+            "lines": [(sku, asked.get(sku, "")) for sku in lines],
+            "by_reference": bool(refused) or not by_choice,
+            "typed_references": list(refused.items()),
+            "by_choice": by_choice,
+            "choice": choice,
+            "choice_open": any(choice.values()) or bool(field(form, "add")),
+            **variant_choices(session, settings.locale),
             "due_date": field(form, "due_date"),
             "urgent": field(form, "urgent") == "on",
             "error": error,
@@ -275,18 +286,55 @@ def register(
             "article": article,
             "lines": list(zip(form.get("sku", []), form.get("quantity", []), strict=False)),
             "dates": list(zip(DUE_IN_WEEKS, dates, strict=True)),
-            "due_date": due if due in proposed or not due else OTHER_DATE,
-            "other_date": field(form, "other_date") or (due if due != OTHER_DATE else ""),
+            "due_date": due if due in proposed or not due else OTHER,
+            "other_date": field(form, "other_date") or (due if due != OTHER else ""),
             "urgent": field(form, "urgent") == "on",
             "back": urlencode({k: v for k, v in form.items() if k in KEPT}, doseq=True),
             "error": error,
         }
         return render(request, "day_due.html", ctx)
 
+    def with_choice(session: Session, article: Article, form: Form) -> Form:
+        """Le formulaire où la couleur et la taille choisies sont devenues une ligne. Leur
+        référence est déduite de celles de l'article, puis vérifiée par la boutique."""
+        chosen = {name: field(form, name) for name in CHOICE}
+        # « Une autre… » abandonnée : son champ est caché, ce qu'il contient ne compte plus.
+        if not any(chosen[name] for name in ("color", "size", "new_quantity")):
+            return form
+        color, size = (
+            sku_part(chosen[f"other_{name}"]) if chosen[name] == OTHER else chosen[name]
+            for name in ("color", "size")
+        )
+        if not color or not size:
+            raise FormError("day.article.error.choose")
+        name = piece_name(color, size, settings.locale)
+        lines = [(sku.strip(), quantity) for sku, quantity in rows(form, "sku", "quantity")]
+        known = [v.sku for v in session.query(Variant).filter_by(article_id=article.id)]
+        possible = possible_skus([*known, *(sku for sku, _ in lines)], color, size)
+        found = next((sku for sku in possible if in_shop(sku)), None)
+        if found is None:
+            raise FormError("day.article.error.not_in_shop", variant=name)
+        quantities = dict(lines)
+        if quantities.get(found, "").strip() not in {"", "0"}:
+            raise FormError("day.article.error.listed", variant=name)
+        quantities[found] = chosen["new_quantity"]
+        return {
+            **{name: values for name, values in form.items() if name not in CHOICE},
+            "sku": list(quantities),
+            "quantity": list(quantities.values()),
+        }
+
+    def in_shop(sku: str) -> bool:
+        try:
+            return shop.check_sku(sku).exists
+        except ShopUnavailableError as exc:
+            raise FormError("form.error.shop_unavailable") from exc
+
     def ordered(session: Session, article: Article, form: Form) -> Form:
-        """Le formulaire sans les variantes connues laissées à zéro : elles ne sont pas
+        """Le formulaire sans les lignes affichées laissées à zéro : elles ne sont pas
         commandées. « Une autre date » est remplacée par la date écrite à côté."""
         known = {v.sku for v in session.query(Variant).filter_by(article_id=article.id)}
+        known |= set(form.get("listed", []))
         lines = [
             (sku.strip(), quantity.strip())
             for sku, quantity in rows(form, "sku", "quantity")
@@ -297,7 +345,7 @@ def register(
             **form,
             "sku": [sku for sku, _ in lines],
             "quantity": [quantity for _, quantity in lines],
-            "due_date": [field(form, "other_date") if due == OTHER_DATE else due],
+            "due_date": [field(form, "other_date") if due == OTHER else due],
         }
 
     def order_step(request: Request) -> Form:
@@ -371,7 +419,13 @@ def register(
         with factory() as session:
             article = get(session, Article, article_id)
             try:
-                kept = ordered(session, article, form)
+                chosen = with_choice(session, article, form)
+                if field(form, "add"):
+                    typed = {sku: 1 for sku in map(str.strip, chosen.get("sku", [])) if sku}
+                    if typed:
+                        check_references(session, shop, article, typed)
+                    return article_page(request, session, article, typed=chosen)
+                kept = ordered(session, article, chosen)
                 check_pieces(session, shop, article, kept)
             except FormError as err:
                 return article_page(request, session, article, err, form)

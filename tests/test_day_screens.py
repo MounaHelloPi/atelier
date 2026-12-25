@@ -179,6 +179,34 @@ def test_from_an_empty_database_to_a_validated_plan_without_the_menu(
     assert next_step() == "/journee/plan"
 
 
+def test_the_day_is_ready_only_when_nothing_is_left(client: TestClient) -> None:
+    ready_for_plan(client)
+    fields = [("card_id", 1), ("worker_code", "C01"), ("position", "")]
+    go(client, "/plan/manuel", *fields)
+    go(client, "/plan/1/valider")
+    assert says(client.get("/plan").text, "day.plan.done")
+
+    with client.factory() as s:  # type: ignore[attr-defined]
+        article = s.query(Article).one()
+        create_order(s, FakeShop(SHOP), article, {"H-S": 5}, date(2027, 1, 20), actor="owner")
+        s.commit()
+    page = client.get("/plan").text  # une commande attend d'être lancée
+    assert not says(page, "day.plan.done") and says(page, "day.plan.left")
+    assert says(page, "day.plan.left_decisions", count=1)
+    assert not says(page, "day.plan.left_unassigned", count=0)
+
+
+def test_the_day_is_not_ready_when_work_has_nobody(client: TestClient) -> None:
+    ready_for_plan(client)
+    with client.factory() as s:  # type: ignore[attr-defined]
+        s.query(Worker).one().can_cut = False
+        s.commit()
+    go(client, "/plan/proposer")
+    go(client, "/plan/1/valider")
+    page = client.get("/plan").text
+    assert says(page, "day.plan.left_unassigned", count=1) and not says(page, "day.plan.done")
+
+
 def test_the_plan_can_be_made_by_hand(client: TestClient) -> None:
     ready_for_plan(client)
     assert 'href="/plan/manuel?journee=1"' in client.get("/journee/plan").text
@@ -273,8 +301,8 @@ def test_order_errors_say_what_to_do_and_keep_the_form(client: TestClient) -> No
     url = add_article(client)
     unknown = order(client, url, "H-XXL")
     assert unknown.status_code == 422
-    assert says(unknown.text, "form.error.unknown_sku", skus="H-XXL")
-    assert says(unknown.text, "day.orders.sku_help")
+    assert says(unknown.text, "form.error.unknown_reference", skus="H-XXL")
+    assert says(unknown.text, "day.article.reference_help")
     assert 'value="H-XXL"' in unknown.text and 'value="2027-01-20"' in unknown.text
     missing = order(client, url, "H-S", "")
     assert missing.status_code == 422

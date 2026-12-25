@@ -712,3 +712,11 @@ Remplacé par le §73 : ces réglages n'existent plus.
 
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
+
+## 78. Couleur et taille dans une liste, message juste, mots simples (24 décembre 2026, demandés par la porteuse du projet, le détail **décidé par Claude**)
+- Le contrat de la boutique ne donne pas la liste de ses références (ADR 0018). L'atelier déduit donc la référence de celles que l'article a déjà (« …-COULEUR-TAILLE »), et la boutique la vérifie toujours. Un choix absent de la boutique est refusé avec une phrase claire.
+- Un article tout neuf demande une référence de la boutique, une seule fois ; ensuite, tout se choisit. Écarté : demander à la boutique une route qui liste ses références, car elle est suspendue jusqu'à la démo.
+- Les couleurs proposées sont courantes, plus celles de l'atelier ; « Une autre couleur » et « Une autre taille » restent possibles. À comparer aux vrais codes couleur de la boutique.
+- « Préparer une commande sans la lancer » (écran Commandes) ne propose que les couleurs et tailles déjà fabriquées ; une nouvelle passe par « Nouvelle commande », qui lance la commande.
+- « La journée est prête » s'affiche seulement s'il ne reste ni travail sans ouvrière ni décision. Sinon, l'écran dit ce qui reste.
+- À l'écran, « ordre » devient « commande » et « SKU » devient « couleur et taille ». Les messages que l'assistant lit aussi (refus d'une proposition, effets d'un changement, alerte de délai) ne changent pas : les modifier demanderait une eval réelle.

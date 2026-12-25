@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% from "_stepper.html" import stepper %}
+{# Une liste, et un champ caché tant que « Une autre… » n'est pas choisi (`atelier.css`). #}
+{% macro pick(name, options, label, other, which) %}<span class="pick-one"><select name="{{ name }}" aria-label="{{ label }}"><option value="">{{ label }}</option>{% for value, text in options %}<option value="{{ value }}"{% if choice[name] == value %} selected{% endif %}>{{ text }}</option>{% endfor %}<option value="autre"{% if choice[name] == "autre" %} selected{% endif %}>{{ other }}</option></select>
+      <input name="other_{{ name }}" maxlength="32" aria-label="{{ which }}" placeholder="{{ which }}" value="{{ choice["other_" ~ name] }}"></span>{% endmacro %}
 {% block content %}
 <div class="ask">
 <a class="text-link" href="/journee/nouvelle-commande">{{ t("ask.back") }}</a>
@@ -15,14 +18,25 @@
 {% include "_error.html" %}
 <form method="post" action="/journee/articles/{{ article.id }}/pieces" class="ask-form">
   <input type="hidden" name="due_date" value="{{ due_date }}">{% if urgent %}<input type="hidden" name="urgent" value="on">{% endif %}
+  {# Entrée au clavier : « Continuer », pas « Ajouter ». #}
+  <button type="submit" hidden></button>
   {% if lines %}<div class="row">
-  {% for sku, quantity in lines %}<div class="size"><b>{{ sku }}</b><input type="hidden" name="sku" value="{{ sku }}">{{ stepper("quantity", quantity, t("day.article.pieces_of", sku=sku)) }}</div>{% endfor %}
+  {% for sku, quantity in lines %}<div class="size"><b>{{ sku|variant }}</b><input type="hidden" name="listed" value="{{ sku }}"><input type="hidden" name="sku" value="{{ sku }}">{{ stepper("quantity", quantity, t("day.article.pieces_of", sku=sku|variant)) }}</div>{% endfor %}
   </div>{% endif %}
-  <details class="fallback"{% if new_open %} open{% endif %}>
+  {% if by_reference %}<div class="row">
+    {% for sku, quantity in typed_references or [("", "")] %}<div class="size"><input name="sku" maxlength="64" aria-label="{{ t("day.article.reference") }}" placeholder="{{ t("day.article.reference") }}" value="{{ sku }}">{{ stepper("quantity", quantity, t("orders.quantity")) }}</div>{% endfor %}
+    <p class="size soft">{{ t("day.article.reference_help") }}</p>
+    <div class="size"><button type="submit" name="add" value="1" class="quiet">{{ t("day.article.add") }}</button></div>
+  </div>{% endif %}
+  {% if by_choice %}<details class="fallback"{% if choice_open %} open{% endif %}>
     <summary>{{ t("day.article.other_sku") }}</summary>
-    <p class="soft">{{ t("day.orders.sku_help") }}</p>
-    {% for sku, quantity in new_lines %}<div class="size"><input name="sku" maxlength="64" aria-label="{{ t("orders.sku") }}" placeholder="{{ t("day.article.sku") }}" value="{{ sku }}">{{ stepper("quantity", quantity, t("orders.quantity")) }}</div>{% endfor %}
-  </details>
+    <div class="size pick">
+      {{ pick("color", colors, t("day.article.color"), t("day.article.other_color"), t("day.article.which_color")) }}
+      {{ pick("size", sizes, t("day.article.size"), t("day.article.other_size"), t("day.article.which_size")) }}
+      {{ stepper("new_quantity", choice.new_quantity, t("orders.quantity")) }}
+      <button type="submit" name="add" value="1" class="quiet">{{ t("day.article.add") }}</button>
+    </div>
+  </details>{% endif %}
   <div class="foot"><button type="submit" class="big">{{ t("ask.next") }}</button></div>
 </form>
 {% endif %}

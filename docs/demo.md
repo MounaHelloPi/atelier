@@ -23,7 +23,7 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
    **Faire arriver cinq ouvrières :** au pointage, `C01` à `C05`, chacune **Continuer** puis **J'arrive**. Garder `C06` pour l'étape 2.
 4. **Vérifier la clé de l'agent**, sans montrer ni lire la clé : cliquer **Assistant** dans le menu, écrire « Bonjour » et **Envoyer**.
    - L'agent répond : tout va bien.
-   - « L'agent n'est pas configuré : aucune clé API. » ou « L'agent ne répond pas. » : voir `docs/installation.md` §5, puis cliquer **Réessayer l'agent** dans l'assistant. Si rien n'y fait, présenter **sans agent** : tout le parcours marche sans lui.
+   - « L'assistant n'est pas encore réglé sur ce poste : il lui manque sa clé. » ou « L'assistant ne répond pas. » : voir `docs/installation.md` §5, puis cliquer **Réessayer l'assistant** dans l'assistant. Si rien n'y fait, présenter **sans agent** : tout le parcours marche sans lui.
    - Ce message de vérification reste dans la conversation. Pour une conversation vide, refaire la base (point 2) avant le public.
 5. **Préparer trois onglets**, **après** s'être connectée (sinon les onglets de la propriétaire s'ouvrent sur la connexion) : l'accueil, **Pointage** (http://localhost:8000/pointage) et **Grand écran** (http://localhost:8000/grand-ecran). L'atelier ne s'ouvre que sur ce poste : pas de tablette pendant la démo.
 6. **Ouvrir le rapport de l'eval** dans un quatrième onglet : `docs/eval/2026-12-13-avant-apres.md` (sur GitHub, ou dans l'éditeur en aperçu).
@@ -65,7 +65,7 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 - **À dire :** « Aucune intelligence artificielle ici : le code lit les règles écrites en français, construit le plan, puis le vérifie : absentes, compétences, ordre des opérations, cartes oubliées ou en double, lot en cours non déplacé. L'atelier tourne sans agent, sans clé et sans coût. »
 - **Facultatif, 20 secondes :** cliquer sur une finition de `C02`. En bas, « Donner à : » ne propose que celles qui savent la faire. **Annuler** referme sans rien changer.
 - **Faire :** **Valider ce plan**.
-- **À voir :** « Le plan est validé : la journée est prête. »
+- **À voir :** « Le plan est validé. Il reste encore à régler : Travaux sans ouvrière : 1, Décisions à prendre : 3. » L'écran dit « la journée est prête » seulement quand il ne reste rien.
 - **À dire :** « C'est la propriétaire qui décide. Chaque proposition et chaque décision sont tracées et rejouables. »
 
 ### 4. Le pointage et le grand écran (1 minute 30)
@@ -87,14 +87,14 @@ C'est le cœur de la démo.
 - **À voir :** l'agent ne prépare rien : il demande l'échéance, et si « 5 par couleur » veut dire 5 en tout ou 5 par taille.
 - **À dire :** « Il manque une date, et la quantité a deux sens. L'agent demande, il ne devine pas. »
 - **Faire :** répondre « 5 en tout par couleur, une par taille, pour le 22 janvier », **Envoyer**.
-- **À voir :** une seule carte, « Changements et nouveau plan ». « Ce que j'ai compris » : `C06` part maintenant ; nouvelle commande urgente, Pantalon large, 15 références × 1 = 15 pièces, pour le 22/01/2027. « Effets de bord » : le pointage de `C06`, la carte 66 en pause et gardée pour elle, la fiche figée et 15 coupes créées, 14 références ajoutées, 12 cartes qui n'ont plus d'ouvrière. « Nouveau plan : 18 cartes placées, 13 sans ouvrière » s'ouvre d'un clic.
+- **À voir :** une seule carte, « Changements et nouveau plan ». « Ce que j'ai compris » : `C06` part maintenant ; nouvelle commande urgente, Pantalon large, 15 références × 1 = 15 pièces, pour le 22/01/2027. « Ce que cela change aussi » : le pointage de `C06`, la carte 66 en pause et gardée pour elle, la fiche figée et 15 coupes créées, 14 références ajoutées, 12 cartes qui n'ont plus d'ouvrière. « Nouveau plan : 18 cartes placées, 13 sans ouvrière » s'ouvre d'un clic.
 - **À voir aussi :** sous la conversation, le compteur : taille du contexte, tokens de la demande et du jour, « Outils appelés ». Il avance pendant que l'agent travaille ; un clic sur « Outils appelés » montre la liste après la réponse.
 - **À dire :** « Chaque appel de l'agent se voit : ce qu'il lit, ce que ça consomme, quels outils il utilise. »
 - **À dire :** « L'agent a traduit la phrase en appels aux mêmes fonctions que les formulaires. Le code a tout simulé, sans rien enregistrer, et montre les conséquences. L'agent ne calcule ni le plan ni les totaux. »
 - **Faire :** **Tout valider**.
 - **À voir :** « C'est enregistré. » et le bouton **Tout annuler**. Le lien « Voir l'écran Plan » montre les coupes urgentes chez `C04`, et les broderies « Sans ouvrière » : « Personne de présent ne sait la faire. »
 - **À dire :** « Tout s'applique d'un coup, ou rien. Si l'atelier avait changé entre-temps, la proposition aurait été recalculée. Et tant que le travail n'a pas avancé, un clic défait tout, avec une trace au journal. »
-- **Facultatif :** **Tout annuler** remet la brodeuse au travail et le plan d'avant. Dans ce cas, la commande 9 disparaît de « À faire » (elle reste en bas d'« À faire », **Toutes les commandes, même terminées**, « Annulé ») et les étapes suivantes se passent sans elle.
+- **Facultatif :** **Tout annuler** remet la brodeuse au travail et le plan d'avant. Dans ce cas, la commande 9 disparaît de « À faire » (elle reste en bas d'« À faire », **Toutes les commandes, même terminées**, « Annulée ») et les étapes suivantes se passent sans elle.
 - **Ensuite :** **Fermer** l'assistant, sinon il reste ouvert d'une page à l'autre.
 
 ### 6. Une panne et sa conséquence (1 minute 30)
@@ -112,18 +112,18 @@ C'est le cœur de la démo.
 ### 7. Les pièces abîmées et la retouche (2 minutes)
 
 - **Écran :** accueil, « À vous de décider », « Des pièces sont prêtes, Veste brodée, commande 3 » : **Envoyer en stock**.
-- **À voir :** la commande s'ouvre ; rien n'est encore envoyé. « Pièces prêtes à entrer en stock » : VEST-MOL-NUIT-50, 10.
+- **À voir :** la commande s'ouvre ; rien n'est encore envoyé. « Pièces prêtes à entrer en stock » : Bleu nuit, taille 50, 10.
 - **Faire :** ouvrir « Il y a des pièces abîmées ? ». Taper `1` dans « À retoucher » et `1` dans « À jeter ». **Noter les pièces abîmées**.
-- **À voir :** les pièces prêtes passent à 8. « Pièces abîmées » : à retoucher 3 (2 de la veille, plus 1), à jeter 1. « Pièces jetées : 1. Elles ne sont pas refabriquées ; pour les remplacer, créez un nouvel ordre. »
+- **À voir :** les pièces prêtes passent à 8. « Pièces abîmées » : à retoucher 3 (2 de la veille, plus 1), à jeter 1. « Pièces jetées : 1. Pour les remplacer, faites une nouvelle commande. »
 - **À dire :** « Un seul type de défaut : à retoucher ou à jeter. Une pièce notée ne part jamais en stock. Et rien ne dit qui l'a cousue. »
-- **Faire :** dans « Retouches à prévoir » : nombre de pièces 3, « Opération à refaire » **Finition**, temps estimé `30` minutes, **Créer la carte de retouche**.
-- **À voir :** « Retouches » : « Carte 99 : Finition, VEST-MOL-NUIT-50, pièces : 3, 30 min. À faire », et « Une retouche à faire attend une ouvrière tant qu'un plan ne la lui donne pas. »
+- **Faire :** dans « Retouches à prévoir » : nombre de pièces 3, « Travail à refaire » **Finition**, temps `30` minutes, **Prévoir la retouche**.
+- **À voir :** « Retouches » : « Finition, Bleu nuit, taille 50 : 3 pièces, 30 min. À faire », et « Une retouche attend une ouvrière tant qu'elle n'est pas dans un plan. »
 - **À dire :** « La retouche devient une carte comme les autres : le prochain plan la donne à une ouvrière qui connaît la finition. »
 
 ### 8. L'envoi en stock (1 minute)
 
 - **Écran :** menu, **Plus**, puis **Envois** (« Commandes à envoyer : 1 »).
-- **À voir :** « Veste brodée, commande 3 », VEST-MOL-NUIT-50 : 8, **Envoyer 8 pièces**, puis « Déjà partis » avec l'historique de la semaine.
+- **À voir :** « Veste brodée, commande 3 », Bleu nuit, taille 50 : 8, **Envoyer 8 pièces**, puis « Déjà partis » avec l'historique de la semaine.
 - **Faire :** **Envoyer 8 pièces**.
 - **À voir :** « Aucune pièce prête », et en tête de « Déjà partis » : Veste brodée, commande 3, 15/01/2027, 8 pièces.
 - **À dire :** « Les huit bonnes pièces entrent en stock à la boutique. Ici, c'est une boutique factice, sur ce poste : rien ne part vers la vraie. »
@@ -155,7 +155,7 @@ Une seule version de l'atelier, celle de la démo (ADR 0052). Le dernier recours
 | Toutes | Un onglet de la propriétaire affiche la connexion au milieu de la démo | Session close (déconnexion, 15 minutes sans action de la propriétaire, ou 8 heures après la connexion) : se reconnecter, la page demandée revient ensuite. |
 | Toutes | Les données ne sont plus celles du début (répétition, fausse manœuvre) | Refaire la base (« Avant la démo », point 2). Compter une à deux minutes. |
 | 1, 2 | La page ne s'ouvre pas | Attendre quelques secondes ; `docker compose ps` doit montrer l'atelier `healthy`. Sinon `docs/installation.md` §5. |
-| 5 | Agent en panne : « L'agent n'est pas configuré : aucune clé API. » ou « L'agent ne répond pas. » | L'assistant garde le message et propose les formulaires. Dire : « Si l'agent tombe, l'atelier continue : ce sont les mêmes fonctions. » **Plus**, **Ouvrières** : **Noter absente** sur la ligne de `C06`. Accueil, **Nouvelle commande** : **Pantalon large**, 5 pièces de `PANT-LARGE-BLANC-46`, **Continuer**, « vendredi 22 janvier », cocher « C'est urgent », **Lancer la commande**. Puis **Choisir le travail du jour**, **Préparer le plan**, **Valider ce plan**. Une seule référence suffit ; les autres étapes se passent pareil, avec une carte de retouche d'un autre numéro. |
+| 5 | Agent en panne : « L'assistant n'est pas encore réglé sur ce poste : il lui manque sa clé. » ou « L'assistant ne répond pas. » | L'assistant garde le message et propose les formulaires. Dire : « Si l'agent tombe, l'atelier continue : ce sont les mêmes fonctions. » **Plus**, **Ouvrières** : **Noter absente** sur la ligne de `C06`. Accueil, **Nouvelle commande** : **Pantalon large**, 5 pièces de `PANT-LARGE-BLANC-46`, **Continuer**, « vendredi 22 janvier », cocher « C'est urgent », **Lancer la commande**. Puis **Choisir le travail du jour**, **Préparer le plan**, **Valider ce plan**. Une seule référence suffit ; les autres étapes se passent pareil, avec une carte de retouche d'un autre numéro. |
 | 5 | L'agent ne pose pas la question, ou en pose une autre | Lire « Ce que j'ai compris » à voix haute : le total affiché montre comment il a lu la phrase. Si c'est faux, **Ne pas le faire** et préciser dans l'assistant. |
 | 3 | « Aucun plan calculé : des règles de planification ne sont pas comprises. » | `regles.txt` a été modifié : l'écran nomme la ligne à corriger. En attendant, « Autres actions », **Faire le plan à la main**. |
 | 3 | Un choix de travail a été fait par erreur | « Planifier », **Retirer** chaque lot, puis **Préparer le plan**. |

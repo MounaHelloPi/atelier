@@ -2,7 +2,7 @@
 {% from "_garment.html" import garment %}
 {% from "_stepper.html" import stepper %}
 {% macro name(order) %}{{ garment(garment_of(order.article.name)) }}<div class="grow"><h3><a href="/ordres/{{ order.id }}">{{ t("order.name", article=order.article.name, order=order.id) }}</a></h3>{% endmacro %}
-{% macro of(shipment) %}{% for line in shipment.lines %}<span>{{ t("shipment.line", sku=line.variant.sku, quantity=line.quantity) }}</span> {% endfor %}{% endmacro %}
+{% macro of(shipment) %}{% for line in shipment.lines %}<span>{{ t("shipment.line", sku=line.variant.sku|variant, quantity=line.quantity) }}</span> {% endfor %}{% endmacro %}
 {% block content %}
 <div class="stack">
 <div class="page-head"><div><h1>{{ t("shipment.title") }}</h1><p class="soft">{{ t("shipment.help") }}</p></div></div>
@@ -23,14 +23,14 @@
   <h2 id="ship-ready">{{ t("shipment.ready_title") }}</h2>
   <ul class="rows">
   {% for order, lines, choice in ready %}{% set action = "/ordres/" ~ order.id ~ "/envois?liste=1" %}
-  <li class="row shipment"><div class="line">{{ name(order) }}<p class="soft">{% for variant, quantity in lines %}<span>{{ t("shipment.line", sku=variant.sku, quantity=quantity) }}</span> {% endfor %}</p></div>
+  <li class="row shipment"><div class="line">{{ name(order) }}<p class="soft">{% for variant, quantity in lines %}<span>{{ t("shipment.line", sku=variant.sku|variant, quantity=quantity) }}</span> {% endfor %}</p></div>
     {% if not choice.surplus %}<form method="post" action="{{ action }}" class="send"><button type="submit" class="big">{{ t("shipment.send", quantity=choice.send_all) }}</button></form>{% endif %}</div>
     {% if choice.surplus %}<div class="send surplus">{% include "_ship_choice.html" %}</div>{% endif %}
     <details class="defects"{% if defect_order == order.id %} open{% endif %}><summary>{{ t("quality.question") }}</summary>
     <form method="post" action="/ordres/{{ order.id }}/pieces-abimees?liste=1">
       {% for variant, quantity in lines %}{% set values = typed.get(variant.id|string, ("", "")) if defect_order == order.id else ("", "") %}
       <input type="hidden" name="variant_id" value="{{ variant.id }}"><input type="hidden" name="ready" value="{{ quantity }}">
-      <div class="size"><b>{{ variant.sku }}</b><span class="count-of">{{ t("quality.rework") }} {{ stepper("rework", values[0], t("shipment.rework_of", sku=variant.sku)) }}</span><span class="count-of">{{ t("quality.scrap") }} {{ stepper("scrap", values[1], t("shipment.scrap_of", sku=variant.sku)) }}</span></div>
+      <div class="size"><b>{{ variant.sku|variant }}</b><span class="count-of">{{ t("quality.rework") }} {{ stepper("rework", values[0], t("shipment.rework_of", sku=variant.sku|variant)) }}</span><span class="count-of">{{ t("quality.scrap") }} {{ stepper("scrap", values[1], t("shipment.scrap_of", sku=variant.sku|variant)) }}</span></div>
       {% endfor %}
       <button type="submit" class="quiet">{{ t("quality.save") }}</button>
     </form></details>

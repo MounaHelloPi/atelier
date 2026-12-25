@@ -23,12 +23,15 @@ from atelier.shipments import (
     validate_shipment,
 )
 from atelier.shop import FakeShop
+from atelier.variants import variant_name
 from tests.database import database_url
 from tests.owner import login_owner
 from tests.test_chat import Script, act, count, db, say, send, use
 from tests.test_delivery import L, M, Workshop
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
+
+M_NAME = variant_name(M, "fr")
 
 
 @pytest.fixture
@@ -147,7 +150,7 @@ def client(script: Script) -> Iterator[TestClient]:
 
 
 def _choices(page: str) -> None:
-    assert escape(translate("fr", "shipment.surplus", sku=M, quantity=2)) in page
+    assert escape(translate("fr", "shipment.surplus", sku=M_NAME, quantity=2)) in page
     assert escape(translate("fr", "shipment.validate_order", quantity=12)) in page
     assert escape(translate("fr", "shipment.validate_all", quantity=14)) in page
 
@@ -163,7 +166,7 @@ def test_order_screen_sends_the_order_only(client: TestClient) -> None:
     assert response.status_code == 303
     assert client.shop.stock == {M: 12}  # type: ignore[attr-defined]
     page = client.get("/ordres/1").text
-    assert escape(translate("fr", "shipment.kept_line", sku=M, quantity=2)) in page
+    assert escape(translate("fr", "shipment.kept_line", sku=M_NAME, quantity=2)) in page
 
 
 def test_order_screen_without_a_choice_is_refused(client: TestClient) -> None:
