@@ -17,7 +17,7 @@ La seule liste de priorités du projet, à jour le 25 décembre 2026. Critères 
 | 8 | Démo complète dans Docker, connectée, avec le vrai assistant, en suivant `docs/demo.md` (tâches 6.4 et 6.5) | porteuse du projet | fait le 25 décembre, répétition réussie ; revoir seulement les machines (n° 11, fusionné) |
 | 9 | Faire essayer « Préparer ma journée » et le pointage à une personne qui ne connaît pas l'outil (tâche 3.10) | porteuse du projet | en retard : prévu vers le 20 décembre |
 | 10 | Vidéo de secours, pendant une répétition réussie : seul recours si l'atelier ne démarre pas (ADR 0052) | porteuse du projet | peut se tourner : le n° 11 est fusionné ; prévue du 11 au 14 janvier |
-| 11 | Ouvrière placée sur une machine, panne et assistant (tâches 8.19 à 8.21, ADR 0056) | Claude, puis eval réelle par la porteuse du projet | fait, fusionné ; eval réelle acceptée le 25 décembre sur les 39 cas, prénoms et machines du plan compris (`docs/CHOIX.md`, section 93) |
+| 11 | Ouvrière placée sur une machine, panne et assistant (tâches 8.19 à 8.21, ADR 0056) | Claude, puis eval réelle par la porteuse du projet | fait, fusionné ; eval réelle acceptée le 25 décembre sur les 39 cas, prénoms et machines du plan compris (`docs/eval/machines.md`) |
 | 12 | Atelier d'essai sur internet, données fictives (ADR 0057, `docs/hebergement.md`) | Claude, puis la porteuse du projet pour ses comptes | fait le 25 décembre : en ligne, assistant compris ; la démo reste sur le poste |
 
 Si le temps manque, réduire d'abord le n° 5. Les n° 7, 8 et 10 ne se sautent pas.
