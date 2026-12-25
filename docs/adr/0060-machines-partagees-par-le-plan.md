@@ -1,6 +1,6 @@
 # ADR 0060 : Le plan partage les machines, en partant des habitudes
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-25
 - **Remplace en partie :** ADR 0056 (placement figé, travail réservé à celles qui sont placées, machine réparée sans ouvrière)
 - **Complète :** ADR 0038 et 0047 (planificateur), ADR 0042 (gestes sur le plan)

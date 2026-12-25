@@ -1,6 +1,6 @@
 # ADR 0062 : Les prénoms remplacent les codes, à l'écran et chez l'assistant
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-25
 - **Remplace en partie :** ADR 0022 (prénoms refusés avant l'envoi au modèle)
 

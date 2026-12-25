@@ -825,3 +825,10 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Tarifs publics d'Anthropic, avec la date du relevé, dans `src/atelier/pricing.py` seulement ; l'eval et les comparaisons lisent le même fichier. Si un tarif change, les anciennes demandes sont recalculées au nouveau prix.
 - Tarif absent : « tarif du modèle inconnu », jamais 0 ; le total du jour le dit aussi, plutôt que d'afficher un total trop bas.
 - « Estimé » : la facture fait foi. Un appel coupé en route n'est pas compté, car ses tokens ne sont jamais reçus.
+
+## 93. Eval réelle « machines » acceptée (25 décembre 2026, lancée par la porteuse du projet)
+- Verdict : accepté sur les 39 cas, donc tous les essais réussis. Modèle `claude-sonnet-5-5`, consignes `785b1cf0d087`, cas `cb12efe99d20` : les empreintes de `master` après la PR 175.
+- Couvre en une fois le refus d'un plan en texte libre (8.14), les machines (8.21), leur partage par le plan (8.24) et les prénoms (8.26).
+- Tokens : 528 en entrée hors cache, 1 111 117 lus dans le cache, 36 157 écrits dans le cache, 21 885 en sortie. Coût : environ 0,421 $, contre 2,514 $ sans cache (83 % d'économie).
+- Rapport complet encore sur le poste de la porteuse du projet. **Décidé par Claude :** ne pas le recopier à la main dans `docs/eval/`, le vrai fichier entrerait en conflit.
+- ADR 0055, 0056, 0058, 0060, 0061 et 0062 passés à « Accepté » : leurs PR sont fusionnées.
