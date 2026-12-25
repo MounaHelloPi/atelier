@@ -12,7 +12,7 @@ COPY src ./src
 # `starting-data` : prénoms fictifs des données de départ (ADR 0049).
 # Versions figées : l'image installe exactement ce que la CI a testé.
 RUN pip install -c constraints.txt .[starting-data]
-COPY alembic.ini ./
+COPY alembic.ini start.sh ./
 COPY migrations ./migrations
 
 # Service sans droits root.
