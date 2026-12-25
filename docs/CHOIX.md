@@ -779,7 +779,11 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Le délai de 60 secondes compte maintenant le silence du modèle, pas toute la réponse.
 - Pas d'eval réelle à refaire pour ce changement : consigne, outils et réglages envoyés au modèle sont les mêmes.
 
-## 83. Menu complet, sans « Plus » (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0058)
+## 83. Historique de l'assistant : outils cliquables (25 décembre 2026, demandé par la porteuse du projet)
+- Une demande qui a appelé des outils s'ouvre sur leur liste ; chaque outil s'ouvre sur ce qui a été demandé et ce qui a été répondu, avec « refusé » si le code a dit non. Une demande sans outil ne s'ouvre pas et n'a pas l'air cliquable.
+- Tout vient de la transcription déjà gardée au journal : ni migration, ni nouvelle donnée, et les anciennes demandes s'ouvrent aussi (**décidé par Claude**).
+
+## 84. Menu complet, sans « Plus » (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0058)
 - Avant : cinq entrées et une page `/plus`. Après : tous les écrans dans le menu, le travail du jour d'abord, puis « Mon atelier », « Écrans pour l'atelier », et les réglages en bas.
 - Sur téléphone, un bouton « Menu » en haut remplace la barre du bas, où treize entrées ne tiennent pas.
 - « Envois » et « Machines » gardent un nombre dans le menu, à la place des phrases des tuiles.

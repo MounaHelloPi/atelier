@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from atelier.chat.agent import CHAT_TOOLS
-from atelier.chat.meter import last_meter, tokens_today
+from atelier.chat.meter import last_meter, meter_history, tokens_today
 from atelier.clock import simulate, to_local
 from atelier.i18n import load_catalog, translate
 from atelier.models import Event
@@ -146,3 +146,43 @@ def test_chat_reply_refreshes_the_history(client: TestClient, script: Script) ->
         "/chat", content="screen=/assistant&text=Bonjour", headers={**FORM, "HX-Request": "true"}
     )
     assert 'id="meter-aside" class="meter-aside" hx-swap-oob="true"' in answer.text
+
+
+def test_history_opens_on_the_tools_called(client: TestClient, script: Script) -> None:
+    """Chaque demande s'ouvre sur ses outils : ce qui a été demandé et ce qui a été répondu."""
+    script.next = [
+        Response(
+            content=[tool_use("list_orders"), tool_use("find_skus", {"article_id": "<b>"})],
+            usage=Usage(),
+        ),
+        say("Rien."),
+    ]
+    send(client, "Où en est-on ?")
+    with db(client) as s:
+        read, search = meter_history(s)[0].tools
+    assert (read.name, read.asked, read.refused) == ("list_orders", "", False) and read.answered
+    assert search.name == "find_skus" and '"article_id": "<b>"' in search.asked
+    assert search.refused and search.answered == translate("fr", "chat.card.error.input")
+    page = client.get("/assistant").text
+    history = page[page.index('class="meter-history"') :]
+    assert "2 outils" in history and "<code>find_skus</code>" in history
+    assert translate("fr", "meter.call.refused") in history
+    assert "&lt;b&gt;" in history and "<b>" not in history
+
+
+def test_history_without_tools_does_not_open(client: TestClient, script: Script) -> None:
+    script.next = [say("Bonjour")]
+    send(client, "Bonjour")
+    page = client.get("/assistant").text
+    history = page[page.index('class="meter-history"') : page.index("</aside>")]
+    assert "0 outils" in history and "<details" not in history
+
+
+def test_old_turns_keep_the_names_of_their_tools(client: TestClient) -> None:
+    with db(client) as s:
+        payload = {"input_tokens": 10, "output_tokens": 5, "tools": ["list_orders"]}
+        s.add(Event(kind="chat.turn", entity="chat", entity_id=1, actor="agent", payload=payload))
+        s.commit()
+        assert [call.name for call in meter_history(s)[0].tools] == ["list_orders"]
+    page = client.get("/assistant").text
+    assert "1 outil<" in page and translate("fr", "meter.call.no_answer") in page
