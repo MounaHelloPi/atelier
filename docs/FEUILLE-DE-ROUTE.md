@@ -18,6 +18,7 @@ La seule liste de priorités du projet, à jour le 25 décembre 2026. Critères 
 | 9 | Faire essayer « Préparer ma journée » et le pointage à une personne qui ne connaît pas l'outil (tâche 3.10) | porteuse du projet | en retard : prévu vers le 20 décembre |
 | 10 | Vidéo de secours, pendant une répétition réussie : seul recours si l'atelier ne démarre pas (ADR 0052) | porteuse du projet | peut se tourner, après la fusion du n° 11 ; prévue du 11 au 14 janvier |
 | 11 | Ouvrière placée sur une machine, panne et assistant (tâches 8.19 à 8.21, ADR 0056) | Claude, puis eval réelle par la porteuse du projet | en cours ; à fusionner avant la vidéo |
+| 12 | Atelier d'essai sur internet, données fictives (ADR 0057, `docs/hebergement.md`) | Claude, puis la porteuse du projet pour ses comptes | codé, à fusionner ; la démo reste sur le poste |
 
 Si le temps manque, réduire d'abord le n° 5. Les n° 7, 8 et 10 ne se sautent pas.
 
@@ -28,11 +29,11 @@ Si le temps manque, réduire d'abord le n° 5. Les n° 7, 8 et 10 ne se sautent 
 - Cartes du chat avec le vrai agent, dans le navigateur.
 
 ## Après la démo, dans l'ordre
-1. Étape 6 bis, sécurité : obligatoire avant tout hébergement.
+1. Étape 6 bis, sécurité : obligatoire avant toute donnée réelle sur internet (l'essai avec données fictives : ADR 0057).
 2. Eval réelle avec Haiku 5.5, effort moyen, pour réduire le coût ; ajouter d'abord son tarif dans `tools/eval/report.py`.
 3. Points restants de l'audit des écrans : simulation en ligne sur téléphone.
 4. Alerte de délai avec les vrais horaires, et temps de coupe réel.
-5. Hébergement, avec l'autorisation INPDP et l'avis juridique (PostgreSQL : fait, ADR 0048).
+5. Hébergement réel, avec l'autorisation INPDP et l'avis juridique (PostgreSQL : fait, ADR 0048).
 6. Étape 5 : pause sur consigne, première pièce bloquante.
 7. Essai d'un modèle local, seulement si l'indépendance compte plus que le coût.
 8. Le reste : « Après la démo » et « Idées » dans `docs/planification.md`.

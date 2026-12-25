@@ -4,12 +4,16 @@ Le mot de passe n'est jamais journalisé, affiché ni renvoyé dans un message d
 """
 
 import asyncio
+import hmac
 from collections.abc import Awaitable, Callable
+from datetime import timedelta
+from threading import Lock
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -28,9 +32,14 @@ from atelier.auth import (
 )
 from atelier.events import record_event
 from atelier.guards import ANONYMOUS, COOKIE_NAME, from_this_computer
+from atelier.models import Event, utcnow
 
 # Délai fixe avant la réponse à chaque échec de connexion (ADR 0034 point 6), sans compteur.
 FAILURE_DELAY_SECONDS = 2.0
+# Atelier hébergé (ADR 0057) : au-delà, plus aucun mot de passe n'est essayé avant que les échecs
+# aient l'âge de la fenêtre. Compté dans le journal : un redémarrage ne remet pas à zéro.
+MAX_FAILURES = 10
+FAILURE_WINDOW = timedelta(minutes=15)
 MAX_PASSWORD_CHARS = 1024
 MAX_NEXT_CHARS = 2048
 MAX_FORM_BYTES = 16 * 1024
@@ -47,6 +56,10 @@ SETUP_ERRORS = {
 }
 
 
+class TooManyFailuresError(Exception):
+    """Trop de connexions ratées sur l'atelier hébergé : le mot de passe n'est même pas lu."""
+
+
 def safe_next(value: str | None) -> str:
     """Adresse locale seulement : un chemin absolu, jamais `//hote` ni `/\\hote`."""
     if not value or not value.startswith("/") or value.startswith(("//", "/\\")):
@@ -58,9 +71,12 @@ def safe_next(value: str | None) -> str:
 
 def register(app: FastAPI, templates: Jinja2Templates) -> None:
     factory: Callable[[], Session] = app.state.session_factory
+    hosted: bool = app.state.hosted
+    setup_code: str | None = app.state.setup_code
+    one_at_a_time = Lock()
 
     def page(
-        request: Request, *, suite: str, error: bool, notice: str | None, status: int
+        request: Request, *, suite: str, error: str | None, notice: str | None, status: int
     ) -> Response:
         return templates.TemplateResponse(
             request,
@@ -76,7 +92,7 @@ def register(app: FastAPI, templates: Jinja2Templates) -> None:
         return page(
             request,
             suite=safe_next(suite),
-            error=False,
+            error=None,
             notice=NOTICES.get(motif or ""),
             status=200,
         )
@@ -102,11 +118,29 @@ def register(app: FastAPI, templates: Jinja2Templates) -> None:
             path="/",
             httponly=True,
             samesite="strict",
+            secure=hosted,
         )
         return response
 
+    def too_many_failures(db: Session) -> bool:
+        recent = select(func.count()).where(
+            Event.kind == "owner_login_failed", Event.at > utcnow() - FAILURE_WINDOW
+        )
+        return (db.scalar(recent) or 0) >= MAX_FAILURES
+
     def check_and_open(password: str) -> str | None:
         """Bloquant (scrypt, base) : appelé hors de la boucle d'événements."""
+        if not hosted:
+            return try_password(password)
+        # Un essai à la fois : cent envois simultanés ne passent pas tous avant le premier échec
+        # compté, et scrypt n'occupe qu'une fois ses 32 Mo.
+        with one_at_a_time:
+            with factory() as db:
+                if too_many_failures(db):
+                    raise TooManyFailuresError
+            return try_password(password)
+
+    def try_password(password: str) -> str | None:
         with factory() as db:
             stored = owner_password_hash(db)
             if stored is None or not password or not verify_password(password, stored):
@@ -144,20 +178,37 @@ def register(app: FastAPI, templates: Jinja2Templates) -> None:
     async def login(request: Request) -> Response:
         password, suite = await read_login_form(request)
         target = safe_next(suite)
-        token = await run_in_threadpool(check_and_open, password)
-        del password
+        try:
+            token = await run_in_threadpool(check_and_open, password)
+        except TooManyFailuresError:
+            return page(request, suite=target, error="login.blocked", notice=None, status=429)
+        finally:
+            del password
         if token is None:
             await sleep(FAILURE_DELAY_SECONDS)
-            return page(request, suite=target, error=True, notice=None, status=401)
+            return page(request, suite=target, error="login.failed", notice=None, status=401)
         return enter(target, token)
 
     def setup_page(request: Request, *, error: str | None = None, status: int = 200) -> Response:
-        local = from_this_computer(request)
+        allowed = setup_allowed(request)
+        ctx = {
+            "error": error,
+            "allowed": allowed,
+            "hosted": hosted,
+            "min_length": MIN_LENGTH,
+        }
         return templates.TemplateResponse(
-            request,
-            "setup.html",
-            {"error": error, "local": local, "min_length": MIN_LENGTH},
-            status_code=status if local else 403,
+            request, "setup.html", ctx, status_code=status if allowed else 403
+        )
+
+    def setup_allowed(request: Request) -> bool:
+        """Sur internet, l'écran s'ouvre si un code d'installation existe ; il est vérifié à
+        l'envoi. Sur le poste, l'adresse `localhost` suffit (ADR 0051)."""
+        return setup_code is not None if hosted else from_this_computer(request)
+
+    def right_code(code: str) -> bool:
+        return setup_code is not None and hmac.compare_digest(
+            code.strip().encode("utf-8"), setup_code.encode("utf-8")
         )
 
     def password_exists() -> bool:
@@ -189,8 +240,11 @@ def register(app: FastAPI, templates: Jinja2Templates) -> None:
         confirmation = form.get("confirmation", [""])[0]
         token = None
         if not await run_in_threadpool(password_exists):
-            if not from_this_computer(request):
+            if not setup_allowed(request):
                 return setup_page(request)
+            if hosted and not right_code(form.get("code", [""])[0]):
+                await sleep(FAILURE_DELAY_SECONDS)
+                return setup_page(request, error="setup.error.code", status=403)
             if len(password) > MAX_PASSWORD_CHARS:
                 return setup_page(request, error="setup.error.too_long", status=422)
             try:
@@ -199,7 +253,10 @@ def register(app: FastAPI, templates: Jinja2Templates) -> None:
                 return setup_page(request, error=SETUP_ERRORS[exc.key], status=422)
             token = await run_in_threadpool(create_and_open, password)
         if token is None:
-            token = await run_in_threadpool(check_and_open, password[:MAX_PASSWORD_CHARS])
+            try:
+                token = await run_in_threadpool(check_and_open, password[:MAX_PASSWORD_CHARS])
+            except TooManyFailuresError:
+                return page(request, suite="/", error="login.blocked", notice=None, status=429)
         if token is None:
             await sleep(FAILURE_DELAY_SECONDS)
             return RedirectResponse(f"/connexion?motif={CREATED_REASON}", status_code=303)
@@ -222,5 +279,7 @@ def register(app: FastAPI, templates: Jinja2Templates) -> None:
                     )
                 db.commit()
         response = RedirectResponse("/connexion", status_code=303)
-        response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="strict")
+        response.delete_cookie(
+            COOKIE_NAME, path="/", httponly=True, samesite="strict", secure=hosted
+        )
         return response

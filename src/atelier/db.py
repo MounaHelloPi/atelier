@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from sqlalchemy import Engine, create_engine, select, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -17,7 +18,12 @@ _UNDEFINED_TABLE = "42P01"  # code d'erreur de PostgreSQL
 
 def make_engine(url: str) -> Engine:
     # Connexion vérifiée avant usage : la base peut avoir redémarré entre deux requêtes.
-    return create_engine(url, pool_pre_ping=True)
+    options: dict[str, object] = {}
+    if "-pooler." in (make_url(url).host or ""):
+        # Neon, adresse « pooled » : une connexion change de session entre deux transactions, une
+        # requête préparée par psycopg ne s'y retrouverait pas toujours.
+        options["prepare_threshold"] = None
+    return create_engine(url, pool_pre_ping=True, connect_args=options)
 
 
 def make_session_factory(engine: Engine) -> sessionmaker:  # type: ignore[type-arg]
