@@ -762,6 +762,7 @@
   "machine.no_task_title": "Sans tâche :",
   "machine.no_task_help": "Choisissez une autre machine, ou revoyez le plan.",
   "machine.worker": "Ouvrière : {worker}",
+  "machine.no_worker": "Aucune ouvrière placée",
   "machine.nobody": "Personne",
   "machine.place": "Choisir l'ouvrière",
   "machine.place_of": "Choisir l'ouvrière : {name}",

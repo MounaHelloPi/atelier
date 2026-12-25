@@ -9,7 +9,7 @@ from markupsafe import escape
 from sqlalchemy.orm import Session
 
 from atelier.board import without_task
-from atelier.breakdowns import break_down
+from atelier.breakdowns import break_down, stranded
 from atelier.corrections import cancel_punch
 from atelier.db import create_all
 from atelier.i18n import translate
@@ -300,6 +300,23 @@ def test_owner_places_a_worker_then_notes_the_breakdown(client: TestClient) -> N
     assert text("worker.no_task") not in client.get("/grand-ecran").text
     history = client.get(f"/ouvrieres/{worker_id}/pointages")
     assert history.status_code == 200
+
+
+def test_only_the_breakdown_puts_her_name_on_the_machines_screen(
+    session: Session, ids: dict[str, int]
+) -> None:
+    """B2 n'a rien à faire, mais sa machine marche : elle n'est pas dans l'alerte."""
+    follow(
+        session,
+        {"A1": [ids["ASM1"], ids["ASM2"], ids["FIN1"], ids["FIN2"]]},
+    )
+    place(session, ids, "Assembleuse 1", "A1")
+    assert stranded(session, NOW) == []
+    breakdown(session, ids, "Assembleuse 1")
+    assert idle(session) == {"A1", "B2"}
+    assert [w.code for w in stranded(session, LATER)] == ["A1"]
+    place(session, ids, "Assembleuse 2", "A1")
+    assert stranded(session, LATER) == []
 
 
 @pytest.mark.parametrize("worker", ["999", "abc", "-1"])
