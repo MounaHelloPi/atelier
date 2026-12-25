@@ -5,7 +5,7 @@ Seulement ce que Claude ne peut pas faire ou décider seul, et les écarts connu
 ## À faire
 - [x] **Mettre l'atelier d'essai sur internet** (`docs/hebergement.md`) : en ligne le 25 décembre 2026, assistant compris.
 - [x] **Lancer l'eval réelle des tâches 8.14, 8.21 et 8.26** : acceptée le 25 décembre 2026 sur les 39 cas, environ 0,42 $ (`docs/CHOIX.md`, section 93).
-- [ ] **Déposer le rapport complet de l'eval**, resté sur le poste : `docs/eval/machines.md` et `docs/eval/machines.json`. La prochaine eval s'y comparera.
+- [x] **Déposer le rapport complet de l'eval** : `docs/eval/machines.md` et `docs/eval/machines.json`, déposés le 25 décembre 2026. La prochaine eval s'y compare.
 - [ ] **Mettre à jour le poste Windows** et essayer la version finale : `git pull`, puis `docker compose up -d --build` (`docs/installation.md`).
 - [ ] **Faire essayer l'outil** à une ou deux personnes qui ne le connaissent pas, 10 minutes, sans les aider : « Préparer ma journée » sur une base vide, puis le pointage. Noter où elles hésitent.
 - [x] **Jouer la démo complète** dans Docker, connectée, avec le vrai assistant (`docs/demo.md`) : réussie le 25 décembre 2026.
