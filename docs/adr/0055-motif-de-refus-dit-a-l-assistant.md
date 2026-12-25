@@ -1,6 +1,6 @@
 # ADR 0055 : Le motif d'un refus se dit aussi à l'assistant
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-24
 - **Complète :** ADR 0050 (refuser un plan avec son motif), ADR 0038 (l'agent sert au texte libre)
 

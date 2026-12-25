@@ -1,6 +1,6 @@
 # ADR 0058 : Tous les écrans dans le menu, sans page « Plus »
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-25
 - **Remplace en partie :** ADR 0042 (menu à cinq entrées, page « Plus »)
 
