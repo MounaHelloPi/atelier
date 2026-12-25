@@ -15,6 +15,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from atelier.board import without_task
 from atelier.clock import workshop_day
 from atelier.config import Settings
 from atelier.corrections import CorrectionError, set_presence
@@ -132,6 +133,7 @@ def register(
                 )
                 for w in workers
             ],
+            "idle": {w.id for w in without_task(session, now)},
             "nobody_cuts": bool(workers) and not any(w.can_cut for w in workers),
             "operations": operations(session),
             "work_choices": work_choices(session, settings.locale),

@@ -710,6 +710,14 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - Résultats gardés : `docs/eval/comparaison-2026-12-24-1141.md` (avant l'ADR 0047) et `…-1222.md` (trois essais, après).
 - Outil gardé après le passage à PostgreSQL seul : la nouvelle version tourne sur une base jetable. L'ancienne garde sa base d'alors, dans son dossier temporaire ; rien de cela n'entre dans l'application.
 
+## 79. Ouvrière placée sur une machine (25 décembre 2026, règles de la porteuse du projet, le reste **décidé par Claude**, ADR 0056)
+- Avant : une panne arrêtait un travail, le lot restait à son ouvrière. Après : elle est « Sans tâche » et ses lots retournent à « À faire ».
+- Une ouvrière placée mais absente ne réserve pas le travail : sinon son absence l'arrêterait pour toutes.
+- La suite d'un lot retiré sort aussi du plan, même chez une autre ouvrière : elle ne peut pas être faite avant.
+- Le lot en cours est arrêté par un pointage, pas effacé : la durée garde le temps des deux ouvrières. Une fausse panne se rattrape en annulant ce pointage.
+- « Sans tâche » est calculé, et s'affiche aussi pour celle qui a fini tout son travail.
+- Une machine réparée revient sans ouvrière. Retirer une machine libère l'ouvrière sans toucher à ses lots.
+
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
 

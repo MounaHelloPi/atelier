@@ -74,7 +74,7 @@ Construit par le code (ADR 0038), sans agent ni clé API :
 - Deux critères pour chaque écran, dans cet ordre : une personne peu habituée à l'informatique s'en sort seule ; la propriétaire, femme de terrain, comprend au premier regard et finit en peu d'étapes. Une question par écran ; un état ne ressemble jamais à un bouton, un bouton dit son action. Les lots se retrouvent toujours au même endroit, rangés sous leur commande.
 - Interface chaleureuse (ADR 0027, couleurs de l'ADR 0032) : prénom d'abord, mots de tous les jours, avancement de la commande et jamais par ouvrière, blocage montré par sa cause.
 - Aucune évaluation individuelle : ni à 30 jours, ni note, ni classement, ni rendement, ni seuil, ni horaire ou tolérance.
-- L'écran montre les blocages et leur cause (absence, machine, matière, consigne, etc.). Les machines sont notées avec leur opération ; une panne arrête l'opération seulement si aucune autre machine ne la fait (ADR 0043). Affiché à la propriétaire seulement, pas au grand écran.
+- L'écran montre les blocages et leur cause (absence, machine, matière, consigne, etc.). Les machines sont notées avec leur opération ; une panne arrête l'opération seulement si aucune autre machine ne la fait (ADR 0043). Une ouvrière se place sur une machine ; en cas de panne, elle est notée « Sans tâche » et ses lots, même celui en cours, retournent à « À faire » (ADR 0056). Affiché à la propriétaire seulement, pas au grand écran.
 - Même temps estimé pour toutes les ouvrières ; médiane après 5 lots d'une opération (§4).
 - Calculé par le code, jamais par le modèle.
 - Vol et dommage volontaire : hors système ; seul le fait matériel est enregistré.
@@ -99,7 +99,7 @@ Construit par le code (ADR 0038), sans agent ni clé API :
 ## 8. Ordre de construction
 Priorités et état : `docs/FEUILLE-DE-ROUTE.md`. Les numéros d'étape ne donnent pas l'ordre.
 - Étapes 1 à 4, faites : parcours simple ; absence, imprévus et sorties ; eval et chat ; défauts, retouche, blocages et semaine de démo.
-- Étape 6 : connexion de la propriétaire, version allégée. Reste la répétition dans Docker.
+- Étape 6 : connexion de la propriétaire, version allégée. Répétition dans Docker réussie le 25 décembre 2026.
 - **Étape 7, en cours :** planification autonome, par le code et les formulaires, puis agent pour le texte libre.
 - Étape 6 bis, après la démo : reste de la sécurité, obligatoire avant tout hébergement.
 - Étape 5, après la démo : pause sur consigne, première pièce bloquante.

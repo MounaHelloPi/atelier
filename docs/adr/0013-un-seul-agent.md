@@ -1,6 +1,6 @@
 # ADR 0013 : Un seul agent qui construit le plan, vérifié par le code, validé par la propriétaire
 
-- **Statut :** Accepté ; partiellement remplacé par 0024 (règles modifiables à l'écran, évaluation)
+- **Statut :** Accepté ; partiellement remplacé par 0024 (règles modifiables à l'écran, évaluation) et 0056 (lot en cours après une panne)
 - **Date :** 2026-11-30
 - **Remplace :** ADR 0003
 

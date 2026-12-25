@@ -1,4 +1,5 @@
-"""Écran des machines (tâche 8.8, ADR 0043) : en marche ou en panne, rangées par opération."""
+"""Écran des machines (tâches 8.8 et 8.19, ADR 0043 et 0056) : en marche ou en panne, avec
+l'ouvrière placée, rangées par opération."""
 
 from collections.abc import Callable
 from datetime import datetime
@@ -9,17 +10,22 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from atelier.blockages import close_blockage, open_blockages
+from atelier.breakdowns import break_down, stranded
+from atelier.config import Settings
 from atelier.machines import (
     MAX_NAME,
     MachineError,
     add_machine,
+    knows_work,
     machines,
+    place_worker,
     remove_machine,
-    set_down,
     set_running,
     stopped_operations,
 )
-from atelier.models import Machine, Operation
+from atelier.models import Machine, Operation, Worker
+from atelier.planning.columns import label
+from atelier.punching import PunchRefusedError
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
 from atelier.works import operation_of, work_choices
@@ -39,9 +45,10 @@ def parse_operation(session: Session, value: str, locale: str) -> int | None:
 
 
 def register(
-    app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datetime], locale: str
+    app: FastAPI, templates: Jinja2Templates, settings: Settings, clock: Callable[[], datetime]
 ) -> None:
     factory: Callable[[], Session] = app.state.session_factory
+    locale = settings.locale
 
     def page(
         request: Request,
@@ -51,6 +58,7 @@ def register(
     ) -> Response:
         """`typed` : saisie refusée, remise dans le formulaire."""
         known, stopped = machines(session), stopped_operations(session)
+        team = session.query(Worker).filter_by(active=True).order_by(Worker.first_name).all()
         operations = session.query(Operation).order_by(Operation.id).all()
         places = [(None, None), *((op.id, op.name) for op in operations)]
         # Travail arrêté en entier, dit à l'assistant : il se lève aussi d'ici.
@@ -66,6 +74,9 @@ def register(
                 for op_id, name in places
                 if op_id in held or any(m.operation_id == op_id for m in known)
             ],
+            # Celles qui savent faire le travail de chaque machine.
+            "able": {m.id: [w for w in team if knows_work(session, w, m)] for m in known},
+            "idle": [label(w) for w in stranded(session, clock())],
             "work_choices": work_choices(session, locale),
             "cutting": CUTTING,
             "max_name": MAX_NAME,
@@ -94,13 +105,19 @@ def register(
                 return page(request, session, err.key, typed)
         return RedirectResponse(MACHINES, status_code=303)
 
-    def change(machine_id: int, action: Callable[[Session, Machine], None]) -> Response:
+    def change(
+        request: Request, machine_id: int, action: Callable[[Session, Machine], object]
+    ) -> Response:
         with factory() as session:
             machine = session.get(Machine, machine_id)
             if machine is None or not machine.active:
                 raise HTTPException(404)
-            action(session, machine)
-            session.commit()
+            try:
+                action(session, machine)
+                session.commit()
+            except (MachineError, PunchRefusedError) as err:
+                session.rollback()
+                return page(request, session, err.key)
         return RedirectResponse(MACHINES, status_code=303)
 
     @app.post("/machines/travaux/{operation_id}/reprise")
@@ -115,13 +132,36 @@ def register(
         return RedirectResponse(MACHINES, status_code=303)
 
     @app.post("/machines/{machine_id}/panne")
-    def post_down(machine_id: int) -> Response:
-        return change(machine_id, lambda s, m: set_down(s, m, at=clock(), actor=OWNER))
+    def post_down(request: Request, machine_id: int) -> Response:
+        def action(session: Session, machine: Machine) -> None:
+            break_down(
+                session,
+                machine,
+                at=clock(),
+                actor=OWNER,
+                min_batches=settings.median_min_batches,
+                locale=locale,
+            )
+
+        return change(request, machine_id, action)
+
+    @app.post("/machines/{machine_id}/ouvriere")
+    async def post_worker(request: Request, machine_id: int) -> Response:
+        """Champ vide : plus personne sur cette machine."""
+        value = field(await read_form(request), "worker")
+
+        def action(session: Session, machine: Machine) -> None:
+            worker = session.get(Worker, int(value)) if value.isdecimal() else None
+            if value and worker is None:
+                raise MachineError("machine.error.worker")
+            place_worker(session, machine, worker, actor=OWNER)
+
+        return change(request, machine_id, action)
 
     @app.post("/machines/{machine_id}/marche")
-    def post_running(machine_id: int) -> Response:
-        return change(machine_id, lambda s, m: set_running(s, m, actor=OWNER))
+    def post_running(request: Request, machine_id: int) -> Response:
+        return change(request, machine_id, lambda s, m: set_running(s, m, actor=OWNER))
 
     @app.post("/machines/{machine_id}/retirer")
-    def post_remove(machine_id: int) -> Response:
-        return change(machine_id, lambda s, m: remove_machine(s, m, actor=OWNER))
+    def post_remove(request: Request, machine_id: int) -> Response:
+        return change(request, machine_id, lambda s, m: remove_machine(s, m, actor=OWNER))

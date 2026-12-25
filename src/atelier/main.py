@@ -242,7 +242,7 @@ def _build_app(
     register_plan_screens(app, templates, settings, clock)
     register_board_screen(app, templates, clock)
     register_correction_screens(app, templates, clock)
-    register_machine_screens(app, templates, clock, locale)
+    register_machine_screens(app, templates, settings, clock)
     register_settings_screen(app, templates)
 
     return app
