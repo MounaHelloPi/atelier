@@ -17,7 +17,7 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0010 | Le projet sert aussi de support à la certification Claude Certified Architect | Accepté (suspension du code remplacée par 0012) |
 | 0011 | Intégration continue avec GitHub Actions | Accepté |
 | 0012 | Reprise du code avant la démo et mode de travail par étape | Accepté |
-| 0013 | Un seul agent qui construit le plan, vérifié par le code, validé par la propriétaire | Accepté ; partiellement remplacé par 0024, 0038, 0056 et 0063 |
+| 0013 | Un seul agent qui construit le plan, vérifié par le code, validé par la propriétaire | Accepté ; partiellement remplacé par 0024, 0038, 0056, 0063 et 0065 |
 | 0014 | Interfaces Jinja et HTMX seulement, textes traduisibles | Accepté |
 | 0015 | Pointage par code tapé, sans QR ni coupons avant la démo | Accepté |
 | 0016 | États d'ordre et de carte de travail, journal en ajout seul | Accepté ; partiellement remplacé par 0024 |
@@ -67,5 +67,6 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0060 | Le plan partage les machines, en partant des habitudes | Accepté |
 | 0061 | Le temps prévu de chaque ouvrière est montré à la propriétaire | Accepté |
 | 0062 | Les prénoms remplacent les codes, à l'écran et chez l'assistant | Accepté ; partiellement remplacé par 0063 |
-| 0063 | Le métier ne connaît pas le fournisseur du modèle, et une API gratuite prend le relais de Claude | Proposé |
+| 0063 | Le métier ne connaît pas le fournisseur du modèle, et une API gratuite prend le relais de Claude | Accepté ; partiellement remplacé par 0065 |
 | 0064 | Un article n'a pas besoin d'exister dans la boutique | Proposé |
+| 0065 | La propriétaire choisit le modèle de l'assistant dans « Paramètres » | Proposé |

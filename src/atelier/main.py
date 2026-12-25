@@ -21,6 +21,7 @@ from sqlalchemy import Engine
 from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException
 
+from atelier.chat.model_choice import chosen_model
 from atelier.clock import set_workshop_timezone, utc_now
 from atelier.config import Settings, load_settings
 from atelier.db import make_engine, make_session_factory
@@ -117,7 +118,13 @@ def create_app(
     url = database_url or settings.database_url
     engine = make_engine(url)
     session_factory = make_session_factory(engine)
-    client_factory = agent_client or default_model
+
+    def chosen_client() -> LanguageModel:
+        with session_factory() as session:
+            chosen = chosen_model(session)
+        return default_model(settings, chosen)
+
+    client_factory = agent_client or chosen_client
 
     if shop is None:
         if settings.shop_url and settings.shop_api_key:
@@ -271,6 +278,6 @@ def _build_app(
     register_board_screen(app, templates, clock)
     register_correction_screens(app, templates, clock)
     register_machine_screens(app, templates, settings, clock)
-    register_settings_screen(app, templates)
+    register_settings_screen(app, templates, settings)
 
     return app

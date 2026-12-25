@@ -19,7 +19,7 @@ La seule liste de priorités du projet, à jour le 25 décembre 2026. Critères 
 | 10 | Vidéo de secours, pendant une répétition réussie : seul recours si l'atelier ne démarre pas (ADR 0052) | porteuse du projet | peut se tourner : le n° 11 est fusionné ; prévue du 11 au 14 janvier |
 | 11 | Ouvrière placée sur une machine, panne et assistant (tâches 8.19 à 8.21, ADR 0056) | Claude, puis eval réelle par la porteuse du projet | fait, fusionné ; eval réelle acceptée le 25 décembre sur les 39 cas, prénoms et machines du plan compris (`docs/eval/machines.md`) |
 | 12 | Atelier d'essai sur internet, données fictives (ADR 0057, `docs/hebergement.md`) | Claude, puis la porteuse du projet pour ses comptes | fait le 25 décembre : en ligne, assistant compris ; la démo reste sur le poste |
-| 13 | Assistant : fournisseur isolé et API gratuites de secours (tâche 8.28, ADR 0063) | Claude, puis la porteuse du projet pour les clés et l'eval | codé, à fusionner ; jamais essayé avec un vrai modèle de secours |
+| 13 | Assistant : fournisseur isolé et API gratuites de secours (tâche 8.28, ADR 0063), modèle choisi à l'écran (tâche 8.31, ADR 0065) | Claude, puis la porteuse du projet pour les clés et l'eval | 8.28 fusionnée le 25 décembre, 8.31 à fusionner ; jamais essayé avec un vrai modèle de secours |
 
 Si le temps manque, réduire d'abord le n° 5. Les n° 7, 8 et 10 ne se sautent pas.
 

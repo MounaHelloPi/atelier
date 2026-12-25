@@ -135,6 +135,10 @@ class AnthropicModel:
         except (anthropic.AnthropicError, httpx2.TransportError, TypeError) as error:
             failure = Failure(self.name, outage_cause(error), error_detail(error))
             raise ModelError([failure]) from error
+        if response.stop_reason == "schema_enforcement_failed":
+            # Claude 5.6 : appel d'outil non conforme à son schéma. Rien n'en est utilisable, et
+            # redemander peut réussir.
+            raise ModelError([Failure(self.name, "busy", "schema_enforcement_failed")])
         return Reply(
             content=[_block_dict(b) for b in response.content],
             stop=_STOPS.get(response.stop_reason, "end"),

@@ -13,6 +13,8 @@ python -m tools.eval --secours gemini --nom secours-gemini   # un modèle de sec
 
 `--secours` note un modèle de secours gratuit au lieu de Claude (ADR 0063), avec la clé `ATELIER_GEMINI_API_KEY` ou `ATELIER_OPENROUTER_API_KEY`. Les appels sont espacés pour respecter l'offre gratuite : compter au moins un quart d'heure avec Gemini. OpenRouter n'accepte que 50 appels par jour : l'eval complète n'y tient pas, choisir des cas avec `--cas`.
 
+Un autre modèle Claude se note avec la variable `ATELIER_AGENT_MODEL` (payant). Après un verdict « accepté », l'ajouter à `CHECKED` dans `src/atelier/llm/providers.py` : « Paramètres » le montre alors « vérifié pour l'atelier ».
+
 `--regles` note des règles à l'essai sans modifier celles de l'application. C'est l'avant/après à montrer : « avant », les règles actuelles ; « après », l'échéance passe devant l'urgence. Le cas `urgent-d-abord` échoue alors (rapport `docs/eval/2026-12-13-avant-apres.md`) : la modification n'est pas fusionnée. En gras dans la comparaison : ce qui a changé.
 
 L'eval demande la base de Docker (`docker compose up -d postgres`) : elle y crée une base jetable, effacée à la fin.

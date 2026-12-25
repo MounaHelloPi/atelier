@@ -854,3 +854,10 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Contrôle gardé : une référence étrangère à l'article doit exister dans la boutique, pour repérer une faute de frappe.
 - À l'envoi, les pièces inconnues attendent et les autres partent. Avant, la première inconnue arrêtait tout l'envoi.
 - `find_skus` donne aussi à l'assistant les références que la boutique ne connaît pas, toujours nommées dans `not_in_shop`. Consignes inchangées, donc pas de nouvelle eval ; pas essayé avec le vrai modèle.
+
+## 97. Modèle de l'assistant choisi à l'écran (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0065)
+- Avant : une variable à changer, puis un redémarrage. Après : une liste dans « Paramètres », un clic, effet dès la demande suivante.
+- Proposés : Claude Sonnet 5.5 et 5.6, Haiku 5.5, Opus 5.6, et les secours dont la clé est donnée. Un modèle sans clé n'est pas montré.
+- « Pas encore vérifié » plutôt qu'interdit : seul Sonnet 5.5 a passé l'eval avec les consignes en cours, et n'offrir que lui ne laisserait aucun choix.
+- Claude 5.6 peut signaler un appel d'outil non conforme à son schéma : cette réponse est jetée, et le relais ou « Réessayer » prend la suite.
+- Pas vérifié : un vrai appel aux modèles autres que Sonnet 5.5.
