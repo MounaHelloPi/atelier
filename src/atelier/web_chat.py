@@ -9,13 +9,14 @@ from datetime import datetime
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.chat.agent import CHAT_TOOLS, ChatTurn, run_chat
 from atelier.chat.changes import StaleChangesError
+from atelier.chat.live import LiveAnswer
 from atelier.chat.meter import (
     LiveMeter,
     Meter,
@@ -87,6 +88,7 @@ def register(
             return current_outage(session)
 
     live = LiveMeter()
+    writing = LiveAnswer()
 
     def chat_meter() -> Meter | None:
         with factory() as session:
@@ -166,6 +168,7 @@ def register(
                 return False
             messages = conversation(session, message, at=at, locale=settings.locale)
             show = live.start(tokens_today(session, at))
+        writing.start()
         toolbox = ChatToolbox(
             factory,
             shop,
@@ -180,10 +183,17 @@ def register(
             turn = ChatTurn(outage="no_key", transcript=messages)
         else:
             turn = run_chat(
-                client, toolbox, messages, model=model, max_steps=max_steps, on_step=show
+                client,
+                toolbox,
+                messages,
+                model=model,
+                max_steps=max_steps,
+                on_step=show,
+                on_text=writing.show,
             )
         finally:
             live.stop()
+            writing.stop()
         with factory() as session:
             try:
                 recorded = record_turn(
@@ -211,6 +221,16 @@ def register(
     def show_meter(request: Request) -> Response:
         """Le seul compteur, relu chaque seconde pendant une réponse (`atelier.js`)."""
         return templates.TemplateResponse(request, "_chat_meter.html", {})
+
+    @app.get("/assistant/direct")
+    async def follow_answer() -> StreamingResponse:
+        """La réponse en train de s'écrire (`atelier.js`). Rien n'est enregistré ici : la réponse
+        du POST remplace ce texte par celui du journal, avec sa carte."""
+        return StreamingResponse(
+            writing.follow(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+        )
 
     @app.post("/chat")
     async def post_message(request: Request) -> Response:

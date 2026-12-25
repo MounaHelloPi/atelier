@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import anthropic
+import httpx2
 
 from atelier.chat.tools import ChatToolbox
 from atelier.models import BlockageCause
@@ -452,13 +453,15 @@ def run_chat(
     model: str,
     max_steps: int,
     on_step: Callable[[ChatTurn], None] | None = None,
+    on_text: Callable[[str], None] | None = None,
 ) -> ChatTurn:
-    """`on_step` : prévenu après chaque appel au modèle, pour le compteur de l'écran."""
+    """`on_step` : prévenu après chaque appel au modèle, pour le compteur de l'écran. `on_text` :
+    reçoit le texte de l'appel en cours, depuis son début, à chaque morceau écrit par le modèle."""
     turn = ChatTurn(transcript=list(messages))
     for _ in range(max_steps):
         turn.steps += 1
         try:
-            response = client.messages.create(
+            with client.messages.stream(
                 model=model,
                 max_tokens=16000,
                 system=cached_system(CHAT_SYSTEM),
@@ -468,8 +471,15 @@ def run_chat(
                 output_config={"effort": AGENT_EFFORT},
                 timeout=TIMEOUT_SECONDS,
                 cache_control=CACHE,
-            )
-        except (anthropic.AnthropicError, TypeError) as error:
+            ) as stream:
+                written = ""
+                for piece in stream.text_stream:
+                    written += piece
+                    if on_text is not None:
+                        on_text(written)
+                response = stream.get_final_message()
+        # Une coupure au milieu de la réponse arrive telle quelle : le SDK ne l'enveloppe pas.
+        except (anthropic.AnthropicError, httpx2.TransportError, TypeError) as error:
             turn.outage = outage_cause(error)
             turn.outage_detail = outage_detail(error)
             return turn
