@@ -23,6 +23,7 @@ from atelier.models import (
 from atelier.orders import create_operation
 from atelier.planning.schemas import PlanProposal, Snapshot
 from atelier.planning.service import build_snapshot, current_plan, pending_plan, plan_as_proposal
+from atelier.planning.stations import with_machines
 from atelier.planning.verifier import verify
 
 URLS = {
@@ -65,7 +66,10 @@ def _holds(plan: Plan, snapshot: Snapshot) -> bool:
     rest = PlanProposal(
         assignments=[a for a in proposal.assignments if a.card_id in still_open],
         unassigned=[u for u in proposal.unassigned if u.card_id in still_open],
+        machines=proposal.machines,
     )
+    # Une machine notée ou retirée depuis ne périme le plan que s'il en manque une.
+    rest = with_machines(snapshot, rest)
     return not any(v.code in _OUTDATED for v in verify(snapshot, rest))
 
 

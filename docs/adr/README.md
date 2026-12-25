@@ -60,7 +60,8 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0053 | Pas d'auto-apprentissage, les règles se changent à la main | Accepté |
 | 0054 | PostgreSQL est le seul moteur de base | Accepté |
 | 0055 | Le motif d'un refus se dit aussi à l'assistant | Proposé |
-| 0056 | Une ouvrière placée sur une machine, « Sans tâche » quand la machine tombe en panne | Proposé |
+| 0056 | Une ouvrière placée sur une machine, « Sans tâche » quand la machine tombe en panne | Proposé ; partiellement remplacé par 0060 |
 | 0057 | L'atelier d'essai sur internet, avec Render et Neon | Accepté |
 | 0058 | Tous les écrans dans le menu, sans page « Plus » | Proposé |
 | 0059 | Tests en parallèle sur GitHub, courts quand le code ne change pas | Accepté |
+| 0060 | Le plan partage les machines, en partant des habitudes | Proposé |

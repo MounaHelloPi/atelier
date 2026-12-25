@@ -1,4 +1,5 @@
-"""Ouvrière placée sur une machine (tâche 8.19, ADR 0056) : placement, panne, « Sans tâche »."""
+"""Machines, habitudes et panne (tâches 8.19 et 8.24, ADR 0056 et 0060) : habitude, machine du
+jour, panne, « Sans tâche »."""
 
 from collections.abc import Iterator, Sequence
 from datetime import datetime, timedelta
@@ -19,10 +20,12 @@ from atelier.main import create_app
 from atelier.models import Card, CardStatus, Event, Machine, Plan, PlanStatus, PunchKind, Worker
 from atelier.planning.schemas import PlannedCard, PlanProposal, UnassignedCard
 from atelier.planning.service import (
+    change_machine,
     current_plan,
     manual_plan,
     pending_plan,
     plan_by_code,
+    replay_decision,
     set_skills,
     validate_plan,
 )
@@ -45,12 +48,17 @@ def ids(session: Session) -> dict[str, int]:
 
 
 def workshop(session: Session) -> dict[str, int]:
-    """A1 et B2, présentes, savent tout faire ; deux assembleuses et une machine de finition."""
+    """A1 et B2, présentes, savent tout faire ; deux assembleuses et deux machines de finition."""
     ids = _workshop(session)
     other = create_worker(session, "B2", "Autresecret", actor="owner")
     set_skills(session, other, {ids["ASM"], ids["FIN"]}, can_cut=False, actor="owner")
     punch(session, "B2", PunchKind.ARRIVAL, at=T0)
-    for name, operation in (("Assembleuse 1", "ASM"), ("Assembleuse 2", "ASM"), ("Fin", "FIN")):
+    for name, operation in (
+        ("Assembleuse 1", "ASM"),
+        ("Assembleuse 2", "ASM"),
+        ("Fin", "FIN"),
+        ("Fin 2", "FIN"),
+    ):
         ids[name] = add_machine(session, name, ids[operation], actor="owner").id
     return ids
 
@@ -62,6 +70,24 @@ def machine(session: Session, ids: dict[str, int], name: str) -> Machine:
 def place(session: Session, ids: dict[str, int], name: str, code: str | None) -> None:
     worker = find_worker(session, code) if code else None
     place_worker(session, machine(session, ids, name), worker, actor="owner")
+
+
+def proposed(queues: dict[str, list[int]]) -> PlanProposal:
+    return PlanProposal(
+        assignments=[
+            PlannedCard(card_id=card, worker_code=code, position=i)
+            for code, cards in queues.items()
+            for i, card in enumerate(cards)
+        ]
+    )
+
+
+def switch(session: Session, plan: Plan, machine_id: int, code: str) -> None:
+    change_machine(session, plan, machine_id, code, at=NOW, min_batches=5, actor="owner")
+
+
+def used(plan: Plan) -> dict[str, str]:
+    return {u.machine.name: u.worker.code for u in plan.machines}
 
 
 def follow(session: Session, queues: dict[str, list[int]], aside: Sequence[int] = ()) -> Plan:
@@ -164,7 +190,7 @@ def test_breakdown_leaves_the_worker_without_task_and_her_lots_to_do(
     breakdown(session, ids, "Assembleuse 1")
 
     broken = machine(session, ids, "Assembleuse 1")
-    assert broken.worker is None and broken.down_since == LATER
+    assert broken.worker is not None and broken.down_since == LATER  # l'habitude reste
     card = session.get_one(Card, ids["ASM1"])
     assert card.status is CardStatus.TODO
     assert current_card(session, find_worker(session, "A1")) is None
@@ -230,12 +256,34 @@ def test_waiting_plan_gives_her_lots_back_too(session: Session, ids: dict[str, i
     validate_plan(session, plan, at=LATER, actor="owner", min_batches=5)
 
 
-def test_breakdown_without_a_placed_worker_changes_no_plan(
+def test_breakdown_of_a_machine_the_plan_does_not_use_changes_nothing(
     session: Session, ids: dict[str, int]
 ) -> None:
+    place(session, ids, "Assembleuse 1", "A1")
     plan = follow(session, {"A1": [ids["ASM1"], ids["ASM2"], ids["FIN1"], ids["FIN2"]]})
-    breakdown(session, ids, "Assembleuse 1")
+    breakdown(session, ids, "Assembleuse 2")
     assert current_plan(session) is plan and len(given(session)) == 4
+
+
+def test_breakdown_frees_the_one_of_the_day_not_the_usual_one(
+    session: Session, ids: dict[str, int]
+) -> None:
+    place(session, ids, "Assembleuse 1", "A1")
+    place(session, ids, "Assembleuse 2", "B2")
+    rows = {"A1": [ids["ASM1"], ids["FIN1"]], "B2": [ids["ASM2"], ids["FIN2"]]}
+    waiting = manual_plan(session, proposed(rows), at=NOW, actor="owner", min_batches=5)
+    switch(session, waiting, ids["Assembleuse 1"], "B2")
+    validate_plan(session, waiting, at=NOW, actor="owner", min_batches=5)
+    breakdown(session, ids, "Assembleuse 1")
+    assert given(session) == {ids["ASM1"]: "A1", ids["FIN1"]: "A1"}
+    assert [w.code for w in stranded(session, LATER)] == ["B2"]
+
+
+def test_her_other_work_stays_when_one_machine_stops(session: Session, ids: dict[str, int]) -> None:
+    session.get_one(Card, ids["ASM1"]).status = CardStatus.DONE
+    follow(session, {"A1": [ids["FIN1"], ids["ASM2"]]}, aside=[ids["FIN2"]])
+    breakdown(session, ids, "Assembleuse 1")
+    assert given(session) == {ids["FIN1"]: "A1"} and "A1" not in idle(session)
 
 
 def test_second_click_does_nothing(session: Session, ids: dict[str, int]) -> None:
@@ -318,7 +366,9 @@ def test_only_the_breakdown_puts_her_name_on_the_machines_screen(
     breakdown(session, ids, "Assembleuse 1")
     assert idle(session) == {"A1", "B2"}
     assert [w.code for w in stranded(session, LATER)] == ["A1"]
-    place(session, ids, "Assembleuse 2", "A1")
+    plan = plan_by_code(session, at=LATER, min_batches=5, actor="owner").plan
+    assert plan is not None
+    validate_plan(session, plan, at=LATER, min_batches=5, actor="owner")
     assert stranded(session, LATER) == []
 
 
@@ -357,40 +407,108 @@ def test_reviewing_the_plan_gives_work_again(client: TestClient) -> None:
         assert {u["card_id"] for u in waiting.unassigned} == {ids["ASM1"], ids["FIN1"]}
 
 
-# Le plan suit les machines (tâche 8.20) --------------------------------------------------------
-def test_the_code_plans_around_the_machines(session: Session, ids: dict[str, int]) -> None:
+# Le plan partage les machines (tâche 8.24, ADR 0060) ---------------------------------------------
+def by_code(session: Session, at: datetime = NOW) -> Plan:
+    plan = plan_by_code(session, at=at, min_batches=5, actor="owner").plan
+    assert plan is not None
+    session.refresh(plan)
+    return plan
+
+
+def test_the_code_starts_from_the_habits(session: Session, ids: dict[str, int]) -> None:
+    place(session, ids, "Assembleuse 1", "B2")
+    assert used(by_code(session))["Assembleuse 1"] == "B2"
+
+
+def test_the_usual_machine_goes_to_the_one_without_any(
+    session: Session, ids: dict[str, int]
+) -> None:
+    """L'exemple de la porteuse du projet, avec une seule machine d'assemblage."""
+    set_skills(session, find_worker(session, "B2"), {ids["ASM"]}, can_cut=False, actor="owner")
+    remove_machine(session, machine(session, ids, "Assembleuse 2"), actor="owner")
     place(session, ids, "Assembleuse 1", "A1")
-    decision = plan_by_code(session, at=NOW, min_batches=5, actor="owner")
-    assert decision.plan is not None and decision.violations == []
-    session.refresh(decision.plan)
-    assert {(a.card_id, a.worker.code) for a in decision.plan.assignments} == {
-        (ids["ASM1"], "A1"),
-        (ids["ASM2"], "A1"),
-        (ids["FIN1"], "B2"),
-        (ids["FIN2"], "B2"),
-    }
+    session.get_one(Card, ids["ASM1"]).status = CardStatus.DONE  # une finition est prête
+    plan = by_code(session)
+    assert used(plan)["Assembleuse 1"] == "B2" and used(plan)["Fin"] == "A1"
+    usual = machine(session, ids, "Assembleuse 1").worker
+    assert usual is not None and usual.code == "A1"  # l'habitude ne change pas
 
 
-def test_placing_someone_makes_the_followed_plan_outdated(
+def test_changing_a_habit_leaves_the_followed_plan_alone(
     session: Session, ids: dict[str, int]
 ) -> None:
     follow(session, {"A1": [ids["ASM1"], ids["FIN1"]], "B2": [ids["ASM2"], ids["FIN2"]]})
+    place(session, ids, "Fin", "B2")
     assert not build_day(session, NOW, min_batches=5).plan_outdated
-    place(session, ids, "Fin", "A1")
-    assert build_day(session, NOW, min_batches=5).plan_outdated
 
 
 def test_after_a_breakdown_a_new_plan_uses_the_other_machine(
     session: Session, ids: dict[str, int]
 ) -> None:
-    place(session, ids, "Assembleuse 1", "A1")
-    place(session, ids, "Assembleuse 2", "B2")
-    follow(session, {"A1": [ids["ASM1"]], "B2": [ids["ASM2"]]}, aside=[ids["FIN1"], ids["FIN2"]])
+    follow(session, {"A1": [ids["ASM1"], ids["FIN1"]], "B2": [ids["ASM2"], ids["FIN2"]]})
     breakdown(session, ids, "Assembleuse 1")
     assert build_day(session, LATER, min_batches=5).plan_outdated
-    decision = plan_by_code(session, at=LATER, min_batches=5, actor="owner")
-    assert decision.plan is not None
-    session.refresh(decision.plan)
-    given = {a.card_id: a.worker.code for a in decision.plan.assignments}
-    assert given[ids["ASM1"]] == given[ids["ASM2"]] == "B2"
-    assert given[ids["FIN1"]] == "A1"  # sans machine, elle fait un autre travail
+    plan = by_code(session, LATER)
+    assert len(plan.assignments) == 4 and "Assembleuse 1" not in used(plan)
+
+
+# Changer la machine du jour ---------------------------------------------------------------------
+def test_two_workers_swap_their_machines_for_the_day(session: Session, ids: dict[str, int]) -> None:
+    place(session, ids, "Assembleuse 1", "A1")
+    rows = {"A1": [ids["ASM1"], ids["FIN1"]], "B2": [ids["ASM2"], ids["FIN2"]]}
+    plan = manual_plan(session, proposed(rows), at=NOW, actor="owner", min_batches=5)
+    assert used(plan) == {
+        "Assembleuse 1": "A1",
+        "Assembleuse 2": "B2",
+        "Fin": "A1",
+        "Fin 2": "B2",
+    }
+    switch(session, plan, ids["Assembleuse 1"], "B2")
+    session.refresh(plan)
+    assert (used(plan)["Assembleuse 1"], used(plan)["Assembleuse 2"]) == ("B2", "A1")
+    assert {a.card_id: a.worker.code for a in plan.assignments}[ids["ASM1"]] == "A1"
+    usual = machine(session, ids, "Assembleuse 1").worker
+    assert usual is not None and usual.code == "A1"
+    validate_plan(session, plan, at=NOW, actor="owner", min_batches=5)
+    last = session.query(Event).filter_by(kind="plan.machine_changed").one()
+    assert replay_decision(session, last.id) == []
+
+
+def test_taking_a_machine_takes_the_work_planned_on_it(
+    session: Session, ids: dict[str, int]
+) -> None:
+    rows = {"A1": [ids["ASM1"], ids["ASM2"]], "B2": [ids["FIN1"], ids["FIN2"]]}
+    plan = manual_plan(session, proposed(rows), at=NOW, actor="owner", min_batches=5)
+    switch(session, plan, ids["Assembleuse 1"], "B2")
+    session.refresh(plan)
+    assert used(plan) == {"Assembleuse 1": "B2", "Fin": "B2"}
+    assert {a.worker.code for a in plan.assignments} == {"B2"}
+
+
+def test_a_machine_in_use_does_not_change_hands(session: Session, ids: dict[str, int]) -> None:
+    rows = {"A1": [ids["ASM1"], ids["FIN1"]], "B2": [ids["ASM2"], ids["FIN2"]]}
+    follow(session, rows)
+    punch(session, "A1", PunchKind.CARD_START, at=NOW, card_id=ids["ASM1"])
+    plan = manual_plan(session, proposed(rows), at=NOW, actor="owner", min_batches=5)
+    with pytest.raises(ValueError):
+        switch(session, plan, ids["Assembleuse 1"], "B2")
+
+
+def test_owner_changes_the_machine_of_the_day_on_the_plan(client: TestClient) -> None:
+    with client.app.state.session_factory() as s:  # type: ignore[attr-defined]
+        ids = workshop(s)
+        place(s, ids, "Assembleuse 1", "A1")
+        rows = {"A1": [ids["ASM1"], ids["FIN1"]], "B2": [ids["ASM2"], ids["FIN2"]]}
+        plan = manual_plan(s, proposed(rows), at=LATER, actor="owner", min_batches=5)
+        plan_id = plan.id
+        s.commit()
+    page = client.get("/plan").text
+    assert text("plan.machines") in page and "Assembleuse 1, Fin<" in page
+    url = f"/plan/{plan_id}/machine"
+    page = client.post(url, content=f"machine={ids['Assembleuse 1']}&vers=B2", headers=FORM).text
+    assert "Assembleuse 2, Fin<" in page  # la colonne de A1
+    with client.app.state.session_factory() as s:  # type: ignore[attr-defined]
+        assert machine(s, ids, "Assembleuse 1").worker.code == "A1"
+    for wrong in ("machine=abc&vers=B2", "machine=999&vers=B2", f"machine={ids['Fin']}&vers=ZZ"):
+        refused = client.post(url, content=wrong, headers=FORM)
+        assert refused.status_code == 422 and text("plan.error.machine") in refused.text

@@ -6,7 +6,7 @@ deux versions du code n'arrivent pas au même matin et leurs chiffres ne se comp
 """
 
 from atelier.planning.schemas import CardView, PlannedCard, PlanProposal, Snapshot, UnassignedCard
-from atelier.planning.verifier import competent
+from atelier.planning.stations import Stations, work_of
 
 CUT_MINUTES_PER_PIECE = 2
 REASON = "bloquée, étape d'avant en attente, ou personne ne sait la faire"
@@ -20,6 +20,7 @@ def propose(snapshot: Snapshot) -> PlanProposal:
     runner = {w.current_card_id: w.code for w in present if w.current_card_id is not None}
     load = {w.code: 0 for w in present}
     queue = {w.code: 0 for w in present}
+    stations = Stations(snapshot)
 
     def rank(card: CardView) -> tuple[object, ...]:
         state = 0 if card.id in runner else 1 if card.status == "paused" else 2
@@ -31,7 +32,7 @@ def propose(snapshot: Snapshot) -> PlanProposal:
     waiting: set[tuple[object, ...]] = set()  # lots dont une étape reste sans ouvrière
     for card in sorted(snapshot.cards, key=rank):
         lot = (card.order_id, card.variant, card.batch_number)
-        able = [w.code for w in present if competent(w, card)]
+        able = [w.code for w in present if stations.can_take(w, card)]
         worker: str | None = None
         if card.id in runner:
             worker = runner[card.id]
@@ -46,6 +47,7 @@ def propose(snapshot: Snapshot) -> PlanProposal:
                 waiting.add(lot)
             unassigned.append(UnassignedCard(card_id=card.id, reason=REASON))
             continue
+        stations.take(worker, work_of(card))
         assigned.append(PlannedCard(card_id=card.id, worker_code=worker, position=queue[worker]))
         queue[worker] += 1
         load[worker] += card.estimated_minutes or CUT_MINUTES_PER_PIECE * card.quantity

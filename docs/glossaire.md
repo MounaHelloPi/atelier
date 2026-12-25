@@ -11,7 +11,7 @@
 | Opération | Étape de fabrication choisie dans la liste gérée par la propriétaire | |
 | Mode démo | Affichage du compteur de l'assistant : contexte, tokens, outils appelés (ADR 0049) | atelier de démo |
 | Données de départ | Semaine fictive qui remplit une base vide, terminée la veille au soir (ADR 0049) | base de démo |
-| Machine | Machine de l'atelier, liée à une opération ou à la coupe, en marche ou en panne (ADR 0043) ; une ouvrière au plus y est placée (ADR 0056) | poste |
+| Machine | Machine de l'atelier, liée à une opération ou à la coupe, en marche ou en panne (ADR 0043) ; son ouvrière habituelle est la valeur par défaut de chaque jour, la machine du jour est dans le plan (ADR 0060) | poste |
 | Sans tâche | Ouvrière présente, sans lot en cours ni lot suivant dans le plan suivi ; calculé, montré à la propriétaire seulement (ADR 0056) | inactive, inoccupée |
 | Ordre | Ordre de fabrication : quantités par variante, échéance, urgence, copie figée de la fiche ; regroupe ses lots, comme un « epic » dans Jira. À l'écran de la propriétaire : « commande » | commande de fabrication, epic (à l'écran) |
 | Lot | Groupe de pièces coupées suivi ensemble ; taille par défaut réglable | paquet |

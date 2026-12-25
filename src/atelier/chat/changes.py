@@ -130,7 +130,7 @@ class MachineChange(_Strict):
 
 
 class PlacementChange(_Strict):
-    """Ouvrière placée sur une machine ; `worker_code` None : plus personne."""
+    """Habitude d'une machine (ADR 0060) ; `worker_code` None : plus personne."""
 
     type: Literal["placement"]
     machine_id: int
@@ -698,7 +698,8 @@ def _undo_one(
         if machine.worker is not worker:
             raise ValueError("someone else is there")
         if entry["left"] is not None:
-            _put_back(session, session.get_one(Machine, entry["left"]), worker, actor=actor)
+            left = session.get_one(Machine, entry["left"])
+            _put_back(session, left, worker, actor=actor)
         else:
             place_worker(session, machine, None, actor=actor)
         if entry["before"] is not None:
@@ -752,7 +753,7 @@ def _put_back(session: Session, machine: Machine, worker: Worker | None, *, acto
     """Remet une ouvrière sur sa machine, sauf si une autre l'a prise ou si elle en a une autre."""
     if machine.worker is not None:
         raise ValueError("machine taken since")
-    place_worker(session, machine, worker, actor=actor)
+    place_worker(session, machine, worker, actor=actor, even_down=True)
 
 
 def _undo_machine(session: Session, entry: dict[str, Any], *, actor: str, reason: str) -> None:
@@ -760,16 +761,12 @@ def _undo_machine(session: Session, entry: dict[str, Any], *, actor: str, reason
     if not machine.active or (machine.down_since is not None) is not entry["down"]:
         raise ValueError("machine changed since")
     if not entry["down"]:
-        if machine.worker is not None:
-            raise ValueError("machine taken since")
         set_down(session, machine, at=datetime.fromisoformat(entry["since"]), actor=actor)
         return
     set_running(session, machine, actor=actor)
     if entry.get("worker") is None:
         return
     worker = find_worker(session, entry["worker"])
-    if machine_of(session, worker) is not None:
-        raise ValueError("she has another machine")
     if entry["punch_id"] is not None:
         _cancel_last_punch(session, entry["punch_id"], reason=reason, actor=actor)
     for card_id in entry["paused"]:
@@ -777,4 +774,3 @@ def _undo_machine(session: Session, entry: dict[str, Any], *, actor: str, reason
         if card.status is not CardStatus.TODO or started_by(session, card) != worker.id:
             raise ValueError("card has started")
         transition_card(session, card, CardStatus.PAUSED, actor=actor)
-    _put_back(session, machine, worker, actor=actor)

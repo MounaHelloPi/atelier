@@ -61,7 +61,7 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 - **À dire :** « Elle peut choisir une commande entière ou quelques lots, d'un clic ou en les glissant. Ici elle ne choisit rien : le plan prend tout. »
 - **Ne rien ajouter :** avec un choix, les chiffres de l'étape 5 ne sont plus les mêmes.
 - **Faire :** **Préparer le plan**.
-- **À voir :** « Ce plan vous convient ? », tout de suite. Une colonne par ouvrière : les six broderies chez `C06`, les finitions chez `C02`, `C04` et `C05`, les assemblages chez `C01` et `C03`. À gauche, « Sans ouvrière » : la coupe du hoodie, « Bloquée : Matière. »
+- **À voir :** « Ce plan vous convient ? », tout de suite. Une colonne par ouvrière : les six broderies chez `C06`, les finitions chez `C02` et `C05`, les assemblages chez `C01` et `C03`, la coupe chez `C04`. Sous chaque nom, sa machine du jour. À gauche, « Sans ouvrière » : la coupe du hoodie, « Bloquée : Matière. »
 - **À dire :** « Aucune intelligence artificielle ici : le code lit les règles écrites en français, construit le plan, puis le vérifie : absentes, compétences, ordre des opérations, cartes oubliées ou en double, lot en cours non déplacé. L'atelier tourne sans agent, sans clé et sans coût. »
 - **Facultatif, 20 secondes :** cliquer sur une finition de `C02`. En bas, « Donner à : » ne propose que celles qui savent la faire. **Annuler** referme sans rien changer.
 - **Faire :** **Valider ce plan**.
@@ -101,13 +101,13 @@ C'est le cœur de la démo.
 
 - **Écran :** menu, **Machines**. Tout est « En marche ».
 - **Faire :** en bas, « Finition » : **Noter en panne** sur « Table de finition 1 ».
-- **À voir :** la table est « En panne », et rien d'autre ne change.
-- **À dire :** « Une machine s'arrête, mais une autre fait le même travail : l'atelier continue. »
+- **À voir :** la table est « En panne ». En haut, « Sans tâche » nomme celle qui y travaillait, si elle n'a rien d'autre, et ses lots redeviennent à faire.
+- **À dire :** « Une machine s'arrête, mais une autre fait le même travail : l'atelier continue. Les lots de la première attendent que la propriétaire revoie le plan. »
 - **Faire :** **Noter en panne** sur « Table de finition 2 ».
 - **À voir :** « Finition : ce travail attend, aucune autre machine ne le fait. » En haut, « L'atelier a changé depuis le plan. » et **Revoir le plan**.
 - **À dire :** « On regarde ce qui bloque et pourquoi : une machine, une matière, une consigne, une absence. Jamais qui. Le plan ne change pas tout seul : l'écran propose de le revoir. »
 - **Faire :** **Elle remarche** sur les deux tables.
-- **Facultatif, à essayer avant la démo :** « Choisir l'ouvrière » place une ouvrière sur une machine. Si cette machine tombe en panne, l'ouvrière s'affiche « Sans tâche » et ses lots retournent à « À faire ». La même chose se dit à l'assistant. Les chiffres des étapes suivantes changent ensuite.
+- **Facultatif, à essayer avant la démo :** « Choisir l'ouvrière habituelle » note qui a la machine par défaut chaque jour ; le plan part de là et peut la donner à une autre. La même chose se dit à l'assistant. Les chiffres des étapes suivantes changent ensuite.
 - **Facultatif :** menu, **À faire** : le hoodie, commande 7, est « En attente : matière ». **Voir les lots** montre **C'est réglé** ; ne pas cliquer, le plan changerait. Sous les autres commandes, « Quelque chose manque ? » sert à noter la cause.
 
 ### 7. Les pièces abîmées et la retouche (2 minutes)

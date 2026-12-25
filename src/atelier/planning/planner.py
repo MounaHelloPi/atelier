@@ -14,11 +14,14 @@ Demandes faites en refusant un plan (ADR 0050) : une commande d'abord, une ouvri
 lot gardé par la même (sauf si la carte finirait alors après l'échéance ; elle va dans ce cas à
 celle qui la finit le plus tôt). Sans elles, le même atelier redonnerait le plan refusé.
 
-Machines (ADR 0056) : une ouvrière placée ne reçoit que le travail de sa machine, et ce travail ne
-va qu'à celles qui y sont placées (`Duties`, la même règle que le vérificateur).
+Machines (ADR 0060) : le plan part des habitudes ; à début égal, une carte va à celle dont c'est la
+machine habituelle. Si une ouvrière reste sans travail parce que les machines sont prises, le code
+essaie de lui donner celle d'une autre, et garde l'essai seulement si tout avance mieux.
 """
 
 import math
+from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
 from atelier.clock import from_local, to_local
@@ -33,7 +36,7 @@ from atelier.planning.schemas import (
     UnassignedCard,
     Wishes,
 )
-from atelier.planning.verifier import Duties, competent
+from atelier.planning.stations import Stations, competent, knows, work_of
 
 # La coupe n'a pas de temps estimé dans la fiche : valeur commune, écrite à un seul endroit.
 CUT_MINUTES_PER_PIECE = 2
@@ -47,12 +50,54 @@ def card_minutes(card: CardView) -> int:
     return CUT_MINUTES_PER_PIECE * card.quantity
 
 
+@dataclass(frozen=True)
+class _Draft:
+    proposal: PlanProposal
+    # Ce qui compte pour comparer deux essais : cartes sans ouvrière, retards, somme des fins.
+    score: tuple[int, int, int]
+
+
 def build_plan(
     snapshot: Snapshot, rules: Rules, *, wishes: Wishes = NO_WISH, locale: str = "fr"
 ) -> PlanProposal:
+    reserved: dict[int, str] = {}  # machines données à une autre que celle de l'habitude
+    best = _draft(snapshot, rules, wishes, locale, reserved)
+    while (found := _better(snapshot, rules, wishes, locale, reserved, best)) is not None:
+        reserved, best = found
+    return best.proposal
+
+
+def _better(
+    snapshot: Snapshot,
+    rules: Rules,
+    wishes: Wishes,
+    locale: str,
+    reserved: dict[int, str],
+    best: _Draft,
+) -> tuple[dict[int, str], _Draft] | None:
+    """Premier essai meilleur que `best` : une ouvrière sans travail reçoit la machine d'une autre.
+    Sans machine notée, ou si toutes ont du travail, rien n'est essayé."""
+    loaded = {a.worker_code for a in best.proposal.assignments}
+    taken = {u.machine_id for u in best.proposal.machines}
+    for worker in snapshot.workers:
+        if not worker.present or worker.code in loaded or worker.code in wishes.spared_workers:
+            continue
+        for m in snapshot.machines:
+            if not knows(worker, m.operation) or m.id not in taken or m.used_by is not None:
+                continue
+            tried = {**reserved, m.id: worker.code}
+            draft = _draft(snapshot, rules, wishes, locale, tried)
+            if draft.score < best.score:
+                return tried, draft
+    return None
+
+
+def _draft(
+    snapshot: Snapshot, rules: Rules, wishes: Wishes, locale: str, reserved: Mapping[int, str]
+) -> _Draft:
     asked = {order_id: place for place, order_id in enumerate(wishes.first_orders)}
     present = [w for w in snapshot.workers if w.present]
-    duties = Duties(present)
+    stations = Stations(snapshot, reserved=reserved)
     runner = {w.current_card_id: w.code for w in present if w.current_card_id is not None}
     busy = {w.code: 0 for w in present}  # minutes avant d'être libre, attentes comprises
     queue = {w.code: 0 for w in present}
@@ -96,13 +141,23 @@ def build_plan(
         return (card.order_id, card.variant, card.batch_number)
 
     def choose(card: CardView) -> tuple[str | None, int]:
-        """Ouvrière qui peut commencer la carte le plus tôt, puis la moins occupée ; et quand."""
+        """Ouvrière qui peut commencer la carte le plus tôt, puis celle dont c'est la machine, puis
+        la moins occupée ; et quand."""
         batch = card.kind == "batch"
         after = lot_ready.get(lot_of(card), 0) if batch else 0
-        able = wishes.allowed([w.code for w in present if duties.can_take(w, card)])
+        able = wishes.allowed([w.code for w in present if stations.can_take(w, card)])
         worker = kept_by(card)
         if worker is None and able:
-            worker = min(able, key=lambda code: (max(busy[code], after), busy[code], code))
+            work = work_of(card)
+            worker = min(
+                able,
+                key=lambda code: (
+                    max(busy[code], after),
+                    not stations.usual(code, work),
+                    busy[code],
+                    code,
+                ),
+            )
             same = lot_worker.get(lot_of(card), card.previous_worker) if batch else None
             if wishes.same_worker and same in able:
                 end = max(busy[same], after) + card_minutes(card)
@@ -128,7 +183,7 @@ def build_plan(
         left.remove(card)
         lot = lot_of(card)
         is_batch = card.kind == "batch"
-        able = [w.code for w in present if duties.can_take(w, card)]
+        able = [w.code for w in present if stations.can_take(w, card)]
         blocked = card.blocked is not None and card.id not in runner
         waiting = is_batch and lot in stuck
         worker, start = choose(card)
@@ -151,6 +206,7 @@ def build_plan(
                 stuck.add(lot)
             unassigned.append(UnassignedCard(card_id=card.id, reason=reason, held=held))
             continue
+        stations.take(worker, work_of(card))
         ends[card.id] = busy[worker] = start + card_minutes(card)
         if is_batch:
             lot_ready[lot] = ends[card.id]
@@ -158,7 +214,10 @@ def build_plan(
         assigned.append(PlannedCard(card_id=card.id, worker_code=worker, position=queue[worker]))
         queue[worker] += 1
     alerts = _delay_alerts(snapshot, ends, locale)
-    return PlanProposal(assignments=assigned, unassigned=unassigned, alerts=alerts)
+    proposal = PlanProposal(
+        assignments=assigned, unassigned=unassigned, alerts=alerts, machines=stations.uses()
+    )
+    return _Draft(proposal, (len(unassigned), len(alerts), sum(ends.values())))
 
 
 def _is_late(snapshot: Snapshot, due: date, minutes: int) -> bool:
@@ -172,11 +231,12 @@ def _delay_alerts(snapshot: Snapshot, ends: dict[int, int], locale: str) -> list
     nuit : les horaires de l'atelier ne sont pas connus, l'alerte ne se trompe donc que par
     défaut. Une carte sans ouvrière est déjà signalée avec sa raison."""
     able: dict[str, int] = {}
-    duties = Duties(snapshot.workers)
     for worker in snapshot.workers:
         if worker.present:
-            for operation in (o for o in worker.operations if duties.allowed(worker, o)):
+            for operation in worker.operations:
                 able[operation] = able.get(operation, 0) + 1
+    stations = Stations(snapshot)
+    able = {operation: stations.workers_at_once(operation, n) for operation, n in able.items()}
     finish: dict[int, int] = {}
     for card in snapshot.cards:
         if card.id not in ends:

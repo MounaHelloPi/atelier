@@ -20,7 +20,7 @@ from atelier.board import without_task
 from atelier.config import Settings
 from atelier.day import URLS
 from atelier.i18n import translate
-from atelier.machines import stopped_operations
+from atelier.machines import machines, stopped_operations
 from atelier.models import Card, Event, Operation, Plan, ProductionOrder, Skill, Worker
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import AUTO_ACTOR
@@ -40,6 +40,7 @@ from atelier.planning.service import (
     already_refused,
     build_snapshot,
     change_assignment,
+    change_machine,
     current_plan,
     fill_plan,
     invalidate_plan,
@@ -55,7 +56,7 @@ from atelier.planning.service import (
     was_edited,
     wishes_of,
 )
-from atelier.planning.verifier import Duties
+from atelier.planning.stations import competent
 from atelier.planning.wishes import why_same, wish_lines
 from atelier.web_forms import field, read_form, rows
 from atelier.web_orders import OWNER
@@ -257,6 +258,7 @@ def register(
                 followed=current if plan is pending else None,
                 editable=plan is pending,
                 idle=idle if plan is current else frozenset(),
+                names={m.id: m.name for m in machines(session)},
             )
 
         board = columns(pending or current)
@@ -285,6 +287,7 @@ def register(
             "board": board,
             "followed": current is not None,
             "followed_board": columns(current) if pending else None,
+            "machine_users": {code: label(w) for code, w in workers.items()},
             "shown_jobs": SHOWN_JOBS,
             **(selection(board, card_id, workers) if board and pending else {}),
             "blockages": open_blockages(session),
@@ -531,6 +534,32 @@ def register(
         # Retour sur la carte changée : le clavier et le regard restent au même endroit.
         return back(request, f"#carte-{card_id}")
 
+    @app.post("/plan/{plan_id}/machine")
+    async def post_machine(request: Request, plan_id: int) -> Response:
+        """Machine d'aujourd'hui (ADR 0060) ; l'habitude se note à l'écran « Machines »."""
+        form = await read_form(request)
+        with factory() as session:
+            plan = _pending(session, plan_id)
+            try:
+                change_machine(
+                    session,
+                    plan,
+                    int(field(form, "machine")),
+                    field(form, "vers"),
+                    at=clock(),
+                    min_batches=min_batches,
+                    actor=OWNER,
+                    locale=settings.locale,
+                )
+                session.commit()
+            except PlanRefusedError as err:
+                session.rollback()
+                return plan_page(request, session, refusal=err.violations, change_refused=True)
+            except ValueError:
+                session.rollback()
+                return plan_page(request, session, error="machine")
+        return back(request, "#machines-du-jour")
+
     # Repli manuel -----------------------------------------------------------------------
     def manual_page(
         request: Request,
@@ -549,10 +578,8 @@ def register(
         if typed is not None:
             prefill = typed
         present = [w for w in snapshot.workers if w.present]
-        duties = Duties(present)
         who_can = {
-            card.id: [w.code for w in present if duties.can_take(w, card)]
-            for card in snapshot.cards
+            card.id: [w.code for w in present if competent(w, card)] for card in snapshot.cards
         }
         orders = {o.id: o for o in session.query(ProductionOrder)}
         operations = {op.code: op.name for op in session.query(Operation)}

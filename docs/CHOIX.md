@@ -800,3 +800,11 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 ## 87. « Ajouter une étape » : une ligne par clic (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
 - Avant : le bouton ouvrait cinq lignes vides d'un coup. Après : chaque clic pose une seule ligne à la suite des étapes, sans limite. Une ligne laissée sur « Aucune étape » n'est pas enregistrée, comme avant.
 - Sans JavaScript, les cinq lignes s'ouvrent encore ensemble (ADR 0027). Le premier formulaire d'un nouvel article n'a pas ce défaut : une ligne par travail, et une seule pour « Un autre travail ».
+
+## 89. Le plan partage les machines (25 décembre 2026, règle de la porteuse du projet, le détail **décidé par Claude**, ADR 0060)
+- Avant : une ouvrière placée sur une machine y restait et ne recevait que ce travail. Après : c'est son habitude ; le plan part de là et donne la machine à une autre s'il le faut.
+- « S'il le faut » : quelqu'un reste sans travail parce que les machines sont prises, et le plan devient meilleur en changeant (moins de cartes sans ouvrière, moins de retards, lots finis plus tôt).
+- Une machine ne va qu'à une ouvrière dans tout le plan, sans tour de rôle dans la journée : le plus simple à lire et à vérifier.
+- Machine du jour : sous le nom de chaque ouvrière dans le plan, et « Changer une machine pour aujourd'hui » sous le plan à valider. Avec un nouveau plan, on repart des habitudes.
+- Une panne ne retire que les cartes de cette machine ; une machine réparée retrouve son ouvrière habituelle.
+- Données de départ : les machines sont notées la veille au soir, pour garder la semaine passée telle quelle.

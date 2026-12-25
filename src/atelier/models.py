@@ -316,6 +316,9 @@ class Plan(Base):
     assignments: Mapped[list["Assignment"]] = relationship(
         order_by="Assignment.position", cascade="all, delete-orphan"
     )
+    machines: Mapped[list["PlanMachine"]] = relationship(
+        order_by="PlanMachine.machine_id", cascade="all, delete-orphan"
+    )
 
 
 class Assignment(Base):
@@ -328,6 +331,17 @@ class Assignment(Base):
     position: Mapped[int] = mapped_column(Integer)
     worker: Mapped[Worker] = relationship()
     card: Mapped[Card] = relationship()
+
+
+class PlanMachine(Base):
+    """Machine prise par une ouvrière dans un plan (ADR 0060) ; la clé interdit de la partager."""
+
+    __tablename__ = "plan_machine"
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plan.id"), primary_key=True)
+    machine_id: Mapped[int] = mapped_column(ForeignKey("machine.id"), primary_key=True)
+    worker_id: Mapped[int] = mapped_column(ForeignKey("worker.id"))
+    machine: Mapped["Machine"] = relationship()
+    worker: Mapped[Worker] = relationship()
 
 
 class DayPick(Base):
@@ -491,7 +505,8 @@ class Blockage(Base):
 
 class Machine(Base):
     """Machine de l'atelier (ADR 0043). Sans opération, elle sert à la coupe, qui n'est pas une
-    opération de la fiche. Une ouvrière au plus par machine, et l'inverse (ADR 0056)."""
+    opération de la fiche. `worker` : l'habitude, reprise chaque jour ; la machine du jour est dans
+    le plan (`PlanMachine`, ADR 0060). Une ouvrière au plus par machine, et l'inverse."""
 
     __tablename__ = "machine"
     id: Mapped[int] = mapped_column(primary_key=True)

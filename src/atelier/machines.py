@@ -1,4 +1,6 @@
-"""Machines de l'atelier (tâches 8.8 et 8.19, ADR 0043 et 0056).
+"""Machines de l'atelier (tâches 8.8, 8.19 et 8.24, ADR 0043, 0056 et 0060).
+
+L'ouvrière notée ici est l'habitude, reprise chaque jour ; la machine du jour est dans le plan.
 
 Une panne arrête une opération seulement si aucune autre machine ne la fait. Une opération sans
 machine notée n'est jamais arrêtée par ce calcul. Une panne qui libère l'ouvrière placée et ses
@@ -57,10 +59,14 @@ def add_machine(session: Session, name: str, operation_id: int | None, *, actor:
     return machine
 
 
-def set_down(session: Session, machine: Machine, *, at: datetime, actor: str) -> None:
+def set_down(
+    session: Session, machine: Machine, *, at: datetime, actor: str, user: Worker | None = None
+) -> None:
+    """`user` : celle qui travaillait dessus. L'habitude reste notée pour la suite."""
     if machine.down_since is None:
         machine.down_since = at
-        _record(session, "machine.down", machine, actor)
+        payload: dict[str, object] | None = {"worker": user.code} if user is not None else None
+        _record(session, "machine.down", machine, actor, payload)
 
 
 def set_running(session: Session, machine: Machine, *, actor: str) -> None:
@@ -89,15 +95,22 @@ def machine_of(session: Session, worker: Worker) -> Machine | None:
     return session.query(Machine).filter_by(active=True, worker_id=worker.id).one_or_none()
 
 
-def place_worker(session: Session, machine: Machine, worker: Worker | None, *, actor: str) -> None:
-    """Place une ouvrière sur la machine ; None : plus personne. Elle quitte son ancienne machine,
-    et celle qui occupait celle-ci n'en a plus."""
+def place_worker(
+    session: Session,
+    machine: Machine,
+    worker: Worker | None,
+    *,
+    actor: str,
+    even_down: bool = False,
+) -> None:
+    """Note qui travaille d'habitude sur la machine ; None : personne. Elle quitte son ancienne
+    machine, et celle qui avait celle-ci n'en a plus. `even_down` : pour défaire un changement."""
     if worker is None:
         free_machine(session, machine, actor=actor)
         return
     if machine.worker_id == worker.id:
         return
-    if not machine.active or machine.down_since is not None:
+    if not machine.active or (machine.down_since is not None and not even_down):
         raise MachineError("machine.error.down")
     if not worker.active:
         raise MachineError("machine.error.worker")

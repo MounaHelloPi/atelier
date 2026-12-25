@@ -23,7 +23,7 @@ from tests.test_chat import Script, count, db, say, send, use
 from tests.test_chat_changes import confirm, followed, propose, rows, undo
 from tests.test_machine_workers import workshop
 
-FIRST, SECOND, FIN = 1, 2, 3  # machines : deux assembleuses, une de finition
+FIRST, SECOND, FIN, FIN2 = 1, 2, 3, 4  # machines : deux assembleuses, deux de finition
 
 
 class Clock:
@@ -107,9 +107,10 @@ def test_the_assistant_reads_the_machines_without_first_names(
         "able_worker_codes": ["A1", "B2"],
         "down": False,
         "worker_code": "A1",
+        "worker_code_today": "A1",
     }
-    assert machines[4]["work"] == "Coupe"
-    assert machines[4]["cutting"] and machines[4]["name"] == "Machine n° 4"
+    assert machines[5]["work"] == "Coupe"
+    assert machines[5]["cutting"] and machines[5]["name"] == "Machine n° 5"
 
 
 def test_breakdown_is_simulated_then_applied_then_undone(
@@ -124,10 +125,10 @@ def test_breakdown_is_simulated_then_applied_then_undone(
     assert rows(client) == before and places(client)[FIRST] == "A1"  # rien n'est écrit
 
     confirm(client)
-    assert places(client) == {FIRST: None, SECOND: None, FIN: None}
+    assert places(client)[FIRST] == "A1"  # l'habitude reste
     given = followed(client)[1]
     assert "A1" not in given.values()  # rien ne lui est redonné tout seul
-    assert not {ids["ASM1"], ids["ASM2"]} & given.keys()
+    assert ids["ASM1"] not in given
     with db(client) as s:
         card = s.get_one(Card, ids["ASM1"])
         assert card.status is CardStatus.TODO and card_duration_seconds(s, card) == 30 * 60
@@ -186,11 +187,11 @@ def test_breakdown_and_other_machine_in_one_sentence(client: TestClient, script:
     """« L'assembleuse 1 est en panne, mets A1 sur la 2 » : dit dans les deux sens."""
     told(propose(client, script, on(SECOND, "A1"), down()))
     confirm(client)
-    assert places(client) == {FIRST: None, SECOND: "A1", FIN: None}
+    assert places(client) == {FIRST: None, SECOND: "A1", FIN: None, FIN2: None}
     plan = followed(client)
     assert plan[1][client.ids["ASM1"]] == "A1"  # type: ignore[attr-defined]
     undo(client)
-    assert places(client) == {FIRST: "A1", SECOND: None, FIN: None}
+    assert places(client) == {FIRST: "A1", SECOND: None, FIN: None, FIN2: None}
     with db(client) as s:
         assert current_card(s, find_worker(s, "A1")) is not None
 
@@ -205,9 +206,9 @@ def test_placement_moves_and_replaces_then_comes_back(client: TestClient, script
         in (result["effets"])
     )
     confirm(client)
-    assert places(client) == {FIRST: None, SECOND: None, FIN: "A1"}
+    assert places(client) == {FIRST: None, SECOND: None, FIN: "A1", FIN2: None}
     undo(client)
-    assert places(client) == {FIRST: "A1", SECOND: None, FIN: "B2"}
+    assert places(client) == {FIRST: "A1", SECOND: None, FIN: "B2", FIN2: None}
 
 
 def test_repaired_machine_then_worker(client: TestClient, script: Script) -> None:
@@ -262,8 +263,8 @@ def test_breakdown_noted_by_form_is_told_to_the_assistant(
     script.next = [say("D'accord.")]
     send(client, "Et maintenant ?")
     context = str(script.last.messages.calls[0]["messages"][-1]["content"])
-    assert "machine 1 (Assembleuse 1) : en panne" in context
-    assert "A1 n'y est plus" in context and "secret" not in context
+    assert "machine 1 (Assembleuse 1) : en panne, A1 n'y travaille plus" in context
+    assert "secret" not in context
 
 
 def test_every_machine_change_is_in_the_journal(client: TestClient, script: Script) -> None:
@@ -271,5 +272,5 @@ def test_every_machine_change_is_in_the_journal(client: TestClient, script: Scri
     confirm(client)
     with db(client) as s:
         kinds = {e.kind for e in s.query(Event)}
-        assert {"machine.down", "machine.freed", "plan.released", "changes.applied"} <= kinds
+        assert {"machine.down", "plan.released", "changes.applied"} <= kinds
         assert current_plan(s) is not None

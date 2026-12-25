@@ -24,14 +24,14 @@ from faker import Faker
 from sqlalchemy import inspect, select
 from sqlalchemy.orm import Session
 
-from atelier.blockages import open_blockage
+from atelier.blockages import close_blockage, open_blockage, open_blockages
 from atelier.board import next_card
 from atelier.clock import from_local, set_workshop_timezone, simulate, to_local, utc_now
 from atelier.config import STARTING_SKUS, WEEK_SKUS, WIDE_SKUS, load_settings
 from atelier.cutting import record_cut
 from atelier.db import is_empty, make_engine, make_session_factory
 from atelier.i18n import translate
-from atelier.machines import add_machine, machines, set_down, set_running
+from atelier.machines import add_machine
 from atelier.models import (
     Article,
     BlockageCause,
@@ -39,6 +39,7 @@ from atelier.models import (
     CardKind,
     CardStatus,
     Event,
+    Operation,
     ProductionOrder,
     PunchKind,
     Variant,
@@ -181,9 +182,6 @@ class _Week:
                 for c in codes
             ]
             save_tech_sheet(s, article, instructions="", steps=steps, actor=OWNER)
-        for operation, names in MACHINES:
-            for name in names:
-                add_machine(s, name, ops[operation] if operation else None, actor=OWNER)
         faker = Faker("fr_FR")
         faker.seed_instance(SEED)
         for code, (known, can_cut) in WORKERS.items():
@@ -258,16 +256,35 @@ class _Week:
             self.replan = True
 
     def machine_down(self) -> None:
-        """Les deux surjeteuses s'arrêtent : le surjet attend."""
-        for machine in machines(self.session):
-            if machine.operation is not None and machine.operation.code == "SURJET":
-                set_down(self.session, machine, at=self.at, actor=OWNER)
+        """Le surjet s'arrête. Les machines ne sont pas encore notées : le travail attend."""
+        surjet = self.session.query(Operation).filter_by(code="SURJET").one()
+        open_blockage(
+            self.session,
+            BlockageCause.MACHINE,
+            at=self.at,
+            actor=OWNER,
+            operation_id=surjet.id,
+            card_id=None,
+        )
         self.replan = True
 
     def machine_repaired(self) -> None:
-        for machine in machines(self.session):
-            set_running(self.session, machine, actor=OWNER)
+        for blockage in open_blockages(self.session):
+            close_blockage(self.session, blockage, at=self.at, actor=OWNER)
         self.replan = True
+
+    def note_machines(self) -> None:
+        """La veille au soir, la propriétaire note ses machines, puis refait le plan du lendemain
+        avec elles (ADR 0060). La semaine passée reste ainsi celle d'avant."""
+        ops = {op.code: op.id for op in self.session.query(Operation)}
+        for operation, names in MACHINES:
+            for name in names:
+                add_machine(self.session, name, ops[operation] if operation else None, actor=OWNER)
+        self.plan()
+
+    def last_evening(self) -> None:
+        self.note_machines()
+        self.leave()
 
     def evening_before(self) -> None:
         """Un ordre dont la coupe attend la matière, et un brouillon à lancer pendant la démo."""
@@ -371,6 +388,7 @@ class _Week:
             actions |= {time(10): self.machine_down, time(12): self.machine_repaired}
         if day == LAST_DAY:
             actions[time(15, 30)] = self.evening_before
+            actions[CLOSING] = self.last_evening
         return actions
 
     def play(self, day: int, day_date: date, now: datetime) -> None:

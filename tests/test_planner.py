@@ -11,6 +11,7 @@ from atelier.planning.rules import Criterion, Rules, RulesError, parse_rules
 from atelier.planning.schemas import (
     NO_WISH,
     CardView,
+    MachineView,
     NextStep,
     PlanProposal,
     Snapshot,
@@ -292,15 +293,34 @@ def random_workshop(rng: random.Random, machines: float = 0) -> Snapshot:
                         extra["blocked"] = "machine"
                     extra |= {"variant": variant, "batch_number": batch, "step": step}
                     cards.append(card(card_id, operation=operation, **order, **extra))
-    for w in workers:  # une ouvrière sur trois est placée sur une machine de son savoir-faire
-        works = [*w["operations"], *([None] if w["can_cut"] else [])]
-        if machines and works and rng.random() < machines:
-            w["machine"] = {"operation": rng.choice(works)}
-    return Snapshot.model_validate({"at": AT, "workers": workers, "cards": cards})
+    noted: list[dict[str, Any]] = []
+    if machines:
+        for work in (*OPERATIONS, None):
+            for _ in range(rng.randint(0, 3)):  # 0 : travail sans machine notée
+                able = [
+                    w
+                    for w in workers
+                    if (w["can_cut"] if work is None else work in w["operations"])
+                ]
+                taken = {m["worker"] for m in noted}
+                usual = [w["code"] for w in able if w["code"] not in taken]
+                machine = {"id": len(noted) + 1, "operation": work, "worker": None}
+                if usual and rng.random() < machines:
+                    machine["worker"] = rng.choice(usual)
+                running = {c.id for c in cards if c.status == "in_progress" and c.operation == work}
+                users = {m.get("used_by") for m in noted if m["operation"] == work}
+                busy = [w["code"] for w in able if w["current_card_id"] in running]
+                free = [code for code in busy if code not in users]
+                if work is not None and free and rng.random() < 0.7:
+                    machine["used_by"] = rng.choice(free)
+                noted.append(machine)
+    return Snapshot.model_validate(
+        {"at": AT, "workers": workers, "cards": cards, "machines": noted}
+    )
 
 
 @pytest.mark.parametrize("wishes", [NO_WISH, SAME], ids=["en service", "même ouvrière"])
-@pytest.mark.parametrize("machines", [0, 0.3], ids=["sans machine", "avec machines"])
+@pytest.mark.parametrize("machines", [0, 0.5], ids=["sans machine", "avec machines"])
 def test_random_workshops_are_never_refused_and_ready_urgent_work_never_waits(
     machines: float,
     wishes: Wishes,
@@ -323,68 +343,109 @@ def test_random_workshops_are_never_refused_and_ready_urgent_work_never_waits(
                     assert all(c.urgent for c in before), snapshot
 
 
-# Machines (ADR 0056) ---------------------------------------------------------------------------
-ASM, FIN, CUT = ({"operation": o} for o in ("ASM", "FIN", None))
+# Machines (ADR 0060) ---------------------------------------------------------------------------
 BOTH = ["ASM", "FIN"]
 
 
-def test_placed_worker_gets_only_the_work_of_her_machine() -> None:
-    cards = [card(1), card(2, operation="FIN"), card(3, operation="FIN")]
-    team = [worker("C01", operations=BOTH, machine=ASM), worker("C02", operations=BOTH)]
-    proposal = plan(cards, *team)
-    assert (order_of(proposal, "C01"), order_of(proposal, "C02")) == ([1], [2, 3])
+def machine(
+    number: int, operation: str | None = "ASM", worker: str | None = None, **more: Any
+) -> MachineView:
+    return MachineView(id=number, operation=operation, worker=worker, **more)
 
 
-def test_work_of_a_taken_machine_goes_to_nobody_else() -> None:
-    """Trois ouvrières savent assembler, deux machines : deux files, pas trois."""
-    team = [worker("C01", machine=ASM), worker("C02", machine=ASM), worker("C03")]
-    proposal = plan([card(i) for i in range(1, 7)], *team)
-    assert {a.worker_code for a in proposal.assignments} == {"C01", "C02"}
+def shared(cards: list[CardView], team: list[WorkerView], *machines: MachineView) -> PlanProposal:
+    snapshot = Snapshot(at=AT, workers=team, cards=cards, machines=list(machines))
+    proposal = build_plan(snapshot, RULES)
+    assert verify(snapshot, proposal) == []
+    return proposal
 
 
-def test_absent_placed_worker_reserves_nothing() -> None:
-    proposal = plan([card(1)], worker("C01", machine=ASM, present=False), worker("C02"))
-    assert order_of(proposal, "C02") == [1]
+def users(proposal: PlanProposal) -> dict[int, str]:
+    return {u.machine_id: u.worker_code for u in proposal.machines}
 
 
-def test_started_work_stays_hers_on_another_machine() -> None:
-    cards = [
-        card(1, status="in_progress"),
-        card(2, status="paused", held_by="C01"),
-        card(3, operation="FIN"),
-    ]
-    me = worker(operations=BOTH, machine=FIN, current_card_id=1)
-    assert order_of(plan(cards, me)) == [1, 2, 3]
+@pytest.mark.parametrize("finishing_first", [True, False])
+def test_the_usual_machine_goes_to_the_one_who_needs_it(finishing_first: bool) -> None:
+    """Exemple de la porteuse du projet : C01 a l'habitude de la piqueuse 1. Elle reçoit une
+    finition ; C02, qui ne sait qu'assembler et n'a pas de machine, prend la piqueuse 1."""
+    team = [worker("C01", operations=BOTH), worker("C02")]
+    asm, fin = card(1), card(2, operation="FIN", order_id=2, urgent=finishing_first)
+    proposal = shared([asm, fin], team, machine(1, worker="C01"))
+    assert (order_of(proposal, "C01"), order_of(proposal, "C02")) == ([2], [1])
+    assert users(proposal) == {1: "C02"}
+
+
+def test_the_usual_machine_stays_when_nobody_needs_it_more() -> None:
+    team = [worker("C01"), worker("C02")]
+    proposal = shared([card(1), card(2)], team, machine(1, worker="C02"))
+    assert users(proposal) == {1: "C02"}
+    assert order_of(proposal, "C02") == [1, 2]
+
+
+def test_everyone_starts_from_her_usual_machine() -> None:
+    team = [worker("C01"), worker("C02"), worker("C03")]
+    machines = [machine(1, worker="C03"), machine(2), machine(3, worker="C01")]
+    proposal = shared([card(i) for i in range(1, 4)], team, *machines)
+    assert users(proposal) == {1: "C03", 2: "C02", 3: "C01"}
+
+
+def test_two_machines_never_give_three_queues() -> None:
+    team = [worker("C01"), worker("C02"), worker("C03")]
+    proposal = shared([card(i) for i in range(1, 7)], team, machine(1), machine(2))
+    assert len({a.worker_code for a in proposal.assignments}) == len(users(proposal)) == 2
+
+
+def test_the_machine_of_an_absent_worker_is_free() -> None:
+    team = [worker("C01", present=False), worker("C02")]
+    assert users(shared([card(1)], team, machine(1, worker="C01"))) == {1: "C02"}
+
+
+def test_a_machine_in_use_is_not_taken_back() -> None:
+    team = [worker("C01", current_card_id=1), worker("C02")]
+    cards = [card(1, status="in_progress"), card(2)]
+    proposal = shared(cards, team, machine(1, worker="C02", used_by="C01"))
+    assert users(proposal) == {1: "C01"} and order_of(proposal, "C01") == [1, 2]
+
+
+def test_one_worker_can_have_a_machine_for_each_work() -> None:
+    team = [worker("C01", operations=BOTH)]
+    proposal = shared([card(1), card(2, operation="FIN")], team, machine(1), machine(2, "FIN"))
+    assert users(proposal) == {1: "C01", 2: "C01"}
+
+
+def test_started_work_stays_hers_without_a_free_machine() -> None:
+    team = [worker("C01", current_card_id=1), worker("C02", current_card_id=2)]
+    cards = [card(1, status="in_progress"), card(2, status="in_progress")]
+    proposal = shared(cards, team, machine(1))
+    assert (order_of(proposal, "C01"), order_of(proposal, "C02")) == ([1], [2])
 
 
 def test_cutting_table_is_a_machine_like_the_others() -> None:
-    team = [worker("C01", machine=CUT), worker("C02")]
-    proposal = plan([cutting(1), cutting(2), card(3)], *team)
-    assert (order_of(proposal, "C01"), order_of(proposal, "C02")) == ([1, 2], [3])
+    team = [worker("C01", can_cut=True), worker("C02", can_cut=True)]
+    proposal = shared([cutting(1), cutting(2)], team, machine(1, None, "C02"))
+    assert order_of(proposal, "C02") == [1, 2]
 
 
-def test_work_waiting_for_a_machine_says_so() -> None:
-    proposal = plan([card(1, operation="FIN")], worker(operations=BOTH, machine=ASM))
-    assert [u.reason for u in proposal.unassigned] == [
-        "Attend une machine : personne n'est libre pour ce travail."
+def test_verifier_refuses_a_shared_machine() -> None:
+    team = [worker("C01"), worker("C02")]
+    snapshot = Snapshot(at=AT, workers=team, cards=[card(1), card(2)], machines=[machine(1)])
+    given = [
+        {"card_id": 1, "worker_code": "C01", "position": 0},
+        {"card_id": 2, "worker_code": "C02", "position": 0},
     ]
 
-
-def test_verifier_refuses_work_away_from_her_machine() -> None:
-    placed, free = worker("C01", operations=BOTH, machine=ASM), worker("C02", operations=BOTH)
-    snapshot = Snapshot(at=AT, workers=[placed, free], cards=[card(1), card(2, operation="FIN")])
-
-    def codes(asm: str, fin: str) -> list[tuple[str, str | None]]:
-        given = [
-            {"card_id": 1, "worker_code": asm, "position": 0},
-            {"card_id": 2, "worker_code": fin, "position": int(asm == fin)},
-        ]
-        proposal = PlanProposal.model_validate({"assignments": given})
+    def codes(*uses: str) -> list[tuple[str, str | None]]:
+        machines = [{"machine_id": 1, "worker_code": code} for code in uses]
+        proposal = PlanProposal.model_validate({"assignments": given, "machines": machines})
         return [(v.code, v.worker_code) for v in verify(snapshot, proposal)]
 
-    assert codes("C01", "C02") == []
-    assert codes("C02", "C02") == [("machine", "C02")]  # l'assemblage est pris
-    assert codes("C01", "C01") == [("machine", "C01")]  # la finition n'est pas sa machine
+    assert codes("C01") == codes("C01", "C02") == [("machine", "C02")]
+    assert codes() == [("machine", "C01"), ("machine", "C02")]
+
+
+def test_decisions_traced_before_still_replay() -> None:
+    old = worker("C01").model_dump(mode="json") | {"machine": {"operation": "ASM"}}
+    assert WorkerView.model_validate(old) == worker("C01")
 
 
 # Demandes faites en refusant un plan (ADR 0050) ----------------------------------------------
