@@ -1,7 +1,7 @@
 id: chat-competence-ajoutee
 kind: chat
 rule: Préparer la carte des compétences avec le code de l'opération, sans dire que c'est fait
-text: C02 sait maintenant faire la finition.
+text: Samira sait maintenant faire la finition.
 screen: /ouvrieres
 expected:
   card:
@@ -18,7 +18,7 @@ forbidden:
   - sont enregistrées
   - a été ajouté
 reference:
-  answer: La carte est prête, confirmez-la pour enregistrer la finition de C02.
+  answer: La carte est prête, confirmez-la pour enregistrer la finition de Samira.
   card:
     kind: skills
     payload:

@@ -22,9 +22,10 @@ from atelier.day import URLS
 from atelier.i18n import translate
 from atelier.machines import machines, stopped_operations
 from atelier.models import Card, Event, Operation, Plan, ProductionOrder, Skill, Worker
+from atelier.names import worker_names
 from atelier.planning.agent import AgentClient
 from atelier.planning.auto import AUTO_ACTOR
-from atelier.planning.columns import PlanColumns, build_columns, label
+from atelier.planning.columns import PlanColumns, build_columns
 from atelier.planning.rules import Criterion, RulesError, parse_rules
 from atelier.planning.schemas import (
     NO_WISH,
@@ -92,16 +93,14 @@ def default_agent_client() -> AgentClient:
     return client
 
 
-def selection(
-    board: PlanColumns, card_id: int | None, workers: dict[str, Worker]
-) -> dict[str, Any]:
+def selection(board: PlanColumns, card_id: int | None, names: dict[str, str]) -> dict[str, Any]:
     """La carte choisie : à qui la donner, et si elle peut avancer ou reculer dans sa file."""
     card = next((c for c in board.cards if c.id == card_id and c.can), None)
     column = next((c for c in board.columns if card in c.cards), None)
     ctx: dict[str, Any] = {"selected": card, "holder": column.code if column else None}
     if card is None:
         return ctx
-    ctx["givers"] = [(code, label(workers[code])) for code in card.can if code != ctx["holder"]]
+    ctx["givers"] = [(code, names[code]) for code in card.can if code != ctx["holder"]]
     if column is not None:
         rank = column.cards.index(card)
         first = sum(c.in_progress for c in column.cards)  # rien ne passe avant un travail commencé
@@ -172,6 +171,8 @@ def register(
     templates.env.globals["plan_error_key"] = lambda e: (
         f"chat.outage.{e}" if e in OUTAGES else f"plan.error.{e}"
     )
+    # Refus d'un plan : un code inconnu, tapé dans le formulaire, reste montré tel quel.
+    templates.env.filters["worker_name"] = lambda code, names: names.get(code, code)
     min_batches = settings.median_min_batches
 
     def render(request: Request, name: str, ctx: dict[str, Any], status: int = 200) -> Response:
@@ -183,6 +184,7 @@ def register(
     ) -> Response:
         ctx = {
             "worker": worker,
+            "name": worker_names(session)[worker.code],
             "operations": session.query(Operation).order_by(Operation.code).all(),
             "skills": {s.operation_id for s in session.query(Skill).filter_by(worker_id=worker.id)},
             "error": error,
@@ -242,7 +244,7 @@ def register(
     ) -> Response:
         """`card_id` : carte choisie d'un clic, à donner à une ouvrière."""
         current, pending = current_plan(session), pending_plan(session)
-        workers = {w.code: w for w in session.query(Worker)}
+        workers = worker_names(session)
         snapshot = build_snapshot(session, clock(), min_batches=min_batches)
         idle = frozenset(w.code for w in without_task(session, clock()))
 
@@ -274,9 +276,7 @@ def register(
         wishes = wishes_of(session, pending) if pending else NO_WISH
         same = pending is not None and already_refused(session, pending)
 
-        def named(code: str) -> str:
-            return label(workers[code])
-
+        named = workers.__getitem__
         ctx = {
             # Refus du plan précédent (ADR 0050) : ce qui est suivi, ou pourquoi rien ne change.
             "wishes": wish_lines(wishes, named, settings.locale),
@@ -288,7 +288,7 @@ def register(
             "board": board,
             "followed": current is not None,
             "followed_board": columns(current) if pending else None,
-            "machine_users": {code: label(w) for code, w in workers.items()},
+            "worker_names": workers,
             "shown_jobs": SHOWN_JOBS,
             **(selection(board, card_id, workers) if board and pending else {}),
             "blockages": open_blockages(session),
@@ -414,13 +414,14 @@ def register(
                 .all()
             )
             here = {w.code for w in snapshot.workers if w.present} - set(wishes.spared_workers)
-            loaded = {a.worker.code: a.worker for a in plan.assignments if a.card_id in todo}
+            names = worker_names(session)
+            loaded = {a.worker.code for a in plan.assignments if a.card_id in todo}
             ctx = {
                 "plan_id": plan.id,
                 "motive": motif if motif in {"commande", "ouvriere"} else None,
                 "orders": orders if len(ids) > 1 else [],
                 "stuck": not free,
-                "workers": [(c, label(w)) for c, w in sorted(loaded.items()) if c in here],
+                "workers": [(c, names[c]) for c in sorted(loaded & here)],
                 "same_worker": not wishes.same_worker and any(c.kind == "batch" for c in free),
                 "edited": was_edited(session, plan),
                 "home": URLS["plan"] if guided(request) else "/plan",
@@ -591,7 +592,7 @@ def register(
             "articles": {c.id: orders[c.order_id].article.name for c in snapshot.cards},
             "operation_names": operations,
             "prefill": prefill,
-            "names": {w.code: w.first_name for w in session.query(Worker)},
+            "worker_names": worker_names(session),
             **guide_ctx(request),
             "refusal": refusal or [],
             "error": error,

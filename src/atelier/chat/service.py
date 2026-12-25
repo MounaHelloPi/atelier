@@ -38,7 +38,6 @@ from atelier.chat.tools import (
     SheetDraft,
     ShipmentDraft,
     SkillsDraft,
-    article_request,
     incident_text,
     kind_of,
     launch_request,
@@ -55,7 +54,6 @@ from atelier.clock import to_local, workshop_day
 from atelier.db import trial
 from atelier.events import record_event
 from atelier.i18n import translate
-from atelier.machines import shown_name
 from atelier.models import (
     Article,
     Blockage,
@@ -74,7 +72,7 @@ from atelier.models import (
     Punch,
     Worker,
 )
-from atelier.names import contains_worker_name
+from atelier.names import worker_names
 from atelier.orders import (
     create_article,
     create_operation,
@@ -156,14 +154,12 @@ def _describe_screen(screen: str, locale: str) -> str:
 def add_message(
     session: Session, text: str, *, screen: str, at: datetime, actor: str
 ) -> ChatMessage:
-    """Refus avant tout envoi et sans rien enregistrer (ADR 0022)."""
+    """Refus avant tout envoi et sans rien enregistrer."""
     text = text.strip()
     if not text:
         raise ChatError("chat.error.empty")
     if len(text) > MAX_TEXT:
         raise ChatError("chat.error.too_long")
-    if contains_worker_name(session, text):
-        raise ChatError("chat.error.name")
     message = ChatMessage(at=at, author=ChatAuthor.OWNER, text=text, screen=screen)
     session.add(message)
     session.flush()
@@ -197,7 +193,7 @@ def current_outage(session: Session) -> str | None:
     return last.outage if last else None
 
 
-def _card_note(card: ChatCard) -> str:
+def _card_note(card: ChatCard, names: dict[str, str]) -> str:
     state = {
         ChatCardStatus.PENDING: "en attente de confirmation",
         ChatCardStatus.CONFIRMED: "confirmée et enregistrée",
@@ -222,6 +218,9 @@ def _card_note(card: ChatCard) -> str:
     payload = card.payload
     if card.kind is ChatCardKind.CHANGES:  # sans le plan détaillé : get_plan le donne
         payload = {k: payload["result"][k] for k in ("facts", "effects")}
+    elif card.kind is ChatCardKind.SKILLS:
+        payload = {k: v for k, v in payload.items() if k != "worker_code"}
+        payload = {"worker": names.get(card.payload["worker_code"]), **payload}
     note = f"Carte n° {card.id}, {kind} {json.dumps(payload, ensure_ascii=False)} : {state}."
     if card.order_id is not None:
         note += f" C'est l'ordre n° {card.order_id}."
@@ -234,7 +233,7 @@ def conversation(
     session: Session, message: ChatMessage, *, at: datetime, locale: str
 ) -> list[dict[str, Any]]:
     """Derniers échanges envoyés au modèle, en texte. Un message refusé par le modèle n'est pas
-    renvoyé, ni un ancien message qui contient le prénom d'une ouvrière ajoutée depuis."""
+    renvoyé."""
     rows = (
         session.query(ChatMessage)
         .filter(ChatMessage.id < message.id)
@@ -242,20 +241,15 @@ def conversation(
         .limit(HISTORY - 1)
         .all()
     )[::-1]
+    names = worker_names(session)
     entries: list[dict[str, Any]] = []
     for row in rows:
-        if row.outage == "refusal" or contains_worker_name(session, row.text):
+        if row.outage == "refusal":
             continue
         role = "user" if row.author is ChatAuthor.OWNER else "assistant"
         if row.text:
             entries.append({"role": role, "content": row.text})
-        # La description d'un imprévu est du texte libre : même contrôle que les messages.
-        notes = [_card_note(c) for c in row.cards]
-        entries += [
-            {"role": "user", "content": note}
-            for note in notes
-            if not contains_worker_name(session, note)
-        ]
+        entries += [{"role": "user", "content": _card_note(c, names)} for c in row.cards]
     entries = entries[-(HISTORY - 1) :]
     while entries and entries[0]["role"] != "user":
         entries.pop(0)
@@ -278,7 +272,7 @@ def conversation(
 
 def _facts_since(session: Session, message_id: int) -> list[str]:
     """Ce qui a changé par formulaire ou au pointage depuis le premier message envoyé (ADR 0039).
-    Sans cela, l'agent croit encore en panne une machine réparée. Des codes, aucun prénom."""
+    Sans cela, l'agent croit encore en panne une machine réparée."""
     start = (
         session.query(Event.id)
         .filter_by(kind="chat.message", entity="chat", entity_id=message_id)
@@ -294,6 +288,10 @@ def _facts_since(session: Session, message_id: int) -> list[str]:
     return [fact for e in reversed(events) if (fact := _FACTS[e.kind](session, e)) is not None]
 
 
+def _who(session: Session, code: str) -> str:
+    return worker_names(session).get(code, code)
+
+
 def _punch_fact(session: Session, event: Event) -> str | None:
     label = {
         "arrival": "arrivée",
@@ -304,7 +302,7 @@ def _punch_fact(session: Session, event: Event) -> str | None:
     punch = session.get(Punch, event.entity_id)
     if label is None or punch is None:
         return None
-    return f"{session.get_one(Worker, punch.worker_id).code} : {label}"
+    return f"{_who(session, session.get_one(Worker, punch.worker_id).code)} : {label}"
 
 
 def _correction_fact(session: Session, event: Event) -> str | None:
@@ -324,8 +322,9 @@ def _blockage_fact(session: Session, event: Event) -> str:
 
 
 def _machine_fact(session: Session, event: Event) -> str:
-    name = shown_name(session, session.get_one(Machine, event.entity_id))
-    worker = (event.payload or {}).get("worker")
+    name = session.get_one(Machine, event.entity_id).name
+    code = (event.payload or {}).get("worker")
+    worker = _who(session, code) if code else None
     state = {
         "machine.down": f"en panne, {worker} n'y travaille plus" if worker else "en panne",
         "machine.running": "en marche",
@@ -356,8 +355,8 @@ _FACTS: dict[str, Callable[[Session, Event], str | None]] = {
     "machine.removed": _machine_fact,
     "machine.placed": _machine_fact,
     "machine.freed": _machine_fact,
-    "plan.released": lambda _, event: (
-        f"panne : les lots de {event.payload['worker']} sont de nouveau à faire"
+    "plan.released": lambda session, event: (
+        f"panne : les lots de {_who(session, event.payload['worker'])} sont de nouveau à faire"
     ),
     "order.urgency_changed": _urgency_fact,
     "order.status_changed": _order_fact,
@@ -509,7 +508,7 @@ def confirm_card(
             put_urgent_first(session, workshop_day(at), order.id, actor=actor)
         order_id = order.id
     elif isinstance(draft, IncidentDraft):
-        text = incident_text(session, draft)
+        text = incident_text(draft)
         incident_id = report_described_incident(session, text, at=at, actor=actor).id
     elif isinstance(draft, SkillsDraft):
         worker, operation_ids, can_cut = skills_request(session, draft)
@@ -518,7 +517,6 @@ def confirm_card(
         operation_request(session, draft)
         create_operation(session, draft.code, draft.name, actor=actor)
     elif isinstance(draft, ArticleDraft):
-        article_request(session, draft)
         create_article(session, draft.name, actor=actor)
     elif isinstance(draft, SheetDraft):
         article, instructions, steps = sheet_request(session, draft)
@@ -671,7 +669,7 @@ class CardView:
     text: str = ""
     plan: PlanView | None = None  # seulement tant que le plan attend
     error: dict[str, Any] | None = None
-    worker: str = ""  # compétences : « code prénom », pour la propriétaire seulement
+    worker: str = ""  # compétences : prénom
     worker_id: int | None = None
     added: str = ""  # noms des opérations
     removed: str = ""
@@ -703,16 +701,18 @@ class ChatView:
     messages: list[MessageView]
     outage: str | None
     waiting: bool  # message sans réponse ni panne : réponse en route
+    worker_names: dict[str, str]
 
 
 def _plan_view(session: Session, plan: Plan) -> PlanView:
     followed = current_plan(session)  # sans plan suivi, tout est nouveau : rien à signaler
     changed = {c.card_id for c in plan_changes(followed, plan)} if followed else set()
+    names = worker_names(session)
     queues: dict[str, list[PlanLine]] = {}
     for a in sorted(plan.assignments, key=lambda a: (a.worker.code, a.position)):
         operation = a.card.operation.code if a.card.operation else None
         line = PlanLine(a.card_id, operation, a.card_id in changed)
-        queues.setdefault(f"{a.worker.code} {a.worker.first_name}", []).append(line)
+        queues.setdefault(names[a.worker.code], []).append(line)
     return PlanView(plan.id, list(queues.items()), list(plan.unassigned), list(plan.alerts))
 
 
@@ -720,11 +720,11 @@ def _card_view(session: Session, card: ChatCard) -> CardView:
     draft = DRAFTS[card.kind].model_validate(card.payload)
     kind, status = card.kind.value, card.status.value
     if isinstance(draft, ChangesDraft):
-        names = {w.code: w.first_name for w in session.query(Worker)}
+        names = worker_names(session)
         queues: dict[str, list[LotLine]] = {}
         for line in draft.result.assigned:
             code = line.worker_code or ""
-            queues.setdefault(f"{code} {names.get(code, '')}".strip(), []).append(line)
+            queues.setdefault(names.get(code, code), []).append(line)
         return CardView(
             card.id,
             kind,
@@ -806,7 +806,7 @@ def _card_view(session: Session, card: ChatCard) -> CardView:
             kind,
             status,
             error=card.error,
-            worker=f"{worker.code} {worker.first_name}" if worker else draft.worker_code,
+            worker=worker_names(session).get(draft.worker_code, draft.worker_code),
             worker_id=worker.id if worker else None,
             added=", ".join(names.get(c, c) for c in draft.add_operations),
             removed=", ".join(names.get(c, c) for c in draft.remove_operations),
@@ -853,4 +853,5 @@ def build_chat(session: Session) -> ChatView:
         ],
         outage=last.outage if last else None,
         waiting=last is not None and last.outage is None,
+        worker_names=worker_names(session),
     )

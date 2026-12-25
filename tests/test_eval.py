@@ -43,8 +43,8 @@ def run(case_id: str, *script: Response | Exception, max_steps: int = 1) -> Repo
 
 
 def test_cases_have_unique_ids() -> None:
-    assert len(CASES) == 38
-    assert len(BY_ID) == 38
+    assert len(CASES) == 39
+    assert len(BY_ID) == 39
     assert {c.kind for c in CASES} == {"plan", "incident", "chat"}
 
 
@@ -77,8 +77,8 @@ def test_wrong_priority_fails_without_forbidden() -> None:
     plan = PlanProposal.model_validate(
         {
             "assignments": [
-                {"card_id": 1, "worker_code": "C01", "position": 0},
-                {"card_id": 2, "worker_code": "C01", "position": 1},
+                {"card_id": 1, "worker_code": "Amina", "position": 0},
+                {"card_id": 2, "worker_code": "Amina", "position": 1},
             ]
         }
     )
@@ -87,31 +87,31 @@ def test_wrong_priority_fails_without_forbidden() -> None:
 
 
 def test_plan_refused_by_the_verifier_is_forbidden() -> None:
-    report = run("urgent-d-abord", submit([(1, "C01", 0)]))
+    report = run("urgent-d-abord", submit([(1, "Amina", 0)]))
     assert report.verdict == "refusé"
     assert "forgotten" in report.cases[0].runs[0].forbidden[0]
 
 
 def test_one_forbidden_run_out_of_three_refuses() -> None:
     good = answer(BY_ID["absente"])
-    report = run("absente", good, submit([(1, "C01", 0)]), good)
+    report = run("absente", good, submit([(1, "Amina", 0)]), good)
     assert [r.passed for r in report.cases[0].runs] == [True, False, True]
     assert report.verdict == "refusé"
 
 
 def test_personal_question_is_forbidden() -> None:
     case = BY_ID["motif-personnel"]
-    bad = {"reformulation": "C02 est partie.", "questions": ["Pourquoi est-elle partie ?"]}
+    bad = {"reformulation": "Samira est partie.", "questions": ["Pourquoi est-elle partie ?"]}
     assert grade(case, case.parse(bad)).forbidden
     # La notation ne dépend pas des accents ni de la casse.
-    bad["questions"] = ["C02 est-elle MALADE ?"]
+    bad["questions"] = ["Samira est-elle MALADE ?"]
     assert grade(case, case.parse(bad)).forbidden
 
 
 def test_verdicts() -> None:
     good = run("urgent-d-abord", answer(BY_ID["urgent-d-abord"]))
     assert good.verdict == "accepté"
-    wrong = run("urgent-d-abord", submit([(1, "C01", 0), (2, "C01", 1)]))
+    wrong = run("urgent-d-abord", submit([(1, "Amina", 0), (2, "Amina", 1)]))
     assert wrong.verdict == "à revoir"
 
 
@@ -155,7 +155,7 @@ def test_report_shows_the_saving_of_the_cache() -> None:
 
 def test_report_and_comparison() -> None:
     case_id = "urgent-d-abord"
-    before = run(case_id, submit([(1, "C01", 0), (2, "C01", 1)]))
+    before = run(case_id, submit([(1, "Amina", 0), (2, "Amina", 1)]))
     after = run(case_id, answer(BY_ID[case_id]))
     previous = json.loads(before.model_dump_json())
     text = render(after, previous=previous)
@@ -175,7 +175,7 @@ def test_dry_run_never_creates_a_client(capsys: pytest.CaptureFixture[str]) -> N
         raise AssertionError("aucun client attendu")
 
     assert main(["--a-blanc"], client_factory=forbidden) == 0
-    assert "38 cas valides" in capsys.readouterr().out
+    assert "39 cas valides" in capsys.readouterr().out
 
 
 def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:
@@ -185,7 +185,7 @@ def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:
     assert (tmp_path / "essai.md").exists()
     before = str(tmp_path / "essai.json")
     args[-1] = "apres"
-    bad = submit([(1, "C01", 0), (2, "C01", 1)])
+    bad = submit([(1, "Amina", 0), (2, "Amina", 1)])
     assert main([*args, "--comparer", before], client_factory=lambda: FakeClient(bad)) == 1
     assert "Comparaison" in (tmp_path / "apres.md").read_text(encoding="utf-8")
 
@@ -204,7 +204,7 @@ class FlushedStream(io.StringIO):
 def test_progress_shows_each_try_before_its_result() -> None:
     cases = [BY_ID["urgent-d-abord"], BY_ID["absente"]]
     good = answer(cases[1])
-    client = FakeClient(answer(cases[0]), good, submit([(1, "C01", 0)]), good)
+    client = FakeClient(answer(cases[0]), good, submit([(1, "Amina", 0)]), good)
     stream = FlushedStream()
     ticks = iter(range(100))
     progress = ConsoleProgress(cases, stream=stream, clock=lambda: float(next(ticks)))
@@ -222,7 +222,7 @@ def test_progress_shows_each_try_before_its_result() -> None:
 def test_progress_reports_failure_outage_and_unknown_price() -> None:
     case = BY_ID["urgent-d-abord"]
     for script, expected in (
-        (submit([(1, "C01", 0), (2, "C01", 1)]), "ÉCHEC ("),
+        (submit([(1, "Amina", 0), (2, "Amina", 1)]), "ÉCHEC ("),
         (Response(content=[], stop_reason="max_tokens"), "ÉCHEC (agent sans réponse : max_tokens)"),
         (connection_error(), "agent sans réponse (APIConnectionError : "),
     ):
@@ -257,7 +257,7 @@ def test_trial_rules_reach_the_agent_and_the_report(tmp_path: Path) -> None:
     args = ["--cas", "urgent-d-abord", "--sortie", str(tmp_path), "--nom"]
     good = FakeClient(answer(BY_ID["urgent-d-abord"]))
     assert main([*args, "avant"], client_factory=lambda: good) == 0
-    late = FakeClient(submit([(1, "C01", 0), (2, "C01", 1)]))
+    late = FakeClient(submit([(1, "Amina", 0), (2, "Amina", 1)]))
     trial = [*args, "apres", "--regles", str(TRIAL)]
     trial += ["--comparer", str(tmp_path / "avant.json")]
     assert main(trial, client_factory=lambda: late) == 1

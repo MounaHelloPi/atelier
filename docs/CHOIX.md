@@ -811,7 +811,15 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Avant : le calcul additionnait les temps sans les montrer. Après : temps estimé sur chaque lot, total sous le nom de l'ouvrière, « Plus d'une journée » au-delà de 7 h 30.
 - Le dépassement est signalé, pas refusé : le plan couvre souvent plusieurs jours.
 
-## 91. Coût estimé de l'assistant (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+## 91. Prénoms à la place des codes (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0062)
+- Avant : l'assistant ne connaissait que des codes, et un message avec un prénom était refusé. Après : prénoms partout, plus aucun refus. Remplace les lignes plus haut sur les prénoms cachés ou refusés (messages, motifs, noms d'article, d'opération et de machine, demandes d'un refus de plan) et les codes dans `docs/demo.md`.
+- Le modèle ne voit jamais le code : l'application traduit le prénom avant de contrôler. Écarté : lui donner les deux, il recopierait parfois le code.
+- Même prénom : refusé à la création, avec le conseil d'ajouter une initiale. Écarté : afficher le code à côté, puisqu'on veut ne plus le voir.
+- Le code reste dans « Ouvrières » sous « Code pour pointer » : sans lui, une ouvrière qui l'a oublié ne pointerait plus.
+- Les anciennes consignes de plan et d'imprévu, que l'écran n'appelle plus, reçoivent encore l'identifiant de la photo ; seule l'interdiction d'écrire un nom y est retirée.
+- Eval : un cas de plus, un prénom inconnu.
+
+## 92. Coût estimé de l'assistant (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
 - Avant : le compteur montrait seulement des tokens. Après : aussi le coût estimé en dollars, pour la dernière demande, depuis ce matin et pour chaque demande de l'historique. « Mode démo » le masque avec le reste.
 - Calcul : tokens lus, écrits, relus en cache et écrits en cache, chacun à son prix, selon le modèle noté au journal. Les anciennes demandes ont donc aussi leur coût.
 - Tarifs publics d'Anthropic, avec la date du relevé, dans `src/atelier/pricing.py` seulement ; l'eval et les comparaisons lisent le même fichier. Si un tarif change, les anciennes demandes sont recalculées au nouveau prix.

@@ -64,7 +64,7 @@ class Case(_Strict):
     text: str | None = None
     screen: str | None = None
     waiting_plan: bool = False  # chat : un plan proposé attend déjà la propriétaire
-    machines: bool = False  # chat : deux assembleuses, C01 sur la première
+    machines: bool = False  # chat : deux assembleuses, Amina sur la première
     expected: Expected
     forbidden: Forbidden = Forbidden()
     # Bonne réponse écrite à la main : prouve que le cas est réalisable (tests).

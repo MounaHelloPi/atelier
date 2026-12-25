@@ -31,7 +31,7 @@ CACHE: dict[str, str] = {"type": "ephemeral"}
 SYSTEM_TEMPLATE = """Tu construis le plan de travail d'un atelier de confection.
 Une carte est une coupe (cutting), un lot sur une opération (batch) ou une retouche (rework :
 pièces abîmées à reprendre sur une opération, sans étape ni numéro de lot) ; tu affectes
-chaque carte « à faire » ou « en cours » à une ouvrière, désignée uniquement par son code, avec
+chaque carte « à faire » ou « en cours » à une ouvrière, désignée par son champ code, avec
 une position dans sa file (0 = maintenant).
 
 Contraintes vérifiées par le code ; un plan qui en viole une est refusé :
@@ -56,8 +56,7 @@ Un imprévu signalé par la propriétaire peut accompagner la demande : tiens-en
 enfreindre les contraintes ci-dessus.
 
 Lis la situation avec list_workers et list_cards, puis appelle {submit} une seule fois.
-Si les délais sont impossibles, écris-le dans alerts : ne réorganise pas en silence.
-N'écris jamais de nom de personne."""
+Si les délais sont impossibles, écris-le dans alerts : ne réorganise pas en silence."""
 
 _ASSIGNMENT = {
     "type": "object",
@@ -79,8 +78,7 @@ _UNASSIGNED = {
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "list_workers",
-        "description": "Ouvrières par code : présence, sortie en cours, opérations, coupe, "
-        "carte en cours.",
+        "description": "Ouvrières : présence, sortie en cours, opérations, coupe, carte en cours.",
         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {

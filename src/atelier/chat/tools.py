@@ -1,4 +1,4 @@
-"""Outils du chat (ADR 0025). Lecture : réponse tout de suite, sans prénom. Proposition :
+"""Outils du chat (ADR 0025). Lecture : réponse tout de suite. Proposition :
 aucune donnée de l'atelier ne change, le code contrôle puis prépare une carte de confirmation.
 """
 
@@ -23,7 +23,7 @@ from atelier.cutting import CuttingRefusedError, propose_batch_sizes, record_cut
 from atelier.db import trial
 from atelier.home import order_decision
 from atelier.i18n import translate
-from atelier.machines import knows_work, machines, shown_name
+from atelier.machines import knows_work, machines
 from atelier.models import (
     CLOSED_ORDERS,
     Article,
@@ -40,7 +40,7 @@ from atelier.models import (
     Skill,
     Worker,
 )
-from atelier.names import contains_worker_name
+from atelier.names import codes_named, worker_names
 from atelier.orders import StepInput, get_tech_sheet, verify_quantities
 from atelier.planning.incidents import IncidentError, check_text
 from atelier.planning.schemas import CODE_ONLY, NO_WISH, Wishes
@@ -245,10 +245,10 @@ def launch_request(session: Session, draft: LaunchDraft) -> ProductionOrder:
     return order
 
 
-def incident_text(session: Session, draft: IncidentDraft) -> str:
-    """Mêmes contrôles que l'écran des imprévus : texte présent, pas trop long, sans prénom."""
+def incident_text(draft: IncidentDraft) -> str:
+    """Mêmes contrôles que l'écran des imprévus : texte présent, pas trop long."""
     try:
-        return check_text(session, draft.description, required=True)
+        return check_text(draft.description, required=True)
     except IncidentError as err:
         raise CardRefusedError(err.key) from err
 
@@ -280,20 +280,9 @@ def skills_request(session: Session, draft: SkillsDraft) -> tuple[Worker, set[in
     return worker, after, can_cut
 
 
-def _no_first_name(session: Session, text: str) -> None:
-    """Un texte enregistré par l'agent ne contient aucun prénom d'ouvrière (ADR 0022)."""
-    if contains_worker_name(session, text):
-        raise CardRefusedError("chat.card.error.name")
-
-
 def operation_request(session: Session, draft: OperationDraft) -> None:
     if session.query(Operation).filter_by(code=draft.code).first() is not None:
         raise CardRefusedError("chat.card.error.operation_exists", code=draft.code)
-    _no_first_name(session, draft.name)
-
-
-def article_request(session: Session, draft: ArticleDraft) -> None:
-    _no_first_name(session, draft.name)
 
 
 def sheet_request(session: Session, draft: SheetDraft) -> tuple[Article, str, list[StepInput]]:
@@ -312,7 +301,6 @@ def sheet_request(session: Session, draft: SheetDraft) -> tuple[Article, str, li
         instructions = sheet.instructions if sheet else ""
     else:
         instructions = draft.instructions.strip()
-        _no_first_name(session, instructions)
     steps = [
         StepInput(operation_id=ids[s.operation], estimated_seconds_per_piece=s.seconds_per_piece)
         for s in draft.steps
@@ -363,6 +351,37 @@ def validate_shipment_of(
     return order
 
 
+def _with_codes(session: Session, payload: dict[str, Any]) -> dict[str, Any]:
+    """L'assistant désigne une ouvrière par son prénom ; le brouillon garde son code. Une valeur
+    d'un autre type est laissée à Pydantic, qui la refuse."""
+    names = worker_names(session)
+
+    def code(value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        found = codes_named(names, value)
+        if not found:
+            raise CardRefusedError("chat.card.error.unknown_worker", worker=value)
+        if len(found) > 1:
+            raise CardRefusedError(
+                "chat.card.error.same_name", workers=", ".join(names[c] for c in found)
+            )
+        return found[0]
+
+    def coded(item: Any) -> Any:
+        if not isinstance(item, dict) or "worker" not in item:
+            return item
+        rest = {key: value for key, value in item.items() if key != "worker"}
+        return {**rest, "worker_code": code(item["worker"])}
+
+    payload = coded(payload)
+    if isinstance(changes := payload.get("changes"), list):
+        payload = {**payload, "changes": [coded(change) for change in changes]}
+    if isinstance(spared := payload.get("spared_workers"), list):
+        payload = {**payload, "spared_workers": [code(worker) for worker in spared]}
+    return payload
+
+
 class ChatToolbox:
     """Outils d'un message. `draft` est la proposition acceptée par le code, `plan_request` le
     plan à demander ou à refuser ensuite : au plus un des deux."""
@@ -402,6 +421,7 @@ class ChatToolbox:
             if name in self._reads:
                 return json.dumps(self._reads[name](session), ensure_ascii=False), False
             try:
+                payload = _with_codes(session, payload)
                 if name == "propose_order":
                     return self._propose(session, OrderDraft.model_validate(payload))
                 if name == "propose_launch":
@@ -464,7 +484,9 @@ class ChatToolbox:
         if orders:
             raise CardRefusedError("chat.refusal.error.order", orders=", ".join(map(str, orders)))
         if workers:
-            raise CardRefusedError("chat.refusal.error.worker", workers=", ".join(workers))
+            names = worker_names(session)
+            shown = ", ".join(names.get(code, code) for code in workers)
+            raise CardRefusedError("chat.refusal.error.worker", workers=shown)
         if was_edited(session, plan):
             raise CardRefusedError("chat.refusal.error.edited")
         self.plan_request = PlanRefusal(plan_id=plan.id, wish=wish)
@@ -509,13 +531,11 @@ class ChatToolbox:
         elif isinstance(draft, LaunchDraft):
             launch_request(session, draft)
         elif isinstance(draft, IncidentDraft):
-            incident_text(session, draft)
+            incident_text(draft)
         elif isinstance(draft, SkillsDraft):
             skills_request(session, draft)
         elif isinstance(draft, OperationDraft):
             operation_request(session, draft)
-        elif isinstance(draft, ArticleDraft):
-            article_request(session, draft)
         elif isinstance(draft, SheetDraft):
             sheet_request(session, draft)
         elif isinstance(draft, CutDraft):
@@ -526,24 +546,26 @@ class ChatToolbox:
         elif isinstance(draft, ShipmentDraft):
             with trial(session):  # sans appel à la boutique
                 validate_shipment_of(session, draft, actor="chat", choice=ShipmentChoice.ALL)
-        else:
+        elif isinstance(draft, PlanDraft):
             waiting_plan(session, draft)
         self.draft = draft
         return "Carte préparée, pas encore enregistrée : la propriétaire doit la confirmer.", False
 
     # Lecture ----------------------------------------------------------------------------
-    def _name(self, session: Session, article: Article) -> str | None:
-        """Nom d'article, sauf s'il contient un prénom d'ouvrière (ADR 0022)."""
-        return None if contains_worker_name(session, article.name) else article.name
-
     def _snapshot(self, session: Session) -> dict[str, Any]:
+        """Photo de l'atelier, chaque ouvrière sous son prénom (ADR 0062)."""
         snapshot = build_snapshot(session, self._at, min_batches=self._min_batches)
         # Ces champs ne servent qu'au planificateur en code : des tokens pour rien ici.
         code_only = {
             "cards": {"__all__": set(CODE_ONLY)},
             "chosen": True,
         }
-        return snapshot.model_dump(mode="json", exclude=code_only)
+        data = snapshot.model_dump(mode="json", exclude=code_only)
+        names = worker_names(session)
+        data["workers"] = [{"name": names[w.pop("code")], **w} for w in data["workers"]]
+        for card in data["cards"]:
+            card["held_by"] = names.get(card["held_by"])
+        return data
 
     def _articles(self, session: Session) -> list[dict[str, Any]]:
         rows = []
@@ -552,7 +574,7 @@ class ChatToolbox:
             rows.append(
                 {
                     "article_id": article.id,
-                    "name": self._name(session, article),
+                    "name": article.name,
                     "known_skus": sorted(v.sku for v in article.variants),
                     "operations": [s.operation.code for s in sheet.steps] if sheet else [],
                     "seconds_per_piece": (
@@ -572,18 +594,19 @@ class ChatToolbox:
         team = session.query(Worker).filter_by(active=True).order_by(Worker.code).all()
         cutting = translate(self._locale, "plan.cutting")
         plan = current_plan(session)
-        today = {use.machine_id: use.worker.code for use in (plan.machines if plan else [])}
+        names = worker_names(session)
+        today = {use.machine_id: names[use.worker.code] for use in (plan.machines if plan else [])}
         return [
             {
                 "machine_id": m.id,
-                "name": shown_name(session, m),
+                "name": m.name,
                 "operation": m.operation.code if m.operation else None,
                 "work": m.operation.name if m.operation else cutting,
                 "cutting": m.operation is None,
-                "able_worker_codes": [w.code for w in team if knows_work(session, w, m)],
+                "able_workers": [names[w.code] for w in team if knows_work(session, w, m)],
                 "down": m.down_since is not None,
-                "worker_code": m.worker.code if m.worker else None,
-                "worker_code_today": today.get(m.id),
+                "worker": names[m.worker.code] if m.worker else None,
+                "worker_today": today.get(m.id),
             }
             for m in machines(session)
         ]
@@ -600,7 +623,7 @@ class ChatToolbox:
             {
                 "card_id": card.id,
                 "order_id": card.order_id,
-                "article": self._name(session, card.order.article),
+                "article": card.order.article.name,
                 "sku": card.variant.sku if card.variant else None,
                 "ordered": card.quantity,
                 "finished": card.status is CardStatus.DONE,
@@ -622,7 +645,7 @@ class ChatToolbox:
                 {
                     "order_id": order.id,
                     "article_id": order.article_id,
-                    "article": self._name(session, order.article),
+                    "article": order.article.name,
                     "status": order.status.value,
                     "urgent": order.urgent,
                     "due_date": order.due_date.isoformat(),
@@ -637,9 +660,11 @@ class ChatToolbox:
         return rows
 
     def _plan(self, session: Session) -> dict[str, Any]:
+        names = worker_names(session)
+
         def rows(plan: Plan) -> list[dict[str, Any]]:
             return [
-                {"card_id": a.card_id, "worker_code": a.worker.code, "position": a.position}
+                {"card_id": a.card_id, "worker": names[a.worker.code], "position": a.position}
                 for a in plan.assignments
             ]
 

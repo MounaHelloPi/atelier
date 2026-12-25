@@ -1,5 +1,6 @@
 """Données de départ (ADR 0049) : une semaine fictive toujours identique."""
 
+import re
 from collections.abc import Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -36,7 +37,7 @@ from atelier.models import (
     Worker,
     utcnow,
 )
-from atelier.planning.service import current_plan, replay_decision
+from atelier.planning.service import current_plan, pending_plan, replay_decision
 from atelier.punching import exit_in_progress, is_present, operation_time
 from atelier.starting_data import DatabaseNotEmptyError, fill, main
 from tests.database import database_url
@@ -203,8 +204,20 @@ def test_every_screen_opens_and_the_ready_order_ships(demo_file: str) -> None:
     simulate(lambda: NOW)
     with TestClient(app) as client:
         login_owner(client)
-        for path in ("/", "/plan", "/machines", "/ordres", "/ouvrieres", "/grand-ecran"):
-            assert client.get(path).status_code == 200
+        client.post("/plan/proposer")
+        with app.state.session_factory() as s:
+            plan = pending_plan(s)
+            worker = s.query(Worker).filter_by(code="C01").one().id
+        assert plan is not None
+        screens = ["/", "/plan", "/plan/manuel", f"/plan/{plan.id}/refuser?motif=ouvriere"]
+        screens += ["/machines", "/ordres", "/grand-ecran", "/assistant", "/a-faire"]
+        screens += [f"/ouvrieres/{worker}/pointages", f"/ouvrieres/{worker}/competences"]
+        for path in (*screens, "/ouvrieres"):
+            page = client.get(path)
+            assert page.status_code == 200
+            shown = re.sub(r"<[^>]*>", " ", page.text)  # sans les identifiants des formulaires
+            # Le code ne se lit que dans « Ouvrières », pour le donner à celle qui l'a oublié.
+            assert bool(re.search(r"\bC0\d\b", shown)) == (path == "/ouvrieres"), path
         assert "15 janvier" in client.get("/").text
         ready = next(d for d in _home(app).decisions if d.kind == "ship")
         sent = client.post(f"{ready.url}/envois", follow_redirects=False)

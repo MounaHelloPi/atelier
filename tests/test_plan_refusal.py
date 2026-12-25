@@ -141,7 +141,7 @@ def test_a_wish_that_changes_nothing_explains_why(client: TestClient) -> None:
     refuse(client, before[0], ouvriere="A1")
     assert queues(client) == before[1]
     assert said(client, "plan.same")
-    assert said(client, "plan.same.worker", worker="Prénomun (A1)")
+    assert said(client, "plan.same.worker", worker="Prénomun")
 
 
 def test_wishes_add_up_then_stop_with_a_new_plan(client: TestClient) -> None:

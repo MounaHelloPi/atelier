@@ -251,6 +251,13 @@ def test_worker_added_with_a_new_skill_then_changed(client: TestClient) -> None:
         assert not s.query(Worker).one().can_cut and s.query(Skill).count() == 0
 
 
+def test_same_first_name_is_refused_with_the_reason(client: TestClient) -> None:
+    go(client, "/journee/equipe", ("code", "C01"), ("first_name", "Zoé"))
+    again = [("code", "C02"), ("first_name", "zoe")]
+    response = post(client, "/journee/equipe", *again)
+    assert response.status_code == 422 and says(response.text, "workers.error.same_name")
+
+
 def test_refused_worker_keeps_what_was_typed_and_writes_nothing(client: TestClient) -> None:
     response = post(
         client,

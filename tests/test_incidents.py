@@ -5,11 +5,9 @@ from datetime import date, datetime, timedelta
 import pytest
 from sqlalchemy.orm import Session
 
-from atelier.models import Event, Incident, IncidentStatus, Plan, PlanStatus, PunchKind, Worker
-from atelier.names import contains_worker_name
+from atelier.models import Event, IncidentStatus, Plan, PlanStatus, PunchKind, Worker
 from atelier.planning.incidents import (
     IncidentError,
-    NameInTextError,
     answer_and_plan,
     incomplete_days,
     mark_day_incomplete,
@@ -37,36 +35,6 @@ def _reading(questions: list[str] | None = None) -> Response:
         "questions": questions if questions is not None else ["Combien de temps durera la panne ?"],
     }
     return Response(content=[tool_use("submit_incident", payload)])
-
-
-# Prénoms ---------------------------------------------------------------------------
-@pytest.mark.parametrize(
-    "text",
-    [
-        "amel est malade",
-        "AMEL est malade",
-        "Hedia part plus tôt",  # sans accent
-        "Marie-Claire et A1 échangent leurs lots",
-        "marie claire absente",
-    ],
-)
-def test_worker_first_name_is_detected(session: Session, workers: None, text: str) -> None:
-    assert contains_worker_name(session, text)
-
-
-@pytest.mark.parametrize("text", ["A1 est malade", "Panne de la surjeteuse", "Marie absente"])
-def test_text_without_first_name_passes(session: Session, workers: None, text: str) -> None:
-    assert not contains_worker_name(session, text)
-
-
-def test_first_name_blocks_the_report_and_nothing_is_written(
-    session: Session, workers: None
-) -> None:
-    before = session.query(Event).count()
-    with pytest.raises(NameInTextError):
-        report_incident(session, "Amel est malade", at=T0, day_incomplete=False, actor="owner")
-    assert session.query(Incident).count() == 0
-    assert session.query(Event).count() == before
 
 
 def test_empty_text_is_refused(session: Session, workers: None) -> None:
@@ -150,14 +118,13 @@ def test_plan_needs_a_reading_first(session: Session, workers: None) -> None:
         answer_and_plan(session, FakeClient(submit([])), incident, "x", at=T0, actor="owner", **KW)
 
 
-def test_first_name_in_the_answer_blocks_the_plan(session: Session, workers: None) -> None:
-    incident = report_incident(session, "Surjeteuse", at=T0, day_incomplete=False, actor="owner")
+def test_first_names_go_to_the_agent(session: Session, workers: None) -> None:
+    text = "Amel dit que la surjeteuse est en panne"
+    incident = report_incident(session, text, at=T0, day_incomplete=False, actor="owner")
     read_incident(session, FakeClient(_reading()), incident, at=T0, **KW)
     client = FakeClient(submit([]))
-    with pytest.raises(NameInTextError):
-        answer_and_plan(session, client, incident, "Amel la répare", at=T0, actor="owner", **KW)
-    assert client.messages.calls == []
-    assert incident.answer is None
+    answer_and_plan(session, client, incident, "Amel la répare", at=T0, actor="owner", **KW)
+    assert "Amel la répare" in client.messages.sent_text()
 
 
 def test_plan_from_an_incident_is_still_checked(session: Session, workers: None) -> None:

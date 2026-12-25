@@ -9,7 +9,7 @@ qui s'affiche. Les ouvrières proposées pour une carte évitent les refus évid
 
 from dataclasses import dataclass, field
 
-from atelier.models import Card, CardKind, CardStatus, Plan, Worker
+from atelier.models import Card, CardKind, CardStatus, Plan
 from atelier.planning.moves import Board
 from atelier.planning.planner import WORKDAY_MINUTES, card_minutes
 from atelier.planning.schemas import CardView, PlannedCard, Snapshot
@@ -77,10 +77,6 @@ class PlanColumns:
         return [*self.unassigned, *self.not_chosen, *placed]
 
 
-def label(worker: Worker) -> str:
-    return f"{worker.first_name} ({worker.code})"
-
-
 def _queues(plan: Plan | None) -> dict[str, list[int]]:
     queues: dict[str, list[int]] = {}
     for a in sorted(plan.assignments, key=lambda a: a.position) if plan else []:
@@ -95,7 +91,7 @@ def _step(card: Card) -> int:
 def build_columns(
     plan: Plan,
     cards: dict[int, Card],
-    workers: dict[str, Worker],
+    workers: dict[str, str],
     snapshot: Snapshot,
     *,
     followed: Plan | None = None,
@@ -145,7 +141,7 @@ def build_columns(
             urgent=card.order.urgent,
             in_progress=card.status is CardStatus.IN_PROGRESS,
             done=card.status is CardStatus.DONE,
-            moved_from=label(workers[old]) if old is not None and old != code else None,
+            moved_from=workers[old] if old is not None and old != code else None,
             is_new=followed is not None and old is None and code is not None,
             reason=reason,
             can=can(views.get(card_id)),
@@ -159,7 +155,7 @@ def build_columns(
         columns.append(
             Column(
                 code=code,
-                worker=label(workers[code]),
+                worker=workers[code],
                 cards=[show(card_id, code) for card_id in queue],
                 idle=code in idle,
                 minutes=sum(card_minutes(views[c]) for c in queue if c in views),

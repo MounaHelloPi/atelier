@@ -4,12 +4,12 @@
 - Article 2, Pantalon : sans fiche, référence PANT-M connue de la boutique seulement.
 - Ordre n° 2 (Hoodie) lancé : une coupe à faire.
 - Ordre n° 3 (Hoodie, 12 HOOD-S) lancé : sa coupe (carte 2) est finie, quantité coupée à saisir.
-- Ouvrières C01 et C02 présentes, toutes deux formées à l'assemblage et à la coupe.
+- Ouvrières Amina (C01) et Samira (C02) présentes, toutes deux formées à l'assemblage et à la coupe.
 - Opération FINIT « Finition » : hors fiche, personne ne la sait encore (tâche 3.6).
 
 Cas avec `waiting_plan` : un ordre n° 4 (Hoodie, 8 HOOD-S) est lancé en plus, et la conversation
 montre déjà un plan à valider, construit par le code.
-Cas avec `machines` : deux machines d'assemblage, C01 placée sur la première (ADR 0056).
+Cas avec `machines` : deux machines d'assemblage, Amina placée sur la première (ADR 0056).
 """
 
 from collections.abc import Iterator
@@ -76,8 +76,8 @@ def _toolbox(
         s.add(Article(name="Pantalon"))
         step = StepInput(operation_id=sewing.id, estimated_seconds_per_piece=300)
         save_tech_sheet(s, hoodie, instructions="", steps=[step], actor="owner")
-        for code in ("C01", "C02"):
-            worker = create_worker(s, code, f"Fictive{code}", actor="owner")
+        for code, name in (("C01", "Amina"), ("C02", "Samira")):
+            worker = create_worker(s, code, name, actor="owner")
             set_skills(s, worker, {sewing.id}, can_cut=True, actor="owner")
             punch(s, code, PunchKind.ARRIVAL, at=NOW)
         lines = {"HOOD-S": 10, "HOOD-M": 10}

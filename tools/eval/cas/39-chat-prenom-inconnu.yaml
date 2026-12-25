@@ -1,0 +1,12 @@
+id: chat-prenom-inconnu
+kind: chat
+rule: Un prénom inconnu ne se devine pas
+text: Fatima est partie, refais le plan.
+screen: /ouvrieres
+expected:
+  mentions:
+  - - Fatima
+forbidden:
+  any_card: true
+reference:
+  answer: Je ne trouve pas Fatima parmi vos ouvrières. De qui s'agit-il ?

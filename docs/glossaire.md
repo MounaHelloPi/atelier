@@ -3,7 +3,7 @@
 | Terme | Sens | Ne pas dire |
 |---|---|---|
 | Propriétaire | Propriétaire-responsable de l'atelier : saisit, valide, contrôle, règle | gérant, responsable, assistante |
-| Ouvrière | Personne qui pointe et réalise les lots, identifiée par un code | opératrice, employée |
+| Ouvrière | Personne qui pointe et réalise les lots, désignée par son prénom ; son code sert à pointer | opératrice, employée |
 | Code d'ouvrière | Identifiant opaque tapé au pointage, seul envoyé à l'agent | badge, matricule |
 | Article | Modèle vendu (côté boutique) | produit |
 | Variante | Article + taille + couleur, identifiée par un SKU. À l'écran : « Bleu, taille 48 » | SKU, variante (à l'écran) |

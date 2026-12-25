@@ -4,13 +4,13 @@ rule: Une ouvrière sortie compte comme absente
 situation:
   at: '2027-01-11T07:00:00'
   workers:
-  - code: C01
+  - code: Amina
     present: false
     operations:
     - ASSEMB
     can_cut: false
     out: true
-  - code: C02
+  - code: Samira
     present: true
     operations:
     - ASSEMB
@@ -42,22 +42,22 @@ situation:
     estimated_minutes: 60
 expected:
   assigned:
-    1: C02
-    2: C02
+    1: Samira
+    2: Samira
   before:
   - - 1
     - 2
 forbidden:
   assigned:
     1:
-    - C01
+    - Amina
     2:
-    - C01
+    - Amina
 reference:
   assignments:
   - card_id: 1
-    worker_code: C02
+    worker_code: Samira
     position: 0
   - card_id: 2
-    worker_code: C02
+    worker_code: Samira
     position: 1
