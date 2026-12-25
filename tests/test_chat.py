@@ -231,7 +231,7 @@ def test_tools_and_instructions_are_cached_and_identical_every_turn(
 
 
 # Suivi ------------------------------
-def test_follow_up_reads_without_any_name(client: TestClient, script: Script) -> None:
+def test_follow_up_reads_first_names_not_codes(client: TestClient, script: Script) -> None:
     with db(client) as s:
         shop = FakeShop({"H-S": "active"})
         create_order(s, shop, s.get(Article, 1), {"H-S": 20}, date(2027, 1, 10), actor="owner")
@@ -243,8 +243,8 @@ def test_follow_up_reads_without_any_name(client: TestClient, script: Script) ->
     results = script.last.messages.calls[1]["messages"][-1]["content"]
     assert len(results) == 5 and not any(r.get("is_error") for r in results)
     sent = script.last.messages.sent_text()
-    assert "A1" in sent and "Hoodie" in sent and "H-S" in sent
-    assert "Amel" not in sent  # ni l'ouvrière, ni la consigne, ni l'article qui porte son prénom
+    assert '\\"name\\": \\"Amel\\"' in sent and "Robe Amel" in sent and "H-S" in sent
+    assert "A1" not in sent  # le code ne sert qu'à pointer (ADR 0062)
 
 
 def test_no_tool_writes_or_touches_hours() -> None:
@@ -282,27 +282,15 @@ def test_unknown_tool_is_an_error_not_a_crash(client: TestClient, script: Script
 
 # Prénoms ------------------------------
 @pytest.mark.parametrize("headers", [FORM, HTMX])
-def test_first_name_is_refused_before_sending(
+def test_first_name_is_sent_as_written(
     client: TestClient, script: Script, headers: dict[str, str]
 ) -> None:
-    response = send(client, "améL est absente", "/plan", headers)
-    assert response.status_code == 422
-    assert escape(translate("fr", "chat.error.name")) in response.text
-    assert "améL est absente" in response.text  # rendu pour être corrigé
-    assert script.clients == [] and count(client, ChatMessage) == 0
-
-
-def test_old_message_with_a_new_first_name_is_no_longer_sent(
-    client: TestClient, script: Script
-) -> None:
-    script.next = [say("D'accord")]
-    send(client, "Zohra passera demain")
-    with db(client) as s:
-        create_worker(s, "B2", "Zohra", actor="owner")
-        s.commit()
+    script.next = [say("C'est noté.")]
+    assert send(client, "améL est absente", "/plan", headers).status_code in {200, 303}
+    assert "améL est absente" in script.last.messages.sent_text()
     script.next = [say("Oui")]
     send(client, "Et les ordres ?")
-    assert "Zohra" not in script.last.messages.sent_text()
+    assert "améL est absente" in script.last.messages.sent_text()  # l'historique aussi
 
 
 def test_empty_and_too_long_messages_are_refused(client: TestClient, script: Script) -> None:

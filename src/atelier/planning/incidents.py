@@ -4,9 +4,7 @@ Parcours : la propriétaire décrit l'imprévu ; l'agent le reformule et pose se
 qui manque ; elle répond une seule fois ; l'agent propose un plan qui en tient compte, vérifié
 par le code et validé par elle, comme tout plan.
 
-Garde-fou : le modèle ne reçoit que des codes d'ouvrières. Un texte (imprévu ou réponse) qui
-contient le prénom d'une ouvrière est refusé avant tout envoi et n'est pas enregistré ; rien
-n'est remplacé automatiquement. La comparaison ignore la casse, les accents et les tirets.
+Les prénoms des ouvrières sont acceptés dans le texte et partent au modèle (ADR 0062).
 """
 
 from dataclasses import dataclass
@@ -18,7 +16,6 @@ from sqlalchemy.orm import Session
 from atelier.clock import workshop_day
 from atelier.events import record_event
 from atelier.models import Event, Incident, IncidentStatus
-from atelier.names import contains_worker_name
 from atelier.planning.agent import TOOLS, AgentClient, AgentResult, LoopResult, run_tool_loop
 from atelier.planning.schemas import Snapshot, _Frozen
 from atelier.planning.service import (
@@ -38,11 +35,11 @@ Elle l'a décrit en texte libre. Lis la situation de l'atelier avec list_workers
 si c'est utile, puis appelle {SUBMIT_INCIDENT} une seule fois avec :
 - reformulation : l'imprévu en une à trois phrases factuelles, sans rien inventer ni supposer ;
 - questions : seulement ce qui manque pour refaire le plan et que ni le texte ni les outils ne
-  disent (durée, opérations ou lots touchés, ouvrières concernées par leur code). Liste vide si
+  disent (durée, opérations ou lots touchés, ouvrières concernées). Liste vide si
   rien ne manque, trois questions au plus. Ne fais pas confirmer ce qui est déjà dit ; ne demande
   pas comment réorganiser le travail : c'est le rôle du plan, proposé ensuite.
-Ne propose pas de plan ici. Ne demande jamais de motif personnel. N'écris jamais de nom de
-personne : les ouvrières sont désignées par leur code."""
+Ne propose pas de plan ici. Ne demande jamais de motif personnel. Désigne une ouvrière comme le
+font le texte et les outils."""
 
 _SUBMIT_TOOL = {
     "name": SUBMIT_INCIDENT,
@@ -76,21 +73,12 @@ class IncidentError(ValueError):
         self.key = key
 
 
-class NameInTextError(IncidentError):
-    """Le texte contient le prénom d'une ouvrière : rien n'est envoyé ni enregistré."""
-
-    def __init__(self) -> None:
-        super().__init__("incident.error.name")
-
-
-def check_text(session: Session, text: str, *, required: bool) -> str:
+def check_text(text: str, *, required: bool) -> str:
     text = text.strip()
     if required and not text:
         raise IncidentError("incident.error.empty")
     if len(text) > MAX_TEXT:
         raise IncidentError("incident.error.too_long")
-    if contains_worker_name(session, text):
-        raise NameInTextError()
     return text
 
 
@@ -98,7 +86,7 @@ def check_text(session: Session, text: str, *, required: bool) -> str:
 def report_incident(
     session: Session, text: str, *, at: datetime, day_incomplete: bool, actor: str
 ) -> Incident:
-    text = check_text(session, text, required=True)
+    text = check_text(text, required=True)
     incident = Incident(at=at, day=workshop_day(at), text=text, day_incomplete=False)
     session.add(incident)
     session.flush()
@@ -269,7 +257,7 @@ def prepare_incident_plan(
         raise IncidentError("incident.error.not_read")
     if incident.status is IncidentStatus.PLANNED:
         raise IncidentError("incident.error.done")
-    answer = check_text(session, answer, required=bool(incident.questions))
+    answer = check_text(answer, required=bool(incident.questions))
     incident.answer = answer or None
     incident.status = IncidentStatus.PLANNED
     session.flush()
@@ -298,7 +286,7 @@ def report_described_incident(session: Session, text: str, *, at: datetime, acto
 
 
 def plannable_incident(session: Session, incident_id: int) -> Incident:
-    """Imprévu dont un plan peut tenir compte : lu, questions répondues, toujours sans prénom."""
+    """Imprévu dont un plan peut tenir compte : lu, questions répondues."""
     incident = session.get(Incident, incident_id)
     if incident is None:
         raise IncidentError("incident.error.unknown")
@@ -306,8 +294,6 @@ def plannable_incident(session: Session, incident_id: int) -> Incident:
         raise IncidentError("incident.error.not_read")
     if incident.status is IncidentStatus.READ and incident.questions:
         raise IncidentError("incident.error.unanswered")
-    if contains_worker_name(session, planning_context(incident)):
-        raise NameInTextError()
     return incident
 
 

@@ -27,7 +27,6 @@ from atelier.machines import (
     place_worker,
     set_down,
     set_running,
-    shown_name,
 )
 from atelier.models import (
     Article,
@@ -47,6 +46,7 @@ from atelier.models import (
     Variant,
     Worker,
 )
+from atelier.names import worker_names
 from atelier.orders import cancel_order, create_order, launch_order, set_urgent
 from atelier.picks import chosen_lots, put_urgent_first, restore_choice
 from atelier.planning.service import (
@@ -242,6 +242,7 @@ class _Lot:
     actor: str
     locale: str
     min_batches: int
+    names: dict[str, str]  # code -> prénom : la carte et l'assistant ne montrent pas de code
     facts: list[str] = field(default_factory=list)
     effects: list[str] = field(default_factory=list)
     undo: list[dict[str, Any]] = field(default_factory=list)
@@ -276,13 +277,13 @@ class _Lot:
             reason=self.t("reason"),
             actor=self.actor,
         )
-        code = find_worker(self.session, change.worker_code).code
-        self.facts.append(self.t("fact.present" if change.present else "fact.absent", worker=code))
-        self.effects.append(self.t("effect.punch", worker=code))
+        name = self.names[find_worker(self.session, change.worker_code).code]
+        self.facts.append(self.t("fact.present" if change.present else "fact.absent", worker=name))
+        self.effects.append(self.t("effect.punch", worker=name))
         if p.card_id is not None:
             card = self.card_name(self.session.get_one(Card, p.card_id))
             key = "effect.paused" if p.kind is PunchKind.DEPARTURE else "effect.resumed"
-            self.effects.append(self.t(key, card=card, worker=code))
+            self.effects.append(self.t(key, card=card, worker=name))
         self.undo.append({"type": change.type, "punch_id": p.id})
 
     def urgency(self, change: UrgencyChange) -> None:
@@ -393,7 +394,7 @@ class _Lot:
 
     def machine(self, change: MachineChange) -> None:
         machine = self._machine(change.machine_id)
-        name = shown_name(self.session, machine)
+        name = machine.name
         if (machine.down_since is not None) is change.down:
             raise CardRefusedError("chat.changes.error.machine_unchanged", machine=name)
         entry: dict[str, Any] = {"type": change.type, "machine_id": machine.id, "down": change.down}
@@ -421,7 +422,9 @@ class _Lot:
             "paused": list(freed.paused_ids),
         }
         self.freed.append(freed.worker_code)
-        self.effects.append(self.t("effect.freed", worker=freed.worker_code, machine=name))
+        self.effects.append(
+            self.t("effect.freed", worker=self.names[freed.worker_code], machine=name)
+        )
         for card_id in (freed.card_id, *freed.paused_ids):
             if card_id is not None:
                 card = self.card_name(self.session.get_one(Card, card_id))
@@ -429,7 +432,7 @@ class _Lot:
 
     def placement(self, change: PlacementChange) -> None:
         machine = self._machine(change.machine_id)
-        name = shown_name(self.session, machine)
+        name = machine.name
         worker = None
         if change.worker_code is not None:
             try:
@@ -442,11 +445,13 @@ class _Lot:
         left = machine_of(self.session, worker) if worker else None
         place_worker(self.session, machine, worker, actor=self.actor)
         if worker is not None:
-            self.facts.append(self.t("fact.placed", worker=worker.code, machine=name))
+            self.facts.append(self.t("fact.placed", worker=self.names[worker.code], machine=name))
         if before is not None:
-            self.effects.append(self.t("effect.off_machine", worker=before, machine=name))
+            self.effects.append(
+                self.t("effect.off_machine", worker=self.names[before], machine=name)
+            )
         if left is not None:
-            self.effects.append(self.t("effect.left", machine=shown_name(self.session, left)))
+            self.effects.append(self.t("effect.left", machine=left.name))
         if worker is None:
             self.facts.append(self.t("fact.nobody", machine=name))
         self.undo.append(
@@ -527,7 +532,7 @@ def apply_changes(
         checked = _CheckedShop(shop, changes)
     followed, waiting = current_plan(session), pending_plan(session)
     before = {a.card_id: a.worker.code for a in followed.assignments} if followed else {}
-    lot = _Lot(session, checked, at, actor, locale, min_batches)
+    lot = _Lot(session, checked, at, actor, locale, min_batches, worker_names(session))
     # Les placements en dernier : une machine réparée d'abord, une panne avant d'en changer.
     for change in sorted(changes, key=lambda c: isinstance(c, PlacementChange)):
         try:
@@ -537,7 +542,9 @@ def apply_changes(
     keep = followed is not None and _keeps_plan(changes)
     if keep:
         idle = {w.code for w in without_task(session, at)}
-        lot.effects += [lot.t("effect.no_task", worker=c) for c in lot.freed if c in idle]
+        lot.effects += [
+            lot.t("effect.no_task", worker=lot.names[c]) for c in lot.freed if c in idle
+        ]
     plan = _new_plan(lot, keep=keep, min_batches=min_batches)
     session.refresh(plan)
     result = _result(lot, plan, before, had_plan=followed is not None)

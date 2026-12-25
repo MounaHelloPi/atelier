@@ -338,11 +338,11 @@ def test_owner_places_a_worker_then_notes_the_breakdown(client: TestClient) -> N
     url = f"/machines/{ids['Assembleuse 1']}"
     page = client.post(f"{url}/ouvriere", content=f"worker={worker_id}", headers=FORM)
     assert page.status_code == 200
-    assert text("machine.worker", worker="Prénomsecret (A1)") in page.text
+    assert text("machine.worker", worker="Prénomsecret") in page.text
     assert text("worker.no_task") not in page.text
 
     page = client.post(f"{url}/panne")
-    assert text("machine.no_task_title") in page.text and "Prénomsecret (A1)" in page.text
+    assert text("machine.no_task_title") in page.text and "Prénomsecret" in page.text
     assert text("plan.review") in page.text
     for path in ("/plan", "/ouvrieres"):
         assert client.get(path).text.count(text("worker.no_task")) == 1

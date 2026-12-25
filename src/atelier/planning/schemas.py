@@ -1,4 +1,4 @@
-"""Données échangées avec l'agent : codes d'ouvrières uniquement, jamais de nom."""
+"""Photo de l'atelier et plan ; une ouvrière y est désignée par son code."""
 
 from datetime import date, datetime
 from typing import Any, Literal

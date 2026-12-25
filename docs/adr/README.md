@@ -26,7 +26,7 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0019 | Départ avec un lot en cours, le lot passe en pause | Accepté |
 | 0020 | Heures stockées en UTC, affichées dans le fuseau de l'atelier | Accepté |
 | 0021 | Reprise d'un lot en pause par une autre ouvrière, sortie en cours de journée | Accepté ; plan après 30 minutes fait par le code (0038) |
-| 0022 | Imprévus en texte libre envoyés au modèle, prénoms refusés avant l'envoi | Accepté |
+| 0022 | Imprévus en texte libre envoyés au modèle, prénoms refusés avant l'envoi | Accepté ; partiellement remplacé par 0062 |
 | 0023 | Correction des pointages par ajout ou annulation, jamais par modification | Accepté ; partiellement remplacé par 0039 |
 | 0024 | Périmètre de la démo : pas d'évaluation individuelle, règles fixes, boutique suspendue | Accepté |
 | 0025 | Chat avec l'agent comme accueil, formulaires en mode secours | Accepté ; partiellement remplacé par 0038 |
@@ -66,3 +66,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0059 | Tests en parallèle sur GitHub, courts quand le code ne change pas | Accepté |
 | 0060 | Le plan partage les machines, en partant des habitudes | Proposé |
 | 0061 | Le temps prévu de chaque ouvrière est montré à la propriétaire | Proposé |
+| 0062 | Les prénoms remplacent les codes, à l'écran et chez l'assistant | Proposé |

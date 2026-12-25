@@ -192,7 +192,7 @@ def test_plan_is_checked_again_when_confirmed(client: TestClient, script: Script
         s.commit()
     act(client, "/chat/cartes/1/confirmer")
     page = client.get("/assistant").text
-    assert html("plan.violation.absent", card=1, worker="A1") in page
+    assert html("plan.violation.absent", card=1, worker="Amel") in page
     assert ALERT not in page and "/chat/cartes/1/confirmer" not in page
     with db(client) as s:
         assert s.get(Plan, 1).status is PlanStatus.REJECTED
@@ -279,7 +279,7 @@ def test_old_incident_card_still_records_without_planning(client: TestClient) ->
     assert count(client, Plan) == 0
 
 
-def test_name_added_before_confirmation_is_refused_and_not_sent(
+def test_old_incident_card_with_a_first_name_is_recorded(
     client: TestClient, script: Scripts
 ) -> None:
     old_incident_card(client, "Salma, la livreuse, est en retard")
@@ -287,10 +287,7 @@ def test_name_added_before_confirmation_is_refused_and_not_sent(
         create_worker(s, "C3", "Salma", actor="owner")
         s.commit()
     act(client, "/chat/cartes/1/confirmer")
-    assert count(client, Incident) == 0
-    script.next = [say("Oui")]
-    send(client, "Et maintenant ?")
-    assert "Salma" not in script.last.messages.sent_text()
+    assert count(client, Incident) == 1
 
 
 # Pointages libres ------------------------------------------------------------------------------

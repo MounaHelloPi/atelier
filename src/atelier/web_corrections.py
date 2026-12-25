@@ -23,6 +23,7 @@ from atelier.corrections import (
     punch_history,
 )
 from atelier.models import Punch, PunchKind, Worker
+from atelier.names import worker_names
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
 
@@ -44,6 +45,7 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
     ) -> Response:
         ctx = {
             "worker": worker,
+            "name": worker_names(session)[worker.code],
             "rows": punch_history(session, worker),
             "kinds": ADDABLE,
             "max_reason": MAX_REASON,

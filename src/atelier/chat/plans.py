@@ -12,6 +12,7 @@ from atelier.chat.service import add_card
 from atelier.chat.tools import PlanDraft, PlanRefusal
 from atelier.i18n import translate
 from atelier.models import ChatAuthor, ChatMessage, Plan
+from atelier.names import worker_names
 from atelier.planning.service import (
     Decision,
     already_refused,
@@ -63,13 +64,13 @@ def refuse_without_agent(
 
 
 def _presentation(session: Session, plan: Plan, locale: str) -> str:
-    """Ce que le plan suit, ou pourquoi il n'a pas changé (ADR 0050). Codes seulement : cette
-    phrase est renvoyée à l'agent avec la conversation."""
+    """Ce que le plan suit, ou pourquoi il n'a pas changé (ADR 0050)."""
+    named = worker_names(session).__getitem__
     wishes = wishes_of(session, plan)
     if already_refused(session, plan):
-        return f"{translate(locale, 'plan.same')} {why_same(wishes, str, locale)}"
+        return f"{translate(locale, 'plan.same')} {why_same(wishes, named, locale)}"
     ready = translate(locale, "chat.plan.ready")
-    if lines := wish_lines(wishes, str, locale):
+    if lines := wish_lines(wishes, named, locale):
         return f"{ready} {translate(locale, 'plan.wishes', wishes=', '.join(lines))}"
     return ready
 
@@ -80,8 +81,14 @@ def post_decision(session: Session, decision: Decision, *, at: datetime, locale:
         post_error(session, decision.error, at=at, locale=locale)
         return
     if decision.plan is None:
+        names = worker_names(session)
         reasons = [
-            translate(locale, f"plan.violation.{v.code}", card=v.card_id, worker=v.worker_code)
+            translate(
+                locale,
+                f"plan.violation.{v.code}",
+                card=v.card_id,
+                worker=names.get(v.worker_code or "", v.worker_code),
+            )
             for v in decision.violations
         ]
         _post(session, "\n".join([translate(locale, "plan.refused"), *reasons]), at=at)

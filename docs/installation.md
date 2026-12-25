@@ -62,7 +62,7 @@ Le menu, à gauche (derrière le bouton **Menu** sur un téléphone), mène à t
 - une matière ou une consigne qui manque : « À faire », sur la commande, **Quelque chose manque ?** ;
 - une urgence : accueil, **Commande urgente**.
 
-**Ou le dire à l'assistant** (il faut la clé), avec les codes des ouvrières, jamais leur prénom : par exemple « A1 est partie, reporte ses lots ». Il montre ce qu'il a compris, les effets et le nouveau plan. Rien n'est enregistré avant **Tout valider**, et **Tout annuler** revient en arrière tant que le travail n'a pas avancé. Sous la conversation, un compteur montre les tokens, le contexte et les outils appelés ; il se masque dans « Paramètres ».
+**Ou le dire à l'assistant** (il faut la clé), avec les prénoms des ouvrières, tels qu'ils sont à l'écran : par exemple « Capucine est partie, reporte ses lots ». Il montre ce qu'il a compris, les effets et le nouveau plan. Rien n'est enregistré avant **Tout valider**, et **Tout annuler** revient en arrière tant que le travail n'a pas avancé. Sous la conversation, un compteur montre les tokens, le contexte et les outils appelés ; il se masque dans « Paramètres ».
 
 Pour noter ce qui ne va pas : l'écran, ce qui a été fait, ce qui était attendu. Pas de nom réel dans les notes.
 
@@ -157,7 +157,7 @@ Changer le mot de passe : refaire l'une ou l'autre. Mot de passe oublié : refai
 
 ## 6. Vérifier l'agent (facultatif)
 
-L'eval rejoue 38 situations fictives et note les réponses de l'agent. Elle se lance hors Docker, avec Python 3.12, dans le dossier du projet (mêmes commandes en PowerShell) :
+L'eval rejoue 39 situations fictives et note les réponses de l'agent. Elle se lance hors Docker, avec Python 3.12, dans le dossier du projet (mêmes commandes en PowerShell) :
 
     pip install -e ".[dev]"
     python -m tools.eval --a-blanc

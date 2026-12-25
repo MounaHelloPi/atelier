@@ -5,12 +5,12 @@ text: Une machine est en panne.
 situation:
   at: '2027-01-11T07:00:00'
   workers:
-  - code: C01
+  - code: Amina
     present: true
     operations:
     - ASSEMB
     can_cut: false
-  - code: C02
+  - code: Samira
     present: true
     operations:
     - FINIT

@@ -4,7 +4,7 @@ Seulement ce que Claude ne peut pas faire ou décider seul, et les écarts connu
 
 ## À faire
 - [ ] **Mettre l'atelier d'essai sur internet** : fusionner la PR, puis suivre `docs/hebergement.md` (comptes Neon, Render et Anthropic, environ 20 minutes).
-- [ ] **Lancer l'eval réelle des tâches 8.14 et 8.21**, une seule fois, sur `master`, qui contient les deux et le lien entre machine et travail (38 cas, 84 essais, environ 0,45 $) : `docker compose up -d postgres`, un seul cas d'abord (`python -m tools.eval --cas chat-machine-notee-en-panne --nom essai`), puis tout (`python -m tools.eval --nom machines --comparer docs/eval/lot-agent.json`).
+- [ ] **Lancer l'eval réelle des tâches 8.14 et 8.21**, une seule fois, sur `master`, qui contient les deux et le lien entre machine et travail et les prénoms (39 cas, 87 essais, environ 0,45 $) : `docker compose up -d postgres`, un seul cas d'abord (`python -m tools.eval --cas chat-machine-notee-en-panne --nom essai`), puis tout (`python -m tools.eval --nom machines --comparer docs/eval/lot-agent.json`).
 - [ ] **Mettre à jour le poste Windows** et essayer la version finale : `git pull`, puis `docker compose up -d --build` (`docs/installation.md`).
 - [ ] **Faire essayer l'outil** à une ou deux personnes qui ne le connaissent pas, 10 minutes, sans les aider : « Préparer ma journée » sur une base vide, puis le pointage. Noter où elles hésitent.
 - [x] **Jouer la démo complète** dans Docker, connectée, avec le vrai assistant (`docs/demo.md`) : réussie le 25 décembre 2026.

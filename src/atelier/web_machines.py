@@ -24,7 +24,7 @@ from atelier.machines import (
     stopped_operations,
 )
 from atelier.models import Machine, Operation, Worker
-from atelier.planning.columns import label
+from atelier.names import worker_names
 from atelier.punching import PunchRefusedError
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
@@ -63,6 +63,7 @@ def register(
         places = [(None, None), *((op.id, op.name) for op in operations)]
         # Travail arrêté en entier, dit à l'assistant : il se lève aussi d'ici.
         held = {b.operation_id: b for b in open_blockages(session) if b.operation_id is not None}
+        names = worker_names(session)
         ctx = {
             "groups": [
                 (
@@ -76,7 +77,8 @@ def register(
             ],
             # Celles qui savent faire le travail de chaque machine.
             "able": {m.id: [w for w in team if knows_work(session, w, m)] for m in known},
-            "idle": [label(w) for w in stranded(session, clock())],
+            "idle": [names[w.code] for w in stranded(session, clock())],
+            "names": names,
             "work_choices": work_choices(session, locale),
             "cutting": CUTTING,
             "max_name": MAX_NAME,

@@ -65,6 +65,10 @@ def client(script: Script, clock: Clock) -> Iterator[TestClient]:
         yield c
 
 
+# Dans `on`, un code : l'assistant, lui, écrit le prénom.
+NAMES = {"A1": "Prénomsecret", "B2": "Autresecret"}
+
+
 def down(machine: int = FIRST, *, replan: bool = False) -> dict[str, Any]:
     return {"type": "machine", "machine_id": machine, "down": True, "replan": replan}
 
@@ -74,7 +78,7 @@ def runs(machine: int = FIRST) -> dict[str, Any]:
 
 
 def on(machine: int, code: str | None) -> dict[str, Any]:
-    return {"type": "placement", "machine_id": machine, "worker_code": code}
+    return {"type": "placement", "machine_id": machine, "worker": NAMES.get(code or "", code)}
 
 
 def places(client: TestClient) -> dict[int, str | None]:
@@ -87,7 +91,7 @@ def told(result: dict[str, Any]) -> dict[str, Any]:
     return dict(json.loads(result["content"]))
 
 
-def test_the_assistant_reads_the_machines_without_first_names(
+def test_the_assistant_reads_the_machines_with_first_names(
     client: TestClient, script: Script
 ) -> None:
     with db(client) as s:
@@ -96,7 +100,6 @@ def test_the_assistant_reads_the_machines_without_first_names(
     script.next = [use("list_machines", {}), say("Voici.")]
     send(client, "Quelles machines marchent ?")
     content = script.last.messages.calls[1]["messages"][-1]["content"][0]["content"]
-    assert "secret" not in content
     machines = {m["machine_id"]: m for m in json.loads(content)}
     assert machines[FIRST] == {
         "machine_id": FIRST,
@@ -104,13 +107,13 @@ def test_the_assistant_reads_the_machines_without_first_names(
         "operation": "ASM",
         "work": "Assemblage",
         "cutting": False,
-        "able_worker_codes": ["A1", "B2"],
+        "able_workers": [NAMES["A1"], NAMES["B2"]],
         "down": False,
-        "worker_code": "A1",
-        "worker_code_today": "A1",
+        "worker": NAMES["A1"],
+        "worker_today": NAMES["A1"],
     }
     assert machines[5]["work"] == "Coupe"
-    assert machines[5]["cutting"] and machines[5]["name"] == "Machine n° 5"
+    assert machines[5]["cutting"] and machines[5]["name"] == "Machine de Prénomsecret"
 
 
 def test_breakdown_is_simulated_then_applied_then_undone(
@@ -121,7 +124,7 @@ def test_breakdown_is_simulated_then_applied_then_undone(
     assert result["compris"] == [
         translate("fr", "chat.changes.fact.machine_down", machine="Assembleuse 1")
     ]
-    assert translate("fr", "chat.changes.effect.no_task", worker="A1") in result["effets"]
+    assert translate("fr", "chat.changes.effect.no_task", worker=NAMES["A1"]) in result["effets"]
     assert rows(client) == before and places(client)[FIRST] == "A1"  # rien n'est écrit
 
     confirm(client)
@@ -178,7 +181,8 @@ def test_undo_is_refused_once_someone_took_the_lot(
 
 def test_breakdown_with_a_new_plan_when_she_asks(client: TestClient, script: Script) -> None:
     result = told(propose(client, script, down(replan=True)))
-    assert translate("fr", "chat.changes.effect.no_task", worker="A1") not in result["effets"]
+    idle = translate("fr", "chat.changes.effect.no_task", worker=NAMES["A1"])
+    assert idle not in result["effets"]
     confirm(client)
     assert set(client.ids[k] for k in ("ASM1", "ASM2")) <= followed(client)[1].keys()  # type: ignore[attr-defined]
 
@@ -202,7 +206,7 @@ def test_placement_moves_and_replaces_then_comes_back(client: TestClient, script
         s.commit()
     result = told(propose(client, script, on(FIN, "A1")))
     assert (
-        translate("fr", "chat.changes.effect.off_machine", worker="B2", machine="Fin")
+        translate("fr", "chat.changes.effect.off_machine", worker=NAMES["B2"], machine="Fin")
         in (result["effets"])
     )
     confirm(client)
@@ -230,9 +234,9 @@ def test_repaired_machine_then_worker(client: TestClient, script: Script) -> Non
         ([down(99)], "chat.changes.error.machine", {}),
         ([runs()], "chat.changes.error.machine_unchanged", {"machine": "Assembleuse 1"}),
         ([on(FIRST, "A1")], "chat.changes.error.machine_unchanged", {"machine": "Assembleuse 1"}),
-        ([on(SECOND, "ZZ")], "chat.card.error.worker", {}),
+        ([on(SECOND, "Lina")], "chat.card.error.unknown_worker", {"worker": "Lina"}),
         ([down(), runs()], "chat.changes.error.twice", {}),
-        ([on(SECOND, "b2"), on(FIN, "B2")], "chat.changes.error.twice", {}),
+        ([on(SECOND, NAMES["B2"].upper()), on(FIN, "B2")], "chat.changes.error.twice", {}),
         ([down(SECOND), on(SECOND, "B2")], "machine.error.down", {}),
     ],
 )
@@ -263,8 +267,7 @@ def test_breakdown_noted_by_form_is_told_to_the_assistant(
     script.next = [say("D'accord.")]
     send(client, "Et maintenant ?")
     context = str(script.last.messages.calls[0]["messages"][-1]["content"])
-    assert "machine 1 (Assembleuse 1) : en panne, A1 n'y travaille plus" in context
-    assert "secret" not in context
+    assert "machine 1 (Assembleuse 1) : en panne, Prénomsecret n'y travaille plus" in context
 
 
 def test_every_machine_change_is_in_the_journal(client: TestClient, script: Script) -> None:

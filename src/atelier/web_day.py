@@ -47,7 +47,7 @@ from atelier.orders import (
 from atelier.picks import put_urgent_first
 from atelier.planning.agent import AgentClient
 from atelier.planning.service import set_skills
-from atelier.punching import create_worker, exit_in_progress, is_present
+from atelier.punching import SameNameError, create_worker, exit_in_progress, is_present
 from atelier.shop import ShopGateway, ShopUnavailableError
 from atelier.variants import piece_name, possible_skus, read_reference, sku_part, variant_choices
 from atelier.web_forms import FormError, field, read_form, rows
@@ -175,6 +175,9 @@ def register(
                 )
                 save_skills(session, worker, form)
                 session.commit()
+            except SameNameError:
+                session.rollback()
+                return team_page(request, session, "workers.error.same_name", form)
             except (ValueError, IntegrityError):
                 session.rollback()
                 return team_page(request, session, "workers.error", form)

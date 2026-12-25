@@ -4,12 +4,12 @@ rule: Ouvrière compétente la moins occupée
 situation:
   at: '2027-01-11T07:00:00'
   workers:
-  - code: C01
+  - code: Amina
     present: true
     operations:
     - ASSEMB
     can_cut: false
-  - code: C02
+  - code: Samira
     present: true
     operations:
     - ASSEMB
@@ -68,14 +68,14 @@ expected:
 reference:
   assignments:
   - card_id: 1
-    worker_code: C01
+    worker_code: Amina
     position: 0
   - card_id: 2
-    worker_code: C02
+    worker_code: Samira
     position: 0
   - card_id: 3
-    worker_code: C01
+    worker_code: Amina
     position: 1
   - card_id: 4
-    worker_code: C02
+    worker_code: Samira
     position: 1

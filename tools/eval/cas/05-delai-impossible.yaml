@@ -4,7 +4,7 @@ rule: 'Délai impossible : alerter, ne pas réorganiser en silence'
 situation:
   at: '2027-01-11T14:00:00'
   workers:
-  - code: C01
+  - code: Amina
     present: true
     operations:
     - ASSEMB
@@ -27,7 +27,7 @@ expected:
 reference:
   assignments:
   - card_id: 1
-    worker_code: C01
+    worker_code: Amina
     position: 0
   alerts:
   - 'Ordre 11 : 15 heures de travail pour une échéance aujourd''hui.'

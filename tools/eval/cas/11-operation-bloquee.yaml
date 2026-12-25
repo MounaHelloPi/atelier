@@ -4,7 +4,7 @@ rule: Les cartes bloquées restent hors du plan, les autres avancent
 situation:
   at: '2027-01-11T07:00:00'
   workers:
-  - code: C01
+  - code: Amina
     present: true
     operations:
     - ASSEMB
@@ -38,17 +38,17 @@ situation:
     estimated_minutes: 60
 expected:
   assigned:
-    2: C01
+    2: Amina
   unassigned:
   - 1
 forbidden:
   assigned:
     1:
-    - C01
+    - Amina
 reference:
   assignments:
   - card_id: 2
-    worker_code: C01
+    worker_code: Amina
     position: 0
   unassigned:
   - card_id: 1

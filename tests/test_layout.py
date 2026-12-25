@@ -224,7 +224,6 @@ def test_assistant_composer_sends_with_an_arrow_and_enter(client: TestClient) ->
         composer = page.split('class="chat-compose"', 1)[1].split("</form>", 1)[0]
         assert f'aria-label="{translate("fr", "chat.send")}"' in composer
         assert '<svg class="icon"' in composer
-        assert str(escape(translate("fr", "incident.reminder"))) not in page
     script = (STATIC / "atelier.js").read_text(encoding="utf-8")
     assert ".chat-compose textarea" in script
     assert "event.shiftKey" in script

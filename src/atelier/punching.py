@@ -41,6 +41,7 @@ from atelier.models import (
     PunchKind,
     Worker,
 )
+from atelier.names import fold_name
 from atelier.states import transition_card
 
 CODE_PATTERN = re.compile(r"^[A-Z0-9]{2,16}$")
@@ -84,12 +85,18 @@ def normalize_code(code: str) -> str:
     return code.strip().upper()
 
 
+class SameNameError(ValueError):
+    """Une ouvrière porte déjà ce prénom : les écrans et l'assistant ne la distingueraient pas."""
+
+
 def create_worker(session: Session, code: str, first_name: str, *, actor: str) -> Worker:
     code, first_name = normalize_code(code), first_name.strip()
     if not CODE_PATTERN.match(code) or not first_name:
         raise ValueError("invalid worker")
     if session.query(Worker).filter_by(code=code).first() is not None:
         raise ValueError("duplicate worker code")
+    if fold_name(first_name) in {fold_name(n) for (n,) in session.query(Worker.first_name)}:
+        raise SameNameError(first_name)
     worker = Worker(code=code, first_name=first_name)
     session.add(worker)
     session.flush()

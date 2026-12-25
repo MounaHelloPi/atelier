@@ -83,7 +83,6 @@ def test_operation_waits_for_confirmation(client: TestClient, script: Script) ->
     ("payload", "key", "params"),
     [
         ({"code": "asm", "name": "Autre"}, "chat.card.error.operation_exists", {"code": "ASM"}),
-        ({"code": "REP", "name": "Repassage Amel"}, "chat.card.error.name", {}),
         ({"code": " ", "name": "Repassage"}, "chat.card.error.input", {}),
     ],
 )
@@ -121,10 +120,11 @@ def test_article_created_after_confirmation(client: TestClient, script: Script) 
     assert count(client, Article) == 3  # double clic : un seul article
 
 
-def test_article_with_a_first_name_is_refused(client: TestClient, script: Script) -> None:
+def test_article_can_carry_a_first_name(client: TestClient, script: Script) -> None:
     propose(client, script, "propose_article", {"name": "Veste Amel"})
-    assert tool_result(script)["content"] == translate("fr", "chat.card.error.name")
-    assert count(client, ChatCard) == 0
+    act(client, "/chat/cartes/1/confirmer")
+    with db(client) as s:
+        assert s.query(Article).filter_by(name="Veste Amel").count() == 1
 
 
 # Fiches techniques --------------------------------------------------------------------------
@@ -175,7 +175,6 @@ def test_new_sheet_with_instructions(client: TestClient, script: Script) -> None
         ),
         ({"steps": []}, "chat.card.error.input", {}),
         ({"steps": [{"operation": "ASM", "seconds_per_piece": 0}]}, "chat.card.error.input", {}),
-        ({"instructions": "Demander à Amel"}, "chat.card.error.name", {}),
     ],
 )
 def test_wrong_sheet_goes_back_to_the_agent(

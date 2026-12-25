@@ -1,32 +1,43 @@
-"""Prénoms d'ouvrières dans un texte libre (ADR 0022) : le modèle et le journal ne reçoivent
-que des codes. La comparaison ignore la casse, les accents et les tirets ; un prénom de
-plusieurs mots doit apparaître en entier, à la suite."""
+"""Prénoms des ouvrières, pour les écrans et l'assistant (ADR 0062). Le code reste l'identifiant
+interne, et ce que l'ouvrière tape pour pointer.
+
+Deux ouvrières au même prénom ne se créent plus ; s'il y en a déjà, leur code les distingue."""
 
 import re
 import unicodedata
-from collections.abc import Iterable
+from collections import Counter
 
 from sqlalchemy.orm import Session
 
 from atelier.models import Worker
 
 
-def _words(text: str) -> list[str]:
+def fold_name(text: str) -> str:
+    """Mots du texte, sans casse, accents, tirets ni ponctuation : « Zoé-Lou » donne « zoe lou »."""
     folded = unicodedata.normalize("NFKD", text.casefold())
     plain = "".join(c for c in folded if not unicodedata.combining(c))
-    return re.findall(r"[^\W_]+", plain)
+    return " ".join(re.findall(r"[^\W_]+", plain))
 
 
-def contains_any_name(text: str, names: Iterable[str]) -> bool:
-    """Vrai si l'un des prénoms apparaît en entier dans le texte, en mots entiers."""
-    padded = f" {' '.join(_words(text))} "
-    for first_name in names:
-        name = _words(first_name)
-        if name and f" {' '.join(name)} " in padded:
-            return True
-    return False
+def worker_names(session: Session) -> dict[str, str]:
+    """Code -> prénom de chaque ouvrière ; « Prénom (code) » si deux portent le même."""
+    first_names = {w.code: w.first_name for w in session.query(Worker).order_by(Worker.code)}
+    shared = Counter(fold_name(name) for name in first_names.values())
+    return {
+        code: f"{name} ({code})" if shared[fold_name(name)] > 1 else name
+        for code, name in first_names.items()
+    }
 
 
-def contains_worker_name(session: Session, text: str) -> bool:
-    """Vrai si le texte contient le prénom d'une ouvrière (active ou non)."""
-    return contains_any_name(text, (n for (n,) in session.query(Worker.first_name)))
+def codes_named(names: dict[str, str], text: str) -> list[str]:
+    """Codes des ouvrières que `text` peut désigner : aucune, une, ou plusieurs au même prénom.
+    `names` vient de `worker_names`. Un code est accepté aussi."""
+    wanted = fold_name(text)
+    if not wanted:
+        return []
+    if exact := [code for code, name in names.items() if fold_name(name) == wanted]:
+        return exact
+    short = [
+        code for code, name in names.items() if fold_name(name.removesuffix(f" ({code})")) == wanted
+    ]
+    return short or [code for code in names if fold_name(code) == wanted]
