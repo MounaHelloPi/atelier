@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 import anthropic
+import httpx2
 from pydantic import BaseModel, ValidationError
 
 from atelier.clock import to_local
@@ -110,6 +111,8 @@ TOOLS: list[dict[str, Any]] = [
 class MessagesAPI(Protocol):
     def create(self, **kwargs: Any) -> Any: ...
 
+    def stream(self, **kwargs: Any) -> Any: ...
+
 
 class AgentClient(Protocol):
     """Ce que l'agent utilise du client Anthropic ; un faux client le remplace en test."""
@@ -161,6 +164,11 @@ def _credit_too_low(error: Exception) -> bool:
     return isinstance(message, str) and "credit balance" in message.lower()
 
 
+# Panne du service au milieu d'une réponse déjà commencée : le code HTTP reste 200, seul le type
+# de l'erreur la distingue.
+STREAM_BUSY = {"overloaded_error", "api_error", "rate_limit_error", "timeout_error"}
+
+
 def outage_cause(error: Exception) -> str:
     """Cause affichée par le mode secours ; du plus précis au plus général. Les plafonds de
     dépense peuvent arriver en 429 : les tester avant la saturation."""
@@ -179,9 +187,11 @@ def outage_cause(error: Exception) -> str:
         return "key_refused"
     if isinstance(error, anthropic.RateLimitError):
         return "busy"
-    if isinstance(error, anthropic.APIStatusError) and error.status_code >= 500:
+    if isinstance(error, anthropic.APIStatusError) and (
+        error.status_code >= 500 or error.type in STREAM_BUSY
+    ):
         return "busy"
-    if isinstance(error, anthropic.APIConnectionError):
+    if isinstance(error, anthropic.APIConnectionError | httpx2.TransportError):
         return "offline"
     return "other"
 

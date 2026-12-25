@@ -758,7 +758,15 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Le menu mène à cet écran ; le panneau de droite s'ouvre par un bouton rond en bas à droite de chaque écran, avec « Agrandir » vers l'écran Assistant (demandé par la porteuse du projet). Remplace l'ouverture du panneau par le menu.
 - Le bouton rond ne cache aucun bouton : au-dessus du menu sur téléphone, et une place libre à droite des barres du bas.
 
-## 82. Menu complet, sans « Plus » (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0057)
+## 82. L'assistant écrit au fil de l'eau (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : la réponse arrivait en un bloc à la fin. Après : le message envoyé s'affiche tout de suite, puis le texte à mesure que le modèle l'écrit, sur l'écran Assistant et dans le panneau.
+- Le texte en direct est seulement montré. La réponse enregistrée, sa carte et les contrôles du code arrivent à la fin, comme avant ; sans JavaScript, la page marche comme avant.
+- Transport : événements envoyés par le serveur (`GET /assistant/direct`), lus par `EventSource`, sans dépendance nouvelle. Écarté : WebSocket, inutile dans un seul sens ; l'extension SSE de htmx, une dépendance de plus.
+- Une coupure au milieu de la réponse efface le texte commencé, garde le message et donne la cause, avec « Réessayer ». Le SDK ne relance pas seul un appel déjà commencé.
+- Le délai de 60 secondes compte maintenant le silence du modèle, pas toute la réponse.
+- Pas d'eval réelle à refaire pour ce changement : consigne, outils et réglages envoyés au modèle sont les mêmes.
+
+## 83. Menu complet, sans « Plus » (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0057)
 - Avant : cinq entrées et une page `/plus`. Après : tous les écrans dans le menu, le travail du jour d'abord, puis « Mon atelier », « Écrans pour l'atelier », et les réglages en bas.
 - Sur téléphone, un bouton « Menu » en haut remplace la barre du bas, où treize entrées ne tiennent pas.
 - « Envois » et « Machines » gardent un nombre dans le menu, à la place des phrases des tuiles.
