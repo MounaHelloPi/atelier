@@ -171,3 +171,47 @@ document.addEventListener("htmx:afterRequest", (event) => {
   clearInterval(metering);
   metering = null;
 });
+
+// Réponse de l'assistant au fil de l'eau : le message envoyé s'affiche tout de suite, puis le texte
+// à mesure que le modèle l'écrit. La réponse du formulaire remplace ensuite toute la conversation.
+let answering = null;
+
+function endAnswer() {
+  answering?.source.close();
+  const ended = answering;
+  answering = null;
+  return ended;
+}
+
+document.addEventListener("htmx:beforeRequest", (event) => {
+  const path = event.detail.pathInfo?.requestPath;
+  const live = document.getElementById("chat-live");
+  if (!live || !/^\/chat(\/reessayer)?$/.test(path)) return;
+  endAnswer();
+  const [owner, agent] = live.content.cloneNode(true).querySelectorAll(".bubble");
+  const write = (bubble, text) => {
+    bubble.querySelector("[data-text]").textContent = text;
+    // La conversation peut avoir été relue entre-temps : la bulle y revient.
+    if (!bubble.isConnected) document.getElementById("chat-log")?.append(bubble);
+  };
+  const input = event.detail.elt.elements?.text;
+  const text = input?.value ?? "";
+  if (text.trim()) {
+    write(owner, text.trim());
+    input.value = "";
+  }
+  const source = new EventSource("/assistant/direct");
+  source.onmessage = (message) => write(agent, JSON.parse(message.data));
+  // Suivi coupé : la réponse entière arrive quand même avec le formulaire.
+  source.onerror = () => source.close();
+  answering = { source, owner, agent, input, text };
+});
+document.addEventListener("htmx:afterRequest", (event) => {
+  if (!/^\/chat(\/reessayer)?$/.test(event.detail.pathInfo?.requestPath)) return;
+  const ended = endAnswer();
+  // Serveur injoignable ou en erreur : rien n'est remplacé, le message revient dans la saisie.
+  if (!ended?.owner || event.detail.successful || event.detail.xhr?.status === 422) return;
+  ended.owner.remove();
+  ended.agent.remove();
+  if (ended.input && !ended.input.value) ended.input.value = ended.text;
+});
