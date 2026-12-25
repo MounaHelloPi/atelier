@@ -2,7 +2,7 @@
 {% from "_garment.html" import garment %}
 {% from "_stepper.html" import stepper %}
 {% macro name(order) %}{{ garment(garment_of(order.article.name)) }}<div class="grow"><h3><a href="/ordres/{{ order.id }}">{{ t("order.name", article=order.article.name, order=order.id) }}</a></h3>{% endmacro %}
-{% macro of(shipment) %}{% for line in shipment.lines %}<span>{{ t("shipment.line", sku=line.variant.sku|variant, quantity=line.quantity) }}</span> {% endfor %}{% endmacro %}
+{% macro of(lines) %}{% for line in lines %}<span>{{ t("shipment.line", sku=line.variant.sku|variant, quantity=line.quantity) }}</span> {% endfor %}{% endmacro %}
 {% block content %}
 <div class="stack">
 <div class="page-head"><div><h1>{{ t("shipment.title") }}</h1><p class="soft">{{ t("shipment.help") }}</p></div></div>
@@ -13,8 +13,9 @@
   <p class="alert">{{ t("shipment.pending_alert") }}</p>
   <ul class="rows">
   {% for s in pending %}
-  <li class="row"><div class="line">{{ name(s.order) }}<p class="soft">{{ of(s) }}</p></div>
-    <form method="post" action="/ordres/{{ s.order_id }}/envois/{{ s.id }}/renvoyer?liste=1"><button type="submit">{{ t("shipment.replay") }}</button></form></div></li>
+  <li class="row shipment"><div class="line">{{ name(s.order) }}<p class="soft">{{ of(s.waiting_lines) }}</p></div>
+    <form method="post" action="/ordres/{{ s.order_id }}/envois/{{ s.id }}/renvoyer?liste=1"><button type="submit">{{ t("shipment.replay") }}</button></form></div>
+    {% with shipment = s, list_query = "?liste=1" %}{% include "_keep_unknown.html" %}{% endwith %}</li>
   {% endfor %}
   </ul>
 </section>
@@ -41,7 +42,7 @@
 <section aria-labelledby="ship-sent">
   <h2 id="ship-sent">{{ t("shipment.sent_title") }}</h2>
   <ul class="rows">
-  {% for s in sent %}<li class="row line">{{ name(s.order) }}<p class="soft">{{ local_time(s.entered_at) }} {{ of(s) }}</p></div><b>{{ t("lot.pieces", count=s.lines|sum(attribute="quantity")) }}</b></li>
+  {% for s in sent %}<li class="row line">{{ name(s.order) }}<p class="soft">{{ local_time(s.entered_at) }} {{ of(s.sent_lines) }}</p></div><b>{{ t("lot.pieces", count=s.sent_lines|sum(attribute="quantity")) }}</b></li>
   {% else %}<li><p>{{ t("shipment.none_sent") }}</p></li>{% endfor %}
   </ul>
 </section>

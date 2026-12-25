@@ -854,3 +854,4 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Contrôle gardé : une référence étrangère à l'article doit exister dans la boutique, pour repérer une faute de frappe.
 - À l'envoi, les pièces inconnues attendent et les autres partent. Avant, la première inconnue arrêtait tout l'envoi.
 - `find_skus` donne aussi à l'assistant les références que la boutique ne connaît pas, toujours nommées dans `not_in_shop`. Consignes inchangées, donc pas de nouvelle eval ; pas essayé avec le vrai modèle.
+- « Garder à l'atelier » (choix de la porteuse du projet) : le bouton est sous l'envoi en attente, après un premier essai refusé par la boutique. La commande se termine alors avec « des pièces sont restées à l'atelier ». Un envoi en attente ne montre plus que les pièces qui attendent, et « Déjà partis » que celles reçues.
