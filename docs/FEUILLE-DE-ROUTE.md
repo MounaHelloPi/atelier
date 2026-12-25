@@ -31,19 +31,18 @@ Si le temps manque, réduire d'abord le n° 5. Les n° 7, 8 et 10 ne se sautent 
 ## Après la démo, dans l'ordre
 1. Étape 6 bis, sécurité : obligatoire avant toute donnée réelle sur internet (l'essai avec données fictives : ADR 0057).
 2. Eval réelle avec Haiku 5.5, effort moyen, pour réduire le coût ; ajouter d'abord son tarif dans `tools/eval/report.py`.
-3. Points restants de l'audit des écrans : simulation en ligne sur téléphone.
-4. Alerte de délai avec les vrais horaires, et temps de coupe réel.
-5. Hébergement réel, avec l'autorisation INPDP et l'avis juridique (PostgreSQL : fait, ADR 0048).
-6. Étape 5 : pause sur consigne, première pièce bloquante.
-7. Essai d'un modèle local, seulement si l'indépendance compte plus que le coût.
-8. Le reste : « Après la démo » et « Idées » dans `docs/planification.md`.
+3. Alerte de délai avec les vrais horaires, et temps de coupe réel.
+4. Hébergement réel, avec l'autorisation INPDP et l'avis juridique (PostgreSQL : fait, ADR 0048).
+5. Étape 5 : pause sur consigne, première pièce bloquante.
+6. Essai d'un modèle local, seulement si l'indépendance compte plus que le coût.
+7. Le reste : « Après la démo » et « Idées » dans `docs/planification.md`.
 
 ## Décidé, à ne pas rouvrir sans raison nouvelle
 - La commande regroupe ses lots, dans une liste de tâches toujours accessible (23 décembre 2026).
 - Le code construit le plan, l'agent n'est pas nécessaire (ADR 0038) ; mesuré le 24 décembre 2026 : 2,6 fois moins cher, 4 à 5 fois moins d'attente, autant de travail fini.
 - Pas d'auto-apprentissage, ni de règle « même ouvrière pour tout le lot » (ADR 0053, 24 décembre 2026).
 - Réutiliser tel quel un ancien plan validé : écarté, aucune situation ne s'est répétée sur 16 plans de démo.
-- Page GitHub Pages : une simulation de planification sans connexion, ni documentation ni vitrine.
+- Pas de page GitHub Pages : l'atelier d'essai sur internet la remplace (ADR 0057, 25 décembre 2026).
 - Code d'ouvrière : lettres et chiffres, sans tiret.
 - Boutique suspendue jusqu'à la démo (ADR 0024).
 - PostgreSQL et une seule base (ADR 0048 et 0049, 24 décembre 2026).

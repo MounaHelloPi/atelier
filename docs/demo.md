@@ -106,7 +106,7 @@ C'est le cœur de la démo.
 - **Faire :** **Noter en panne** sur « Table de finition 2 ».
 - **À voir :** « Finition : ce travail attend, aucune autre machine ne le fait. » En haut, « L'atelier a changé depuis le plan. » et **Revoir le plan**.
 - **À dire :** « On regarde ce qui bloque et pourquoi : une machine, une matière, une consigne, une absence. Jamais qui. Le plan ne change pas tout seul : l'écran propose de le revoir. »
-- **Faire :** **Elle remarche** sur les deux tables.
+- **Faire :** **Elle remarche** sur les deux tables, puis **Revoir le plan**, **Tout répartir** et **Valider ce plan** : les finitions ont de nouveau une ouvrière.
 - **Facultatif, à essayer avant la démo :** « Choisir l'ouvrière habituelle » note qui a la machine par défaut chaque jour ; le plan part de là et peut la donner à une autre. La même chose se dit à l'assistant. Les chiffres des étapes suivantes changent ensuite.
 - **Facultatif :** menu, **À faire** : le hoodie, commande 7, est « En attente : matière ». **Voir les lots** montre **C'est réglé** ; ne pas cliquer, le plan changerait. Sous les autres commandes, « Quelque chose manque ? » sert à noter la cause.
 

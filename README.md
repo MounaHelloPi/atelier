@@ -2,8 +2,6 @@
 
 Le code prépare et vérifie le plan de travail d'un petit atelier de confection, l'agent traduit les demandes en texte libre, la propriétaire décide.
 
-**Essayer sans installation ni connexion :** [simulation de planification](https://mounahellopi.github.io/atelier/)
-
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue)](pyproject.toml)
 [![CI](https://github.com/MounaHelloPi/atelier/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
 ![Données fictives](https://img.shields.io/badge/donn%C3%A9es-fictives-lightgrey)
@@ -158,7 +156,6 @@ docs/               feuille de route, installation, démo, planification, glossa
 docs/adr/           décisions d'architecture
 docs/annexes/       copie du contrat de la boutique
 docs/archive/       documents remplacés
-site/               simulation de planification en ligne (GitHub Pages)
 ```
 
 ## Pour aller plus loin
