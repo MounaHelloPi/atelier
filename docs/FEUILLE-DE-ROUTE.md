@@ -9,7 +9,7 @@ La seule liste de priorités du projet, à jour le 25 décembre 2026. Critères 
 |---|---|---|---|
 | 1 | Eval réelle acceptée sur les 31 cas (tâche 7.5) | porteuse du projet | fait le 24 décembre : 31 sur 31, `docs/eval/lot-agent.md` |
 | 2 | Fusionner les PR 118, 112 puis 113 | Claude | fait le 24 décembre |
-| 3 | Écran Soucis supprimé : formulaires ou assistant (ADR 0045) | Claude | fait, PR 131 ; reste la consigne de l'assistant (tâche 8.14), qui demande une eval réelle |
+| 3 | Écran Soucis supprimé : formulaires ou assistant (ADR 0045) | Claude | fait, PR 131 ; consigne de l'assistant et refus d'un plan en texte libre (tâche 8.14) codés, à fusionner après une eval réelle acceptée |
 | 4 | Écrans épurés, travail choisi par tickets, lots rangés sous leur commande (étape 8, tâche 4.8) | Claude | fait, PR 120 à 125 ; écrans sous « Plus » et compteur de l'assistant codés (8.7 à 8.13), PR 128, 130 à 134 et 138 fusionnées le 24 décembre |
 | 5 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | Claude | fait, tâche 8.18, à fusionner |
 | 6 | Relever les tokens réels (tâche 7.6) | Claude | fait le 24 décembre sur une journée chargée : 0,25 $ quand le code planifie, 0,63 $ quand l'agent planifiait (`docs/eval/comparaison-2026-12-24-1222.md`) |

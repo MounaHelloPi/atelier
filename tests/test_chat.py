@@ -251,6 +251,7 @@ def test_no_tool_writes_or_touches_hours() -> None:
     names = {t["name"] for t in CHAT_TOOLS}
     assert names == {
         "list_articles",
+        "list_machines",
         "list_operations",
         "list_orders",
         "list_workers",
@@ -269,6 +270,7 @@ def test_no_tool_writes_or_touches_hours() -> None:
         "propose_shipment",
         "list_cuts",
         "request_plan",
+        "refuse_plan",
     }
 
 
@@ -656,10 +658,12 @@ def test_screens_named_as_in_the_menu() -> None:
     more = (root / "src" / "atelier" / "templates" / "more.html").read_text(encoding="utf-8")
     assert translate("fr", "plan.title") == translate("fr", "nav.day_plan")
     assert translate("fr", "nav.day_plan") in CHAT_SYSTEM
-    for key in ("nav.sheets", "nav.shipments"):
+    for key in ("nav.sheets", "nav.shipments", "nav.workers", "nav.machines", "nav.operations"):
         assert f'"{key}"' in more
         assert translate("fr", key) in CHAT_SYSTEM
-    assert "Articles et fiches techniques" not in CHAT_SYSTEM
+    assert translate("fr", "todo.title") in CHAT_SYSTEM
+    for gone in ("Articles et fiches techniques", "Soucis", "Ordres", "imprévus"):
+        assert gone not in CHAT_SYSTEM, gone
     assert _describe_screen("/plan", "fr") == translate("fr", "nav.day_plan")
 
 

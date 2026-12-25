@@ -110,7 +110,13 @@ def run_case(
     output: Output | None
     if case.kind == "chat":
         turn, output = ask_chat(
-            client, case.text or "", case.screen or "/", model=model, max_steps=max_steps
+            client,
+            case.text or "",
+            case.screen or "/",
+            model=model,
+            max_steps=max_steps,
+            waiting_plan=case.waiting_plan,
+            machines=case.machines,
         )
         error = turn.outage
         if error is not None and error not in CHAT_GRADED:

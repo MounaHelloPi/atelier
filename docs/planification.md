@@ -50,14 +50,14 @@ Suite, maquette validée par la porteuse du projet le même jour (écrans sous �
 - ☑ **8.12 Paramètres et mode démo** (ADR 0044). Remplacé le 24 décembre 2026 : une seule base, remplie de données de départ (ADR 0049).
 - ☑ **8.15 Retours après essai.** *Critères :* la démo se quitte à l'écran quelle que soit la commande Docker habituelle ; même image à l'accueil d'un atelier vide ; « Plus » sans page déjà atteinte par le menu ; plus d'étape Soucis dans la simulation.
 - ☑ **8.16 Nouvel article guidé.** *Critères :* aucune liste vide dans un atelier neuf ; le nom, puis les minutes par travail ; le même écran depuis « Articles » et « Nouvelle commande ».
-- ☐ **8.14 Consigne de l'assistant sans l'écran Soucis.** *Critères :* aucun écran absent n'est cité ; eval réelle acceptée avant la fusion. À joindre, pour ne payer qu'une eval : le motif d'un refus dit en texte libre (« pas trop pour B2 »), traduit dans les demandes de l'ADR 0050.
+- ◐ **8.14 Consigne de l'assistant sans l'écran Soucis.** *Critères :* aucun écran absent n'est cité ; eval réelle acceptée avant la fusion. À joindre, pour ne payer qu'une eval : le motif d'un refus dit en texte libre (« pas trop pour B2 »), traduit dans les demandes de l'ADR 0050. *Fait :* code, tests et quatre cas d'eval (ADR 0055) ; reste l'eval réelle, avant la fusion.
 - ☑ **8.17 Refuser un plan utilement** (ADR 0050). *Critères :* un motif donne un plan qui le suit ; un plan identique au plan refusé est annoncé, avec la raison ; aucune règle activée ; tout marche sans agent.
 - ☑ **8.13 Compteur de l'assistant.** *Critères :* tokens, taille du contexte et outils appelés, en direct.
 - ☑ **8.18 Couleur et taille dans une liste, message juste, mots simples.** *Critères :* aucune référence à écrire pour un article déjà fabriqué ; « la journée est prête » seulement s'il ne reste ni travail sans ouvrière ni décision ; plus de « SKU », « ordre » ni « brouillon » dans les textes que l'assistant ne lit pas.
 Demande de la porteuse du projet (25 décembre 2026, ADR 0056), plan validé le même jour, une PR chacune, empilées :
 - ☑ **8.19 Ouvrière sur une machine, et panne.** *Critères :* une ouvrière par machine et l'inverse, seulement si elle sait faire ce travail ; panne : « Sans tâche » à l'écran de la propriétaire, lots rendus à « À faire », même celui en cours, temps gardé ; rien au grand écran ; tout par formulaire.
 - ☑ **8.20 Le plan suit les machines.** *Critères :* une ouvrière placée ne reçoit que le travail de sa machine ; ce travail ne va qu'à celles qui y sont placées ; personne de placé, plan inchangé ; vérificateur et simulation en ligne d'accord.
-- ☐ **8.21 L'assistant et les machines.** *Critères :* placer, noter une panne ou une remise en marche en une carte, annulable ; codes seulement ; eval réelle acceptée avant la fusion, avec celle de la 8.14.
+- ◐ **8.21 L'assistant et les machines.** Code et tests faits, reste l'eval réelle. *Critères :* placer, noter une panne ou une remise en marche en une carte, annulable ; codes seulement ; eval réelle acceptée avant la fusion, avec celle de la 8.14.
 
 ## Auto-apprentissage : retiré (ADR 0053)
 Tâches A.1 à A.3, lancées le 21 décembre 2026 et retirées par la porteuse du projet le 24 décembre 2026, avant tout essai réel.

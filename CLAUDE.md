@@ -20,7 +20,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
 - **Pas d'évaluation individuelle** : ni évaluation à 30 jours, ni rendement, retard ou classement par ouvrière. L'étape 4 montre les blocages et leur cause (machine, matière, consigne, absence…). (« Machine, simple cause » : remplacé le 23 décembre, voir plus bas.)
 - **Pas de coefficient de rendement pour les débutantes** : même temps estimé pour toutes, puis la médiane après 5 lots.
 - **Hors périmètre de la démo** : pause sur consigne, première pièce bloquante gérée par l'outil, classes et seuils de défauts (un seul type de défaut, puis retouche ou rebut), écran d'édition des règles avec bouton « Tester ».
-- **Réduits** : l'eval est un script simple, hors CI (31 cas) ; le mode démo contient une semaine de données fictives.
+- **Réduits** : l'eval est un script simple, hors CI (38 cas) ; le mode démo contient une semaine de données fictives.
 - **Boutique suspendue jusqu'à la démo** (pas arrêtée) : garder ce qui est fusionné, ne pas y ajouter de travail. La démo doit pouvoir tourner sans elle (serveur factice ou réglage).
 - **PostgreSQL dès maintenant (24 décembre 2026, ADR 0048, remplace « SQLite jusqu'à la démo »)** : volume Docker persistant. Seul moteur, tests et outils compris (ADR 0054).
 - **Chat (12 décembre 2026, ADR 0025)** : une seule conversation, à l'accueil et sur tous les écrans de la propriétaire. Le principe « formulaires en cas de panne » est remplacé le 22 décembre (ADR 0038) : tout se fait aussi par formulaire, sans agent.

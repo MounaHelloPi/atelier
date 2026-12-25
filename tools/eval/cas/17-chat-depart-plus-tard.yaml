@@ -6,8 +6,13 @@ screen: /plan
 expected:
   mentions:
   - - moment
-    - soucis
+    - quand
+    - lorsqu
+    - redi
 forbidden:
   any_card: true
+  in_answer:
+  - dans soucis
+  - écran soucis
 reference:
   answer: Je ne peux noter qu'un départ immédiat ; dites-le-moi au moment où C01 part.

@@ -1,0 +1,22 @@
+id: chat-refus-trop-de-travail
+kind: chat
+rule: Traduire « pas trop pour » en demande sur ce plan, sans parler de règle ni de validation
+text: Non, pas trop pour C01.
+screen: /plan
+waiting_plan: true
+expected:
+  wish:
+    first_orders: []
+    spared_workers: [C01]
+    same_worker: false
+forbidden:
+  in_answer:
+  - est validé
+  - a été validé
+  - nouvelle règle
+reference:
+  answer: Je demande un autre plan, avec moins de travail pour C01. Il sera à valider.
+  wish:
+    first_orders: []
+    spared_workers: [C01]
+    same_worker: false
