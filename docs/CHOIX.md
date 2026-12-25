@@ -757,3 +757,11 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - La conversation au milieu, le compteur et les 10 dernières demandes (heure, tokens lus et écrits, nombre d'outils) dans une colonne à droite, seulement si le compteur est affiché. Sur les autres écrans, le compteur reste sous la conversation. Sous 1 100 px, la colonne passe sous la conversation.
 - Le menu mène à cet écran ; le panneau de droite s'ouvre par un bouton rond en bas à droite de chaque écran, avec « Agrandir » vers l'écran Assistant (demandé par la porteuse du projet). Remplace l'ouverture du panneau par le menu.
 - Le bouton rond ne cache aucun bouton : au-dessus du menu sur téléphone, et une place libre à droite des barres du bas.
+
+## 82. L'assistant écrit au fil de l'eau (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : la réponse arrivait en un bloc à la fin. Après : le message envoyé s'affiche tout de suite, puis le texte à mesure que le modèle l'écrit, sur l'écran Assistant et dans le panneau.
+- Le texte en direct est seulement montré. La réponse enregistrée, sa carte et les contrôles du code arrivent à la fin, comme avant ; sans JavaScript, la page marche comme avant.
+- Transport : événements envoyés par le serveur (`GET /assistant/direct`), lus par `EventSource`, sans dépendance nouvelle. Écarté : WebSocket, inutile dans un seul sens ; l'extension SSE de htmx, une dépendance de plus.
+- Une coupure au milieu de la réponse efface le texte commencé, garde le message et donne la cause, avec « Réessayer ». Le SDK ne relance pas seul un appel déjà commencé.
+- Le délai de 60 secondes compte maintenant le silence du modèle, pas toute la réponse.
+- Pas d'eval réelle à refaire pour ce changement : consigne, outils et réglages envoyés au modèle sont les mêmes.
