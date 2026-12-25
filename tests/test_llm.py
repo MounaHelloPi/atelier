@@ -10,17 +10,32 @@ import pytest
 from fastapi.testclient import TestClient
 
 from atelier.chat.agent import ChatTurn, run_chat
+from atelier.chat.model_choice import chosen_model
 from atelier.config import load_settings
+from atelier.db import create_all
 from atelier.i18n import translate
 from atelier.llm.anthropic import AnthropicModel
 from atelier.llm.fallback import FallbackModel
 from atelier.llm.openai_compatible import OpenAICompatibleModel, Provider
-from atelier.llm.port import LanguageModel, ModelError, Request
-from atelier.llm.providers import BACKUPS, GEMINI, OPENROUTER, default_model, key_name
+from atelier.llm.port import Failure, LanguageModel, ModelError, Request
+from atelier.llm.providers import (
+    BACKUPS,
+    CLAUDE,
+    GEMINI,
+    NAMES,
+    OPENROUTER,
+    available_models,
+    default_model,
+    key_name,
+)
+from atelier.main import create_app
 from atelier.models import Event
-from atelier.pricing import cost
+from atelier.pricing import cost, price_of
+from atelier.shop import FakeShop
+from tests.database import database_url
 from tests.fake_anthropic import FakeClient, Response, connection_error, credit_error, tool_use
-from tests.test_chat import Script, client, script, send, shop
+from tests.owner import login_owner
+from tests.test_chat import FORM, Script, client, script, send, shop
 from tools.eval.__main__ import main as eval_main
 from tools.eval.pace import PacedModel
 
@@ -345,3 +360,88 @@ def test_eval_spaces_the_calls(monkeypatch: pytest.MonkeyPatch) -> None:
     paced.complete(request)
     paced.complete(request)
     assert waits == [0.0, 4.0]
+
+
+# Choix à l'écran (ADR 0065) ------------------------------
+def test_an_answer_outside_its_schema_is_never_used() -> None:
+    bad = Response(content=[tool_use("list_orders")], stop_reason="schema_enforcement_failed")
+    turn = chat(FakeClient(bad))
+    assert turn.outage == "busy" and turn.tools == []
+
+
+def test_only_models_with_a_key_are_offered(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    assert available_models() == []
+    _keys(monkeypatch, ATELIER_GEMINI_API_KEY="factice")
+    assert [m.model for m in available_models()] == [GEMINI.model]
+    _keys(monkeypatch, ANTHROPIC_API_KEY="factice", ATELIER_AGENT_MODEL="claude-haiku-5-5")
+    names = [m.model for m in available_models()]
+    assert names[0] == "claude-haiku-5-5" and names[-1] == GEMINI.model
+    assert len(names) == len(set(names)) == len(CLAUDE) + 1
+
+
+def test_every_offered_model_has_a_name_and_a_price() -> None:
+    for model in (*CLAUDE, GEMINI.model, OPENROUTER.model):
+        assert model in NAMES and price_of(model) is not None
+
+
+@pytest.mark.parametrize(
+    ("chosen", "order"),
+    [
+        (None, ["claude-sonnet-5-5", GEMINI.model]),
+        ("claude-sonnet-5-5", ["claude-sonnet-5-5", GEMINI.model]),
+        ("claude-haiku-5-5", ["claude-haiku-5-5", "claude-sonnet-5-5", GEMINI.model]),
+        (GEMINI.model, [GEMINI.model, "claude-sonnet-5-5"]),
+        (OPENROUTER.model, ["claude-sonnet-5-5", GEMINI.model]),  # sa clé a disparu
+    ],
+)
+def test_the_chosen_model_is_tried_first(
+    monkeypatch: pytest.MonkeyPatch, chosen: str | None, order: list[str]
+) -> None:
+    _keys(monkeypatch, ANTHROPIC_API_KEY="factice", ATELIER_GEMINI_API_KEY="factice")
+    model = default_model(chosen=chosen)
+    assert isinstance(model, FallbackModel)
+    assert [m.name for m in model.models] == order
+
+
+def test_owner_chooses_the_model(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    assert translate("fr", "settings.model.none") in client.get("/parametres").text
+    _keys(monkeypatch, ANTHROPIC_API_KEY="factice", ATELIER_GEMINI_API_KEY="factice")
+    page = client.get("/parametres").text
+    assert 'value="claude-sonnet-5-5"' not in page  # déjà utilisé : un état, pas un bouton
+    assert f'value="{GEMINI.model}"' in page and OPENROUTER.model not in page
+
+    answer = client.post("/parametres/modele", content=f"modele={GEMINI.model}", headers=FORM)
+    assert answer.headers["location"] == "/parametres"
+    page = client.get("/parametres").text
+    assert f'value="{GEMINI.model}"' not in page and 'value="claude-sonnet-5-5"' in page
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        assert chosen_model(s) == GEMINI.model
+        event = s.query(Event).filter_by(kind="assistant.model_chosen").one()
+    assert event.payload == {"model": GEMINI.model}
+
+
+def test_a_model_without_key_is_refused(client: TestClient) -> None:
+    body = f"modele={GEMINI.model}"
+    assert client.post("/parametres/modele", content=body, headers=FORM).status_code == 422
+
+
+def test_the_application_uses_the_choice(monkeypatch: pytest.MonkeyPatch) -> None:
+    """De l'écran à l'appel : sans client imposé, l'atelier prend le modèle choisi."""
+    _keys(monkeypatch, ANTHROPIC_API_KEY="factice", ATELIER_GEMINI_API_KEY="factice")
+    called: list[str] = []
+
+    def complete(self: Any, request: Request, on_text: Any = None) -> Any:
+        called.append(self.name)
+        raise ModelError([Failure(self.name, "offline", "x")])
+
+    monkeypatch.setattr(AnthropicModel, "complete", complete)
+    monkeypatch.setattr(OpenAICompatibleModel, "complete", complete)
+    app = create_app(database_url=database_url(), shop=FakeShop({}), replan_check_seconds=None)
+    create_all(app.state.engine)
+    with TestClient(app, follow_redirects=False) as c:
+        login_owner(c)
+        c.post("/parametres/modele", content=f"modele={GEMINI.model}", headers=FORM)
+        send(c, "Où en est-on ?")
+    assert called == [GEMINI.model, "claude-sonnet-5-5"]

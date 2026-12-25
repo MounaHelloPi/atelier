@@ -1,10 +1,14 @@
 """Quels modèles, dans quel ordre : le seul endroit qui assemble les adaptateurs (ADR 0063)."""
 
+from contextlib import suppress
+from dataclasses import dataclass
+
 from atelier.config import Settings, load_settings, secret
 from atelier.llm.anthropic import AnthropicModel
 from atelier.llm.fallback import FallbackModel
 from atelier.llm.openai_compatible import OpenAICompatibleModel, Provider
 from atelier.llm.port import LanguageModel
+from atelier.pricing import Price, price_of
 
 # Offres gratuites, relevées le 25 décembre 2026, dans l'ordre d'essai. Une offre ne sert que si
 # sa clé est donnée ; une clé porte le nom de l'atelier, pour ne jamais en prendre une par hasard.
@@ -25,6 +29,19 @@ OPENROUTER = Provider(
     per_minute=20,
 )
 BACKUPS = {p.id: p for p in (GEMINI, OPENROUTER)}
+
+# Modèles Claude proposés dans « Paramètres », en plus de celui de `ATELIER_AGENT_MODEL`.
+CLAUDE = ("claude-sonnet-5-5", "claude-sonnet-5-6", "claude-haiku-5-5", "claude-opus-5-6")
+NAMES = {
+    "claude-sonnet-5-5": "Claude Sonnet 5.5",
+    "claude-sonnet-5-6": "Claude Sonnet 5.6",
+    "claude-haiku-5-5": "Claude Haiku 5.5",
+    "claude-opus-5-6": "Claude Opus 5.6",
+    "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
+    "z-ai/glm-5.3:free": "GLM 5.3 (OpenRouter)",
+}
+# Eval réelle acceptée avec les consignes en cours (docs/eval/) : à compléter après chaque eval.
+CHECKED = {"claude-sonnet-5-5"}
 
 
 def key_name(provider: Provider) -> str:
@@ -65,8 +82,35 @@ def backup_model(provider: Provider, settings: Settings | None = None) -> Langua
     return OpenAICompatibleModel(provider, key, settings.backup_models.get(provider.id))
 
 
-def default_model(settings: Settings | None = None) -> LanguageModel:
-    """Ce que l'application utilise : Claude, puis les secours dont la clé est donnée.
+@dataclass(frozen=True)
+class Choice:
+    """Un modèle que la propriétaire peut choisir à l'écran « Paramètres »."""
+
+    model: str
+    name: str
+    price: Price | None  # None : tarif inconnu
+    checked: bool  # eval réelle acceptée
+
+
+def _choice(model: str) -> Choice:
+    return Choice(model, NAMES.get(model, model), price_of(model), model in CHECKED)
+
+
+def available_models(settings: Settings | None = None) -> list[Choice]:
+    """Ceux dont la clé est donnée ; le modèle réglé dans `ATELIER_AGENT_MODEL` d'abord."""
+    settings = settings or load_settings()
+    models = []
+    with suppress(RuntimeError):  # sans clé Anthropic : les secours seulement
+        anthropic_client()
+        models += [settings.agent_model, *CLAUDE]
+    backups = (backup_model(p, settings) for p in BACKUPS.values())
+    models += [m.name for m in backups if m is not None]
+    return [_choice(m) for m in dict.fromkeys(models)]
+
+
+def default_model(settings: Settings | None = None, chosen: str | None = None) -> LanguageModel:
+    """Ce que l'application utilise : le modèle choisi à l'écran, puis Claude, puis les secours
+    dont la clé est donnée. Un choix qui n'est plus disponible est ignoré.
     `RuntimeError` si aucun modèle n'est configuré : tout reste faisable par formulaire."""
     settings = settings or load_settings()
     backups = [m for p in BACKUPS.values() if (m := backup_model(p, settings)) is not None]
@@ -74,9 +118,13 @@ def default_model(settings: Settings | None = None) -> LanguageModel:
     try:
         # Avec un relais, un seul nouvel essai : la propriétaire attend devant l'écran.
         client = anthropic_client(max_retries=1 if backups else 2)
-        models.append(AnthropicModel(client, settings.agent_model))  # type: ignore[arg-type]
+        claude = [settings.agent_model]
+        if chosen in CLAUDE and chosen != settings.agent_model:
+            claude.insert(0, chosen)
+        models += [AnthropicModel(client, name) for name in claude]  # type: ignore[arg-type]
     except RuntimeError:
         if not backups:
             raise
     models += backups
+    models.sort(key=lambda m: m.name != chosen)  # tri stable : le reste garde son ordre
     return models[0] if len(models) == 1 else FallbackModel(models)

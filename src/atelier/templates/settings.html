@@ -2,6 +2,15 @@
 {% block content %}
 <div class="stack">
 <div class="page-head"><div><h1>{{ t("settings.title") }}</h1></div></div>
+<section class="row setting" aria-labelledby="model-title">
+  <div class="line"><div class="grow"><h2 id="model-title">{{ t("settings.model") }}</h2><p class="soft">{{ t("settings.model.help" if models else "settings.model.none") }}</p></div></div>
+  {% for m in models %}<div class="line"><div class="grow"><b>{{ m.name }}</b><p class="soft">
+    {%- if m.price is none %}{{ t("meter.cost_unknown") }}{% elif m.price.output == 0 %}{{ t("settings.model.free") }}{% else %}{{ t("settings.model.price", input=m.price.input|price, output=m.price.output|price) }}{% endif %}
+    {{ t("settings.model.checked" if m.checked else "settings.model.unchecked") }}</p></div>
+    {% if m.model == used %}<span class="tag good">{{ t("settings.model.used") }}</span>
+    {% else %}<form method="post" action="/parametres/modele" class="inline-actions"><button type="submit" name="modele" value="{{ m.model }}" class="quiet" aria-label="{{ t("settings.model.use_name", name=m.name) }}">{{ t("settings.model.use") }}</button></form>{% endif %}</div>
+  {% endfor %}
+</section>
 <section class="row setting" aria-labelledby="meter-title">
   <div class="line"><div class="grow"><h2 id="meter-title">{{ t("settings.meter") }}</h2><p class="soft">{{ t("settings.meter.help") }}</p></div>
     <span class="tag{% if meter %} good{% endif %}">{{ t("settings.on" if meter else "settings.is_off") }}</span>

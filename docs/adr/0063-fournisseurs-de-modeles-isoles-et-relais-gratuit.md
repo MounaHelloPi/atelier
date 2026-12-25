@@ -1,6 +1,6 @@
 # ADR 0063 : Le métier ne connaît pas le fournisseur du modèle, et une API gratuite prend le relais de Claude
 
-- **Statut :** Proposé
+- **Statut :** Accepté ; partiellement remplacé par 0065
 - **Date :** 2026-12-25
 - **Remplace en partie :** ADR 0013 (SDK Anthropic appelé par la boucle de l'agent, pas de repli vers un autre modèle) et ADR 0062 (prénoms envoyés chez Anthropic seulement)
 

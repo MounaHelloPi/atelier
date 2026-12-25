@@ -175,7 +175,7 @@ def register(
             if message is None or message.id != message_id:
                 return False
             messages = conversation(session, message, at=at, locale=settings.locale)
-            show = live.start(today_total(session, at), settings.agent_model)
+            before = today_total(session, at)
         writing.start()
         toolbox = ChatToolbox(
             factory,
@@ -195,7 +195,7 @@ def register(
                 toolbox,
                 messages,
                 max_steps=max_steps,
-                on_step=show,
+                on_step=live.start(before, client.name),
                 on_text=writing.show,
             )
         finally:
