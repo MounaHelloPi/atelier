@@ -3,7 +3,7 @@
 <div class="stack">
 <div class="page-head"><div><h1>{{ t("nav.machines") }}</h1><p class="soft">{{ t("machine.help") }}</p></div></div>
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
-{% if idle %}<div class="alert"><p><strong>{{ t("machine.no_task_title") }}</strong> {{ idle|join(", ") }}</p><p>{{ t("machine.no_task_help") }}</p>{% if not day_view().day.plan_outdated %}<form method="post" action="/plan/changer"><button type="submit" class="quiet">{{ t("plan.review") }}</button></form>{% endif %}</div>{% endif %}
+{% if idle %}<div class="alert"><p><strong>{{ t("machine.no_task_title") }}</strong> {{ idle|join(", ") }}</p><p>{{ t("machine.no_task_help") }}</p>{% if not day_view().plan_outdated %}<form method="post" action="/plan/changer"><button type="submit" class="quiet">{{ t("plan.review") }}</button></form>{% endif %}</div>{% endif %}
 {% include "_review_plan.html" %}
 {% for operation, stopped, list, held in groups %}
 {% set work = operation or t("plan.cutting") %}

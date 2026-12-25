@@ -862,3 +862,10 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - « Pas encore vérifié » plutôt qu'interdit : seul Sonnet 5.5 a passé l'eval avec les consignes en cours, et n'offrir que lui ne laisserait aucun choix.
 - Claude 5.6 peut signaler un appel d'outil non conforme à son schéma : cette réponse est jetée, et le relais ou « Réessayer » prend la suite.
 - Pas vérifié : un vrai appel aux modèles autres que Sonnet 5.5.
+
+## 98. Routes obsolètes et démarche guidée retirées (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0066)
+- Avant : l'équipe, les commandes et le plan avaient chacun deux adresses, et les compétences un second écran. Après : une adresse par écran, celle du menu.
+- L'accueil mène aux écrans du menu. Quand il n'y a rien à faire, son bouton ouvre « Commandes », où « Nouvelle commande » est en haut.
+- L'alerte « Personne dans l'équipe ne connaît encore… » n'existait que dans la démarche : elle est maintenant dans « Commandes ».
+- Les six anciennes pages `/journee/…` redirigent, comme au point 95. Les anciens formulaires, eux, n'existent plus : un onglet ouvert avant la mise à jour doit être rechargé.
+- L'assistant prenait « Machines », « Planifier » et « Paramètres » pour l'accueil : il reçoit maintenant leur nom. Ses consignes ne changent pas. Le cas 30 de l'eval part de « Commandes », son écran d'origine n'existant plus : pas rejoué avec le vrai modèle.

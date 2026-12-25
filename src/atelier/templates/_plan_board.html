@@ -23,7 +23,7 @@
     {{ jobs(waiting[:shown_jobs]) }}
     {% if more %}<details class="fallback"{% if selected and selected in more %} open{% endif %}><summary>{{ t("plan.more", count=more|length) }}</summary>{{ jobs(more) }}</details>{% endif %}
     {% if not board.unassigned %}<p class="soft">{{ t("plan.all_given") }}</p>{% endif %}
-    {% if plan_id and board.unassigned|selectattr("can")|list %}<form method="post" action="/plan/{{ plan_id }}/repartir{{ query }}"><button type="submit" class="plain">{{ t("plan.fill") }}</button></form>{% endif %}
+    {% if plan_id and board.unassigned|selectattr("can")|list %}<form method="post" action="/plan/{{ plan_id }}/repartir"><button type="submit" class="plain">{{ t("plan.fill") }}</button></form>{% endif %}
     {% if board.not_chosen %}<details class="fallback"{% if selected and selected in board.not_chosen %} open{% endif %}><summary>{{ t("plan.not_chosen", count=board.not_chosen|length) }}</summary>{{ jobs(board.not_chosen) }}</details>{% endif %}
   </section>
   <div class="team">

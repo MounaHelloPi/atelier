@@ -1,7 +1,6 @@
-"""Démarche guidée « Préparer ma journée » (tâche 3.10, ADR 0031) : où en est la journée.
+"""Où en est la journée : qui est là, ce qui reste à répartir, et si le plan tient encore.
 
-L'avancement n'est pas enregistré, il se lit dans les données de l'atelier : on peut donc
-s'arrêter, passer par un autre écran ou par le chat, puis reprendre au bon endroit.
+Rien n'est enregistré : tout se lit dans les données de l'atelier.
 """
 
 import re
@@ -14,7 +13,6 @@ from sqlalchemy.orm import Session
 from atelier.models import (
     CLOSED_ORDERS,
     Operation,
-    OrderStatus,
     Plan,
     ProductionOrder,
     Skill,
@@ -26,36 +24,17 @@ from atelier.planning.service import build_snapshot, current_plan, pending_plan,
 from atelier.planning.stations import with_machines
 from atelier.planning.verifier import verify
 
-URLS = {
-    "team": "/journee/equipe",
-    "orders": "/journee/commandes",
-    "plan": "/journee/plan",
-}
 # Raisons de refaire le plan suivi. L'ordre choisi par une ouvrière au pointage n'en est pas une.
 _OUTDATED = {"absent", "skill", "machine", "blocked", "forgotten"}
 _CODE_LENGTH = 8
 
 
 @dataclass(frozen=True)
-class DayStep:
-    key: str  # day.step.<key>
-    done: bool
-
-    @property
-    def url(self) -> str:
-        return URLS[self.key]
-
-
-@dataclass(frozen=True)
 class Day:
-    steps: list[DayStep]
     anyone_present: bool
     open_cards: int
+    plan_ready: bool  # un plan est suivi, il tient encore et aucun autre n'attend
     plan_outdated: bool  # un plan existe, suivi ou à valider, mais l'atelier a changé depuis
-
-    @property
-    def next_step(self) -> DayStep | None:
-        return next((step for step in self.steps if not step.done), None)
 
 
 def _holds(plan: Plan, snapshot: Snapshot) -> bool:
@@ -82,18 +61,11 @@ def plan_still_holds(session: Session, snapshot: Snapshot) -> bool:
 def build_day(session: Session, at: datetime, *, min_batches: int) -> Day:
     snapshot = build_snapshot(session, at, min_batches=min_batches)
     present = any(w.present for w in snapshot.workers)
-    running = session.query(ProductionOrder).filter(
-        ProductionOrder.status.not_in([OrderStatus.DRAFT, *CLOSED_ORDERS])
-    )
     plan = pending_plan(session) or current_plan(session)
     return Day(
-        steps=[
-            DayStep("team", present),
-            DayStep("orders", running.first() is not None),
-            DayStep("plan", plan_still_holds(session, snapshot)),
-        ],
         anyone_present=present,
         open_cards=len(snapshot.cards),
+        plan_ready=plan_still_holds(session, snapshot),
         plan_outdated=plan is not None
         and present
         and bool(snapshot.cards)

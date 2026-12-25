@@ -1,4 +1,4 @@
-"""Démarche guidée « Préparer ma journée » (tâche 3.10, ADR 0031)."""
+"""La journée, de l'atelier vide au plan validé : ouvrières, nouvelle commande, plan."""
 
 import re
 from collections.abc import Iterator
@@ -37,7 +37,6 @@ from tests.owner import login_owner
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 NOW = datetime(2027, 1, 4, 8, 0)
 SHOP = {"H-S": "active", "H-M": "active"}
-STEPS = ["/journee/equipe", "/journee/commandes", "/journee/plan"]
 
 
 class Script:
@@ -87,7 +86,7 @@ def says(page: str, key: str, **params: object) -> bool:
 
 def add_worker(client: TestClient, code: str = "C01", *more: tuple[str, object]) -> None:
     fields = [("code", code), ("first_name", f"Fictive{code}"), ("can_cut", "on"), *more]
-    assert go(client, "/journee/equipe", *fields) == "/journee/equipe"
+    assert go(client, "/ouvrieres", *fields) == "/ouvrieres"
 
 
 def arrive(client: TestClient, code: str = "C01") -> None:
@@ -129,25 +128,23 @@ def test_from_an_empty_database_to_a_validated_plan_without_the_menu(
 ) -> None:
     """Chaque adresse ouverte est donnée par l'écran précédent, hors du menu."""
 
-    def next_step() -> str:
-        return str(client.get("/journee").headers["location"])
+    def hero(url: str) -> bool:
+        return f'class="action big" href="{url}"' in client.get("/").text
 
     home = client.get("/").text
-    assert 'href="/journee/equipe"' in home.split("<main", 1)[1]
+    assert 'href="/ouvrieres"' in home.split("<main", 1)[1]
     assert says(home, "setup.title")
 
-    assert next_step() == "/journee/equipe"
-    page = client.get("/journee/equipe").text
-    assert 'action="/journee/equipe"' in page
+    page = client.get("/ouvrieres").text
+    assert 'action="/ouvrieres"' in page
     add_worker(client)
-    page = client.get("/journee/equipe").text
+    page = client.get("/ouvrieres").text
     assert "FictiveC01" in page and says(page, "day.team.not_arrived")
-    assert 'href="/pointage"' in page.split("<main", 1)[1]
-    assert next_step() == "/journee/equipe"  # personne n'est encore arrivé
+    assert hero("/machines")  # la suite pour un atelier vide
     arrive(client)
 
-    assert next_step() == "/journee/commandes"
-    assert 'href="/ordres/nouveau#nouvel' in client.get("/journee/commandes").text
+    assert 'href="/articles"' in client.get("/").text.split("<main", 1)[1]
+    assert 'href="/ordres/nouveau"' in client.get("/ordres").text
     assert 'action="/ordres/nouveau/articles"' in client.get("/ordres/nouveau").text
     article = add_article(client)
     assert f'href="{article}"' in client.get("/ordres/nouveau").text
@@ -159,24 +156,23 @@ def test_from_an_empty_database_to_a_validated_plan_without_the_menu(
     assert launched == "/a-faire?commande=1"
     assert says(client.get(launched).text, "todo.launched", order=1)
 
-    assert next_step() == "/journee/plan"
+    assert hero("/planifier")
     with client.factory() as s:  # type: ignore[attr-defined]
         (cut,) = s.query(Card).all()
         card_id = cut.id
     script.next = [submit([(card_id, "C01", 0)])]
-    page = client.get("/journee/plan").text
-    assert 'action="/plan/proposer?journee=1"' in page
-    assert go(client, "/plan/proposer?journee=1") == "/journee/plan"
-    page = client.get("/journee/plan").text
-    assert 'action="/plan/1/valider?journee=1"' in page
-    assert go(client, "/plan/1/valider?journee=1") == "/journee/plan"
+    page = client.get("/plan").text
+    assert 'action="/plan/proposer"' in page
+    assert go(client, "/plan/proposer") == "/plan"
+    page = client.get("/plan").text
+    assert 'action="/plan/1/valider"' in page
+    assert go(client, "/plan/1/valider") == "/plan"
 
-    page = client.get("/journee/plan").text
+    page = client.get("/plan").text
     assert says(page, "day.plan.done")
     with client.factory() as s:  # type: ignore[attr-defined]
         assert s.query(Plan).one().status is PlanStatus.VALIDATED
     assert says(client.get("/").text, "home.hero.ready")
-    assert next_step() == "/journee/plan"
 
 
 def test_the_day_is_ready_only_when_nothing_is_left(client: TestClient) -> None:
@@ -209,31 +205,21 @@ def test_the_day_is_not_ready_when_work_has_nobody(client: TestClient) -> None:
 
 def test_the_plan_can_be_made_by_hand(client: TestClient) -> None:
     ready_for_plan(client)
-    assert 'href="/plan/manuel?journee=1"' in client.get("/journee/plan").text
-    manual = client.get("/plan/manuel?journee=1").text
-    assert 'action="/plan/manuel?journee=1"' in manual
-    assert 'href="/journee/plan"' in manual
-    fields = [("card_id", 1), ("worker_code", "C01"), ("position", "")]
-    assert go(client, "/plan/manuel?journee=1", *fields) == "/journee/plan"
-    assert go(client, "/plan/1/valider?journee=1") == "/journee/plan"
-
-
-def test_a_refused_plan_is_not_shown_and_the_guide_stays_open(client: TestClient) -> None:
-    ready_for_plan(client)
-    response = post(
-        client, "/plan/manuel?journee=1", ("card_id", 1), ("worker_code", "ZZ"), ("position", "")
-    )
-    assert response.status_code == 422
-    assert 'action="/plan/manuel?journee=1"' in response.text
-    page = client.get("/journee/plan").text
-    assert "/valider" not in page
-
-
-def test_ordinary_plan_screen_is_unchanged(client: TestClient) -> None:
-    ready_for_plan(client)
-    assert "journee=1" not in client.get("/plan").text
+    assert 'href="/plan/manuel"' in client.get("/plan").text
+    manual = client.get("/plan/manuel").text
+    assert 'action="/plan/manuel"' in manual
     fields = [("card_id", 1), ("worker_code", "C01"), ("position", "")]
     assert go(client, "/plan/manuel", *fields) == "/plan"
+    assert go(client, "/plan/1/valider") == "/plan"
+
+
+def test_a_refused_plan_is_not_shown_and_the_form_stays_open(client: TestClient) -> None:
+    ready_for_plan(client)
+    response = post(client, "/plan/manuel", ("card_id", 1), ("worker_code", "ZZ"), ("position", ""))
+    assert response.status_code == 422
+    assert 'action="/plan/manuel"' in response.text
+    page = client.get("/plan").text
+    assert "/valider" not in page
 
 
 # Équipe --------------------------------------------------------------------------------
@@ -245,23 +231,34 @@ def test_worker_added_with_a_new_skill_then_changed(client: TestClient) -> None:
         worker = s.query(Worker).one()
         assert worker.can_cut and s.query(Skill).one().operation_id == op.id
         worker_id = worker.id
-    url = f"/journee/equipe/{worker_id}"
-    assert go(client, url, ("new_operation", "")) == "/journee/equipe"
+    url = f"/ouvrieres/{worker_id}"
+    assert go(client, url, ("new_operation", "")) == "/ouvrieres"
     with client.factory() as s:  # type: ignore[attr-defined]
         assert not s.query(Worker).one().can_cut and s.query(Skill).count() == 0
+    assert post(client, url, ("operation_id", 999)).status_code == 422
+
+
+def test_only_the_chosen_worker_is_open(client: TestClient) -> None:
+    """Lien « Voir son savoir-faire » d'une carte de l'assistant."""
+    add_worker(client, "C01")
+    add_worker(client, "C02")
+    page = client.get("/ouvrieres?ouverte=2").text
+    first, second = page.split('id="ouvriere-1"')[1].split('id="ouvriere-2"')
+    assert '<details class="fallback" open>' not in first
+    assert '<details class="fallback" open>' in second.split("</li>")[0]
 
 
 def test_same_first_name_is_refused_with_the_reason(client: TestClient) -> None:
-    go(client, "/journee/equipe", ("code", "C01"), ("first_name", "Zoé"))
+    go(client, "/ouvrieres", ("code", "C01"), ("first_name", "Zoé"))
     again = [("code", "C02"), ("first_name", "zoe")]
-    response = post(client, "/journee/equipe", *again)
+    response = post(client, "/ouvrieres", *again)
     assert response.status_code == 422 and says(response.text, "workers.error.same_name")
 
 
 def test_refused_worker_keeps_what_was_typed_and_writes_nothing(client: TestClient) -> None:
     response = post(
         client,
-        "/journee/equipe",
+        "/ouvrieres",
         *[("code", "?"), ("first_name", "Fictive"), ("new_operation", "Broderie")],
     )
     assert response.status_code == 422
@@ -272,9 +269,9 @@ def test_refused_worker_keeps_what_was_typed_and_writes_nothing(client: TestClie
 
 
 def test_a_free_code_is_suggested(client: TestClient) -> None:
-    assert 'value="C01"' in client.get("/journee/equipe").text
+    assert 'value="C01"' in client.get("/ouvrieres").text
     add_worker(client, "C01")
-    assert 'value="C02"' in client.get("/journee/equipe").text
+    assert 'value="C02"' in client.get("/ouvrieres").text
 
 
 # Commandes -----------------------------------------------------------------------------
@@ -351,23 +348,12 @@ def test_known_variant_left_empty_is_ignored(client: TestClient) -> None:
         assert last.status is OrderStatus.LAUNCHED
 
 
-def test_draft_is_launched_from_the_guide(client: TestClient) -> None:
-    add_article(client)
-    with client.factory() as s:  # type: ignore[attr-defined]
-        article = s.query(Article).one()
-        create_order(s, FakeShop(SHOP), article, {"H-S": 5}, date(2027, 1, 20), actor="owner")
-        s.commit()
-    assert 'action="/journee/ordres/1/lancer"' in client.get("/journee/commandes").text
-    assert go(client, "/journee/ordres/1/lancer") == "/journee/commandes"
-    assert post(client, "/journee/ordres/1/lancer").status_code == 422  # déjà lancé
-
-
 def test_work_nobody_knows_is_announced(client: TestClient) -> None:
     add_worker(client, "C01")
     order(client, add_article(client))
-    page = client.get("/journee/commandes").text
+    page = client.get("/ordres").text
     assert says(page, "day.orders.unknown_work", names="Assemblage, Finition")
-    assert 'href="/journee/equipe"' in page
+    assert 'href="/ouvrieres"' in page
 
 
 def test_pieces_are_checked_before_the_date_is_asked(client: TestClient) -> None:
@@ -393,17 +379,6 @@ def test_another_date_is_written_by_hand(client: TestClient) -> None:
 
 
 # Avancement ----------------------------------------------------------------------------
-def test_progress_comes_from_the_database(client: TestClient) -> None:
-    ready_for_plan(client)
-    with client.factory() as s:  # type: ignore[attr-defined]
-        day = build_day(s, NOW, min_batches=5)
-        assert [step.done for step in day.steps] == [True, True, False]
-        assert day.next_step is not None and day.next_step.key == "plan"
-    page = client.get("/journee/plan").text
-    assert page.count(str(escape(translate("fr", "day.state.done")))) >= 2
-    assert 'aria-current="step"' in page
-
-
 def test_plan_must_be_done_again_when_the_workshop_changed(client: TestClient) -> None:
     ready_for_plan(client)
     go(client, "/plan/manuel", ("card_id", 1), ("worker_code", "C01"), ("position", ""))
@@ -411,7 +386,7 @@ def test_plan_must_be_done_again_when_the_workshop_changed(client: TestClient) -
 
     def plan_done() -> bool:
         with client.factory() as s:  # type: ignore[attr-defined]
-            return build_day(s, NOW, min_batches=5).steps[-1].done
+            return build_day(s, NOW, min_batches=5).plan_ready
 
     assert plan_done()
     order(client, "/ordres/nouveau/articles/1")  # une coupe de plus, absente du plan
@@ -419,30 +394,20 @@ def test_plan_must_be_done_again_when_the_workshop_changed(client: TestClient) -
 
 
 def test_a_plan_is_not_asked_when_it_would_be_useless(client: TestClient, script: Script) -> None:
-    page = client.get("/journee/plan").text
-    assert "/plan/proposer" not in page and 'href="/journee/equipe"' in page
+    page = client.get("/plan").text
+    assert "/plan/proposer" not in page and 'href="/ouvrieres"' in page
     add_worker(client)
     arrive(client)
-    page = client.get("/journee/plan").text
+    page = client.get("/plan").text
     assert "/plan/proposer" not in page and says(page, "day.plan.no_card")
-
-
-@pytest.mark.parametrize("path", STEPS)
-def test_every_step_links_to_the_others_and_shows_no_figure(client: TestClient, path: str) -> None:
-    page = client.get(path)
-    assert page.status_code == 200
-    main = page.text.split("<main", 1)[1].split("</main>", 1)[0]
-    for other in STEPS:
-        assert f'href="{other}"' in main
-    assert 'id="chat"' in page.text
 
 
 def test_unknown_ids_are_not_found(client: TestClient) -> None:
     assert client.get("/ordres/nouveau/articles/99").status_code == 404
     for url in (
-        "/journee/equipe/99",
+        "/ouvrieres/99",
         "/ordres/nouveau/articles/99/commande",
-        "/journee/ordres/99/lancer",
+        "/ordres/99/lancer",
     ):
         assert post(client, url).status_code == 404
 

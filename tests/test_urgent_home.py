@@ -52,7 +52,7 @@ def test_three_clicks_from_home_to_the_validated_plan(client: TestClient) -> Non
         plan = s.query(Plan).filter_by(status=PlanStatus.PROPOSED).one()
         order = s.get(ProductionOrder, 2)
         assert order is not None and order.urgent
-    assert f'action="/plan/{plan.id}/valider?journee=1"' in shown
+    assert f'action="/plan/{plan.id}/valider"' in shown
     # Clic 3 : valider.
     with db(client) as s:
         by_order = {c.order_id: c.id for c in s.query(Card)}
@@ -98,24 +98,23 @@ def test_only_launched_unfinished_orders_can_be_chosen(client: TestClient) -> No
 
 
 def test_notice_needs_an_order_really_urgent(client: TestClient) -> None:
-    page = client.get("/journee/plan?urgente=2").text
+    page = client.get("/plan?urgente=2").text
     assert text("day.urgent.noted", article="Article P-46", order=2) not in page
 
 
 # Lots terminés ---------------------------------------------------------------------------
-@pytest.mark.parametrize("url", ["/plan", "/journee/plan"])
-def test_finished_card_is_marked_in_the_plan(client: TestClient, url: str) -> None:
+def test_finished_card_is_marked_in_the_plan(client: TestClient) -> None:
     presence(client, "C01", "oui")
     client.post("/plan/proposer")
     validated(client)
     badge = f'<small class="note">{text("plan.card.done")}</small>'
-    assert badge not in client.get(url).text
+    assert badge not in client.get("/plan").text
     with db(client) as s:
         card = s.query(Card).order_by(Card.id).first()
         assert card is not None
         card.status = CardStatus.DONE
         s.commit()
-    assert client.get(url).text.count(badge) == 1
+    assert client.get("/plan").text.count(badge) == 1
 
 
 # Deux écrans à la fois -------------------------------------------------------------------

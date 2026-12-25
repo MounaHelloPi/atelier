@@ -4,6 +4,7 @@
 {% block content %}
 <div class="page-head"><h1>{{ t("orders.title") }}</h1><a class="action" href="/ordres/nouveau">{{ t("home.new_order") }}</a></div>
 {% include "_error.html" %}
+{% if unknown_work %}<p class="alert">{{ t("day.orders.unknown_work", names=unknown_work|join(", ")) }} <a href="/ouvrieres">{{ t("day.orders.fix_skills") }}</a></p>{% endif %}
 <table>
   <thead><tr><th>{{ t("orders.number") }}</th><th>{{ t("orders.article") }}</th><th>{{ t("orders.due_date") }}</th><th>{{ t("orders.urgent") }}</th><th>{{ t("orders.status") }}</th></tr></thead>
   <tbody>

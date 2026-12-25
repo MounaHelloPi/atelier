@@ -1,6 +1,7 @@
 """Chat de la propriétaire (tâche 3.4, ADR 0025) : conversation, outils, cartes, mode secours."""
 
 import json
+import re
 from collections.abc import Callable, Iterator
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -196,7 +197,7 @@ def test_screen_never_redirects_elsewhere() -> None:
         assert screen_of(path) in {"/", "/ordres"}
     assert screen_of("/ordres/3/lancer") == "/ordres/3"
     assert screen_of("/ordres/3/coupe") == "/ordres/3/coupe"
-    assert screen_of("/ouvrieres/4/competences") == "/ouvrieres"
+    assert screen_of("/ouvrieres/4/pointages") == "/ouvrieres"
 
 
 def test_history_is_sent_bounded_and_starts_with_the_owner(
@@ -653,7 +654,13 @@ def test_screens_named_as_in_the_menu() -> None:
     assert translate("fr", "todo.title") in CHAT_SYSTEM
     for gone in ("Articles et fiches techniques", "Soucis", "Ordres", "imprévus"):
         assert gone not in CHAT_SYSTEM, gone
-    assert _describe_screen("/plan", "fr") == translate("fr", "nav.day_plan")
+    entries = re.findall(r'\("(/[a-z-]+)", "([a-z_.]+)"', menu)
+    owner = {path for path, _ in entries} - {"/", "/assistant", "/grand-ecran", "/pointage"}
+    assert {"/machines", "/planifier"} <= owner
+    for path in owner | {"/parametres"}:  # aucun écran du menu n'est pris pour l'accueil
+        assert _describe_screen(screen_of(path), "fr") != "accueil", path
+    assert _describe_screen("/machines", "fr") == translate("fr", "nav.machines")
+    assert _describe_screen("/planifier", "fr") == translate("fr", "nav.plan_work")
 
 
 def test_strict_schemas_stay_simple_enough_for_the_api() -> None:

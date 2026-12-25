@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session
 
 from atelier.board import BoardRow, build_board
 from atelier.cutting import cutting_cards
-from atelier.day import URLS
 from atelier.machines import machines
 from atelier.models import (
     CLOSED_ORDERS,
@@ -111,7 +110,7 @@ def setup_steps(session: Session) -> list[SetupStep]:
         return session.query(model).first() is not None
 
     return [
-        SetupStep("team", URLS["team"], any_of(Worker)),
+        SetupStep("team", "/ouvrieres", any_of(Worker)),
         SetupStep("machines", "/machines", any_of(Machine)),
         SetupStep("articles", "/articles", any_of(Article)),
     ]

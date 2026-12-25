@@ -1,11 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
-{% if guided %}<p><a href="/journee/plan">{{ t("day.back_to_plan") }}</a></p>{% endif %}
 <h1>{{ t("plan.manual_title") }}</h1>
 <p>{{ t("plan.manual_help") }}</p>
 {% include "_violations.html" %}
 {% if error %}<p role="alert" class="error">{{ t(plan_error_key(error)) }}</p>{% endif %}
-<form method="post" action="/plan/manuel{{ query }}">
+<form method="post" action="/plan/manuel">
   <table>
     <thead><tr><th>{{ t("cut.card") }}</th><th>{{ t("steps.operation") }}</th><th>{{ t("plan.manual_what") }}</th><th>{{ t("orders.quantity") }}</th><th>{{ t("plan.worker") }}</th><th>{{ t("plan.position") }}</th></tr></thead>
     <tbody>

@@ -35,7 +35,7 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0028 | Pièces abîmées notées avant l'envoi | Accepté |
 | 0029 | La retouche est une carte du plan, l'ordre peut être partiellement livré | Accepté |
 | 0030 | Le mode démo joue une semaine fictive et simule la date | Accepté ; partiellement remplacé par 0049 et 0052 |
-| 0031 | Une démarche guidée « Préparer ma journée », en plus du chat | Accepté |
+| 0031 | Une démarche guidée « Préparer ma journée », en plus du chat | Remplacé par 0066 |
 | 0032 | Style clair et violet (remplace les couleurs de l'ADR 0027) | Accepté |
 | 0033 | L'atelier retrouve la clé de l'agent dans le compte Windows | Accepté |
 | 0034 | Rôles et gardes de routes (version allégée avant la démo) | Accepté ; durée de session remplacée par 0040, point 7 par 0052 |
@@ -70,3 +70,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0063 | Le métier ne connaît pas le fournisseur du modèle, et une API gratuite prend le relais de Claude | Accepté ; partiellement remplacé par 0065 |
 | 0064 | Un article n'a pas besoin d'exister dans la boutique | Accepté |
 | 0065 | La propriétaire choisit le modèle de l'assistant dans « Paramètres » | Proposé |
+| 0066 | Plus de démarche guidée, une seule adresse par écran | Proposé |

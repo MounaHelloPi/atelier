@@ -1,7 +1,0 @@
-{% with view = day_view(current) %}
-<ol class="day-steps" aria-label="{{ t("day.steps") }}">
-  {% for step in view.day.steps %}
-  <li{% if step.done %} class="done"{% endif %}><a href="{{ step.url }}"{% if step.key == current %} aria-current="step"{% endif %}>{{ t("day.step_number", number=loop.index, name=t(day_step_key(step))) }} <span class="state">{{ t("day.state.done" if step.done else "day.state.todo") }}</span></a></li>
-  {% endfor %}
-</ol>
-{% endwith %}

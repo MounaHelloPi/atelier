@@ -179,10 +179,6 @@ def test_the_screen_asks_one_question_at_a_time(client: TestClient) -> None:
     workers = client.get(f"{url}?motif=ouvriere").text
     assert 'value="A1"' in workers and 'value="C3"' not in workers  # C3 n'a rien
     assert waiting(client) == plan_id  # regarder ne refuse rien
-    guided = client.get(f"{url}?journee=1").text
-    assert f"{url}?journee=1&amp;motif=commande" in guided or (
-        f"{url}?journee=1&motif=commande" in guided
-    )
 
 
 def test_moved_cards_are_announced_as_lost(client: TestClient) -> None:

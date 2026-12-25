@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.clock import to_local, utc_now, workshop_day
+from atelier.day import unknown_work
 from atelier.models import (
     CLOSED_ORDERS,
     PRODUCING,
@@ -381,6 +382,7 @@ def register(
             .join(Article)
             .order_by(Article.name, Variant.sku)
             .all(),
+            "unknown_work": unknown_work(session),
             "error": error,
             "values": values or {},
         }
