@@ -20,9 +20,9 @@ from pathlib import Path
 from typing import Any
 
 from atelier.config import load_settings
+from atelier.pricing import cost, price_of
 from tools.comparaison.day import NEW, OLD
 from tools.comparaison.report import render, totals
-from tools.eval.report import CACHE_WRITE, PRICES, cost
 from tools.scratch_database import scratch_database
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -78,7 +78,8 @@ def play(
     else:
         database = _scratch_url()
     output, config = folder / "releve.json", folder / "config.json"
-    price_in, price_out, price_read = PRICES[model]
+    price = price_of(model)
+    assert price is not None  # vérifié avant de lancer
     settings = {
         "mode": mode,
         "source": str(source),
@@ -87,7 +88,7 @@ def play(
         "scripted": scripted,
         "budget": budget,
         "run_id": uuid.uuid4().hex[:6],
-        "prices": [price_in, price_out, price_read, price_in * CACHE_WRITE],
+        "prices": [price.input, price.output, price.cache_read, price.cache_write],
     }
     config.write_text(json.dumps(settings), encoding="utf-8")
     # Aucun réglage local de l'atelier : les deux versions partent des mêmes valeurs par défaut.
@@ -153,8 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--nom", default=datetime.now().strftime("comparaison-%Y-%m-%d-%H%M"))
     args = parser.parse_args(argv)
     model = load_settings().agent_model
-    if model not in PRICES:
-        parser.error(f"tarif inconnu pour {model} : l'ajouter dans tools/eval/report.py")
+    if price_of(model) is None:
+        parser.error(f"tarif inconnu pour {model} : l'ajouter dans src/atelier/pricing.py")
     output: Path = args.sortie.resolve()
 
     days: list[dict[str, Any]] = []

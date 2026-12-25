@@ -5,8 +5,8 @@ import time
 from collections.abc import Callable
 from typing import TextIO
 
+from atelier.pricing import cost
 from tools.eval.cases import Case
-from tools.eval.report import cost
 from tools.eval.runner import UNAVAILABLE, Report, Run
 
 

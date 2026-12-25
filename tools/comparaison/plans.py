@@ -27,6 +27,7 @@ from atelier.planning.planner import build_plan
 from atelier.planning.rules import parse_rules
 from atelier.planning.schemas import PlanProposal, Snapshot
 from atelier.planning.service import DEFAULT_RULES
+from atelier.pricing import cost, price_of
 from atelier.web_plan import default_agent_client
 from tools.comparaison.day import NEW, OLD
 from tools.comparaison.grading import grade_plan
@@ -34,7 +35,6 @@ from tools.comparaison.meter import DayStoppedError, Meter
 from tools.comparaison.scripted import ScriptedModel
 from tools.eval.cases import Case, Expected, load_cases
 from tools.eval.grading import grade
-from tools.eval.report import CACHE_WRITE, PRICES, cost
 
 ROOT = Path(__file__).resolve().parents[2]
 SITUATIONS = Path(__file__).parent / "situations.json"
@@ -282,8 +282,9 @@ def main(
     args = parser.parse_args(argv)
     settings = load_settings()
     model = settings.agent_model
-    if model not in PRICES:
-        parser.error(f"tarif inconnu pour {model} : l'ajouter dans tools/eval/report.py")
+    price = price_of(model)
+    if price is None:
+        parser.error(f"tarif inconnu pour {model} : l'ajouter dans src/atelier/pricing.py")
     if agent_hash() != AGENT_UNCHANGED:
         parser.error("la consigne de l'agent a changé : ce n'est plus l'ancienne démarche")
     try:
@@ -292,12 +293,11 @@ def main(
         print(f"Clé API introuvable (ANTHROPIC_API_KEY) : {error}", file=sys.stderr)
         return 2
 
-    price_in, price_out, price_read = PRICES[model]
     meter = Meter(
         client,
         lambda: datetime.now(UTC),
         run_id=uuid.uuid4().hex[:6],
-        prices=[price_in, price_out, price_read, price_in * CACHE_WRITE],
+        prices=[price.input, price.output, price.cache_read, price.cache_write],
         budget=args.plafond,
     )
     groups = planning_cases()

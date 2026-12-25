@@ -446,6 +446,8 @@ class ChatTurn(TokenCount):
     outage_detail: str | None = None
     steps: int = 0
     context_tokens: int = 0  # lus et écrits au dernier appel : la taille de la conversation
+    # Tokens de chaque appel : certains tarifs dépendent de la taille d'un appel.
+    calls: list[dict[str, int]] = field(default_factory=list)
     tools: list[str] = field(default_factory=list)  # outils appelés, dans l'ordre
     transcript: list[dict[str, Any]] = field(default_factory=list)
 
@@ -488,9 +490,11 @@ def run_chat(
             turn.outage = outage_cause(error)
             turn.outage_detail = outage_detail(error)
             return turn
-        before = sum(turn.tokens().values())
         turn.add(response.usage)
-        turn.context_tokens = sum(turn.tokens().values()) - before
+        call = TokenCount()
+        call.add(response.usage)
+        turn.calls.append(call.tokens())
+        turn.context_tokens = sum(call.tokens().values())
         content = [_block_dict(b) for b in response.content]
         turn.tools += [b["name"] for b in content if b.get("type") == "tool_use"]
         if on_step is not None:

@@ -9,6 +9,7 @@ import pytest
 
 from atelier.models import ChatCardKind
 from atelier.planning.schemas import PlanProposal
+from atelier.pricing import cost
 from tests.fake_anthropic import (
     FakeClient,
     Response,
@@ -23,7 +24,7 @@ from tools.eval.__main__ import main
 from tools.eval.cases import CASES_DIR, Case, load_cases
 from tools.eval.grading import grade
 from tools.eval.progress import ConsoleProgress
-from tools.eval.report import compare_lines, cost, render
+from tools.eval.report import compare_lines, render
 from tools.eval.runner import Report, run_eval
 
 CASES = load_cases()

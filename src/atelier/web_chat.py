@@ -24,7 +24,7 @@ from atelier.chat.meter import (
     last_meter,
     meter_history,
     meter_on,
-    tokens_today,
+    today_total,
 )
 from atelier.chat.plans import plan_without_agent, post_decision, post_error, refuse_without_agent
 from atelier.chat.service import (
@@ -58,6 +58,13 @@ from atelier.web_orders import OWNER, choice_of
 ASSISTANT = "/assistant"
 TOOL_NAMES = {tool["name"] for tool in CHAT_TOOLS}
 PLAN_SCREENS = {"/", "/plan", "/journee/plan"}
+
+
+def dollars(amount: float) -> str:
+    """Au millième : une demande coûte souvent moins d'un centime."""
+    if 0 < amount < 0.001:
+        return "moins de 0,001\u00a0$"
+    return f"{amount:.3f}\u00a0$".replace(".", ",")
 
 
 def shows_workshop(screen: str) -> bool:
@@ -112,6 +119,7 @@ def register(
     # Milliers séparés par une espace fine insécable.
     templates.env.filters["hour"] = lambda at: to_local(at).strftime("%H:%M")
     templates.env.filters["thousands"] = lambda n: f"{n:,}".replace(",", "\u202f")
+    templates.env.filters["dollars"] = dollars
     templates.env.globals["chat_max_text"] = MAX_TEXT
     templates.env.globals["screen_of"] = screen_of
     templates.env.globals["chat_key"] = lambda part, value: f"chat.{part}.{value}"
@@ -167,7 +175,7 @@ def register(
             if message is None or message.id != message_id:
                 return False
             messages = conversation(session, message, at=at, locale=settings.locale)
-            show = live.start(tokens_today(session, at))
+            show = live.start(today_total(session, at), model)
         writing.start()
         toolbox = ChatToolbox(
             factory,
