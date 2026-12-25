@@ -761,3 +761,11 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 ## 81. Historique de l'assistant : outils cliquables (25 décembre 2026, demandé par la porteuse du projet)
 - Une demande qui a appelé des outils s'ouvre sur leur liste ; chaque outil s'ouvre sur ce qui a été demandé et ce qui a été répondu, avec « refusé » si le code a dit non. Une demande sans outil ne s'ouvre pas et n'a pas l'air cliquable.
 - Tout vient de la transcription déjà gardée au journal : ni migration, ni nouvelle donnée, et les anciennes demandes s'ouvrent aussi (**décidé par Claude**).
+
+## 82. L'assistant écrit au fil de l'eau (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : la réponse arrivait en un bloc à la fin. Après : le message envoyé s'affiche tout de suite, puis le texte à mesure que le modèle l'écrit, sur l'écran Assistant et dans le panneau.
+- Le texte en direct est seulement montré. La réponse enregistrée, sa carte et les contrôles du code arrivent à la fin, comme avant ; sans JavaScript, la page marche comme avant.
+- Transport : événements envoyés par le serveur (`GET /assistant/direct`), lus par `EventSource`, sans dépendance nouvelle. Écarté : WebSocket, inutile dans un seul sens ; l'extension SSE de htmx, une dépendance de plus.
+- Une coupure au milieu de la réponse efface le texte commencé, garde le message et donne la cause, avec « Réessayer ». Le SDK ne relance pas seul un appel déjà commencé.
+- Le délai de 60 secondes compte maintenant le silence du modèle, pas toute la réponse.
+- Pas d'eval réelle à refaire pour ce changement : consigne, outils et réglages envoyés au modèle sont les mêmes.
