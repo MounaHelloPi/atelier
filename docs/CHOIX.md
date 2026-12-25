@@ -787,3 +787,7 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Avant : cinq entrées et une page `/plus`. Après : tous les écrans dans le menu, le travail du jour d'abord, puis « Mon atelier », « Écrans pour l'atelier », et les réglages en bas.
 - Sur téléphone, un bouton « Menu » en haut remplace la barre du bas, où treize entrées ne tiennent pas.
 - « Envois » et « Machines » gardent un nombre dans le menu, à la place des phrases des tuiles.
+
+## 85. Écran Assistant : toute la hauteur (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- La carte de la conversation prend toute la hauteur et la largeur libres (remplace les 75 rem du § 81) ; la conversation défile dedans, la zone de saisie reste collée en bas de l'écran.
+- Le compteur défile à part, à droite. Sous 1 100 px et sur téléphone, il passe sous la carte.
