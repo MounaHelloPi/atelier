@@ -479,7 +479,14 @@ def test_columns_show_nothing_to_compare_workers() -> None:
     from atelier.planning.columns import Column, PlanCard
 
     # `idle` : « Sans tâche », demandé par la propriétaire (ADR 0056) ; un état, pas une mesure.
-    assert {f.name for f in fields(Column)} == {"code", "worker", "cards", "reordered", "idle"}
+    assert {f.name for f in fields(Column)} == {
+        "code",
+        "worker",
+        "cards",
+        "reordered",
+        "idle",
+        "machines",
+    }
     assert {f.name for f in fields(PlanCard)} == {
         "id",
         "article",

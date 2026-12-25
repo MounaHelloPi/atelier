@@ -1,8 +1,8 @@
-"""Panne d'une machine (tâche 8.19, ADR 0056).
+"""Panne d'une machine (tâches 8.19 et 8.24, ADR 0056 et 0060).
 
-L'ouvrière placée dessus n'a plus de tâche : elle quitte la machine, son lot en cours et ses lots
-en pause sur ce travail redeviennent à faire, et ses cartes sortent du plan. Rien n'est redonné
-tout seul : la propriétaire la place ailleurs ou revoit le plan. Le temps déjà travaillé reste.
+Celle qui l'a dans le plan suivi perd ce travail : son lot en cours et ses lots en pause sur cette
+opération redeviennent à faire, et ses cartes de ce travail sortent du plan. Rien n'est redonné
+tout seul : la propriétaire revoit le plan. Le temps déjà travaillé reste, l'habitude aussi.
 """
 
 from dataclasses import dataclass
@@ -11,9 +11,9 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from atelier.board import without_task
-from atelier.machines import free_machine, machine_of, machines, set_down
+from atelier.machines import machines, set_down
 from atelier.models import Card, CardStatus, Event, Machine, PunchKind, Worker
-from atelier.planning.service import release_cards
+from atelier.planning.service import current_plan, machine_user, release_cards
 from atelier.punching import current_card, punch, started_by
 from atelier.states import transition_card
 
@@ -38,17 +38,18 @@ def break_down(
     min_batches: int,
     locale: str = "fr",
 ) -> Freed | None:
-    """Note la panne ; None : déjà en panne, ou personne n'y était placé."""
+    """Note la panne ; None : déjà en panne, ou personne n'y travaille."""
     if machine.down_since is not None:
         return None
-    set_down(session, machine, at=at, actor=actor)
-    worker = machine.worker
+    worker = machine_user(session, current_plan(session), machine)
+    set_down(session, machine, at=at, actor=actor, user=worker)
     if worker is None:
+        # Un plan à valider peut quand même compter dessus.
+        release_cards(session, machine, at=at, min_batches=min_batches, actor=actor, locale=locale)
         return None
-    free_machine(session, machine, actor=actor)
     running = current_card(session, worker)
     stop = None
-    # Un travail commencé avant d'être placée ici ne dépend pas de cette machine.
+    # Un travail d'une autre opération ne dépend pas de cette machine.
     if running is not None and _uses(running, machine):
         stop = punch(
             session, worker.code, PunchKind.CARD_STOP, at=at, card_id=running.id, actor=actor
@@ -61,7 +62,7 @@ def break_down(
     for card in paused:
         transition_card(session, card, CardStatus.TODO, actor=actor)
     released = release_cards(
-        session, worker, at=at, min_batches=min_batches, actor=actor, locale=locale
+        session, machine, at=at, min_batches=min_batches, actor=actor, locale=locale
     )
     return Freed(
         worker_code=worker.code,
@@ -74,18 +75,18 @@ def break_down(
 
 def stranded(session: Session, at: datetime) -> list[Worker]:
     """Ouvrières sans tâche depuis la panne de leur machine, tant que cette machine est en panne :
-    lues au journal. Celle qui a simplement fini son travail n'y est pas."""
+    lue au journal. Celle qui a simplement fini son travail n'y est pas."""
     codes = set()
     for machine in machines(session):
         if machine.down_since is None:
             continue
-        journal = session.query(Event).filter_by(entity="machine", entity_id=machine.id)
-        last = journal.order_by(Event.id.desc()).limit(2).all()
-        if [e.kind for e in last] == ["machine.freed", "machine.down"]:
-            codes.add(last[0].payload["worker"])
-    return [
-        w for w in without_task(session, at) if w.code in codes and machine_of(session, w) is None
-    ]
+        journal = session.query(Event).filter_by(
+            kind="machine.down", entity="machine", entity_id=machine.id
+        )
+        last = journal.order_by(Event.id.desc()).first()
+        if last is not None and "worker" in (last.payload or {}):
+            codes.add(last.payload["worker"])
+    return [w for w in without_task(session, at) if w.code in codes]
 
 
 def _uses(card: Card, machine: Machine) -> bool:

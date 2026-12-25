@@ -798,3 +798,11 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Avant : une simulation publique avec une copie en JavaScript du planificateur (§48). Après : plus rien à cette adresse ; pour essayer sans être devant le poste, l'atelier d'essai sur internet (ADR 0057).
 - Retirés avec elle : la publication, l'outil qui fabriquait ses données et le test qui comparait les deux planificateurs. Un changement du planificateur ne se fait plus qu'à un seul endroit.
 - Ce qu'on perd : un essai sans connexion. L'atelier en ligne demande le mot de passe de la propriétaire.
+
+## 89. Le plan partage les machines (25 décembre 2026, règle de la porteuse du projet, le détail **décidé par Claude**, ADR 0060)
+- Avant : une ouvrière placée sur une machine y restait et ne recevait que ce travail. Après : c'est son habitude ; le plan part de là et donne la machine à une autre s'il le faut.
+- « S'il le faut » : quelqu'un reste sans travail parce que les machines sont prises, et le plan devient meilleur en changeant (moins de cartes sans ouvrière, moins de retards, lots finis plus tôt).
+- Une machine ne va qu'à une ouvrière dans tout le plan, sans tour de rôle dans la journée : le plus simple à lire et à vérifier.
+- Machine du jour : sous le nom de chaque ouvrière dans le plan, et « Changer une machine pour aujourd'hui » sous le plan à valider. Avec un nouveau plan, on repart des habitudes.
+- Une panne ne retire que les cartes de cette machine ; une machine réparée retrouve son ouvrière habituelle.
+- Données de départ : les machines sont notées la veille au soir, pour garder la semaine passée telle quelle.

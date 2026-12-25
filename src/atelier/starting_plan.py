@@ -8,7 +8,7 @@ pas les données de départ. Les plans demandés dans l'atelier, eux, viennent d
 
 from atelier.planning.planner import card_minutes
 from atelier.planning.schemas import CardView, PlannedCard, PlanProposal, Snapshot, UnassignedCard
-from atelier.planning.verifier import competent
+from atelier.planning.stations import Stations, work_of
 
 Lot = tuple[int, str, int | None]
 REASON = "Pas d'ouvrière pour cette carte."  # plans passés : ne s'affiche plus nulle part
@@ -19,6 +19,7 @@ def past_plan(snapshot: Snapshot) -> PlanProposal:
     runner = {w.current_card_id: w.code for w in present if w.current_card_id is not None}
     busy = {w.code: 0 for w in present}
     queue = {w.code: 0 for w in present}
+    stations = Stations(snapshot)
 
     def kept_by(card: CardView) -> str | None:
         held = card.held_by if card.status == "paused" and card.held_by in busy else None
@@ -36,7 +37,7 @@ def past_plan(snapshot: Snapshot) -> PlanProposal:
     for card in sorted(snapshot.cards, key=rank):
         batch = card.kind == "batch"
         lot = (card.order_id, card.variant, card.batch_number)
-        able = [w.code for w in present if competent(w, card)]
+        able = [w.code for w in present if stations.can_take(w, card)]
         worker = kept_by(card) or min(able, key=lambda code: (busy[code], code), default=None)
         if card.id not in runner and (card.blocked or (batch and lot in stuck)):
             worker = None
@@ -48,6 +49,7 @@ def past_plan(snapshot: Snapshot) -> PlanProposal:
         busy[worker] = max(busy[worker], ready.get(lot, 0) if batch else 0) + card_minutes(card)
         if batch:
             ready[lot] = busy[worker]
+        stations.take(worker, work_of(card))
         assigned.append(PlannedCard(card_id=card.id, worker_code=worker, position=queue[worker]))
         queue[worker] += 1
     return PlanProposal(assignments=assigned, unassigned=unassigned)

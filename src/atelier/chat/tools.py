@@ -571,6 +571,8 @@ class ChatToolbox:
         rien à recouper pour relier « piqueuse » à « assemblage »."""
         team = session.query(Worker).filter_by(active=True).order_by(Worker.code).all()
         cutting = translate(self._locale, "plan.cutting")
+        plan = current_plan(session)
+        today = {use.machine_id: use.worker.code for use in (plan.machines if plan else [])}
         return [
             {
                 "machine_id": m.id,
@@ -581,6 +583,7 @@ class ChatToolbox:
                 "able_worker_codes": [w.code for w in team if knows_work(session, w, m)],
                 "down": m.down_since is not None,
                 "worker_code": m.worker.code if m.worker else None,
+                "worker_code_today": today.get(m.id),
             }
             for m in machines(session)
         ]

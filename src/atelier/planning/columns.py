@@ -3,14 +3,16 @@ dans l'ordre, et une colonne « Sans ouvrière ».
 
 Ni total, ni durée, ni charge par ouvrière (ADR 0024) : les champs ci-dessous sont la liste
 blanche de ce qui s'affiche. Les ouvrières proposées pour une carte évitent les refus évidents
-(absente, sans la compétence, sur une autre machine) ; c'est toujours le vérificateur qui tranche.
+(absente, sans la compétence, sans machine libre) ; c'est toujours le vérificateur qui tranche.
 """
 
 from dataclasses import dataclass, field
 
 from atelier.models import Card, CardKind, CardStatus, Plan, Worker
-from atelier.planning.schemas import CardView, Snapshot
-from atelier.planning.verifier import Duties
+from atelier.planning.moves import Board
+from atelier.planning.schemas import CardView, PlannedCard, Snapshot
+from atelier.planning.service import plan_as_proposal
+from atelier.planning.stations import share
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,17 @@ class Column:
     cards: list[PlanCard]
     reordered: bool  # mêmes cartes, autre ordre que dans le plan suivi
     idle: bool = False  # présente, sans lot en cours ni lot suivant (ADR 0056)
+    machines: list[str] = field(default_factory=list)  # les siennes dans ce plan (ADR 0060)
+
+
+@dataclass(frozen=True)
+class MachineChoice:
+    """Une machine du plan proposé, et celles à qui la donner pour aujourd'hui."""
+
+    id: int
+    name: str
+    user: str | None
+    can: list[str]
 
 
 @dataclass(frozen=True)
@@ -48,6 +61,7 @@ class PlanColumns:
     unassigned: list[PlanCard]
     not_chosen: list[PlanCard]  # pas choisies pour aujourd'hui : repliées
     has_changes: bool
+    machines: list[MachineChoice] = field(default_factory=list)  # plan proposé seulement
 
     @property
     def cards(self) -> list[PlanCard]:
@@ -79,23 +93,32 @@ def build_columns(
     followed: Plan | None = None,
     editable: bool = False,
     idle: frozenset[str] = frozenset(),
+    names: dict[int, str] | None = None,
 ) -> PlanColumns:
     """`followed` : plan suivi, pour montrer ce qui change. `editable` : plan proposé, dont les
     cartes se donnent ; chaque ouvrière présente a alors sa colonne, même vide. `idle` : celles qui
-    n'ont pas de tâche dans le plan suivi ; elles y ont aussi leur colonne."""
+    n'ont pas de tâche dans le plan suivi ; elles y ont aussi leur colonne. `names` : nom de chaque
+    machine, pour un plan proposé."""
     queues, before = _queues(plan), _queues(followed)
     holder_before = {card_id: code for code, queue in before.items() for card_id in queue}
     views = {c.id: c for c in snapshot.cards}
     present = [w for w in snapshot.workers if w.present]
     here = {w.code for w in present}
-    duties = Duties(present)
+    uses = plan_as_proposal(plan).machines
+    given = [
+        PlannedCard(card_id=c, worker_code=code, position=i)
+        for code, queue in queues.items()
+        for i, c in enumerate(queue)
+    ]
 
     def can(view: CardView | None) -> list[str]:
         if not editable or view is None or view.status == "in_progress" or view.blocked:
             return []
         if view.status == "paused" and view.held_by in here:
             return []  # elle reste à celle qui l'a commencée (ADR 0019)
-        return [w.code for w in present if duties.can_take(w, view)]
+        # Sans cette carte : celle qui n'a qu'elle sur sa machine la laisse en la donnant.
+        stations = share(snapshot, [a for a in given if a.card_id != view.id], uses)
+        return [w.code for w in present if stations.can_take(w, view)]
 
     def show(
         card_id: int, code: str | None, reason: str | None = None, then: list[int] | None = None
@@ -130,6 +153,7 @@ def build_columns(
                 worker=label(workers[code]),
                 cards=[show(card_id, code) for card_id in queue],
                 idle=code in idle,
+                machines=[u.machine.name for u in plan.machines if u.worker.code == code],
                 reordered=kept != [c for c in before.get(code, []) if c in kept],
             )
         )
@@ -151,4 +175,21 @@ def build_columns(
     placed = [c for column in columns for c in column.cards]
     changed = any(c.moved_from or c.is_new for c in [*placed, *unassigned, *not_chosen])
     changed = changed or any(c.reordered for c in columns)
-    return PlanColumns(columns, unassigned, not_chosen, changed)
+    choices = _machine_choices(plan, snapshot, names or {}) if editable else []
+    return PlanColumns(columns, unassigned, not_chosen, changed, choices)
+
+
+def _machine_choices(plan: Plan, snapshot: Snapshot, names: dict[int, str]) -> list[MachineChoice]:
+    """Les machines qu'on peut faire changer de main ; une seule réponse possible : pas de choix."""
+    found, proposal = [], plan_as_proposal(plan)
+    now = Board(snapshot, proposal).stations()
+    for machine in snapshot.machines:
+        user = now.holder(machine.id)
+        can = [
+            w.code
+            for w in snapshot.workers
+            if w.code != user and Board(snapshot, proposal).use_machine(machine.id, w.code)
+        ]
+        if can:
+            found.append(MachineChoice(machine.id, names[machine.id], user, can))
+    return found

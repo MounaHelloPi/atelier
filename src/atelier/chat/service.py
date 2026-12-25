@@ -327,11 +327,11 @@ def _machine_fact(session: Session, event: Event) -> str:
     name = shown_name(session, session.get_one(Machine, event.entity_id))
     worker = (event.payload or {}).get("worker")
     state = {
-        "machine.down": "en panne",
+        "machine.down": f"en panne, {worker} n'y travaille plus" if worker else "en panne",
         "machine.running": "en marche",
         "machine.removed": "retirée",
-        "machine.placed": f"{worker} y est placée",
-        "machine.freed": f"{worker} n'y est plus",
+        "machine.placed": f"{worker} y travaille d'habitude",
+        "machine.freed": f"{worker} n'y travaille plus d'habitude",
     }[event.kind]
     return f"machine {event.entity_id} ({name}) : {state}"
 

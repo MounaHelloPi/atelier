@@ -27,10 +27,12 @@ from atelier.models import (
     CardKind,
     CardStatus,
     Event,
+    Machine,
     Operation,
     OrderStatus,
     OrderStep,
     Plan,
+    PlanMachine,
     PlanningRules,
     PlanSource,
     PlanStatus,
@@ -48,6 +50,7 @@ from atelier.planning.rules import RulesError, parse_rules
 from atelier.planning.schemas import (
     NO_WISH,
     CardView,
+    MachineUse,
     MachineView,
     NextStep,
     PlannedCard,
@@ -58,6 +61,7 @@ from atelier.planning.schemas import (
     Wishes,
     WorkerView,
 )
+from atelier.planning.stations import with_machines
 from atelier.planning.verifier import verify
 from atelier.punching import (
     OperationTime,
@@ -164,14 +168,12 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
     skills: dict[int, list[str]] = {}
     for s in session.query(Skill):
         skills.setdefault(s.worker_id, []).append(op_codes[s.operation_id])
-    placed = {
-        m.worker_id: MachineView(operation=op_codes[m.operation_id] if m.operation_id else None)
-        for m in machines(session)
-        if m.worker_id is not None and m.down_since is None
-    }
     workers = []
+    busy_on: dict[int, int | None] = {}  # ouvrière -> opération de son lot en cours
     for w in session.query(Worker).filter_by(active=True).order_by(Worker.code):
         running = current_card(session, w)
+        if running is not None:
+            busy_on[w.id] = running.operation_id
         workers.append(
             WorkerView(
                 code=w.code,
@@ -180,9 +182,27 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
                 can_cut=w.can_cut,
                 current_card_id=running.id if running else None,
                 out=exit_in_progress(session, w, at) is not None,
-                machine=placed.get(w.id),
             )
         )
+    followed = current_plan(session)
+    using = {use.machine_id: use.worker for use in (followed.machines if followed else [])}
+
+    def in_use(machine: Machine) -> str | None:
+        user = using.get(machine.id)
+        if user is None or user.id not in busy_on or busy_on[user.id] != machine.operation_id:
+            return None
+        return user.code
+
+    stations = [
+        MachineView(
+            id=m.id,
+            operation=op_codes[m.operation_id] if m.operation_id else None,
+            worker=m.worker.code if m.worker else None,
+            used_by=in_use(m),
+        )
+        for m in sorted(machines(session), key=lambda m: m.id)
+        if m.down_since is None
+    ]
     codes = {w.id: w.code for w in session.query(Worker)}
     holders: dict[int, str] = {}
     for p in (
@@ -265,7 +285,9 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
                 choice=rank_of(card) if rank_of else None,
             )
         )
-    return Snapshot(at=at, workers=workers, cards=cards, chosen=rank_of is not None)
+    return Snapshot(
+        at=at, workers=workers, cards=cards, chosen=rank_of is not None, machines=stations
+    )
 
 
 def _agent_view(snapshot: Snapshot) -> Snapshot:
@@ -291,7 +313,7 @@ def _complete(snapshot: Snapshot, proposal: PlanProposal, locale: str) -> PlanPr
         for c in snapshot.cards
         if c.id not in seen
     ]
-    return proposal.model_copy(update={"unassigned": kept})
+    return with_machines(snapshot, proposal.model_copy(update={"unassigned": kept, "machines": []}))
 
 
 # Plans ----------------------------------------------------------------------------
@@ -321,6 +343,10 @@ def plan_as_proposal(plan: Plan) -> PlanProposal:
         ],
         unassigned=[UnassignedCard.model_validate(u) for u in plan.unassigned],
         alerts=list(plan.alerts),
+        machines=[
+            MachineUse(machine_id=use.machine_id, worker_code=use.worker.code)
+            for use in plan.machines
+        ],
     )
 
 
@@ -354,6 +380,10 @@ def _store_plan(
         assignments=[
             Assignment(card_id=a.card_id, worker_id=workers[a.worker_code], position=a.position)
             for a in proposal.assignments
+        ],
+        machines=[
+            PlanMachine(machine_id=u.machine_id, worker_id=workers[u.worker_code])
+            for u in proposal.machines
         ],
     )
     session.add(plan)
@@ -527,6 +557,7 @@ _REPLAYABLE = {
     "plan.manual",
     "plan.assignment_changed",
     "plan.filled",
+    "plan.machine_changed",
     "plan.refreshed",
     "plan.validated",
 }
@@ -549,6 +580,7 @@ def manual_plan(
 ) -> Plan:
     """Repli manuel (modèle en panne) : même vérification que pour l'agent, tracée aussi."""
     snapshot = build_snapshot(session, at, min_batches=min_batches)
+    proposal = with_machines(snapshot, proposal)
     violations = verify(snapshot, proposal)
     if violations:
         raise PlanRefusedError(violations)
@@ -583,6 +615,14 @@ def _rewrite(session: Session, plan: Plan, proposal: PlanProposal) -> None:
                 Assignment(card_id=a.card_id, worker=worker, position=a.position)
             )
     plan.unassigned = [u.model_dump(mode="json") for u in proposal.unassigned]
+    taken = {u.machine_id: u.worker_code for u in proposal.machines}
+    for use in list(plan.machines):
+        if use.machine_id in taken:
+            use.worker = workers[taken.pop(use.machine_id)]
+        else:
+            plan.machines.remove(use)
+    for machine_id, code in taken.items():
+        plan.machines.append(PlanMachine(machine_id=machine_id, worker=workers[code]))
     session.flush()
 
 
@@ -623,6 +663,44 @@ def change_assignment(
         entity_id=plan.id,
         actor=actor,
         payload={"card_id": card_id, **_trace(snapshot, proposal, violations)},
+    )
+
+
+def change_machine(
+    session: Session,
+    plan: Plan,
+    machine_id: int,
+    worker_code: str,
+    *,
+    at: datetime,
+    min_batches: int,
+    actor: str,
+    locale: str = "fr",
+) -> None:
+    """La propriétaire donne une machine à une autre dans le plan proposé (ADR 0060). L'habitude
+    notée à l'écran « Machines » ne change pas."""
+    if plan.status is not PlanStatus.PROPOSED:
+        raise ValueError("plan is not pending")
+    snapshot = build_snapshot(session, at, min_batches=min_batches)
+    board = Board(snapshot, plan_as_proposal(plan))
+    if not board.use_machine(machine_id, worker_code):
+        raise ValueError("machine cannot change hands")
+    proposal = board.proposal(locale)
+    violations = verify(snapshot, proposal)
+    if violations:
+        raise PlanRefusedError(violations)
+    _rewrite(session, plan, proposal)
+    record_event(
+        session,
+        kind="plan.machine_changed",
+        entity="plan",
+        entity_id=plan.id,
+        actor=actor,
+        payload={
+            "machine_id": machine_id,
+            "worker": worker_code,
+            **_trace(snapshot, proposal, violations),
+        },
     )
 
 
@@ -694,9 +772,13 @@ def validate_plan(
         raise ValueError("plan is not pending")
     snapshot = build_snapshot(session, at, min_batches=min_batches)
     proposal = plan_as_proposal(plan)
-    violations = verify(snapshot, proposal)
-    if violations:
+    # Une machine notée, retirée ou en panne depuis : les autres restent où elles sont.
+    fitted = with_machines(snapshot, proposal)
+    if violations := verify(snapshot, fitted):
         raise PlanRefusedError(violations)
+    if fitted.machines != proposal.machines:
+        _rewrite(session, plan, fitted)
+    proposal = fitted
     for previous in session.query(Plan).filter_by(status=PlanStatus.VALIDATED):
         previous.status = PlanStatus.SUPERSEDED
     session.flush()
@@ -718,7 +800,7 @@ def restore_plan(
     """Remet en service un plan déjà validé, quand le lot qui l'a remplacé est annulé (ADR 0039).
     Faux, et rien ne change : il ne passe plus la vérification."""
     snapshot = build_snapshot(session, at, min_batches=min_batches)
-    proposal = plan_as_proposal(plan)
+    proposal = with_machines(snapshot, plan_as_proposal(plan))
     if violations := verify(snapshot, proposal):
         return False
     for current in session.query(Plan).filter_by(status=PlanStatus.VALIDATED):
@@ -737,19 +819,47 @@ def restore_plan(
     return True
 
 
+def machine_user(session: Session, plan: Plan | None, machine: Machine) -> Worker | None:
+    """Celle qui a cette machine dans le plan ; s'il n'en dit rien, celle de l'habitude, sauf si
+    le plan lui a donné une autre machine pour ce travail."""
+    uses = plan.machines if plan is not None else []
+    if (use := next((u for u in uses if u.machine_id == machine.id), None)) is not None:
+        return use.worker
+    usual = machine.worker
+    if usual is None or any(
+        u.worker_id == usual.id and u.machine.operation_id == machine.operation_id for u in uses
+    ):
+        return None
+    return usual
+
+
 def release_cards(
-    session: Session, worker: Worker, *, at: datetime, min_batches: int, actor: str, locale: str
+    session: Session, machine: Machine, *, at: datetime, min_batches: int, actor: str, locale: str
 ) -> list[int]:
-    """Panne de sa machine (ADR 0056) : ses cartes pas commencées, et la suite de leurs lots,
-    n'ont plus d'ouvrière. Le plan suivi est remplacé par un autre, pour garder l'ancien intact ;
-    il n'est pas vérifié, car des cartes attendent d'être redonnées. Rend les cartes retirées."""
+    """Panne d'une machine (ADR 0056 et 0060) : les cartes prévues dessus et pas commencées, et la
+    suite de leurs lots, n'ont plus d'ouvrière. Le plan suivi est remplacé par un autre, pour
+    garder l'ancien intact ; il n'est pas vérifié, car des cartes attendent d'être redonnées. Rend
+    les cartes retirées."""
     snapshot = build_snapshot(session, at, min_batches=min_batches)
     running = {w.current_card_id for w in snapshot.workers}
     pending, followed = pending_plan(session), current_plan(session)
 
+    def planned_on(plan: Plan) -> list[int]:
+        user = machine_user(session, plan, machine)
+        return [
+            a.card_id
+            for a in plan.assignments
+            if user is not None
+            and a.worker_id == user.id
+            and a.card.operation_id == machine.operation_id
+        ]
+
     def without_her(plan: Plan) -> tuple[Board, set[int]]:
-        board = Board(snapshot, PlanProposal(assignments=plan_as_proposal(plan).assignments))
-        hers = [a.card_id for a in plan.assignments if a.worker_id == worker.id]
+        proposal = plan_as_proposal(plan)
+        board = Board(
+            snapshot, PlanProposal(assignments=proposal.assignments, machines=proposal.machines)
+        )
+        hers = planned_on(plan)
         gone: set[int] = set()
         for card_id in hers:
             if card_id in board.cards and card_id not in running:
@@ -770,7 +880,8 @@ def release_cards(
     _, gone = without_her(followed)
     if not gone:
         return []
-    hers = {a.card_id for a in followed.assignments if a.worker_id == worker.id}
+    hers, user = set(planned_on(followed)), machine_user(session, followed, machine)
+    assert user is not None  # sans elle, aucune carte ne sort
     reasons = {
         card_id: translate(locale, f"plan.reason.{'machine' if card_id in hers else 'waiting'}")
         for card_id in sorted(gone)
@@ -793,6 +904,11 @@ def release_cards(
         assignments=[
             Assignment(card_id=a.card_id, worker_id=a.worker_id, position=a.position) for a in kept
         ],
+        machines=[
+            PlanMachine(machine_id=u.machine_id, worker_id=u.worker_id)
+            for u in followed.machines
+            if u.machine_id != machine.id
+        ],
     )
     session.add(plan)
     session.flush()
@@ -804,7 +920,7 @@ def release_cards(
         actor=actor,
         payload={
             "previous_plan_id": followed.id,
-            "worker": worker.code,
+            "worker": user.code,
             "card_ids": sorted(gone),
         },
     )
@@ -854,9 +970,12 @@ def wishes_of(session: Session, plan: Plan) -> Wishes:
 
 
 def was_edited(session: Session, plan: Plan) -> bool:
-    """La propriétaire a déplacé des travaux dans ce plan : un nouveau plan ne les garde pas."""
-    moves = session.query(Event).filter_by(
-        kind="plan.assignment_changed", entity="plan", entity_id=plan.id
+    """La propriétaire a déplacé des travaux ou des machines dans ce plan : un nouveau plan ne les
+    garde pas."""
+    moves = session.query(Event).filter(
+        Event.kind.in_(["plan.assignment_changed", "plan.machine_changed"]),
+        Event.entity == "plan",
+        Event.entity_id == plan.id,
     )
     return moves.first() is not None
 

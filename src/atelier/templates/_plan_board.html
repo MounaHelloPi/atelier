@@ -30,6 +30,7 @@
   {% set finished = column.cards|selectattr("done")|list %}{% set open = column.cards|rejectattr("done")|list %}{% set more = open[shown_jobs:] %}
   <section class="who plan-column" aria-label="{{ column.worker }}"{% if plan_id %} data-drop="{{ column.code }}" data-ranked{% endif %}>
     <h3><span class="ini" aria-hidden="true">{{ column.worker[:1] }}</span>{{ column.worker }}</h3>
+    {% if column.machines %}<p class="soft">{{ column.machines|join(", ") }}</p>{% endif %}
     {% if column.idle %}<p><strong class="tag">{{ t("worker.no_task") }}</strong></p>{% endif %}
     {% if column.reordered %}<p class="plan-change">{{ t("plan.card.reordered") }}</p>{% endif %}
     {{ jobs(open[:shown_jobs]) }}

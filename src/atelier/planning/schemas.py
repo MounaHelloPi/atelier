@@ -1,9 +1,9 @@
 """Données échangées avec l'agent : codes d'ouvrières uniquement, jamais de nom."""
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class _Frozen(BaseModel):
@@ -11,9 +11,12 @@ class _Frozen(BaseModel):
 
 
 class MachineView(_Frozen):
-    """Machine où une ouvrière est placée (ADR 0056) : seul son travail compte pour le plan."""
+    """Machine en marche (ADR 0060). Une machine en panne n'est pas dans la photo."""
 
+    id: int
     operation: str | None  # None : la coupe
+    worker: str | None = None  # habitude : celle qui l'a par défaut chaque jour
+    used_by: str | None = None  # a un lot en cours dessus : la machine ne lui est pas reprise
 
 
 class WorkerView(_Frozen):
@@ -25,7 +28,14 @@ class WorkerView(_Frozen):
     current_card_id: int | None = None
     # Sortie en cours (sans motif) : absente pour le plan, mais elle peut revenir dans la journée.
     out: bool = False
-    machine: MachineView | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _old_trace(cls, data: Any) -> Any:
+        """Les décisions du 25 décembre 2026 gardaient ici la machine : elles se rejouent encore."""
+        if isinstance(data, dict) and "machine" in data:
+            return {key: value for key, value in data.items() if key != "machine"}
+        return data
 
 
 class NextStep(_Frozen):
@@ -71,6 +81,7 @@ class Snapshot(_Frozen):
     cards: list[CardView]
     # La propriétaire a choisi le travail du jour : le reste attend. Faux : tout se planifie.
     chosen: bool = False
+    machines: list[MachineView] = []
 
     def set_aside(self, card: CardView) -> bool:
         """Carte que la propriétaire n'a pas choisie pour aujourd'hui."""
@@ -114,6 +125,13 @@ class UnassignedCard(_Frozen):
     held: bool = False
 
 
+class MachineUse(_Frozen):
+    """Machine prise par une ouvrière dans ce plan (ADR 0060)."""
+
+    machine_id: int
+    worker_code: str = Field(min_length=1, max_length=16)
+
+
 class PlanProposal(_Frozen):
     """Sortie de l'agent, validée par Pydantic puis vérifiée par le code."""
 
@@ -121,6 +139,8 @@ class PlanProposal(_Frozen):
     unassigned: list[UnassignedCard] = []
     alerts: list[str] = []
     summary: str = ""
+    # Choisies par le code, jamais par l'agent.
+    machines: list[MachineUse] = []
 
 
 ViolationCode = Literal[

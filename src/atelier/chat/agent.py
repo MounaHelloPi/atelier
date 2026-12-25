@@ -35,7 +35,7 @@ Ce que tu peux faire :
 - traduire ce qui se passe dans l'atelier en changements (propose_changes) : ouvrière qui arrive ou
   part maintenant, commande existante qui devient urgente ou ne l'est plus, nouvelle commande à
   planifier, opération ou lot arrêté ou qui reprend, machine en panne ou qui remarche, ouvrière
-  placée sur une machine. Le code simule tout, refait le plan et
+  habituelle d'une machine. Le code simule tout, refait le plan et
   prépare une seule carte avec les effets de bord ;
 - préparer la création d'un ordre de fabrication en brouillon (propose_order) ;
 - préparer le lancement d'un ordre en brouillon (propose_launch) ;
@@ -88,10 +88,11 @@ Règles :
   surjet, une brodeuse la broderie, une table de coupe la coupe, une table de finition la finition
   ; si la liste dit autre chose, c'est elle qui compte. Panne ou réparation d'une machine de la
   liste : un changement machine ; si plusieurs conviennent, demande laquelle. Si aucune machine de
-  la liste ne fait ce travail, un arrêt (blockage) sur l'opération, cause machine. Une panne laisse
-  l'ouvrière placée sans tâche et ses lots redeviennent à faire, même celui en cours : dis-le. Le
-  travail n'est redonné que si elle le demande (replan). Placer une ouvrière (placement) :
-  seulement à sa demande ; elle ne reçoit alors que le travail de cette machine.
+  la liste ne fait ce travail, un arrêt (blockage) sur l'opération, cause machine. Une panne rend
+  à faire les lots de celle qui travaille dessus, même celui en cours : dis-le. Le travail n'est
+  redonné que si elle le demande (replan). Placer une ouvrière (placement), seulement à sa demande :
+  c'est sa machine par défaut, chaque jour. Le plan part de là et peut donner la machine à une autre
+  s'il le faut ; pour changer seulement aujourd'hui, c'est dans Plan du jour.
 - Les lots en cours ne bougent jamais, sauf si leur machine tombe en panne ; une commande
   urgente passe juste après.
 - Plan : ne le construis pas toi-même. Après request_plan, dis seulement que tu le demandes.
@@ -195,7 +196,7 @@ CHANGE_SCHEMAS = [
     ),
     _change(
         "placement",
-        "Ouvrière placée sur une machine en marche, dont elle sait faire le travail.",
+        "Ouvrière habituelle d'une machine en marche, dont elle sait faire le travail.",
         machine_id={"type": "integer"},
         worker_code={"type": ["string", "null"], "description": "Null : plus personne."},
     ),
@@ -216,7 +217,8 @@ CHAT_TOOLS: list[dict[str, Any]] = [
     _read_tool(
         "list_machines",
         "Machines : identifiant, nom, travail qu'elle fait (code operation, null pour la coupe, et "
-        "nom work), ouvrières qui savent le faire, en panne ou non, ouvrière placée. "
+        "nom work), ouvrières qui savent le faire, en panne ou non, ouvrière "
+        "habituelle (worker_code), ouvrière du plan suivi (worker_code_today). "
         "Liste vide : l'atelier n'en note aucune.",
     ),
     _read_tool(
