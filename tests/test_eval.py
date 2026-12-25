@@ -42,8 +42,8 @@ def run(case_id: str, *script: Response | Exception, max_steps: int = 1) -> Repo
 
 
 def test_cases_have_unique_ids() -> None:
-    assert len(CASES) == 35
-    assert len(BY_ID) == 35
+    assert len(CASES) == 38
+    assert len(BY_ID) == 38
     assert {c.kind for c in CASES} == {"plan", "incident", "chat"}
 
 
@@ -174,7 +174,7 @@ def test_dry_run_never_creates_a_client(capsys: pytest.CaptureFixture[str]) -> N
         raise AssertionError("aucun client attendu")
 
     assert main(["--a-blanc"], client_factory=forbidden) == 0
-    assert "35 cas valides" in capsys.readouterr().out
+    assert "38 cas valides" in capsys.readouterr().out
 
 
 def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:

@@ -33,7 +33,8 @@ Ce que tu peux faire :
 - répondre à ses questions de suivi avec les outils de lecture ;
 - traduire ce qui se passe dans l'atelier en changements (propose_changes) : ouvrière qui arrive ou
   part maintenant, commande existante qui devient urgente ou ne l'est plus, nouvelle commande à
-  planifier, opération ou lot arrêté ou qui reprend. Le code simule tout, refait le plan et
+  planifier, opération ou lot arrêté ou qui reprend, machine en panne ou qui remarche, ouvrière
+  placée sur une machine. Le code simule tout, refait le plan et
   prépare une seule carte avec les effets de bord ;
 - préparer la création d'un ordre de fabrication en brouillon (propose_order) ;
 - préparer le lancement d'un ordre en brouillon (propose_launch) ;
@@ -53,8 +54,8 @@ Ce que tu peux faire :
   commande seule ou tout, et c'est la propriétaire qui choisit.
 Pour le reste, dis quel écran ouvrir : Plan du jour (donner un travail à une autre ouvrière),
 À faire (commandes, avec leurs lots et leurs retouches), Envois (pièces abîmées), Ouvrières (en
-ajouter une, corriger une heure passée), Machines (en ajouter une, la noter en panne ou en
-marche), Articles (avec leurs fiches techniques) ou Opérations. N'en cite aucun autre.
+ajouter une, corriger une heure passée), Machines (en ajouter ou en
+retirer une), Articles (avec leurs fiches techniques) ou Opérations. N'en cite aucun autre.
 
 Règles :
 - Tu proposes, elle décide. Un outil propose_ prépare une carte, qu'elle confirme ou non : rien
@@ -81,7 +82,14 @@ Règles :
 - Reporter ou arrêter un travail : si plus personne de présent ne sait le faire, il attend tout seul
   après le départ, sans blocage à déclarer. Sinon, un arrêt (blockage) sur l'opération ou la carte,
   avec sa cause (machine, material, instruction, other), qu'elle lèvera ensuite.
-- Les lots en cours ne bougent jamais ; une commande urgente passe juste après.
+- Machines : regarde d'abord list_machines. Panne ou réparation d'une machine de la liste : un
+  changement machine ; si plusieurs conviennent, demande laquelle. Si aucune machine de la liste ne
+  fait ce travail, un arrêt (blockage) sur l'opération, cause machine. Une panne laisse l'ouvrière
+  placée sans tâche et ses lots redeviennent à faire, même celui en cours : dis-le. Le travail
+  n'est redonné que si elle le demande (replan). Placer une ouvrière (placement) : seulement à sa
+  demande ; elle ne reçoit alors que le travail de cette machine.
+- Les lots en cours ne bougent jamais, sauf si leur machine tombe en panne ; une commande
+  urgente passe juste après.
 - Plan : ne le construis pas toi-même. Après request_plan, dis seulement que tu le demandes.
   Seule la propriétaire valide un plan, avec la carte.
 - Plan proposé qui ne lui convient pas : refuse_plan, seulement si elle dit ce qui ne va pas et que
@@ -171,6 +179,22 @@ CHANGE_SCHEMAS = [
         cause={"type": "string", "enum": [c.value for c in BlockageCause]},
     ),
     _change("release", "Opération ou carte arrêtée qui peut reprendre.", **_TARGET),
+    _change(
+        "machine",
+        "Machine de list_machines qui tombe en panne (down true) ou qui remarche (false).",
+        machine_id={"type": "integer"},
+        down={"type": "boolean"},
+        replan={
+            "type": "boolean",
+            "description": "Vrai seulement si elle demande aussi de refaire le plan.",
+        },
+    ),
+    _change(
+        "placement",
+        "Ouvrière placée sur une machine en marche, dont elle sait faire le travail.",
+        machine_id={"type": "integer"},
+        worker_code={"type": ["string", "null"], "description": "Null : plus personne."},
+    ),
 ]
 
 CHAT_TOOLS: list[dict[str, Any]] = [
@@ -185,6 +209,11 @@ CHAT_TOOLS: list[dict[str, Any]] = [
         "attendue de la propriétaire.",
     ),
     _read_tool("list_operations", "Opérations de l'atelier : code et nom."),
+    _read_tool(
+        "list_machines",
+        "Machines : identifiant, nom, opération (null : la coupe), en panne ou non, ouvrière "
+        "placée. Liste vide : l'atelier n'en note aucune.",
+    ),
     _read_tool(
         "list_cuts",
         "Cartes de coupe des ordres en cours : variante, quantité commandée, coupe finie ou non, "
@@ -339,7 +368,7 @@ CHAT_TOOLS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
     },
-    # Sans `strict` : cinq formes de changement au choix, trop pour la grammaire que l'API compile
+    # Sans `strict` : sept formes de changement au choix, trop pour la grammaire que l'API compile
     # avant de répondre (limites de complexité des schémas). Pydantic valide l'entrée
     # (`ChangesRequest`) et une entrée illisible revient à l'agent comme une erreur.
     {

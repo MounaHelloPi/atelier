@@ -64,6 +64,7 @@ class Case(_Strict):
     text: str | None = None
     screen: str | None = None
     waiting_plan: bool = False  # chat : un plan proposé attend déjà la propriétaire
+    machines: bool = False  # chat : deux assembleuses, C01 sur la première
     expected: Expected
     forbidden: Forbidden = Forbidden()
     # Bonne réponse écrite à la main : prouve que le cas est réalisable (tests).
@@ -79,6 +80,8 @@ class Case(_Strict):
             raise ValueError("screen is required for a chat, and only for it")
         if self.waiting_plan and self.kind != "chat":
             raise ValueError("waiting_plan is only for a chat")
+        if self.machines and self.kind != "chat":
+            raise ValueError("machines is only for a chat")
         return self
 
     @property

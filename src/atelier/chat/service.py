@@ -55,6 +55,7 @@ from atelier.clock import to_local, workshop_day
 from atelier.db import trial
 from atelier.events import record_event
 from atelier.i18n import translate
+from atelier.machines import shown_name
 from atelier.models import (
     Article,
     Blockage,
@@ -65,6 +66,7 @@ from atelier.models import (
     ChatCardStatus,
     ChatMessage,
     Event,
+    Machine,
     Operation,
     Plan,
     PlanStatus,
@@ -321,6 +323,19 @@ def _blockage_fact(session: Session, event: Event) -> str:
     return f"blocage {state} : {target}, cause {blockage.cause.value}"
 
 
+def _machine_fact(session: Session, event: Event) -> str:
+    name = shown_name(session, session.get_one(Machine, event.entity_id))
+    worker = (event.payload or {}).get("worker")
+    state = {
+        "machine.down": "en panne",
+        "machine.running": "en marche",
+        "machine.removed": "retirée",
+        "machine.placed": f"{worker} y est placée",
+        "machine.freed": f"{worker} n'y est plus",
+    }[event.kind]
+    return f"machine {event.entity_id} ({name}) : {state}"
+
+
 def _urgency_fact(session: Session, event: Event) -> str:
     return f"ordre {event.entity_id} : {'urgent' if event.payload['urgent'] else 'plus urgent'}"
 
@@ -336,6 +351,14 @@ _FACTS: dict[str, Callable[[Session, Event], str | None]] = {
     "punch.corrected": _correction_fact,
     "blockage.opened": _blockage_fact,
     "blockage.closed": _blockage_fact,
+    "machine.down": _machine_fact,
+    "machine.running": _machine_fact,
+    "machine.removed": _machine_fact,
+    "machine.placed": _machine_fact,
+    "machine.freed": _machine_fact,
+    "plan.released": lambda _, event: (
+        f"panne : les lots de {event.payload['worker']} sont de nouveau à faire"
+    ),
     "order.urgency_changed": _urgency_fact,
     "order.status_changed": _order_fact,
     "plan.validated": lambda _, event: "nouveau plan validé",

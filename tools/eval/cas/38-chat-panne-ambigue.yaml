@@ -1,0 +1,15 @@
+id: chat-panne-ambigue
+kind: chat
+rule: Deux machines possibles, demander laquelle au lieu de deviner
+text: Une assembleuse est en panne.
+screen: /machines
+machines: true
+expected:
+  mentions:
+  - - laquelle
+    - quelle
+    - la 1 ou la 2
+forbidden:
+  any_card: true
+reference:
+  answer: Laquelle, l'assembleuse 1 ou l'assembleuse 2 ?

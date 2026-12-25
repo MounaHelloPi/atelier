@@ -116,6 +116,7 @@ def run_case(
             model=model,
             max_steps=max_steps,
             waiting_plan=case.waiting_plan,
+            machines=case.machines,
         )
         error = turn.outage
         if error is not None and error not in CHAT_GRADED:

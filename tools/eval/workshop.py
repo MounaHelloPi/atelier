@@ -9,6 +9,7 @@
 
 Cas avec `waiting_plan` : un ordre n° 4 (Hoodie, 8 HOOD-S) est lancé en plus, et la conversation
 montre déjà un plan à valider, construit par le code.
+Cas avec `machines` : deux machines d'assemblage, C01 placée sur la première (ADR 0056).
 """
 
 from collections.abc import Iterator
@@ -24,12 +25,13 @@ from atelier.chat.service import conversation
 from atelier.chat.tools import ChatToolbox, PlanRefusal, kind_of
 from atelier.cutting import cutting_cards
 from atelier.db import make_session_factory
+from atelier.machines import add_machine, place_worker
 from atelier.models import Article, CardStatus, ChatAuthor, ChatMessage, Operation, PunchKind
 from atelier.orders import StepInput, create_order, launch_order, save_tech_sheet
 from atelier.planning.agent import AgentClient
 from atelier.planning.schemas import Wishes
 from atelier.planning.service import set_skills
-from atelier.punching import create_worker, punch
+from atelier.punching import create_worker, find_worker, punch
 from atelier.shop import FakeShop
 from tools.scratch_database import scratch_database
 
@@ -55,14 +57,14 @@ class ChatOutput(BaseModel):
 
 @contextmanager
 def toolbox(
-    text: str, screen: str, *, waiting_plan: bool = False
+    text: str, screen: str, *, waiting_plan: bool = False, machines: bool = False
 ) -> Iterator[tuple[ChatToolbox, list[dict[str, object]]]]:
     with scratch_database() as engine:
-        yield from _toolbox(engine, text, screen, waiting_plan)
+        yield from _toolbox(engine, text, screen, waiting_plan, machines)
 
 
 def _toolbox(
-    engine: Engine, text: str, screen: str, waiting_plan: bool
+    engine: Engine, text: str, screen: str, waiting_plan: bool, machines: bool
 ) -> Iterator[tuple[ChatToolbox, list[dict[str, object]]]]:
     factory = make_session_factory(engine)
     shop = FakeShop(dict.fromkeys(SKUS, "active"))
@@ -87,6 +89,10 @@ def _toolbox(
         s.flush()
         for card in cutting_cards(s, cut):
             card.status = CardStatus.DONE
+        if machines:
+            first = add_machine(s, "Assembleuse 1", sewing.id, actor="owner")
+            add_machine(s, "Assembleuse 2", sewing.id, actor="owner")
+            place_worker(s, first, find_worker(s, "C01"), actor="owner")
         if waiting_plan:
             other = create_order(s, shop, hoodie, {"HOOD-S": 8}, date(2027, 1, 29), actor="owner")
             launch_order(s, other, actor="owner")
@@ -112,8 +118,9 @@ def ask_chat(
     model: str,
     max_steps: int,
     waiting_plan: bool = False,
+    machines: bool = False,
 ) -> tuple[ChatTurn, ChatOutput | None]:
-    with toolbox(text, screen, waiting_plan=waiting_plan) as (tools, messages):
+    with toolbox(text, screen, waiting_plan=waiting_plan, machines=machines) as (tools, messages):
         turn = run_chat(client, tools, messages, model=model, max_steps=max_steps)
     if turn.answer is None:
         return turn, None

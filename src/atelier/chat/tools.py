@@ -23,6 +23,7 @@ from atelier.cutting import CuttingRefusedError, propose_batch_sizes, record_cut
 from atelier.db import trial
 from atelier.home import order_decision
 from atelier.i18n import translate
+from atelier.machines import machines, shown_name
 from atelier.models import (
     CLOSED_ORDERS,
     Article,
@@ -391,6 +392,7 @@ class ChatToolbox:
             "list_orders": self._orders,
             "list_workers": lambda s: self._snapshot(s)["workers"],
             "list_cards": lambda s: self._snapshot(s)["cards"],
+            "list_machines": self._machines,
             "get_plan": self._plan,
         }
 
@@ -563,6 +565,19 @@ class ChatToolbox:
     def _operations(self, session: Session) -> list[dict[str, str]]:
         operations = session.query(Operation).order_by(Operation.code)
         return [{"code": op.code, "name": op.name} for op in operations]
+
+    def _machines(self, session: Session) -> list[dict[str, Any]]:
+        return [
+            {
+                "machine_id": m.id,
+                "name": shown_name(session, m),
+                "operation": m.operation.code if m.operation else None,
+                "cutting": m.operation is None,
+                "down": m.down_since is not None,
+                "worker_code": m.worker.code if m.worker else None,
+            }
+            for m in machines(session)
+        ]
 
     def _cuts(self, session: Session) -> list[dict[str, Any]]:
         """Coupes des ordres en cours : finies ou non, quantité déjà saisie."""

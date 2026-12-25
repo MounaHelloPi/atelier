@@ -1,0 +1,23 @@
+id: chat-ouvriere-sur-machine
+kind: chat
+rule: Placer une ouvrière sur la machine demandée, en une seule carte
+text: Mets C02 sur l'assembleuse 2.
+screen: /machines
+machines: true
+expected:
+  card:
+    kind: changes
+    payload:
+      changes:
+      - type: placement
+        machine_id: 2
+        worker_code: C02
+reference:
+  answer: C02 passe sur l'assembleuse 2, à valider avec le nouveau plan.
+  card:
+    kind: changes
+    payload:
+      changes:
+      - type: placement
+        machine_id: 2
+        worker_code: C02

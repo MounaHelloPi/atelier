@@ -726,6 +726,10 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - « Sans tâche » est calculé, et s'affiche aussi pour celle qui a fini tout son travail.
 - Une seule règle, `Duties`, sert au planificateur, au vérificateur et aux écrans ; la simulation en ligne en a une copie, comparée sur 500 ateliers avec machines.
 - Un travail que d'autres savent faire mais dont la machine est prise attend, avec sa raison : « Attend une machine ».
+- Assistant : deux changements de plus dans le lot existant (`machine`, `placement`) et une lecture (`list_machines`), au lieu d'un outil d'écriture. Une panne dite seule garde le plan, sans rien redonner ; « et refais le plan » le refait (`replan`). Un placement refait le plan.
+- Si une phrase dit une panne et un placement, la panne passe d'abord, quel que soit l'ordre des mots.
+- Atelier sans machine notée : une panne reste un arrêt de l'opération, comme avant.
+- Eval : 38 cas, dont trois avec des machines.
 - Une machine réparée revient sans ouvrière. Retirer une machine libère l'ouvrière sans toucher à ses lots.
 
 ## Écarts à traiter (résumé)

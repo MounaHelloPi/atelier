@@ -671,6 +671,13 @@ def reopen_plan(
             payload=_trace(snapshot, proposal, violations),
         )
         return pending
+    return copy_followed_plan(session, at=at, min_batches=min_batches, actor=actor, locale=locale)
+
+
+def copy_followed_plan(
+    session: Session, *, at: datetime, min_batches: int, actor: str, locale: str = "fr"
+) -> Plan:
+    """Le plan suivi, proposé de nouveau sans ce qui n'est plus possible : rien n'est redonné."""
     current = current_plan(session)
     if current is None:
         raise LookupError("no followed plan")

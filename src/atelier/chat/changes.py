@@ -14,11 +14,21 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
 from atelier.blockages import BlockageError, close_blockage, open_blockage, open_blockages
+from atelier.board import without_task
+from atelier.breakdowns import break_down
 from atelier.chat.drafts import CardRefusedError, OrderDraft, order_errors, order_request
 from atelier.clock import workshop_day
 from atelier.corrections import CorrectionError, cancel_punch, set_presence
 from atelier.events import record_event
 from atelier.i18n import translate
+from atelier.machines import (
+    MachineError,
+    machine_of,
+    place_worker,
+    set_down,
+    set_running,
+    shown_name,
+)
 from atelier.models import (
     Article,
     Blockage,
@@ -27,6 +37,7 @@ from atelier.models import (
     CardStatus,
     ChatCard,
     Event,
+    Machine,
     Operation,
     Plan,
     PlanStatus,
@@ -34,19 +45,29 @@ from atelier.models import (
     Punch,
     PunchKind,
     Variant,
+    Worker,
 )
 from atelier.orders import cancel_order, create_order, launch_order, set_urgent
 from atelier.picks import chosen_lots, put_urgent_first, restore_choice
 from atelier.planning.service import (
     Decision,
+    PlanRefusedError,
+    copy_followed_plan,
     current_plan,
     pending_plan,
     plan_by_code,
     restore_plan,
     validate_plan,
 )
-from atelier.punching import UnknownWorkerError, find_worker, valid_punches
+from atelier.punching import (
+    PunchRefusedError,
+    UnknownWorkerError,
+    find_worker,
+    started_by,
+    valid_punches,
+)
 from atelier.shop import ShopGateway, SkuCheck
+from atelier.states import transition_card
 from atelier.variants import possible_skus, sku_part
 
 APPLIED = "changes.applied"
@@ -98,8 +119,32 @@ class ReleaseChange(_Target):
     type: Literal["release"]
 
 
+class MachineChange(_Strict):
+    """Machine en panne ou qui remarche. `replan` : elle demande aussi de refaire le plan ; sinon
+    rien n'est redonné tout seul (ADR 0056)."""
+
+    type: Literal["machine"]
+    machine_id: int
+    down: bool
+    replan: bool = False
+
+
+class PlacementChange(_Strict):
+    """Ouvrière placée sur une machine ; `worker_code` None : plus personne."""
+
+    type: Literal["placement"]
+    machine_id: int
+    worker_code: str | None = Field(max_length=32)
+
+
 Change = Annotated[
-    PresenceChange | UrgencyChange | OrderChange | BlockageChange | ReleaseChange,
+    PresenceChange
+    | UrgencyChange
+    | OrderChange
+    | BlockageChange
+    | ReleaseChange
+    | MachineChange
+    | PlacementChange,
     Field(discriminator="type"),
 ]
 
@@ -196,10 +241,12 @@ class _Lot:
     at: datetime
     actor: str
     locale: str
+    min_batches: int
     facts: list[str] = field(default_factory=list)
     effects: list[str] = field(default_factory=list)
     undo: list[dict[str, Any]] = field(default_factory=list)
     new_orders: list[int] = field(default_factory=list)
+    freed: list[str] = field(default_factory=list)  # ouvrières dont la machine est en panne
 
     def t(self, key: str, **params: object) -> str:
         return translate(self.locale, f"chat.changes.{key}", **params)
@@ -338,6 +385,80 @@ class _Lot:
         self.facts.append(self.t("fact.released", target=name))
         self.undo.append({"type": change.type, "blockage_id": blockage.id})
 
+    def _machine(self, machine_id: int) -> Machine:
+        machine = self.session.get(Machine, machine_id)
+        if machine is None or not machine.active:
+            raise CardRefusedError("chat.changes.error.machine")
+        return machine
+
+    def machine(self, change: MachineChange) -> None:
+        machine = self._machine(change.machine_id)
+        name = shown_name(self.session, machine)
+        if (machine.down_since is not None) is change.down:
+            raise CardRefusedError("chat.changes.error.machine_unchanged", machine=name)
+        entry: dict[str, Any] = {"type": change.type, "machine_id": machine.id, "down": change.down}
+        self.undo.append(entry)
+        if not change.down:
+            assert machine.down_since is not None
+            entry["since"] = machine.down_since.isoformat()
+            set_running(self.session, machine, actor=self.actor)
+            self.facts.append(self.t("fact.machine_running", machine=name))
+            return
+        freed = break_down(
+            self.session,
+            machine,
+            at=self.at,
+            actor=self.actor,
+            min_batches=self.min_batches,
+            locale=self.locale,
+        )
+        self.facts.append(self.t("fact.machine_down", machine=name))
+        if freed is None:
+            return
+        entry |= {
+            "worker": freed.worker_code,
+            "punch_id": freed.punch_id,
+            "paused": list(freed.paused_ids),
+        }
+        self.freed.append(freed.worker_code)
+        self.effects.append(self.t("effect.freed", worker=freed.worker_code, machine=name))
+        for card_id in (freed.card_id, *freed.paused_ids):
+            if card_id is not None:
+                card = self.card_name(self.session.get_one(Card, card_id))
+                self.effects.append(self.t("effect.to_do_again", card=card))
+
+    def placement(self, change: PlacementChange) -> None:
+        machine = self._machine(change.machine_id)
+        name = shown_name(self.session, machine)
+        worker = None
+        if change.worker_code is not None:
+            try:
+                worker = find_worker(self.session, change.worker_code)
+            except UnknownWorkerError as err:
+                raise CardRefusedError("chat.card.error.worker") from err
+        if machine.worker is worker:
+            raise CardRefusedError("chat.changes.error.machine_unchanged", machine=name)
+        before = machine.worker.code if machine.worker else None
+        left = machine_of(self.session, worker) if worker else None
+        place_worker(self.session, machine, worker, actor=self.actor)
+        if worker is not None:
+            self.facts.append(self.t("fact.placed", worker=worker.code, machine=name))
+        if before is not None:
+            self.effects.append(self.t("effect.off_machine", worker=before, machine=name))
+        if left is not None:
+            self.effects.append(self.t("effect.left", machine=shown_name(self.session, left)))
+        if worker is None:
+            self.facts.append(self.t("fact.nobody", machine=name))
+        self.undo.append(
+            {
+                "type": change.type,
+                "machine_id": machine.id,
+                "worker": worker.code if worker else None,
+                "before": before,
+                "left": left.id if left else None,
+            }
+        )
+
 
 def _no_repeat(changes: Sequence[Change]) -> None:
     """Deux changements sur la même chose se contredisent ou se répètent : rien n'est deviné."""
@@ -349,11 +470,44 @@ def _no_repeat(changes: Sequence[Change]) -> None:
             key = ("order", change.order_id)
         elif isinstance(change, OrderChange):
             continue
+        elif isinstance(change, MachineChange):
+            key = ("machine", change.machine_id)
+        elif isinstance(change, PlacementChange):
+            key = ("placement", change.machine_id)
+            if change.worker_code is not None:
+                placed = ("placed", change.worker_code.strip().upper())
+                if placed in seen:
+                    raise CardRefusedError("chat.changes.error.twice")
+                seen.add(placed)
         else:
             key = ("target", change.operation, change.card_id)
         if key in seen:
             raise CardRefusedError("chat.changes.error.twice")
         seen.add(key)
+
+
+def _keeps_plan(changes: Sequence[Change]) -> bool:
+    """Seulement des pannes ou des machines réparées, sans demande de plan : la propriétaire
+    redonne elle-même le travail (ADR 0056)."""
+    return all(isinstance(c, MachineChange) and not c.replan for c in changes)
+
+
+def _new_plan(lot: _Lot, *, keep: bool, min_batches: int) -> Plan:
+    session, at, actor, locale = lot.session, lot.at, lot.actor, lot.locale
+    if keep:
+        try:
+            return copy_followed_plan(
+                session, at=at, min_batches=min_batches, actor=actor, locale=locale
+            )
+        except PlanRefusedError as err:
+            raise CardRefusedError("plan.refused", violations=err.violations) from err
+    decision = plan_by_code(session, at=at, min_batches=min_batches, actor=actor, locale=locale)
+    if decision.plan is None:
+        raise CardRefusedError(
+            f"plan.error.{decision.error}" if decision.error else "plan.refused",
+            violations=decision.violations,
+        )
+    return decision.plan
 
 
 def apply_changes(
@@ -373,25 +527,25 @@ def apply_changes(
         checked = _CheckedShop(shop, changes)
     followed, waiting = current_plan(session), pending_plan(session)
     before = {a.card_id: a.worker.code for a in followed.assignments} if followed else {}
-    lot = _Lot(session, checked, at, actor, locale)
-    for change in changes:
+    lot = _Lot(session, checked, at, actor, locale, min_batches)
+    # Les placements en dernier : une machine réparée d'abord, une panne avant d'en changer.
+    for change in sorted(changes, key=lambda c: isinstance(c, PlacementChange)):
         try:
             getattr(lot, change.type)(change)
-        except (CorrectionError, BlockageError) as err:
+        except (CorrectionError, BlockageError, MachineError, PunchRefusedError) as err:
             raise CardRefusedError(err.key) from err
-    decision = plan_by_code(session, at=at, min_batches=min_batches, actor=actor, locale=locale)
-    if decision.plan is None:
-        raise CardRefusedError(
-            f"plan.error.{decision.error}" if decision.error else "plan.refused",
-            violations=decision.violations,
-        )
-    session.refresh(decision.plan)
-    result = _result(lot, decision.plan, before, had_plan=followed is not None)
+    keep = followed is not None and _keeps_plan(changes)
+    if keep:
+        idle = {w.code for w in without_task(session, at)}
+        lot.effects += [lot.t("effect.no_task", worker=c) for c in lot.freed if c in idle]
+    plan = _new_plan(lot, keep=keep, min_batches=min_batches)
+    session.refresh(plan)
+    result = _result(lot, plan, before, had_plan=followed is not None)
     if waiting is not None:
         result.effects.append(lot.t("effect.waiting_plan"))
     return AppliedLot(
         result=result,
-        plan=decision.plan,
+        plan=plan,
         previous_plan_id=followed.id if followed else None,
         undo=lot.undo,
     )
@@ -535,16 +689,20 @@ def _undo_one(
 ) -> None:
     kind = entry["type"]
     if kind == "presence":
-        p = session.get_one(Punch, entry["punch_id"])
-        last = (
-            valid_punches(session)
-            .filter(Punch.worker_id == p.worker_id)
-            .order_by(Punch.at.desc(), Punch.id.desc())
-            .first()
-        )
-        if last is None or last.id != p.id:
-            raise ValueError("she has punched since")
-        cancel_punch(session, p.id, reason=reason, actor=actor)
+        _cancel_last_punch(session, entry["punch_id"], reason=reason, actor=actor)
+    elif kind == "machine":
+        _undo_machine(session, entry, actor=actor, reason=reason)
+    elif kind == "placement":
+        machine = session.get_one(Machine, entry["machine_id"])
+        worker = find_worker(session, entry["worker"]) if entry["worker"] else None
+        if machine.worker is not worker:
+            raise ValueError("someone else is there")
+        if entry["left"] is not None:
+            _put_back(session, session.get_one(Machine, entry["left"]), worker, actor=actor)
+        else:
+            place_worker(session, machine, None, actor=actor)
+        if entry["before"] is not None:
+            _put_back(session, machine, find_worker(session, entry["before"]), actor=actor)
     elif kind == "urgency":
         order = session.get_one(ProductionOrder, entry["order_id"])
         if order.urgent is not entry["urgent"]:
@@ -575,3 +733,48 @@ def _undo_one(
             operation_id=old.operation_id,
             card_id=old.card_id,
         )
+
+
+def _cancel_last_punch(session: Session, punch_id: int, *, reason: str, actor: str) -> None:
+    p = session.get_one(Punch, punch_id)
+    last = (
+        valid_punches(session)
+        .filter(Punch.worker_id == p.worker_id)
+        .order_by(Punch.at.desc(), Punch.id.desc())
+        .first()
+    )
+    if last is None or last.id != p.id:
+        raise ValueError("she has punched since")
+    cancel_punch(session, p.id, reason=reason, actor=actor)
+
+
+def _put_back(session: Session, machine: Machine, worker: Worker | None, *, actor: str) -> None:
+    """Remet une ouvrière sur sa machine, sauf si une autre l'a prise ou si elle en a une autre."""
+    if machine.worker is not None:
+        raise ValueError("machine taken since")
+    place_worker(session, machine, worker, actor=actor)
+
+
+def _undo_machine(session: Session, entry: dict[str, Any], *, actor: str, reason: str) -> None:
+    machine = session.get_one(Machine, entry["machine_id"])
+    if not machine.active or (machine.down_since is not None) is not entry["down"]:
+        raise ValueError("machine changed since")
+    if not entry["down"]:
+        if machine.worker is not None:
+            raise ValueError("machine taken since")
+        set_down(session, machine, at=datetime.fromisoformat(entry["since"]), actor=actor)
+        return
+    set_running(session, machine, actor=actor)
+    if entry.get("worker") is None:
+        return
+    worker = find_worker(session, entry["worker"])
+    if machine_of(session, worker) is not None:
+        raise ValueError("she has another machine")
+    if entry["punch_id"] is not None:
+        _cancel_last_punch(session, entry["punch_id"], reason=reason, actor=actor)
+    for card_id in entry["paused"]:
+        card = session.get_one(Card, card_id)
+        if card.status is not CardStatus.TODO or started_by(session, card) != worker.id:
+            raise ValueError("card has started")
+        transition_card(session, card, CardStatus.PAUSED, actor=actor)
+    _put_back(session, machine, worker, actor=actor)
