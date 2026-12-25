@@ -1,6 +1,6 @@
 # ADR 0057 : L'atelier d'essai sur internet, avec Render et Neon
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-25
 - **Remplace en partie :** ADR 0017 (rien en ligne avant la démo), ADR 0034 point 9 (toute l'étape 6 bis avant un hébergement), ADR 0051 (création du mot de passe sur le poste seulement)
 

@@ -10,10 +10,8 @@ services:
     # Une version n'est mise en ligne que si la CI est verte.
     autoDeployTrigger: checksPass
     healthCheckPath: /health
-    # Comme dans compose.yaml : tables à jour, données de départ si la base est vide, serveur.
-    dockerCommand: >-
-      /bin/sh -c "alembic upgrade head && python -m atelier.starting_data --si-vide &&
-      exec uvicorn --factory atelier.main:create_app --host 0.0.0.0 --port 8000"
+    # Un seul mot, sans guillemets : Render ne les lit pas.
+    dockerCommand: /app/start.sh
     envVars:
       - key: PORT
         value: 8000

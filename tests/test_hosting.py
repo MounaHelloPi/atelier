@@ -1,5 +1,6 @@
 """Atelier joignable depuis internet (ADR 0057) : protections en plus de celles du poste."""
 
+import os
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -261,6 +262,18 @@ def test_render_never_reaches_the_real_shop() -> None:
 def test_render_starts_like_the_workstation() -> None:
     """Mêmes étapes que `compose.yaml` : une seule version de l'atelier (ADR 0052)."""
     compose = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
-    local = compose["services"]["atelier"]["command"][-1]
+    local = compose["services"]["atelier"]["command"][-1].split(" && ")
+    script = (ROOT / "start.sh").read_text(encoding="utf-8").splitlines()
+    assert "set -e" in script, "une étape ratée doit arrêter le démarrage"
+    steps = [line for line in script if line and not line.startswith("#") and line != "set -e"]
+    assert steps == [step.strip() for step in local]
+
+
+def test_render_command_is_a_single_word() -> None:
+    """Render ne lit pas les guillemets : une commande composée y est cherchée comme un programme
+    (« not found », statut 127). Le script est dans l'image, et exécutable."""
     [service] = _render()["services"]
-    assert " ".join(service["dockerCommand"].split()) == f'/bin/sh -c "{" ".join(local.split())}"'
+    assert service["dockerCommand"] == "/app/start.sh"
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "WORKDIR /app" in dockerfile and "COPY alembic.ini start.sh ./" in dockerfile
+    assert os.access(ROOT / "start.sh", os.X_OK)
