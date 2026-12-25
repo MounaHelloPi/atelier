@@ -190,7 +190,9 @@ def test_assistant_opens_from_every_screen(client: TestClient, url: str) -> None
     la page de l'assistant."""
     page = client.get(url).text
     assert '<aside id="assistant" class="chat-side" popover="manual"' in page
-    assert re.search(r'<a href="/assistant"[^>]* data-opens="assistant"', page)
+    assert re.search(r'<a href="/assistant" class="chat-fab" data-opens="assistant"', page)
+    assert '<a class="action quiet" href="/assistant">' in page  # « Agrandir »
+    assert not re.search(r'<li><a href="/assistant"[^>]* data-opens', page)  # le menu y mène
     assert page.count('id="chat"') == 1
 
 
