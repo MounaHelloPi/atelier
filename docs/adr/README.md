@@ -22,7 +22,7 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0015 | Pointage par code tapé, sans QR ni coupons avant la démo | Accepté |
 | 0016 | États d'ordre et de carte de travail, journal en ajout seul | Accepté ; partiellement remplacé par 0024 |
 | 0017 | Démo locale avec Docker Compose, cloud après la démo | Accepté |
-| 0018 | Deux échanges avec la boutique derrière une interface | Accepté |
+| 0018 | Deux échanges avec la boutique derrière une interface | Accepté ; partiellement remplacé par 0064 |
 | 0019 | Départ avec un lot en cours, le lot passe en pause | Accepté |
 | 0020 | Heures stockées en UTC, affichées dans le fuseau de l'atelier | Accepté |
 | 0021 | Reprise d'un lot en pause par une autre ouvrière, sortie en cours de journée | Accepté ; plan après 30 minutes fait par le code (0038) |
@@ -68,3 +68,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0061 | Le temps prévu de chaque ouvrière est montré à la propriétaire | Accepté |
 | 0062 | Les prénoms remplacent les codes, à l'écran et chez l'assistant | Accepté ; partiellement remplacé par 0063 |
 | 0063 | Le métier ne connaît pas le fournisseur du modèle, et une API gratuite prend le relais de Claude | Proposé |
+| 0064 | Un article n'a pas besoin d'exister dans la boutique | Proposé |

@@ -1,17 +1,19 @@
 """Couleur et taille d'une pièce, lues dans sa référence de boutique (« …-COULEUR-TAILLE »).
 
 La propriétaire choisit dans une liste ou lit « Bleu, taille 48 » : elle n'écrit une référence que
-pour la toute première pièce d'un article. Le contrat ne donne pas la liste des références de la
-boutique (ADR 0018) : l'atelier déduit la référence, et la boutique la vérifie toujours.
+si l'article est déjà vendu dans la boutique. Le contrat ne donne pas la liste des références de la
+boutique (ADR 0018) : l'atelier déduit la référence des pièces déjà faites, ou du nom de l'article
+s'il est nouveau. La boutique peut ne pas la connaître encore (ADR 0064).
 """
 
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
 from atelier.i18n import load_catalog, translate
-from atelier.models import Variant
+from atelier.models import Article, Variant
 
 # Proposées même si l'atelier ne les a jamais faites ; nom affiché : `color.<code>` au catalogue.
 USUAL_COLORS = (
@@ -19,6 +21,8 @@ USUAL_COLORS = (
     *("ROSE", "VERT", "JAUNE", "BEIGE", "MARRON"),
 )
 USUAL_SIZES = tuple(str(size) for size in range(36, 57, 2))
+SKU_LENGTH = 64
+_NAME_LENGTH = 30  # début d'une référence tirée du nom de l'article
 _LETTER_SIZES = ("XS", "S", "M", "L", "XL", "XXL", "XXXL")
 
 
@@ -76,7 +80,42 @@ def variant_choices(session: Session, locale: str) -> dict[str, list[tuple[str, 
     }
 
 
-def possible_skus(skus: list[str], color: str, size: str) -> list[str]:
-    """Références d'une couleur et d'une taille, bâties sur celles de l'article."""
-    prefixes = {r.prefix for sku in skus if (r := read_reference(sku))}
+def _prefixes(skus: Iterable[str]) -> set[str]:
+    return {r.prefix for sku in skus if (r := read_reference(sku))}
+
+
+def _prefix_from_name(session: Session, article: Article) -> str:
+    """« Pantalon large » -> « PANTALON-LARGE » ; le numéro de l'article s'ajoute si un autre
+    article a déjà ce début, ou si le nom ne s'écrit pas en lettres latines."""
+    words = [part for word in article.name.split() if (part := sku_part(word))]
+    name = "-".join(words)[:_NAME_LENGTH].strip("-")
+    if not name:
+        return f"ARTICLE-{article.id}"
+    others = session.query(Variant.sku).filter(
+        Variant.article_id != article.id, Variant.sku.startswith(f"{name}-", autoescape=True)
+    )
+    return f"{name}-{article.id}" if name in _prefixes(sku for (sku,) in others) else name
+
+
+def article_prefixes(session: Session, article: Article, typed: Iterable[str] = ()) -> set[str]:
+    """Débuts de référence d'un article : ceux de ses pièces déjà faites et des références
+    écrites à l'écran ; à défaut, son nom."""
+    known = [sku for (sku,) in session.query(Variant.sku).filter_by(article_id=article.id)]
+    return _prefixes([*known, *typed]) or {_prefix_from_name(session, article)}
+
+
+def possible_skus(prefixes: Iterable[str], color: str, size: str) -> list[str]:
+    """Références d'une couleur et d'une taille d'un article."""
     return [f"{prefix}-{color}-{size}" for prefix in sorted(prefixes)]
+
+
+def in_prefixes(sku: str, prefixes: set[str]) -> bool:
+    """La référence est-elle bien formée, et d'un de ces articles ?"""
+    found = read_reference(sku)
+    return (
+        found is not None
+        and found.prefix in prefixes
+        and sku_part(found.color) == found.color
+        and sku_part(found.size) == found.size
+        and len(sku) <= SKU_LENGTH
+    )

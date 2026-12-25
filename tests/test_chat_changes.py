@@ -313,20 +313,28 @@ def test_one_refused_change_refuses_the_whole_lot(
     assert count(client, ChatCard) == 0 and rows(client) == before
 
 
-def test_shop_down_refuses_the_order(client: TestClient, script: Script, shop: FakeShop) -> None:
+def test_shop_down_stops_only_a_foreign_reference(
+    client: TestClient, script: Script, shop: FakeShop
+) -> None:
     shop.available = False
-    result = propose(client, script, wide_order())
+    result = propose(client, script, wide_order(["P-ROSE"]))
     assert result["content"] == translate("fr", "form.error.shop_unavailable")
+    result = propose(client, script, wide_order())  # références de l'article (ADR 0064)
+    assert not result.get("is_error")
+    assert count(client, ChatCard) == 1
 
 
-def test_unknown_references_are_named(client: TestClient, script: Script) -> None:
+def test_references_unknown_to_the_shop_are_named_and_given(
+    client: TestClient, script: Script
+) -> None:
     script.next = [
         use("find_skus", {"article_id": 2, "colors": ["Blanc", "rosé"], "sizes": ["46"]}),
         say("La boutique ne connaît pas le rose."),
     ]
     send(client, "En blanc et en rosé ?")
     content = script.last.messages.calls[1]["messages"][-1]["content"][0]["content"]
-    assert json.loads(content) == {"skus": [WIDE[0]], "not_in_shop": ["ROSE 46"]}
+    rose = WIDE[0].replace("BLANC", "ROSE")
+    assert json.loads(content) == {"skus": [WIDE[0], rose], "not_in_shop": ["ROSE 46"]}
 
 
 # Valider ---------------------------------

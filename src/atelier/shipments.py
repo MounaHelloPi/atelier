@@ -104,7 +104,9 @@ def create_shipment(
 
 
 def send_shipment(session: Session, shop: ShopGateway, shipment: Shipment, *, actor: str) -> None:
-    """Envoie (ou rejoue) les lignes non encore passées, avec le `batch_id` d'origine."""
+    """Envoie (ou rejoue) les lignes non encore passées, avec le `batch_id` d'origine.
+    Une référence que la boutique ne connaît pas encore n'arrête pas les autres : sa ligne
+    attend, et l'erreur est levée à la fin (ADR 0064)."""
     if shipment.status is ShipmentStatus.SENT:
         record_event(
             session,
@@ -116,6 +118,7 @@ def send_shipment(session: Session, shop: ShopGateway, shipment: Shipment, *, ac
         )
         session.flush()
         return
+    unknown: list[str] = []
     for line in shipment.lines:
         if line.sent_at is not None:
             continue
@@ -125,6 +128,9 @@ def send_shipment(session: Session, shop: ShopGateway, shipment: Shipment, *, ac
         )
         try:
             result = shop.add_stock_entry(sku, entry)
+        except ShopSkuNotFoundError:
+            unknown.append(sku)
+            continue
         except ShopUnavailableError as exc:
             # Boutique injoignable ou débit dépassé : rien n'est passé pour cette ligne,
             # l'envoi reste en attente avec son `batch_id`, à rejouer.
@@ -160,6 +166,17 @@ def send_shipment(session: Session, shop: ShopGateway, shipment: Shipment, *, ac
             payload={"batch_id": shipment.batch_id, "sku": sku, "applied": result.applied},
         )
         session.flush()
+    if unknown:
+        record_event(
+            session,
+            kind="shipment.unknown_skus",
+            entity="shipment",
+            entity_id=shipment.id,
+            actor=actor,
+            payload={"batch_id": shipment.batch_id, "skus": unknown},
+        )
+        session.flush()
+        raise ShopSkuNotFoundError(*unknown)
     shipment.status = ShipmentStatus.SENT
     shipment.sent_at = utcnow()
     record_event(
@@ -410,7 +427,7 @@ def send_and_update(
     except ShopUnavailableError:
         return "shipment.error.unavailable", {}
     except ShopSkuNotFoundError as exc:
-        return "shipment.error.unknown_sku", {"sku": str(exc.args[0])}
+        return "shipment.error.unknown_sku", {"skus": ", ".join(exc.args)}
     except StockEntryConflictError:
         return "shipment.error.conflict", {}
     update_order_after_shipment(session, shipment.order, actor=actor)

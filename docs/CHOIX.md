@@ -841,3 +841,10 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Le compteur montre toujours le modèle, pas seulement lors d'un relais : un relais se voit sans être cherché.
 - Vérifié : la demande envoyée à Claude est identique à celle d'avant, octet pour octet, avec la même empreinte de consignes. Pas de nouvelle eval pour lui.
 - Pas vérifié : un appel réel à Gemini ou à OpenRouter, faute de clé.
+
+## 95. Un article inconnu de la boutique (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0064)
+- Avant : un nouvel article demandait de recopier une référence de la boutique, et une couleur ou une taille qu'elle n'avait pas était refusée. Après : on choisit la couleur et la taille, et l'atelier bâtit la référence avec le nom de l'article. Remplace « un seul inconnu refuse l'ordre entier » plus haut.
+- La référence de la boutique reste possible, repliée sous « Cet article est déjà dans la boutique ».
+- Contrôle gardé : une référence étrangère à l'article doit exister dans la boutique, pour repérer une faute de frappe.
+- À l'envoi, les pièces inconnues attendent et les autres partent. Avant, la première inconnue arrêtait tout l'envoi.
+- `find_skus` donne aussi à l'assistant les références que la boutique ne connaît pas, toujours nommées dans `not_in_shop`. Consignes inchangées, donc pas de nouvelle eval ; pas essayé avec le vrai modèle.

@@ -23,18 +23,21 @@
   {% if lines %}<div class="row">
   {% for sku, quantity in lines %}<div class="size"><b>{{ sku|variant }}</b><input type="hidden" name="listed" value="{{ sku }}"><input type="hidden" name="sku" value="{{ sku }}">{{ stepper("quantity", quantity, t("day.article.pieces_of", sku=sku|variant)) }}</div>{% endfor %}
   </div>{% endif %}
-  {% if by_reference %}<div class="row">
-    {% for sku, quantity in typed_references or [("", "")] %}<div class="size"><input name="sku" maxlength="64" aria-label="{{ t("day.article.reference") }}" placeholder="{{ t("day.article.reference") }}" value="{{ sku }}">{{ stepper("quantity", quantity, t("orders.quantity")) }}</div>{% endfor %}
-    <p class="size soft">{{ t("day.article.reference_help") }}</p>
-    <div class="size"><button type="submit" name="add" value="1" class="quiet">{{ t("day.article.add") }}</button></div>
-  </div>{% endif %}
-  {% if by_choice %}<details class="fallback"{% if choice_open %} open{% endif %}>
-    <summary>{{ t("day.article.other_sku") }}</summary>
+  <details class="fallback"{% if choice_open %} open{% endif %}>
+    <summary>{{ t("day.article.other_sku" if lines else "day.article.first_piece") }}</summary>
     <div class="size pick">
       {{ pick("color", colors, t("day.article.color"), t("day.article.other_color"), t("day.article.which_color")) }}
       {{ pick("size", sizes, t("day.article.size"), t("day.article.other_size"), t("day.article.which_size")) }}
       {{ stepper("new_quantity", choice.new_quantity, t("orders.quantity")) }}
       <button type="submit" name="add" value="1" class="quiet">{{ t("day.article.add") }}</button>
+    </div>
+  </details>
+  {% if by_reference %}<details class="fallback"{% if typed_references %} open{% endif %}>
+    <summary>{{ t("day.article.in_shop") }}</summary>
+    <div class="row">
+    {% for sku, quantity in typed_references or [("", "")] %}<div class="size"><input name="sku" maxlength="64" aria-label="{{ t("day.article.reference") }}" placeholder="{{ t("day.article.reference") }}" value="{{ sku }}">{{ stepper("quantity", quantity, t("orders.quantity")) }}</div>{% endfor %}
+    <p class="size soft">{{ t("day.article.reference_help") }}</p>
+    <div class="size"><button type="submit" name="add" value="1" class="quiet">{{ t("day.article.add") }}</button></div>
     </div>
   </details>{% endif %}
   <div class="foot"><button type="submit" class="big">{{ t("ask.next") }}</button></div>

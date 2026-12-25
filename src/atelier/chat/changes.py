@@ -66,9 +66,9 @@ from atelier.punching import (
     started_by,
     valid_punches,
 )
-from atelier.shop import ShopGateway, SkuCheck
+from atelier.shop import ShopGateway, ShopUnavailableError, SkuCheck
 from atelier.states import transition_card
-from atelier.variants import possible_skus, sku_part
+from atelier.variants import article_prefixes, possible_skus, sku_part
 
 APPLIED = "changes.applied"
 
@@ -201,18 +201,20 @@ class AppliedLot:
 def find_skus(
     session: Session, shop: ShopGateway, article_id: int, colors: list[str], sizes: list[str]
 ) -> dict[str, list[str]]:
-    """Références couleur x taille d'un article, bâties sur celles qu'il a déjà (« …-COULEUR-
-    TAILLE ») et toutes vérifiées auprès de la boutique : l'agent n'en invente aucune."""
-    if session.get(Article, article_id) is None:
+    """Références couleur x taille d'un article, bâties par le code (« …-COULEUR-TAILLE ») :
+    l'agent n'en invente aucune. `not_in_shop` : à commander quand même, mais la boutique ne les
+    connaît pas encore (ADR 0064)."""
+    article = session.get(Article, article_id)
+    if article is None:
         raise CardRefusedError("form.error.article")
-    known = [v.sku for v in session.query(Variant).filter_by(article_id=article_id)]
+    prefixes = article_prefixes(session, article)
     found: list[str] = []
     missing: list[str] = []
     for color in dict.fromkeys(sku_part(c) for c in colors):
         for size in dict.fromkeys(sku_part(s) for s in sizes):
-            skus = possible_skus(known, color, size)
+            skus = possible_skus(prefixes, color, size)
             existing = [sku for sku in skus if shop.check_sku(sku).exists]
-            found += existing
+            found += existing or skus[:1]
             if not existing:
                 missing.append(f"{color} {size}")
     return {"skus": found, "not_in_shop": missing}
@@ -220,14 +222,23 @@ def find_skus(
 
 class _CheckedShop:
     """Vérifie toutes les références avant la première écriture : la base n'est jamais
-    verrouillée pendant un appel à la boutique, les pointages restent libres."""
+    verrouillée pendant un appel à la boutique, les pointages restent libres. Boutique
+    injoignable : dit seulement si une référence en dépend (ADR 0064)."""
 
     def __init__(self, shop: ShopGateway, changes: Sequence[Change]) -> None:
         skus = {line.sku.strip() for c in changes if isinstance(c, OrderChange) for line in c.lines}
-        self._checks: dict[str, SkuCheck] = {sku: shop.check_sku(sku) for sku in sorted(skus)}
+        self._checks: dict[str, SkuCheck] = {}
+        self._down: ShopUnavailableError | None = None
+        try:
+            for sku in sorted(skus):
+                self._checks[sku] = shop.check_sku(sku)
+        except ShopUnavailableError as err:
+            self._down = err
         self.add_stock_entry = shop.add_stock_entry
 
     def check_sku(self, sku: str) -> SkuCheck:
+        if sku not in self._checks and self._down is not None:
+            raise self._down
         return self._checks[sku]
 
 

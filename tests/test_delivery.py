@@ -25,6 +25,7 @@ from atelier.shipments import (
     complete_order_if_all_sent,
     pending_shipment,
     ready_to_ship,
+    send_and_update,
     send_shipment,
     validate_shipment,
 )
@@ -217,6 +218,21 @@ def test_replay_after_shop_failure_adds_no_duplicate(ws: Workshop) -> None:
     assert complete_order_if_all_sent(ws.s, ws.order, actor="owner") is True
     assert "shipment.deferred" in _kinds(ws.s)
     assert "shipment.replayed" in _kinds(ws.s)
+
+
+def test_pieces_unknown_to_the_shop_wait_without_stopping_the_others(ws: Workshop) -> None:
+    """ADR 0064 : la boutique ne connaît pas encore le M ; le L part, le M attend."""
+    ws.finish_variant(M)
+    ws.finish_variant(L)
+    del ws.shop.skus[M]
+    shipment = validate_shipment(ws.s, ws.order, actor="owner")
+    failure = send_and_update(ws.s, ws.shop, shipment, actor="owner")
+    assert failure == ("shipment.error.unknown_sku", {"skus": M})
+    assert shipment.status is ShipmentStatus.PENDING and ws.shop.stock == {L: 5}
+    assert "shipment.unknown_skus" in _kinds(ws.s)
+    ws.shop.skus[M] = "active"  # créé dans la boutique, puis « Renvoyer »
+    assert send_and_update(ws.s, ws.shop, shipment, actor="owner") is None
+    assert ws.shop.stock == {M: 12, L: 5} and ws.order.status is OrderStatus.DONE
 
 
 def test_rate_limited_shop_keeps_the_shipment_pending(ws: Workshop) -> None:

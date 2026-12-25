@@ -1,5 +1,5 @@
-"""Couleur et taille choisies dans une liste (tâche 8.18) : la référence est déduite, puis
-vérifiée par la boutique ; aucune n'est inventée ni enregistrée sans elle."""
+"""Couleur et taille choisies dans une liste (tâche 8.18) : la référence est déduite de
+l'article, que la boutique le connaisse ou non (ADR 0064)."""
 
 from collections.abc import Iterator
 from datetime import datetime
@@ -12,9 +12,9 @@ from markupsafe import escape
 from atelier.db import create_all
 from atelier.i18n import translate
 from atelier.main import create_app
-from atelier.models import ProductionOrder, Variant
+from atelier.models import Article, ProductionOrder, Variant
 from atelier.shop import FakeShop
-from atelier.variants import possible_skus, read_reference, sku_part, variant_name
+from atelier.variants import article_prefixes, possible_skus, read_reference, sku_part, variant_name
 from tests.database import database_url
 from tests.owner import login_owner
 
@@ -88,7 +88,7 @@ def test_a_reference_is_read_as_a_color_and_a_size() -> None:
     assert variant_name("H-S", "fr") == "H-S"  # pas de couleur : montrée telle quelle
     assert read_reference("HOOD--48") is None
     assert sku_part("Écru clair") == "ECRUCLAIR"
-    assert possible_skus([BLUE, "H-S"], "NOIR", "50") == ["HOOD-MOL-NOIR-50"]
+    assert possible_skus({"HOOD-MOL"}, "NOIR", "50") == ["HOOD-MOL-NOIR-50"]
 
 
 def test_the_owner_never_sees_a_reference_for_a_known_article(known: TestClient) -> None:
@@ -131,7 +131,6 @@ def test_a_color_or_a_size_missing_from_the_lists_can_be_written(known: TestClie
         (choice("BLANC", "", 5), "choose", {}),
         (choice("", "", 5), "choose", {}),
         (choice("autre", "46", 5), "choose", {}),
-        (choice("ROUGE", "46", 5), "not_in_shop", {"variant": "Rouge, taille 46"}),
         (choice("BLEU", "48", 5), "listed", {"variant": "Bleu, taille 48"}),
     ],
 )
@@ -145,19 +144,50 @@ def test_a_choice_that_cannot_be_ordered_is_explained(
     assert 'value="10"' in response.text and 'value="5"' in response.text
 
 
-def test_shop_down_is_said_when_adding(known: TestClient, shop: FakeShop) -> None:
+def test_shop_down_does_not_stop_an_article_of_the_workshop(
+    known: TestClient, shop: FakeShop
+) -> None:
     shop.available = False
-    response = post(known, PIECES, *line(BLUE, 10), *choice("BLANC", "46", 5), ("add", 1))
-    assert response.status_code == 422 and says(response.text, "form.error.shop_unavailable")
+    response = post(known, PIECES, *line(BLUE, 10), *choice("BLANC", "46", 5))
+    assert asked(response.headers["location"]) == {BLUE: "10", WHITE: "5"}
 
 
-def test_a_new_article_needs_one_reference_then_offers_the_lists(client: TestClient) -> None:
+def test_a_new_article_unknown_to_the_shop_is_ordered(client: TestClient, shop: FakeShop) -> None:
+    """ADR 0064 : ni référence à écrire, ni article à créer d'abord dans la boutique."""
     page = client.get("/journee/articles/1").text
-    assert says(page, "day.article.reference_help") and 'name="color"' not in page
-    first = [("sku", BLUE), ("quantity", 10), ("add", 1)]
-    page = post(client, PIECES, *first).text
-    assert "<b>Bleu, taille 48</b>" in page and 'name="color"' in page
+    assert says(page, "day.article.first_piece") and '<details class="fallback" open>' in page
+    added = post(client, PIECES, *choice("ROUGE", "46"), ("add", 1)).text
+    red, black = "HOODIE-ROUGE-46", "HOODIE-NOIR-48"
+    assert f'name="listed" value="{red}"' in added
+    response = post(client, PIECES, *line(red, 4), *choice("NOIR", "48", 5))
+    assert asked(response.headers["location"]) == {red: "4", black: "5"}
+    order = [*line(red, 4), *line(black, 5), ("due_date", "2027-01-20")]
+    assert post(client, "/journee/articles/1/commande", *order).status_code == 303
+    with client.factory() as s:  # type: ignore[attr-defined]
+        assert {v.sku for v in s.query(Variant)} == {red, black}
+
+
+def test_the_reference_of_a_new_article_comes_from_its_name(known: TestClient) -> None:
+    with known.factory() as s:  # type: ignore[attr-defined]
+        names = ["Robe d'été", "فستان", "Hood mol", "Pantalon très large pour le grand froid"]
+        articles = [Article(name=name) for name in names]
+        s.add_all(articles)
+        s.flush()
+        dress, arabic, same, long = (article_prefixes(s, a) for a in articles)
+        assert dress == {"ROBE-DETE"}
+        assert arabic == {f"ARTICLE-{articles[1].id}"}
+        assert same == {f"HOOD-MOL-{articles[2].id}"}  # HOOD-MOL est déjà au hoodie
+        assert all(len(prefix) <= 30 and not prefix.endswith("-") for prefix in long)
+
+
+def test_an_article_already_in_the_shop_keeps_its_reference(client: TestClient) -> None:
+    assert says(client.get("/journee/articles/1").text, "day.article.in_shop")
+    page = post(client, PIECES, ("sku", BLUE), ("quantity", 10), ("add", 1)).text
+    assert "<b>Bleu, taille 48</b>" in page
     assert not says(page, "day.article.reference_help")
+    # Les autres couleurs suivent la référence de la boutique, même si elle ne les a pas.
+    response = post(client, PIECES, *line(BLUE, 10), *choice("ROUGE", "46", 2))
+    assert asked(response.headers["location"]) == {BLUE: "10", "HOOD-MOL-ROUGE-46": "2"}
     wrong = post(client, PIECES, ("sku", "HOOD-MOL-BLUE-48"), ("quantity", 1), ("add", 1))
     assert wrong.status_code == 422
     assert says(wrong.text, "form.error.unknown_reference", skus="HOOD-MOL-BLUE-48")

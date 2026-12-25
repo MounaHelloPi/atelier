@@ -49,7 +49,14 @@ from atelier.picks import put_urgent_first
 from atelier.planning.service import set_skills
 from atelier.punching import SameNameError, create_worker, exit_in_progress, is_present
 from atelier.shop import ShopGateway, ShopUnavailableError
-from atelier.variants import piece_name, possible_skus, read_reference, sku_part, variant_choices
+from atelier.variants import (
+    article_prefixes,
+    piece_name,
+    possible_skus,
+    read_reference,
+    sku_part,
+    variant_choices,
+)
 from atelier.web_forms import FormError, field, read_form, rows
 from atelier.web_orders import OWNER, check_pieces, check_references, order_from_form
 from atelier.works import operation_of, read_works, typed_works, work_choices
@@ -257,18 +264,17 @@ def register(
         refused = {sku: q for sku, q in asked.items() if sku not in listed} if error else {}
         skus = list(dict.fromkeys([*(v.sku for v in known), *asked]))
         lines = [sku for sku in skus if sku not in refused]
-        by_choice = any(read_reference(sku) for sku in lines)
+        first_piece = not any(read_reference(sku) for sku in lines)
         choice = {name: field(form, name) for name in CHOICE}
         ctx = {
             "article": article,
             "has_steps": sheet is not None and bool(sheet.steps),
             **typed_works(session, typed, settings.locale),
             "lines": [(sku, asked.get(sku, "")) for sku in lines],
-            "by_reference": bool(refused) or not by_choice,
+            "by_reference": bool(refused) or first_piece,
             "typed_references": list(refused.items()),
-            "by_choice": by_choice,
             "choice": choice,
-            "choice_open": any(choice.values()) or bool(field(form, "add")),
+            "choice_open": first_piece or any(choice.values()) or bool(field(form, "add")),
             **variant_choices(session, settings.locale),
             "due_date": field(form, "due_date"),
             "urgent": field(form, "urgent") == "on",
@@ -301,7 +307,7 @@ def register(
 
     def with_choice(session: Session, article: Article, form: Form) -> Form:
         """Le formulaire où la couleur et la taille choisies sont devenues une ligne. Leur
-        référence est déduite de celles de l'article, puis vérifiée par la boutique."""
+        référence est déduite de l'article ; la boutique départage s'il y en a plusieurs."""
         chosen = {name: field(form, name) for name in CHOICE}
         # « Une autre… » abandonnée : son champ est caché, ce qu'il contient ne compte plus.
         if not any(chosen[name] for name in ("color", "size", "new_quantity")):
@@ -314,11 +320,11 @@ def register(
             raise FormError("day.article.error.choose")
         name = piece_name(color, size, settings.locale)
         lines = [(sku.strip(), quantity) for sku, quantity in rows(form, "sku", "quantity")]
-        known = [v.sku for v in session.query(Variant).filter_by(article_id=article.id)]
-        possible = possible_skus([*known, *(sku for sku, _ in lines)], color, size)
-        found = next((sku for sku in possible if in_shop(sku)), None)
-        if found is None:
-            raise FormError("day.article.error.not_in_shop", variant=name)
+        prefixes = article_prefixes(session, article, (sku for sku, _ in lines))
+        possible = possible_skus(prefixes, color, size)
+        found = possible[0]
+        if len(possible) > 1:
+            found = next((sku for sku in possible if in_shop(sku)), found)
         quantities = dict(lines)
         if quantities.get(found, "").strip() not in {"", "0"}:
             raise FormError("day.article.error.listed", variant=name)
