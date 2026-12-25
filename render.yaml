@@ -1,0 +1,31 @@
+# L'atelier sur internet, pour l'essayer à distance (ADR 0057) : Render et Neon, offres gratuites.
+# Guide : docs/hebergement.md. Aucun secret ici : Render demande ou fabrique les valeurs.
+services:
+  - type: web
+    name: atelier
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: master
+    # Une version n'est mise en ligne que si la CI est verte.
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    # Comme dans compose.yaml : tables à jour, données de départ si la base est vide, serveur.
+    dockerCommand: >-
+      /bin/sh -c "alembic upgrade head && python -m atelier.starting_data --si-vide &&
+      exec uvicorn --factory atelier.main:create_app --host 0.0.0.0 --port 8000"
+    envVars:
+      - key: PORT
+        value: 8000
+      - key: ATELIER_HOSTED
+        value: oui
+      # Fabriqué par Render, à copier une fois pour créer le mot de passe.
+      - key: ATELIER_SETUP_CODE
+        generateValue: true
+      # Adresse de la base Neon.
+      - key: DATABASE_URL
+        sync: false
+      # Clé à part, avec son plafond. Sans elle, tout marche par formulaire.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Pas d'ATELIER_SHOP_URL : boutique fictive en mémoire, jamais la vraie.

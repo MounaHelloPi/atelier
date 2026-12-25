@@ -5,7 +5,7 @@ Pas d'application créée à l'import : aucune base n'est ouverte par un simple 
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager, suppress
 from datetime import datetime
 from functools import partial
@@ -75,6 +75,30 @@ def _problem(
     if errors is not None:
         body["errors"] = errors
     return JSONResponse(body, status_code=status, media_type=PROBLEM)
+
+
+# Atelier hébergé (ADR 0057) : HTTPS imposé au navigateur, aucune page dans le cadre d'un autre
+# site, formulaires envoyés ici seulement, rien dans les moteurs de recherche.
+INTERNET_HEADERS = {
+    "Strict-Transport-Security": "max-age=31536000",
+    "Content-Security-Policy": (
+        "frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'"
+    ),
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin",
+    "X-Robots-Tag": "noindex, nofollow",
+}
+
+
+def _protect_on_internet(app: FastAPI) -> None:
+    @app.middleware("http")
+    async def _headers(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        response.headers.update(INTERNET_HEADERS)
+        return response
 
 
 def create_app(
@@ -165,6 +189,10 @@ def _build_app(
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.refusal_limiter = RefusalLimiter(utc_now)
+    app.state.hosted = settings.hosted
+    app.state.setup_code = settings.setup_code
+    if settings.hosted:
+        _protect_on_internet(app)
     # Feuille de style servie depuis le dépôt (tâche 1.10) : aucun CDN.
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     templates = Jinja2Templates(directory=TEMPLATES_DIR)

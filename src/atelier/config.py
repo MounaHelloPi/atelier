@@ -29,6 +29,10 @@ class Settings:
     shop_url: str | None = None
     # Secret : jamais affiché, ni dans `repr` (journaux d'erreur) ni dans le journal.
     shop_api_key: str | None = field(default=None, repr=False)
+    # Atelier joignable depuis internet (ADR 0057) : protections en plus, jamais en moins.
+    hosted: bool = False
+    # Secret : permet de créer le premier mot de passe à distance.
+    setup_code: str | None = field(default=None, repr=False)
 
 
 class SettingsError(ValueError):
@@ -51,12 +55,41 @@ def _positive_int(name: str, default: int) -> int:
 DEFAULT_DATABASE_URL = "postgresql+psycopg://atelier:atelier@127.0.0.1:5433/atelier"
 
 
+DRIVER = "postgresql+psycopg://"
+
+
+def with_driver(url: str) -> str:
+    """Adresse copiée telle quelle chez un hébergeur (`postgresql://…`), avec notre pilote."""
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            return DRIVER + url.removeprefix(prefix)
+    return url
+
+
 def _database_url() -> str:
-    url = os.environ.get("DATABASE_URL") or DEFAULT_DATABASE_URL
-    if not url.startswith("postgresql+psycopg://"):
+    url = with_driver(os.environ.get("DATABASE_URL") or DEFAULT_DATABASE_URL)
+    if not url.startswith(DRIVER):
         # L'adresse n'est pas répétée : elle peut contenir un mot de passe.
         raise SettingsError("DATABASE_URL must start with postgresql+psycopg://")
     return url
+
+
+MIN_SETUP_CODE = 20
+
+
+def _hosted() -> bool:
+    raw = (os.environ.get("ATELIER_HOSTED") or "").strip().lower()
+    if raw not in ("", "oui"):
+        # Une faute de frappe ne doit pas ouvrir l'atelier sans ses protections.
+        raise SettingsError(f"ATELIER_HOSTED must be empty or 'oui', got {raw!r}")
+    return raw == "oui"
+
+
+def _setup_code() -> str | None:
+    code = (os.environ.get("ATELIER_SETUP_CODE") or "").strip()
+    if code and len(code) < MIN_SETUP_CODE:
+        raise SettingsError(f"ATELIER_SETUP_CODE must have at least {MIN_SETUP_CODE} characters")
+    return code or None
 
 
 MODEL_KEY = "ANTHROPIC_API_KEY"
@@ -116,4 +149,7 @@ def load_settings() -> Settings:
         # SKU fictifs acceptés par l'adaptateur en mémoire, séparés par des virgules.
         # Par défaut, ceux des données de départ, pour que leurs envois puissent partir.
         shop_skus=shop_skus or STARTING_SKUS,
+        # Internet (ADR 0057) : « oui » chez l'hébergeur, vide sur le poste.
+        hosted=_hosted(),
+        setup_code=_setup_code(),
     )

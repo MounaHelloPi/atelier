@@ -738,6 +738,14 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - Écarté : une table de correspondance de plus en base, car chaque machine porte déjà son opération.
 - Fusionné avant l'eval réelle, à la demande de la porteuse du projet : l'eval prévue pour les tâches 8.14 et 8.21 couvre aussi cette consigne.
 
+## 81. L'atelier d'essai sur internet (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0057)
+- Render et Neon, offres gratuites. Écarté : la base gratuite de Render, effacée après 30 jours.
+- Un seul réglage, `ATELIER_HOSTED=oui`, ajoute les protections ; il n'en retire aucune. Une autre valeur arrête le démarrage.
+- Pointage et grand écran derrière la connexion sur internet. Écarté : les laisser publics, car le code « C01 » se devine et les prénoms seraient visibles de tous.
+- Dix connexions ratées en 15 minutes ferment la connexion pour tout le monde. Écarté : compter par adresse, car l'adresse du visiteur vient d'un en-tête qui se falsifie.
+- Mesuré dans Docker avec la puissance de l'offre gratuite (0,1 processeur, 512 Mo) : 8 minutes au premier démarrage, 1 min 40 au réveil, 133 Mo de mémoire.
+- Corrigé au passage : l'atelier vide affichait le titre de l'écran du mot de passe (deux textes avaient le même nom dans `fr.json`).
+
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
 

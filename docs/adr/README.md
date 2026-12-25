@@ -61,3 +61,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0054 | PostgreSQL est le seul moteur de base | Accepté |
 | 0055 | Le motif d'un refus se dit aussi à l'assistant | Proposé |
 | 0056 | Une ouvrière placée sur une machine, « Sans tâche » quand la machine tombe en panne | Proposé |
+| 0057 | L'atelier d'essai sur internet, avec Render et Neon | Proposé |
