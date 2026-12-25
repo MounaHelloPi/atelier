@@ -1,12 +1,15 @@
 {# Compteur de l'assistant : la dernière demande, ou celle en cours. #}
 {% set meter = chat_meter() %}
+{% macro cost(amount) %}<div class="soft"><span>{{ t("meter.cost") }}</span><span>{{ t("meter.cost_unknown") if amount is none else amount|dollars }}</span></div>{% endmacro %}
 <div id="chat-meter"{% if meter %} class="meter"{% endif %}>
 {% if meter %}
   <div><span>{{ t("meter.context") }}</span><b>{{ t("meter.context_of", used=meter.context|thousands, window=meter.window|thousands) }}</b></div>
   <progress max="{{ meter.window }}" value="{{ meter.context }}" aria-hidden="true"></progress>
   <div><span>{{ t("meter.running" if meter.running else "meter.last") }}</span><b>{{ t("meter.read_written", read=meter.read|thousands, written=meter.written|thousands) }}</b></div>
   {% if meter.cached %}<div class="soft"><span>{{ t("meter.cached") }}</span><span>{{ meter.cached|thousands }}</span></div>{% endif %}
-  <div><span>{{ t("meter.today") }}</span><b>{{ t("meter.tokens", count=meter.today|thousands) }}</b></div>
+  {{ cost(meter.cost) }}
+  <div><span>{{ t("meter.today") }}</span><b>{{ t("meter.tokens", count=meter.today.tokens|thousands) }}</b></div>
+  {{ cost(meter.today.cost) }}
   {% if meter.tools %}<details{% if meter.running %} open{% endif %}><summary>{{ t("meter.tools", count=meter.tools|length) }}</summary>
   <ol>{% for name in meter.tools %}<li>{{ t(tool_key(name)) }} <code>{{ name }}</code></li>{% endfor %}</ol></details>{% endif %}
 {% endif %}

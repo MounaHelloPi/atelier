@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from atelier.chat.agent import CHAT_TOOLS
-from atelier.chat.meter import last_meter, meter_history, tokens_today
+from atelier.chat.meter import DayTotal, last_meter, meter_history, today_total
 from atelier.clock import simulate, to_local
 from atelier.i18n import load_catalog, translate
 from atelier.models import Event
@@ -53,7 +53,7 @@ def test_numbers_come_from_the_journal(client: TestClient, script: Script) -> No
         meter = last_meter(s, NOW)
     assert meter.context == 300 + 9250 + 40  # le dernier appel seulement
     assert (meter.read, meter.cached, meter.written) == (200 + 9000 + 300 + 9250, 9250, 90)
-    assert meter.tools == ("list_orders", "list_workers") and meter.today == meter.read + 90
+    assert meter.tools == ("list_orders", "list_workers") and meter.today.tokens == meter.read + 90
     page = client.get("/assistant").text
     assert "9\u202f590" in page and "list_workers" in page
     assert translate("fr", "meter.tool.list_orders") in page
@@ -62,8 +62,8 @@ def test_numbers_come_from_the_journal(client: TestClient, script: Script) -> No
 def test_only_today_is_added_up(client: TestClient, script: Script) -> None:
     _ask(client, script)
     with db(client) as s:
-        assert tokens_today(s, NOW) > 0
-        assert tokens_today(s, NOW + timedelta(days=1)) == 0
+        assert today_total(s, NOW).tokens > 0
+        assert today_total(s, NOW + timedelta(days=1)) == DayTotal()
 
 
 def test_numbers_move_during_the_answer(
@@ -98,7 +98,7 @@ def test_old_turns_without_the_new_numbers_are_read(client: TestClient) -> None:
         s.add(Event(kind="chat.turn", entity="chat", entity_id=1, actor="agent", payload=payload))
         s.commit()
         meter = last_meter(s, NOW)
-    assert (meter.read, meter.written, meter.context, meter.today) == (10, 5, 0, 15)
+    assert (meter.read, meter.written, meter.context, meter.today.tokens) == (10, 5, 0, 15)
 
 
 def test_owner_hides_the_meter(client: TestClient, script: Script) -> None:
@@ -186,3 +186,50 @@ def test_old_turns_keep_the_names_of_their_tools(client: TestClient) -> None:
         assert [call.name for call in meter_history(s)[0].tools] == ["list_orders"]
     page = client.get("/assistant").text
     assert "1 outil<" in page and translate("fr", "meter.call.no_answer") in page
+
+
+# 200 et 300 tokens lus à 2 $ le million, 9 000 écrits en cache à 2,50 $, 9 250 relus à 0,10 $,
+# 90 écrits à 10 $ : tarif de claude-sonnet-5-5.
+ASKED = (500 * 2 + 9000 * 2.5 + 9250 * 0.1 + 90 * 10) / 1_000_000
+
+
+def test_cost_of_the_request_the_day_and_the_history(client: TestClient, script: Script) -> None:
+    _ask(client, script)
+    _ask(client, script)
+    with db(client) as s:
+        meter, history = last_meter(s, NOW), meter_history(s)
+    assert meter.cost == pytest.approx(ASKED)
+    assert meter.today.cost == pytest.approx(2 * ASKED)
+    assert [turn.cost for turn in history] == [pytest.approx(ASKED)] * 2
+    page = client.get("/assistant").text
+    assert translate("fr", "meter.cost") in page
+    assert "0,025\u00a0$" in page and "0,051\u00a0$" in page
+    history_html = page[page.index('class="meter-history"') :]
+    assert history_html.count(translate("fr", "meter.history_cost", amount="0,025\u00a0$")) == 2
+    client.post("/parametres/compteur", content="compteur=non", headers=FORM)
+    page = client.get("/assistant").text
+    assert translate("fr", "meter.cost") not in page and "0,025" not in page
+
+
+def _record(client: TestClient, **payload: Any) -> None:
+    payload = {"input_tokens": 1000, "output_tokens": 100, **payload}
+    with db(client) as s:
+        s.add(Event(kind="chat.turn", entity="chat", entity_id=1, actor="agent", payload=payload))
+        s.commit()
+
+
+def test_unknown_price_is_said_not_zero(client: TestClient) -> None:
+    _record(client, model="claude-sonnet-5-5")
+    _record(client, model="modele-inconnu")
+    with db(client) as s:
+        meter = last_meter(s, NOW)
+        assert [turn.cost for turn in meter_history(s)] == [None, pytest.approx(0.003)]
+    assert (meter.cost, meter.today.cost) == (None, None)
+    page = client.get("/assistant").text
+    assert page.count(translate("fr", "meter.cost_unknown")) == 3
+
+
+def test_failed_request_costs_nothing(client: TestClient) -> None:
+    _record(client, model="modele-inconnu", input_tokens=0, output_tokens=0)
+    with db(client) as s:
+        assert last_meter(s, NOW).today.cost == 0

@@ -88,7 +88,7 @@ C'est le cœur de la démo.
 - **À dire :** « Il manque une date, et la quantité a deux sens. L'agent demande, il ne devine pas. »
 - **Faire :** répondre « 5 en tout par couleur, une par taille, pour le 22 janvier », puis **Entrée**.
 - **À voir :** une seule carte, « Changements et nouveau plan ». « Ce que j'ai compris » : `C06` part maintenant ; nouvelle commande urgente, Pantalon large, 15 références × 1 = 15 pièces, pour le 22/01/2027. « Ce que cela change aussi » : le pointage de `C06`, la carte 66 en pause et gardée pour elle, la fiche figée et 15 coupes créées, 14 références ajoutées, 12 cartes qui n'ont plus d'ouvrière. « Nouveau plan : 18 cartes placées, 13 sans ouvrière » s'ouvre d'un clic.
-- **À voir aussi :** sous la conversation, le compteur : taille du contexte, tokens de la demande et du jour, « Outils appelés ». Il avance pendant que l'agent travaille ; un clic sur « Outils appelés » montre la liste après la réponse.
+- **À voir aussi :** sous la conversation, le compteur : taille du contexte, tokens et coût estimé de la demande et du jour, « Outils appelés ». Il avance pendant que l'agent travaille ; un clic sur « Outils appelés » montre la liste après la réponse.
 - **À dire :** « Chaque appel de l'agent se voit : ce qu'il lit, ce que ça consomme, quels outils il utilise. »
 - **À dire :** « L'agent a traduit la phrase en appels aux mêmes fonctions que les formulaires. Le code a tout simulé, sans rien enregistrer, et montre les conséquences. L'agent ne calcule ni le plan ni les totaux. »
 - **Faire :** **Tout valider**.

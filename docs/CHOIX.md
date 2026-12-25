@@ -810,3 +810,10 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 ## 90. Temps prévu par ouvrière (25 décembre 2026, choix de la porteuse du projet, le détail **décidé par Claude**, ADR 0061)
 - Avant : le calcul additionnait les temps sans les montrer. Après : temps estimé sur chaque lot, total sous le nom de l'ouvrière, « Plus d'une journée » au-delà de 7 h 30.
 - Le dépassement est signalé, pas refusé : le plan couvre souvent plusieurs jours.
+
+## 91. Coût estimé de l'assistant (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : le compteur montrait seulement des tokens. Après : aussi le coût estimé en dollars, pour la dernière demande, depuis ce matin et pour chaque demande de l'historique. « Mode démo » le masque avec le reste.
+- Calcul : tokens lus, écrits, relus en cache et écrits en cache, chacun à son prix, selon le modèle noté au journal. Les anciennes demandes ont donc aussi leur coût.
+- Tarifs publics d'Anthropic, avec la date du relevé, dans `src/atelier/pricing.py` seulement ; l'eval et les comparaisons lisent le même fichier. Si un tarif change, les anciennes demandes sont recalculées au nouveau prix.
+- Tarif absent : « tarif du modèle inconnu », jamais 0 ; le total du jour le dit aussi, plutôt que d'afficher un total trop bas.
+- « Estimé » : la facture fait foi. Un appel coupé en route n'est pas compté, car ses tokens ne sont jamais reçus.

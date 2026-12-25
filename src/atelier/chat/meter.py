@@ -1,21 +1,22 @@
-"""Compteur de l'assistant (tâche 8.13) : tokens, taille du contexte et outils appelés.
+"""Compteur de l'assistant (tâche 8.13) : tokens, coût estimé, taille du contexte et outils.
 
 Pendant une réponse, la boucle d'outils donne ses chiffres après chaque appel au modèle ; ils
 restent en mémoire, le temps de la réponse. Ensuite, tout se lit dans le journal (`chat.turn`).
 """
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from atelier.chat.agent import ChatTurn
 from atelier.clock import from_local, workshop_day
 from atelier.models import Event, Setting
+from atelier.pricing import calls_cost
 
 KEY = "assistant_meter"
 TURN = "chat.turn"
@@ -25,13 +26,20 @@ _COUNTED = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_t
 
 
 @dataclass(frozen=True)
+class DayTotal:
+    tokens: int = 0
+    cost: float | None = 0.0  # en dollars ; None : au moins un modèle au tarif inconnu
+
+
+@dataclass(frozen=True)
 class Meter:
     context: int  # ce que le modèle a lu et écrit à son dernier appel
     read: int  # toute la demande, cache compris
     cached: int  # dont relu dans le cache, bien moins cher
     written: int
     tools: tuple[str, ...]  # dans l'ordre des appels
-    today: int  # toutes les demandes du jour, celle-ci comprise
+    cost: float | None  # estimé, en dollars ; None : tarif du modèle inconnu
+    today: DayTotal  # toutes les demandes du jour, celle-ci comprise
     running: bool = False
 
     @property
@@ -39,7 +47,18 @@ class Meter:
         return CONTEXT_WINDOW
 
 
-def _meter(turn: ChatTurn, before: int, *, running: bool) -> Meter:
+def _add(a: float | None, b: float | None) -> float | None:
+    return None if a is None or b is None else a + b
+
+
+def _cost(payload: Mapping[str, Any]) -> float | None:
+    """Les demandes d'avant le détail par appel sont comptées comme un seul appel."""
+    calls = payload.get("calls") or [{key: payload.get(key) or 0 for key in _COUNTED}]
+    return calls_cost(payload.get("model") or "", calls)
+
+
+def _meter(turn: ChatTurn, model: str, before: DayTotal, *, running: bool) -> Meter:
+    cost = calls_cost(model, turn.calls)
     read = turn.input_tokens + turn.cache_read_tokens + turn.cache_write_tokens
     return Meter(
         context=turn.context_tokens,
@@ -47,7 +66,8 @@ def _meter(turn: ChatTurn, before: int, *, running: bool) -> Meter:
         cached=turn.cache_read_tokens,
         written=turn.output_tokens,
         tools=tuple(turn.tools),
-        today=before + read + turn.output_tokens,
+        cost=cost,
+        today=DayTotal(before.tokens + read + turn.output_tokens, _add(before.cost, cost)),
         running=running,
     )
 
@@ -63,9 +83,9 @@ class LiveMeter:
     def now(self) -> Meter | None:
         return self._now
 
-    def start(self, before: int) -> Callable[[ChatTurn], None]:
+    def start(self, before: DayTotal, model: str) -> Callable[[ChatTurn], None]:
         def show(turn: ChatTurn) -> None:
-            self._now = _meter(turn, before, running=True)
+            self._now = _meter(turn, model, before, running=True)
 
         show(ChatTurn())
         return show
@@ -74,23 +94,28 @@ class LiveMeter:
         self._now = None
 
 
-def tokens_today(session: Session, at: datetime) -> int:
+def today_total(session: Session, at: datetime) -> DayTotal:
     day = workshop_day(at)
     start = from_local(datetime.combine(day, time()))
     end = from_local(datetime.combine(day + timedelta(days=1), time()))
-    counts = [func.coalesce(func.sum(Event.payload[key].as_integer()), 0) for key in _COUNTED]
-    row = session.execute(
-        select(*counts).where(Event.kind == TURN, Event.at >= start, Event.at < end)
-    ).one()
-    return sum(row)
+    # Sans la transcription, bien plus lourde que les chiffres.
+    fields = [Event.payload[key].label(key) for key in ("model", "calls", *_COUNTED)]
+    rows = session.execute(
+        select(*fields).where(Event.kind == TURN, Event.at >= start, Event.at < end)
+    ).mappings()
+    total = DayTotal()
+    for row in rows:
+        tokens = sum(row[key] or 0 for key in _COUNTED)
+        total = DayTotal(total.tokens + tokens, _add(total.cost, _cost(row)))
+    return total
 
 
 def last_meter(session: Session, at: datetime) -> Meter:
     """La dernière demande, lue au journal ; des zéros si l'assistant n'a jamais servi."""
     last = session.scalars(select(Event).filter_by(kind=TURN).order_by(Event.id.desc())).first()
-    today = tokens_today(session, at)
+    today = today_total(session, at)
     if last is None:
-        return Meter(0, 0, 0, 0, (), today)
+        return Meter(0, 0, 0, 0, (), 0.0, today)
     p = last.payload
     read = p["input_tokens"] + p.get("cache_read_tokens", 0) + p.get("cache_write_tokens", 0)
     return Meter(
@@ -99,6 +124,7 @@ def last_meter(session: Session, at: datetime) -> Meter:
         cached=p.get("cache_read_tokens", 0),
         written=p["output_tokens"],
         tools=tuple(p.get("tools", ())),
+        cost=_cost(p),
         today=today,
     )
 
@@ -116,6 +142,7 @@ class PastTurn:
     at: datetime
     read: int
     written: int
+    cost: float | None  # estimé, en dollars ; None : tarif du modèle inconnu
     tools: tuple[ToolCall, ...]
 
 
@@ -164,7 +191,7 @@ def meter_history(session: Session, limit: int = 10) -> list[PastTurn]:
     for e in events:
         p = e.payload
         read = p["input_tokens"] + p.get("cache_read_tokens", 0) + p.get("cache_write_tokens", 0)
-        past.append(PastTurn(e.at, read, p["output_tokens"], _tool_calls(p)))
+        past.append(PastTurn(e.at, read, p["output_tokens"], _cost(p), _tool_calls(p)))
     return past
 
 

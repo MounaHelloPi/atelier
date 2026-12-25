@@ -2,28 +2,8 @@
 
 from typing import Any
 
+from atelier.pricing import cost
 from tools.eval.runner import Report
-
-# Dollars par million de tokens (entrée, sortie, lecture du cache), tarif public relevé le
-# 3 novembre 2026 (lecture du cache : 21 décembre 2026).
-PRICES: dict[str, tuple[float, float, float]] = {"claude-sonnet-5-5": (2.0, 10.0, 0.10)}
-# Écriture dans le cache à 5 minutes : 1,25 fois le prix de l'entrée.
-CACHE_WRITE = 1.25
-
-
-def cost(
-    model: str,
-    input_tokens: int,
-    output_tokens: int,
-    cache_read_tokens: int = 0,
-    cache_write_tokens: int = 0,
-) -> float | None:
-    if model not in PRICES:
-        return None
-    price_in, price_out, price_read = PRICES[model]
-    dollars = input_tokens * price_in + output_tokens * price_out
-    dollars += cache_read_tokens * price_read + cache_write_tokens * price_in * CACHE_WRITE
-    return dollars / 1_000_000
 
 
 def _tokens_line(report: Report) -> str:
