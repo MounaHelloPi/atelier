@@ -65,3 +65,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0058 | Tous les écrans dans le menu, sans page « Plus » | Proposé |
 | 0059 | Tests en parallèle sur GitHub, courts quand le code ne change pas | Accepté |
 | 0060 | Le plan partage les machines, en partant des habitudes | Proposé |
+| 0061 | Le temps prévu de chaque ouvrière est montré à la propriétaire | Proposé |

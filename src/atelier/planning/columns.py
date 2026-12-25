@@ -1,8 +1,9 @@
 """Plan en colonnes (tâches 3.9 et 8.5, ADR 0027 et 0042) : une colonne par ouvrière, ses cartes
 dans l'ordre, et une colonne « Sans ouvrière ».
 
-Ni total, ni durée, ni charge par ouvrière (ADR 0024) : les champs ci-dessous sont la liste
-blanche de ce qui s'affiche. Les ouvrières proposées pour une carte évitent les refus évidents
+Temps estimé de chaque lot et total prévu par ouvrière, pour la propriétaire seule (ADR 0061) ;
+jamais un temps réel par ouvrière (ADR 0024) : les champs ci-dessous sont la liste blanche de ce
+qui s'affiche. Les ouvrières proposées pour une carte évitent les refus évidents
 (absente, sans la compétence, sans machine libre) ; c'est toujours le vérificateur qui tranche.
 """
 
@@ -10,6 +11,7 @@ from dataclasses import dataclass, field
 
 from atelier.models import Card, CardKind, CardStatus, Plan, Worker
 from atelier.planning.moves import Board
+from atelier.planning.planner import WORKDAY_MINUTES, card_minutes
 from atelier.planning.schemas import CardView, PlannedCard, Snapshot
 from atelier.planning.service import plan_as_proposal
 from atelier.planning.stations import share
@@ -25,6 +27,7 @@ class PlanCard:
     rework: bool
     sku: str
     quantity: int
+    minutes: int | None  # temps estimé, le même pour toutes ; None : lot fini
     urgent: bool
     in_progress: bool
     done: bool = False  # lot terminé depuis la validation du plan
@@ -43,6 +46,11 @@ class Column:
     reordered: bool  # mêmes cartes, autre ordre que dans le plan suivi
     idle: bool = False  # présente, sans lot en cours ni lot suivant (ADR 0056)
     machines: list[str] = field(default_factory=list)  # les siennes dans ce plan (ADR 0060)
+    minutes: int = 0  # total estimé de ses lots pas finis (ADR 0061)
+
+    @property
+    def over_a_day(self) -> bool:
+        return self.minutes > WORKDAY_MINUTES
 
 
 @dataclass(frozen=True)
@@ -133,6 +141,7 @@ def build_columns(
             rework=card.kind is CardKind.REWORK,
             sku=card.variant.sku if card.variant else "",
             quantity=card.quantity,
+            minutes=card_minutes(views[card_id]) if card_id in views else None,
             urgent=card.order.urgent,
             in_progress=card.status is CardStatus.IN_PROGRESS,
             done=card.status is CardStatus.DONE,
@@ -153,6 +162,7 @@ def build_columns(
                 worker=label(workers[code]),
                 cards=[show(card_id, code) for card_id in queue],
                 idle=code in idle,
+                minutes=sum(card_minutes(views[c]) for c in queue if c in views),
                 machines=[u.machine.name for u in plan.machines if u.worker.code == code],
                 reordered=kept != [c for c in before.get(code, []) if c in kept],
             )

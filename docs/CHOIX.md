@@ -806,3 +806,7 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Machine du jour : sous le nom de chaque ouvrière dans le plan, et « Changer une machine pour aujourd'hui » sous le plan à valider. Avec un nouveau plan, on repart des habitudes.
 - Une panne ne retire que les cartes de cette machine ; une machine réparée retrouve son ouvrière habituelle.
 - Données de départ : les machines sont notées la veille au soir, pour garder la semaine passée telle quelle.
+
+## 90. Temps prévu par ouvrière (25 décembre 2026, choix de la porteuse du projet, le détail **décidé par Claude**, ADR 0061)
+- Avant : le calcul additionnait les temps sans les montrer. Après : temps estimé sur chaque lot, total sous le nom de l'ouvrière, « Plus d'une journée » au-delà de 7 h 30.
+- Le dépassement est signalé, pas refusé : le plan couvre souvent plusieurs jours.

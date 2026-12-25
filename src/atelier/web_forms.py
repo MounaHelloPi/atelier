@@ -35,6 +35,14 @@ def seconds_from_minutes(raw: str) -> int:
     return round(minutes * 60)
 
 
+def duration_text(minutes: int) -> str:
+    """« 45 min », « 7 h 30 », « 2 h »."""
+    hours, rest = divmod(minutes, 60)
+    if not hours:
+        return f"{rest} min"
+    return f"{hours} h {rest:02}" if rest else f"{hours} h"
+
+
 def minutes_text(seconds: float | None) -> str:
     """Secondes stockées -> minutes affichées, virgule décimale, au plus deux décimales."""
     if seconds is None:
