@@ -33,20 +33,25 @@ OWNER_PAGES = [
     "/plan",
     "/plan/manuel",
     "/assistant",
-    "/plus",
-]
-KIOSK_PAGES = ["/pointage", "/grand-ecran"]
-MENU = ["/", "/a-faire", "/planifier", "/assistant", "/plus"]
-# Tout ce que le menu ne montre plus reste à un clic, sous « Plus ».
-MORE = [
-    "/envois",
-    "/articles",
-    "/operations",
-    "/ouvrieres",
     "/machines",
     "/parametres",
+]
+KIOSK_PAGES = ["/pointage", "/grand-ecran"]
+# Tous les écrans sont dans le menu, dans cet ordre (ADR 0057).
+MENU = [
+    "/",
+    "/a-faire",
+    "/planifier",
+    "/plan",
+    "/envois",
+    "/assistant",
+    "/ouvrieres",
+    "/machines",
+    "/articles",
+    "/operations",
     "/grand-ecran",
     "/pointage",
+    "/parametres",
 ]
 
 
@@ -109,13 +114,15 @@ def test_owner_pages_have_header_menu_and_stylesheet(client: TestClient, path: s
         ("/a-faire", "/a-faire", "page"),
         ("/ordres", "/a-faire", "true"),
         ("/journee/commandes", "/a-faire", "true"),
-        ("/plan", "/planifier", "true"),
-        ("/plan/manuel", "/planifier", "true"),
-        ("/journee/plan", "/planifier", "true"),
+        ("/planifier", "/planifier", "page"),
+        ("/plan", "/plan", "page"),
+        ("/plan/manuel", "/plan", "true"),
+        ("/journee/plan", "/plan", "true"),
         ("/assistant", "/assistant", "page"),
-        ("/plus", "/plus", "page"),
-        ("/machines", "/plus", "true"),
-        ("/journee/equipe", "/plus", "true"),
+        ("/envois", "/envois", "page"),
+        ("/machines", "/machines", "page"),
+        ("/parametres", "/parametres", "page"),
+        ("/journee/equipe", "/ouvrieres", "true"),
     ],
 )
 def test_menu_shows_where_we_are(client: TestClient, path: str, link: str, state: str) -> None:
@@ -124,15 +131,25 @@ def test_menu_shows_where_we_are(client: TestClient, path: str, link: str, state
     assert current == [(link, state)]
 
 
-def test_menu_has_five_entries(client: TestClient) -> None:
+def test_menu_lists_every_screen_in_order(client: TestClient) -> None:
     menu = client.get("/").text.split("<nav", 1)[1].split("</nav>", 1)[0]
     assert re.findall(r'href="([^"]*)"', menu) == MENU
+    assert 'action="/deconnexion"' in menu
+    for url in MENU:
+        answer = client.get(url)
+        assert answer.status_code == 200 and answer.url.path == url, url
 
 
-def test_more_lists_every_other_screen(client: TestClient) -> None:
-    main = client.get("/plus").text.split("<main", 1)[1].split("</main>", 1)[0]
-    assert sorted(re.findall(r'href="([^"]*)"', main)) == sorted(MORE)
-    assert 'action="/deconnexion"' in main
+def test_there_is_no_more_page(client: TestClient) -> None:
+    assert client.get("/plus").status_code == 404
+    assert "/plus" not in client.get("/").text
+
+
+def test_phone_button_opens_the_same_menu(client: TestClient) -> None:
+    """Sans script : le bouton « Menu » ouvre la liste, avec l'attribut `popover`."""
+    page = client.get("/").text
+    assert 'popovertarget="menu"' in page and '<nav id="menu" popover' in page
+    assert page.count('id="menu"') == 1
 
 
 @pytest.mark.parametrize("path", KIOSK_PAGES)
@@ -199,15 +216,3 @@ def test_assistant_opens_from_every_screen(client: TestClient, url: str) -> None
 @pytest.mark.parametrize("url", ["/assistant", "/pointage", "/grand-ecran"])
 def test_no_panel_where_it_makes_no_sense(client: TestClient, url: str) -> None:
     assert 'id="assistant"' not in client.get(url).text
-
-
-def test_more_only_leads_to_screens_missing_from_the_menu(client: TestClient) -> None:
-    """Retour d'essai du 24 décembre : aucune rubrique de « Plus » ne double le menu."""
-    page = client.get("/plus").text.split("<main", 1)[1].split("</main>", 1)[0]
-    links = re.findall(r'href="([^"]+)"', page)
-    assert links and len(links) == len(set(links))
-    for url in links:
-        answer = client.get(url)
-        assert answer.url.path == url, url  # ne renvoie pas ailleurs
-        if 'id="menu"' in answer.text:
-            assert re.search(r'href="/plus" aria-current="true"', answer.text), url

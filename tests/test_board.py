@@ -311,5 +311,5 @@ def test_board_screen_without_anyone_present() -> None:
     assert escape(translate("fr", "board.empty")) in page
 
 
-def test_more_links_to_board(client: TestClient) -> None:
-    assert 'href="/grand-ecran"' in login_owner(client).get("/plus").text
+def test_menu_links_to_board(client: TestClient) -> None:
+    assert 'href="/grand-ecran"' in login_owner(client).get("/").text

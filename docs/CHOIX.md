@@ -757,3 +757,8 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - La conversation au milieu, le compteur et les 10 dernières demandes (heure, tokens lus et écrits, nombre d'outils) dans une colonne à droite, seulement si le compteur est affiché. Sur les autres écrans, le compteur reste sous la conversation. Sous 1 100 px, la colonne passe sous la conversation.
 - Le menu mène à cet écran ; le panneau de droite s'ouvre par un bouton rond en bas à droite de chaque écran, avec « Agrandir » vers l'écran Assistant (demandé par la porteuse du projet). Remplace l'ouverture du panneau par le menu.
 - Le bouton rond ne cache aucun bouton : au-dessus du menu sur téléphone, et une place libre à droite des barres du bas.
+
+## 82. Menu complet, sans « Plus » (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0057)
+- Avant : cinq entrées et une page `/plus`. Après : tous les écrans dans le menu, le travail du jour d'abord, puis « Mon atelier », « Écrans pour l'atelier », et les réglages en bas.
+- Sur téléphone, un bouton « Menu » en haut remplace la barre du bas, où treize entrées ne tiennent pas.
+- « Envois » et « Machines » gardent un nombre dans le menu, à la place des phrases des tuiles.

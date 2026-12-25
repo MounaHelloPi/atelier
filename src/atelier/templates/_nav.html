@@ -1,20 +1,46 @@
 {% from "_icon.html" import icon %}
 {% set path = request.url.path %}
-{% set counts = waiting_decisions() %}
-{# Cinq entrées. `also` : autres adresses de la même rubrique ; la page ouverte est « page », une
-   sous-page « true ». Un écran d'aucune rubrique se trouve sous « Plus ». #}
-{% set sections = [
-  ("/", "nav.home", "home", ()),
-  ("/a-faire", "todo.title", "todo", ("/ordres", "/journee/commandes", "/journee/nouvelle-commande", "/journee/articles", "/journee/urgence")),
-  ("/planifier", "nav.plan_work", "plan", ("/plan", "/journee/plan")),
-  ("/assistant", "nav.assistant", "assistant", ("/chat",)),
+{% set counts = waiting_counts() %}
+{# Tous les écrans, sans page intermédiaire (ADR 0057) : le travail du jour, l'atelier, les écrans à
+   montrer, les réglages. `also` : autres adresses du même écran ; la page ouverte est « page », une
+   sous-page « true ». Sur téléphone, le bouton « Menu » ouvre cette même liste. #}
+{% set groups = [
+  (none, [
+    ("/", "nav.home", "home", ()),
+    ("/a-faire", "todo.title", "todo", ("/ordres", "/journee/commandes", "/journee/nouvelle-commande", "/journee/articles", "/journee/urgence")),
+    ("/planifier", "nav.plan_work", "plan", ()),
+    ("/plan", "nav.day_plan", "orders", ("/journee/plan",)),
+    ("/envois", "nav.shipments", "shipments", ()),
+    ("/assistant", "nav.assistant", "assistant", ("/chat",)),
+  ]),
+  ("nav.group.workshop", [
+    ("/ouvrieres", "nav.workers", "workers", ("/journee/equipe",)),
+    ("/machines", "nav.machines", "machines", ()),
+    ("/articles", "nav.sheets", "articles", ()),
+    ("/operations", "nav.operations", "operations", ()),
+  ]),
+  ("nav.group.screens", [
+    ("/grand-ecran", "nav.board", "board", ()),
+    ("/pointage", "nav.punch", "punch", ()),
+  ]),
 ] %}
-{% set here = namespace(url="/plus") %}
-{% for url, label, name, also in sections %}{% for start in (url,) + also if path == start or (start != "/" and (path ~ "/").startswith(start ~ "/")) %}{% set here.url = url %}{% endfor %}{% endfor %}
-<nav id="menu" aria-label="{{ t("nav.label") }}">
-  <ul>
-  {% for url, label, name, also in sections + [("/plus", "nav.more", "more", ())] %}
-    <li><a href="{{ url }}"{% if url == here.url %} aria-current="{{ "page" if path == url else "true" }}"{% endif %}>{{ icon(name) }}<span>{{ t(label) }}</span>{% if name == "todo" and counts["all"] %}<span class="count"><span aria-hidden="true">{{ counts["all"] }}</span><span class="visually-hidden">{{ t("nav.waiting", count=counts["all"]) }}</span></span>{% endif %}</a></li>
+{% set badges = {"todo": ("nav.waiting", counts["all"]), "shipments": ("nav.to_ship", counts["shipments"]), "machines": ("nav.broken", counts["broken"])} %}
+{% macro badge(label, count) %}{% if count %}<span class="count"><span aria-hidden="true">{{ count }}</span><span class="visually-hidden">{{ t(label, count=count) }}</span></span>{% endif %}{% endmacro %}
+{% macro entry(url, label, name, also) %}
+{% set here = namespace(found=false) %}
+{% for start in (url,) + also if path == start or (start != "/" and path.startswith(start ~ "/")) %}{% set here.found = true %}{% endfor %}
+    <li><a href="{{ url }}"{% if here.found %} aria-current="{{ "page" if path == url else "true" }}"{% endif %}>{{ icon(name) }}<span>{{ t(label) }}</span>{% if name in badges %}{{ badge(*badges[name]) }}{% endif %}</a></li>
+{% endmacro %}
+<button type="button" class="quiet menu-open" popovertarget="menu">{{ icon("menu") }}{{ t("nav.open") }}{{ badge("nav.waiting", counts["all"]) }}</button>
+<nav id="menu" popover aria-label="{{ t("nav.label") }}">
+  {% for title, entries in groups %}
+  {% if title %}<p id="menu-{{ loop.index }}" class="menu-title">{{ t(title) }}</p>{% endif %}
+  <ul{% if title %} aria-labelledby="menu-{{ loop.index }}"{% endif %}>
+  {% for url, label, name, also in entries %}{{ entry(url, label, name, also) }}{% endfor %}
+  </ul>
   {% endfor %}
+  <ul class="menu-end">
+  {{ entry("/parametres", "settings.title", "settings", ()) }}
+    <li><form method="post" action="/deconnexion"><button type="submit">{{ icon("logout") }}{{ t("nav.logout") }}</button></form></li>
   </ul>
 </nav>

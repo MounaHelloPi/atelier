@@ -133,12 +133,16 @@ def _post(client: TestClient, path: str, body: str = "") -> int:
     return client.post(path, content=body, headers=FORM).status_code
 
 
+def _menu(client: TestClient) -> str:
+    return client.get("/").text.split("<nav", 1)[1].split("</nav>", 1)[0]
+
+
 def test_screen_adds_breaks_and_repairs_a_machine(client: TestClient) -> None:
     with client.app.state.session_factory() as s:  # type: ignore[attr-defined]
         ids = _workshop(s)
         s.commit()
     assert text("machine.empty") in client.get("/machines").text
-    assert text("more.no_machine") in client.get("/plus").text
+    assert "en panne" not in _menu(client)
     assert _post(client, "/machines", f"name=Surfileuse&operation={ids['FIN']}") == 200
     page = client.get("/machines").text
     assert "Surfileuse" in page and text("machine.running") in page
@@ -147,7 +151,7 @@ def test_screen_adds_breaks_and_repairs_a_machine(client: TestClient) -> None:
     assert _post(client, "/machines/1/panne") == 200
     page = client.get("/machines").text
     assert text("machine.stopped", work="Finition") in page
-    assert text("more.broken", count=1) in client.get("/plus").text
+    assert text("nav.broken", count=1) in _menu(client)
 
     assert _post(client, "/machines/1/marche") == 200
     assert text("machine.stopped", work="Finition") not in client.get("/machines").text

@@ -648,18 +648,18 @@ def test_every_state_has_its_text() -> None:
 
 
 def test_screens_named_as_in_the_menu() -> None:
-    """L'agent désigne les écrans par leur nom affiché : titre du plan, liste « Plus »."""
+    """L'agent désigne les écrans par leur nom affiché : titre du plan, entrées du menu."""
     from pathlib import Path
 
     from atelier.chat.agent import CHAT_SYSTEM
     from atelier.chat.service import _describe_screen
 
     root = Path(__file__).resolve().parent.parent
-    more = (root / "src" / "atelier" / "templates" / "more.html").read_text(encoding="utf-8")
+    menu = (root / "src" / "atelier" / "templates" / "_nav.html").read_text(encoding="utf-8")
     assert translate("fr", "plan.title") == translate("fr", "nav.day_plan")
     assert translate("fr", "nav.day_plan") in CHAT_SYSTEM
     for key in ("nav.sheets", "nav.shipments", "nav.workers", "nav.machines", "nav.operations"):
-        assert f'"{key}"' in more
+        assert f'"{key}"' in menu
         assert translate("fr", key) in CHAT_SYSTEM
     assert translate("fr", "todo.title") in CHAT_SYSTEM
     for gone in ("Articles et fiches techniques", "Soucis", "Ordres", "imprévus"):

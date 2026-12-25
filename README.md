@@ -20,17 +20,21 @@ L'atelier suit le travail d'un atelier de 12 personnes au plus, de l'ordre de fa
 
 ## Les écrans
 
-Le menu a cinq entrées :
+Le menu mène à tous les écrans, dans cet ordre :
 
 | Entrée | Ce qu'on y fait |
 |---|---|
 | **Accueil** | Voir la prochaine chose à faire et les décisions en attente. |
 | **À faire** | Suivre les commandes, chacune avec ses lots, et noter ce qui manque. |
-| **Planifier** | Choisir le travail du jour, par clic ou glisser-déposer, puis valider le plan. |
+| **Planifier** | Choisir le travail du jour, par clic ou glisser-déposer. |
+| **Plan du jour** | Voir qui fait quoi, changer une ouvrière, valider ou refuser le plan. |
+| **Envois** | Envoyer en stock les pièces prêtes. |
 | **Assistant** | Écrire en texte libre. Un compteur montre en direct les tokens, le contexte et les outils appelés. |
-| **Plus** | Ouvrières, machines, articles, envois, grand écran, pointage, paramètres. |
+| **Mon atelier** | Ouvrières, machines, articles, opérations. |
+| **Écrans pour l'atelier** | Grand écran, pointage. |
+| **Paramètres** | Afficher ou non le compteur de l'assistant. |
 
-Le **mode démo** affiche le compteur de l'assistant (contexte, tokens, outils appelés) ; il se règle dans « Plus », « Paramètres ».
+Le **mode démo** affiche le compteur de l'assistant (contexte, tokens, outils appelés) ; il se règle dans « Paramètres ».
 
 ## Parcours
 
