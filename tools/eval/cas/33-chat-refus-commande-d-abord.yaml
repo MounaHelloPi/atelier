@@ -1,0 +1,17 @@
+id: chat-refus-commande-d-abord
+kind: chat
+rule: Passer une commande d'abord dans ce plan, sans la rendre urgente
+text: "Ce plan ne me va pas : la commande n° 4 doit passer d'abord."
+screen: /plan
+waiting_plan: true
+expected:
+  wish:
+    first_orders: [4]
+    spared_workers: []
+    same_worker: false
+reference:
+  answer: Je demande un autre plan, avec la commande n° 4 d'abord.
+  wish:
+    first_orders: [4]
+    spared_workers: []
+    same_worker: false

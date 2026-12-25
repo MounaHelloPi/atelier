@@ -1,6 +1,6 @@
 # Feuille de route
 
-La seule liste de priorités du projet, à jour le 24 décembre 2026. Critères d'acceptation : `docs/planification.md`. Ce que la porteuse du projet doit faire ou décider elle-même : `docs/A-FAIRE.md`.
+La seule liste de priorités du projet, à jour le 25 décembre 2026. Critères d'acceptation : `docs/planification.md`. Ce que la porteuse du projet doit faire ou décider elle-même : `docs/A-FAIRE.md`.
 
 **Cap :** le 15 janvier 2027, montrer un outil de gestion qui planifie seul, en code, et un agent qui traduit une phrase en appels à ce même code (ADR 0038 et 0039).
 
@@ -9,18 +9,19 @@ La seule liste de priorités du projet, à jour le 24 décembre 2026. Critères 
 |---|---|---|---|
 | 1 | Eval réelle acceptée sur les 31 cas (tâche 7.5) | porteuse du projet | fait le 24 décembre : 31 sur 31, `docs/eval/lot-agent.md` |
 | 2 | Fusionner les PR 118, 112 puis 113 | Claude | fait le 24 décembre |
-| 3 | Écran Soucis supprimé : formulaires ou assistant (ADR 0045) | Claude | fait, PR 131 ; reste la consigne de l'assistant (tâche 8.14), qui demande une eval réelle |
+| 3 | Écran Soucis supprimé : formulaires ou assistant (ADR 0045) | Claude | fait, PR 131 ; consigne de l'assistant et refus d'un plan en texte libre (tâche 8.14) codés, à fusionner après une eval réelle acceptée |
 | 4 | Écrans épurés, travail choisi par tickets, lots rangés sous leur commande (étape 8, tâche 4.8) | Claude | fait, PR 120 à 125 ; écrans sous « Plus » et compteur de l'assistant codés (8.7 à 8.13), PR 128, 130 à 134 et 138 fusionnées le 24 décembre |
 | 5 | Écrans : taille et couleur dans une liste, message « journée prête » juste, mots simples | Claude | fait, tâche 8.18, à fusionner |
 | 6 | Relever les tokens réels (tâche 7.6) | Claude | fait le 24 décembre sur une journée chargée : 0,25 $ quand le code planifie, 0,63 $ quand l'agent planifiait (`docs/eval/comparaison-2026-12-24-1222.md`) |
 | 7 | Mettre à jour le poste Windows et essayer la version finale (tâches 6.7 et 6.8) | porteuse du projet | à faire ; première connexion déjà essayée |
-| 8 | Démo complète dans Docker, connectée, avec le vrai assistant, en suivant `docs/demo.md` (tâches 6.4 et 6.5) | porteuse du projet | à faire après le n° 7 ; étapes 0 à 4, 7 et 8 vues sous Linux le 24 décembre, sans le vrai modèle |
+| 8 | Démo complète dans Docker, connectée, avec le vrai assistant, en suivant `docs/demo.md` (tâches 6.4 et 6.5) | porteuse du projet | fait le 25 décembre, répétition réussie ; après la fusion du n° 11, revoir seulement les machines |
 | 9 | Faire essayer « Préparer ma journée » et le pointage à une personne qui ne connaît pas l'outil (tâche 3.10) | porteuse du projet | en retard : prévu vers le 20 décembre |
-| 10 | Vidéo de secours, pendant une répétition réussie : seul recours si l'atelier ne démarre pas (ADR 0052) | porteuse du projet | attend le n° 8 ; prévue du 11 au 14 janvier |
+| 10 | Vidéo de secours, pendant une répétition réussie : seul recours si l'atelier ne démarre pas (ADR 0052) | porteuse du projet | peut se tourner, après la fusion du n° 11 ; prévue du 11 au 14 janvier |
+| 11 | Ouvrière placée sur une machine, panne et assistant (tâches 8.19 à 8.21, ADR 0056) | Claude, puis eval réelle par la porteuse du projet | en cours ; à fusionner avant la vidéo |
 
 Si le temps manque, réduire d'abord le n° 5. Les n° 7, 8 et 10 ne se sautent pas.
 
-### À vérifier à la répétition (n° 8)
+### À vérifier à la répétition (n° 8, réussie le 25 décembre)
 - Mot de passe créé à l'écran, à la première connexion (ADR 0051).
 - Session close après 15 minutes, vue dans un vrai navigateur.
 - Pointage ouvert dans un autre profil du navigateur, sinon une ouvrière atteint les écrans de la propriétaire tant que sa session est ouverte (ADR 0040).

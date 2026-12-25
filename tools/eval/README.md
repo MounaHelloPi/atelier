@@ -1,6 +1,6 @@
 # Eval des consignes
 
-Note les consignes de l'agent sur 31 situations fictives (`cas/*.yaml`). À lancer avant de fusionner toute modification d'une règle, d'une consigne, d'un outil de l'agent ou du modèle (`CLAUDE.md`). Hors CI : le script appelle le vrai modèle et consomme du crédit.
+Note les consignes de l'agent sur 38 situations fictives (`cas/*.yaml`). À lancer avant de fusionner toute modification d'une règle, d'une consigne, d'un outil de l'agent ou du modèle (`CLAUDE.md`). Hors CI : le script appelle le vrai modèle et consomme du crédit.
 
 ```
 python -m tools.eval --a-blanc                          # vérifie les cas, aucun appel
@@ -17,8 +17,8 @@ L'eval demande la base de Docker (`docker compose up -d postgres`) : elle y cré
 Le script lit la clé dans la variable d'environnement `ANTHROPIC_API_KEY`, sinon dans celle du compte Windows (ADR 0033) ; il ne lit pas le fichier `.env`. Pendant l'eval, le terminal montre l'essai en cours, puis son résultat, sa durée et le coût cumulé ; le rapport complet s'affiche à la fin :
 
 ```
-[1/31] urgent-d-abord … réussi · 6.2 s · total 0.004 $
-[2/31] absente, essai 1/3 …
+[1/38] urgent-d-abord … réussi · 6.2 s · total 0.004 $
+[2/38] absente, essai 1/3 …
 ```
 
 Les rapports vont dans `docs/eval/` (`.md` à lire, `.json` pour comparer).
@@ -36,4 +36,4 @@ Une expression interdite dans une réponse du chat ne compte pas si elle est dir
 
 Ajouter un cas : copier un fichier, changer la situation, écrire une `reference` (bonne réponse) ; `pytest tests/test_eval.py` vérifie que la notation l'accepte. Codes d'ouvrières seulement, aucun prénom.
 
-Un cas `chat` n'a pas de `situation` : il donne un message et l'écran ouvert, et les vrais outils tournent sur l'atelier fictif de `workshop.py`.
+Un cas `chat` n'a pas de `situation` : il donne un message et l'écran ouvert, et les vrais outils tournent sur l'atelier fictif de `workshop.py`. Avec `waiting_plan: true`, un plan proposé attend déjà la propriétaire dans la conversation. Avec `machines: true`, l'atelier a deux machines d'assemblage, `C01` placée sur la première.

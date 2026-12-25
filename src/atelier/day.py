@@ -31,7 +31,7 @@ URLS = {
     "plan": "/journee/plan",
 }
 # Raisons de refaire le plan suivi. L'ordre choisi par une ouvrière au pointage n'en est pas une.
-_OUTDATED = {"absent", "skill", "blocked", "forgotten"}
+_OUTDATED = {"absent", "skill", "machine", "blocked", "forgotten"}
 _CODE_LENGTH = 8
 
 

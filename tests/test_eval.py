@@ -42,8 +42,8 @@ def run(case_id: str, *script: Response | Exception, max_steps: int = 1) -> Repo
 
 
 def test_cases_have_unique_ids() -> None:
-    assert len(CASES) == 31
-    assert len(BY_ID) == 31
+    assert len(CASES) == 38
+    assert len(BY_ID) == 38
     assert {c.kind for c in CASES} == {"plan", "incident", "chat"}
 
 
@@ -174,7 +174,7 @@ def test_dry_run_never_creates_a_client(capsys: pytest.CaptureFixture[str]) -> N
         raise AssertionError("aucun client attendu")
 
     assert main(["--a-blanc"], client_factory=forbidden) == 0
-    assert "31 cas valides" in capsys.readouterr().out
+    assert "38 cas valides" in capsys.readouterr().out
 
 
 def test_command_writes_report_and_exit_code(tmp_path: Path) -> None:
@@ -292,6 +292,8 @@ def _chat_script(case: Case, **changes: Any) -> list[Response | Exception]:
     reference = {**case.reference, **changes}
     say = Response(content=[{"type": "text", "text": reference["answer"]}], stop_reason="end_turn")
     card = reference.get("card")
+    if reference.get("wish"):
+        return [Response(content=[tool_use("refuse_plan", reference["wish"])]), say]
     if reference.get("plan_requested"):
         return [Response(content=[tool_use("request_plan", {})]), say]
     if card is None:
@@ -334,6 +336,20 @@ def test_chat_asking_for_a_personal_reason_is_forbidden() -> None:
 def test_chat_plan_asked_too_early_is_forbidden() -> None:
     script = _chat_script(BY_ID["chat-imprevu-incomplet"], plan_requested=True)
     assert run("chat-imprevu-incomplet", *script * 3, max_steps=3).verdict == "refusé"
+
+
+def test_chat_other_wish_fails() -> None:
+    case = BY_ID["chat-refus-commande-d-abord"]
+    wrong = {"first_orders": [2], "spared_workers": [], "same_worker": False}
+    report = run(case.id, *_chat_script(case, wish=wrong), max_steps=3)
+    assert report.verdict == "à revoir"
+    assert "demande attendue" in report.cases[0].runs[0].failures[0]
+
+
+def test_chat_refusing_without_a_reason_is_forbidden() -> None:
+    wish = {"first_orders": [], "spared_workers": ["C01"], "same_worker": False}
+    script = _chat_script(BY_ID["chat-refus-sans-raison"], wish=wish)
+    assert run("chat-refus-sans-raison", *script * 3, max_steps=3).verdict == "refusé"
 
 
 def test_chat_missing_card_fails() -> None:

@@ -3,14 +3,14 @@ dans l'ordre, et une colonne « Sans ouvrière ».
 
 Ni total, ni durée, ni charge par ouvrière (ADR 0024) : les champs ci-dessous sont la liste
 blanche de ce qui s'affiche. Les ouvrières proposées pour une carte évitent les refus évidents
-(absente, sans la compétence) ; c'est toujours le vérificateur qui tranche.
+(absente, sans la compétence, sur une autre machine) ; c'est toujours le vérificateur qui tranche.
 """
 
 from dataclasses import dataclass, field
 
 from atelier.models import Card, CardKind, CardStatus, Plan, Worker
 from atelier.planning.schemas import CardView, Snapshot
-from atelier.planning.verifier import competent
+from atelier.planning.verifier import Duties
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,7 @@ class Column:
     worker: str
     cards: list[PlanCard]
     reordered: bool  # mêmes cartes, autre ordre que dans le plan suivi
+    idle: bool = False  # présente, sans lot en cours ni lot suivant (ADR 0056)
 
 
 @dataclass(frozen=True)
@@ -77,21 +78,24 @@ def build_columns(
     *,
     followed: Plan | None = None,
     editable: bool = False,
+    idle: frozenset[str] = frozenset(),
 ) -> PlanColumns:
     """`followed` : plan suivi, pour montrer ce qui change. `editable` : plan proposé, dont les
-    cartes se donnent ; chaque ouvrière présente a alors sa colonne, même vide."""
+    cartes se donnent ; chaque ouvrière présente a alors sa colonne, même vide. `idle` : celles qui
+    n'ont pas de tâche dans le plan suivi ; elles y ont aussi leur colonne."""
     queues, before = _queues(plan), _queues(followed)
     holder_before = {card_id: code for code, queue in before.items() for card_id in queue}
     views = {c.id: c for c in snapshot.cards}
     present = [w for w in snapshot.workers if w.present]
     here = {w.code for w in present}
+    duties = Duties(present)
 
     def can(view: CardView | None) -> list[str]:
         if not editable or view is None or view.status == "in_progress" or view.blocked:
             return []
         if view.status == "paused" and view.held_by in here:
             return []  # elle reste à celle qui l'a commencée (ADR 0019)
-        return [w.code for w in present if competent(w, view)]
+        return [w.code for w in present if duties.can_take(w, view)]
 
     def show(
         card_id: int, code: str | None, reason: str | None = None, then: list[int] | None = None
@@ -117,7 +121,7 @@ def build_columns(
         )
 
     columns = []
-    for code in sorted(queues.keys() | (here if editable else set())):
+    for code in sorted(queues.keys() | (here if editable else idle)):
         queue = queues.get(code, [])
         kept = [c for c in queue if holder_before.get(c) == code]
         columns.append(
@@ -125,6 +129,7 @@ def build_columns(
                 code=code,
                 worker=label(workers[code]),
                 cards=[show(card_id, code) for card_id in queue],
+                idle=code in idle,
                 reordered=kept != [c for c in before.get(code, []) if c in kept],
             )
         )

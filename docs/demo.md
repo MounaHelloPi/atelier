@@ -107,6 +107,7 @@ C'est le cœur de la démo.
 - **À voir :** « Finition : ce travail attend, aucune autre machine ne le fait. » En haut, « L'atelier a changé depuis le plan. » et **Revoir le plan**.
 - **À dire :** « On regarde ce qui bloque et pourquoi : une machine, une matière, une consigne, une absence. Jamais qui. Le plan ne change pas tout seul : l'écran propose de le revoir. »
 - **Faire :** **Elle remarche** sur les deux tables.
+- **Facultatif, à essayer avant la démo :** « Choisir l'ouvrière » place une ouvrière sur une machine. Si cette machine tombe en panne, l'ouvrière s'affiche « Sans tâche » et ses lots retournent à « À faire ». La même chose se dit à l'assistant. Les chiffres des étapes suivantes changent ensuite.
 - **Facultatif :** menu, **À faire** : le hoodie, commande 7, est « En attente : matière ». **Voir les lots** montre **C'est réglé** ; ne pas cliquer, le plan changerait. Sous les autres commandes, « Quelque chose manque ? » sert à noter la cause.
 
 ### 7. Les pièces abîmées et la retouche (2 minutes)
@@ -140,7 +141,7 @@ C'est le cœur de la démo.
 - **À montrer :** le verdict « à revoir » ; la section « Règles à l'essai » : l'échéance passe devant l'urgence ; le tableau « Comparaison » : la ligne en gras `urgent-d-abord` passe de 1/1 à 0/1, toutes les autres restent identiques ; dans « Échecs » : « carte 2 attendue avant la carte 1 ».
 - **À dire :** « Les règles de planification se changent dans le dépôt, jamais à l'écran. Avant de fusionner un changement, un script rejoue des situations fictives avec le vrai modèle et compare avec la version d'avant. Ici, on a essayé de mettre l'échéance avant l'urgence : l'eval a vu qu'une commande urgente n'était plus servie d'abord. Le changement n'a pas été fusionné. »
 - **Ce que ça prouve :** une modification des règles ne passe pas sans être notée, et une régression nette se voit avant d'arriver dans l'atelier. **Ce que ça ne prouve pas :** que l'agent ne se trompe jamais. Ces cas repèrent une grosse régression, pas un petit écart de qualité (`tools/eval/README.md`).
-- **Facultatif :** dans un terminal, `python -m tools.eval --a-blanc` vérifie les cas sans appeler le modèle et affiche « 31 cas valides, 71 essais prévus. » Ne pas lancer l'eval réelle pendant la démo : elle appelle le vrai modèle, prend plusieurs minutes et dépend d'internet.
+- **Facultatif :** dans un terminal, `python -m tools.eval --a-blanc` vérifie les cas sans appeler le modèle et affiche « 38 cas valides, 84 essais prévus. » Ne pas lancer l'eval réelle pendant la démo : elle appelle le vrai modèle, prend plusieurs minutes et dépend d'internet.
 
 ## Si ça ne marche pas
 

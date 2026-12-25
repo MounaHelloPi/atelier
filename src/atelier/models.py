@@ -86,6 +86,7 @@ class PunchKind(StrEnum):
     RETURN = "return"
     CARD_START = "card_start"
     CARD_END = "card_end"
+    CARD_STOP = "card_stop"  # machine en panne : le lot redevient à faire (ADR 0056)
 
 
 class CorrectionAction(StrEnum):
@@ -490,7 +491,7 @@ class Blockage(Base):
 
 class Machine(Base):
     """Machine de l'atelier (ADR 0043). Sans opération, elle sert à la coupe, qui n'est pas une
-    opération de la fiche."""
+    opération de la fiche. Une ouvrière au plus par machine, et l'inverse (ADR 0056)."""
 
     __tablename__ = "machine"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -498,7 +499,11 @@ class Machine(Base):
     operation_id: Mapped[int | None] = mapped_column(ForeignKey("operation.id"))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     down_since: Mapped[datetime | None] = mapped_column(DateTime)
+    worker_id: Mapped[int | None] = mapped_column(
+        ForeignKey("worker.id", name="fk_machine_worker"), unique=True
+    )
     operation: Mapped[Operation | None] = relationship()
+    worker: Mapped[Worker | None] = relationship()
 
 
 class Setting(Base):

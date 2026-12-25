@@ -249,7 +249,7 @@ def lot_before(card: CardView, cards: list[CardView]) -> bool:
 OPERATIONS = ["ASM", "BRODE", "FIN"]
 
 
-def random_workshop(rng: random.Random) -> Snapshot:
+def random_workshop(rng: random.Random, machines: float = 0) -> Snapshot:
     workers: list[dict[str, Any]] = [
         {
             "code": f"C{i:02}",
@@ -292,16 +292,22 @@ def random_workshop(rng: random.Random) -> Snapshot:
                         extra["blocked"] = "machine"
                     extra |= {"variant": variant, "batch_number": batch, "step": step}
                     cards.append(card(card_id, operation=operation, **order, **extra))
+    for w in workers:  # une ouvrière sur trois est placée sur une machine de son savoir-faire
+        works = [*w["operations"], *([None] if w["can_cut"] else [])]
+        if machines and works and rng.random() < machines:
+            w["machine"] = {"operation": rng.choice(works)}
     return Snapshot.model_validate({"at": AT, "workers": workers, "cards": cards})
 
 
 @pytest.mark.parametrize("wishes", [NO_WISH, SAME], ids=["en service", "même ouvrière"])
+@pytest.mark.parametrize("machines", [0, 0.3], ids=["sans machine", "avec machines"])
 def test_random_workshops_are_never_refused_and_ready_urgent_work_never_waits(
+    machines: float,
     wishes: Wishes,
 ) -> None:
     rng = random.Random(20270115)
     for _ in range(1000):
-        snapshot = random_workshop(rng)
+        snapshot = random_workshop(rng, machines)
         proposal = build_plan(snapshot, RULES, wishes=wishes)
         assert verify(snapshot, proposal) == [], snapshot
         assert build_plan(snapshot, RULES, wishes=wishes) == proposal
@@ -315,6 +321,70 @@ def test_random_workshops_are_never_refused_and_ready_urgent_work_never_waits(
                 if urgent.urgent:
                     before = own[: own.index(urgent)]
                     assert all(c.urgent for c in before), snapshot
+
+
+# Machines (ADR 0056) ---------------------------------------------------------------------------
+ASM, FIN, CUT = ({"operation": o} for o in ("ASM", "FIN", None))
+BOTH = ["ASM", "FIN"]
+
+
+def test_placed_worker_gets_only_the_work_of_her_machine() -> None:
+    cards = [card(1), card(2, operation="FIN"), card(3, operation="FIN")]
+    team = [worker("C01", operations=BOTH, machine=ASM), worker("C02", operations=BOTH)]
+    proposal = plan(cards, *team)
+    assert (order_of(proposal, "C01"), order_of(proposal, "C02")) == ([1], [2, 3])
+
+
+def test_work_of_a_taken_machine_goes_to_nobody_else() -> None:
+    """Trois ouvrières savent assembler, deux machines : deux files, pas trois."""
+    team = [worker("C01", machine=ASM), worker("C02", machine=ASM), worker("C03")]
+    proposal = plan([card(i) for i in range(1, 7)], *team)
+    assert {a.worker_code for a in proposal.assignments} == {"C01", "C02"}
+
+
+def test_absent_placed_worker_reserves_nothing() -> None:
+    proposal = plan([card(1)], worker("C01", machine=ASM, present=False), worker("C02"))
+    assert order_of(proposal, "C02") == [1]
+
+
+def test_started_work_stays_hers_on_another_machine() -> None:
+    cards = [
+        card(1, status="in_progress"),
+        card(2, status="paused", held_by="C01"),
+        card(3, operation="FIN"),
+    ]
+    me = worker(operations=BOTH, machine=FIN, current_card_id=1)
+    assert order_of(plan(cards, me)) == [1, 2, 3]
+
+
+def test_cutting_table_is_a_machine_like_the_others() -> None:
+    team = [worker("C01", machine=CUT), worker("C02")]
+    proposal = plan([cutting(1), cutting(2), card(3)], *team)
+    assert (order_of(proposal, "C01"), order_of(proposal, "C02")) == ([1, 2], [3])
+
+
+def test_work_waiting_for_a_machine_says_so() -> None:
+    proposal = plan([card(1, operation="FIN")], worker(operations=BOTH, machine=ASM))
+    assert [u.reason for u in proposal.unassigned] == [
+        "Attend une machine : personne n'est libre pour ce travail."
+    ]
+
+
+def test_verifier_refuses_work_away_from_her_machine() -> None:
+    placed, free = worker("C01", operations=BOTH, machine=ASM), worker("C02", operations=BOTH)
+    snapshot = Snapshot(at=AT, workers=[placed, free], cards=[card(1), card(2, operation="FIN")])
+
+    def codes(asm: str, fin: str) -> list[tuple[str, str | None]]:
+        given = [
+            {"card_id": 1, "worker_code": asm, "position": 0},
+            {"card_id": 2, "worker_code": fin, "position": int(asm == fin)},
+        ]
+        proposal = PlanProposal.model_validate({"assignments": given})
+        return [(v.code, v.worker_code) for v in verify(snapshot, proposal)]
+
+    assert codes("C01", "C02") == []
+    assert codes("C02", "C02") == [("machine", "C02")]  # l'assemblage est pris
+    assert codes("C01", "C01") == [("machine", "C01")]  # la finition n'est pas sa machine
 
 
 # Demandes faites en refusant un plan (ADR 0050) ----------------------------------------------

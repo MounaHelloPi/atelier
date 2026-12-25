@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from atelier.blockages import cause_of, current_stops
 from atelier.models import Card, CardStatus, Worker
 from atelier.planning.service import current_plan
-from atelier.punching import can_resume, current_card, is_present
+from atelier.punching import can_resume, current_card, is_available, is_present
 
 
 @dataclass(frozen=True)
@@ -83,6 +83,22 @@ def _first_open(session: Session, cards: list[Card], worker: Worker, at: datetim
 def next_card(session: Session, worker: Worker, at: datetime) -> Card | None:
     """Lot suivant d'une ouvrière : le même au grand écran et au pointage."""
     return _first_open(session, _queues(session).get(worker.id, []), worker, at)
+
+
+def without_task(session: Session, at: datetime) -> list[Worker]:
+    """Ouvrières disponibles sans lot en cours ni lot suivant, triées par prénom (ADR 0056). Pour
+    la propriétaire seulement ; sans plan suivi, personne n'a encore de tâche : liste vide."""
+    if current_plan(session) is None:
+        return []
+    queues = _queues(session)
+    workers = session.query(Worker).filter_by(active=True).order_by(Worker.first_name, Worker.id)
+    return [
+        w
+        for w in workers
+        if is_available(session, w, at)
+        and current_card(session, w) is None
+        and _first_open(session, queues.get(w.id, []), w, at) is None
+    ]
 
 
 def build_board(session: Session, at: datetime) -> list[BoardRow]:

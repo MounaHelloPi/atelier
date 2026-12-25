@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.blockages import open_blockages
+from atelier.board import without_task
 from atelier.config import Settings
 from atelier.day import URLS
 from atelier.i18n import translate
@@ -51,8 +52,11 @@ from atelier.planning.service import (
     reopen_plan,
     set_skills,
     validate_plan,
+    was_edited,
     wishes_of,
 )
+from atelier.planning.verifier import Duties
+from atelier.planning.wishes import why_same, wish_lines
 from atelier.web_forms import field, read_form, rows
 from atelier.web_orders import OWNER
 
@@ -153,33 +157,6 @@ def wish_of(form: dict[str, list[str]]) -> Wishes:
     )
 
 
-def wish_lines(wishes: Wishes, workers: dict[str, Worker], locale: str) -> list[str]:
-    """Les demandes suivies par le plan, en mots."""
-
-    def t(key: str, **params: object) -> str:
-        return translate(locale, f"plan.wishes.{key}", **params)
-
-    return [
-        *(t("order", order=order_id) for order_id in wishes.first_orders),
-        *(t("worker", worker=label(workers[code])) for code in wishes.spared_workers),
-        *([t("same_worker")] if wishes.same_worker else []),
-    ]
-
-
-def why_same(wishes: Wishes, workers: dict[str, Worker], locale: str) -> str:
-    """Pourquoi le code redonne le plan refusé, une phrase par demande suivie."""
-
-    def t(key: str, **params: object) -> str:
-        return translate(locale, f"plan.same.{key}", **params)
-
-    lines = [
-        *(t("order", order=order_id) for order_id in wishes.first_orders),
-        *(t("worker", worker=label(workers[code])) for code in wishes.spared_workers),
-        *([t("same_worker")] if wishes.same_worker else []),
-    ]
-    return " ".join(lines) or t("none")
-
-
 def register(
     app: FastAPI,
     templates: Jinja2Templates,
@@ -265,6 +242,7 @@ def register(
         current, pending = current_plan(session), pending_plan(session)
         workers = {w.code: w for w in session.query(Worker)}
         snapshot = build_snapshot(session, clock(), min_batches=min_batches)
+        idle = frozenset(w.code for w in without_task(session, clock()))
 
         def columns(plan: Plan | None) -> PlanColumns | None:
             if plan is None:
@@ -278,6 +256,7 @@ def register(
                 snapshot,
                 followed=current if plan is pending else None,
                 editable=plan is pending,
+                idle=idle if plan is current else frozenset(),
             )
 
         board = columns(pending or current)
@@ -291,10 +270,14 @@ def register(
         rules = active_rules(session, actor=OWNER)
         wishes = wishes_of(session, pending) if pending else NO_WISH
         same = pending is not None and already_refused(session, pending)
+
+        def named(code: str) -> str:
+            return label(workers[code])
+
         ctx = {
             # Refus du plan précédent (ADR 0050) : ce qui est suivi, ou pourquoi rien ne change.
-            "wishes": wish_lines(wishes, workers, settings.locale),
-            "same_plan": why_same(wishes, workers, settings.locale) if same else None,
+            "wishes": wish_lines(wishes, named, settings.locale),
+            "same_plan": why_same(wishes, named, settings.locale) if same else None,
             # Plan demandé par la tâche de fond après une sortie sans retour (tâche 2.2).
             "auto_minutes": settings.exit_replan_minutes if proposed_by == AUTO_ACTOR else None,
             "rules": rules,
@@ -428,9 +411,6 @@ def register(
             )
             here = {w.code for w in snapshot.workers if w.present} - set(wishes.spared_workers)
             loaded = {a.worker.code: a.worker for a in plan.assignments if a.card_id in todo}
-            changes = session.query(Event).filter_by(
-                kind="plan.assignment_changed", entity="plan", entity_id=plan.id
-            )
             ctx = {
                 "plan_id": plan.id,
                 "motive": motif if motif in {"commande", "ouvriere"} else None,
@@ -438,7 +418,7 @@ def register(
                 "stuck": not free,
                 "workers": [(c, label(w)) for c, w in sorted(loaded.items()) if c in here],
                 "same_worker": not wishes.same_worker and any(c.kind == "batch" for c in free),
-                "edited": changes.first() is not None,
+                "edited": was_edited(session, plan),
                 "home": URLS["plan"] if guided(request) else "/plan",
                 **guide_ctx(request),
             }
@@ -569,12 +549,9 @@ def register(
         if typed is not None:
             prefill = typed
         present = [w for w in snapshot.workers if w.present]
+        duties = Duties(present)
         who_can = {
-            card.id: [
-                w.code
-                for w in present
-                if (w.can_cut if card.kind == "cutting" else card.operation in w.operations)
-            ]
+            card.id: [w.code for w in present if duties.can_take(w, card)]
             for card in snapshot.cards
         }
         orders = {o.id: o for o in session.query(ProductionOrder)}

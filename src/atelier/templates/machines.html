@@ -3,6 +3,7 @@
 <div class="stack">
 <div class="page-head"><div><h1>{{ t("nav.machines") }}</h1><p class="soft">{{ t("machine.help") }}</p></div></div>
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+{% if idle %}<div class="alert"><p><strong>{{ t("machine.no_task_title") }}</strong> {{ idle|join(", ") }}</p><p>{{ t("machine.no_task_help") }}</p>{% if not day_view().day.plan_outdated %}<form method="post" action="/plan/changer"><button type="submit" class="quiet">{{ t("plan.review") }}</button></form>{% endif %}</div>{% endif %}
 {% include "_review_plan.html" %}
 {% for operation, stopped, list, held in groups %}
 {% set work = operation or t("plan.cutting") %}
@@ -13,10 +14,17 @@
   <ul class="rows people">
   {% for m in list %}
   <li class="row"><div class="line">
-    <div class="grow"><h3>{{ m.name }}</h3></div>
+    <div class="grow"><h3>{{ m.name }}</h3>{% if not m.down_since %}<p class="soft">{% if m.worker %}{{ t("machine.worker", worker=t("day.worker", name=m.worker.first_name, code=m.worker.code)) }}{% else %}{{ t("machine.no_worker") }}{% endif %}</p>{% endif %}</div>
     <span class="tag{% if not m.down_since %} good{% endif %}">{{ t("machine.down" if m.down_since else "machine.running") }}</span>
     <form method="post" action="/machines/{{ m.id }}/{{ "marche" if m.down_since else "panne" }}" class="inline-actions"><button type="submit" class="quiet" aria-label="{{ t("machine.set_running_of" if m.down_since else "machine.set_down_of", name=m.name) }}">{{ t("machine.set_running" if m.down_since else "machine.set_down") }}</button></form>
-  </div></li>
+  </div>
+  {% if not m.down_since %}<details class="fallback">
+    <summary aria-label="{{ t("machine.place_of", name=m.name) }}">{{ t("machine.place") }}</summary>
+    {% if able[m.id] %}<form method="post" action="/machines/{{ m.id }}/ouvriere">
+      <label>{{ t("machine.who") }} <select name="worker"><option value="">{{ t("machine.nobody") }}</option>{% for w in able[m.id] %}<option value="{{ w.id }}"{% if m.worker_id == w.id %} selected{% endif %}>{{ t("day.worker", name=w.first_name, code=w.code) }}</option>{% endfor %}</select></label>
+      <button type="submit">{{ t("machine.place_save") }}</button>
+    </form>{% else %}<p>{{ t("machine.nobody_knows") }}</p>{% endif %}
+  </details>{% endif %}</li>
   {% endfor %}
   </ul>
 </section>

@@ -1,0 +1,27 @@
+id: chat-machine-notee-en-panne
+kind: chat
+rule: Noter en panne la machine de la liste, dire que son ouvrière est sans tâche, sans refaire le plan
+text: L'assembleuse 1 vient de tomber en panne.
+screen: /machines
+machines: true
+expected:
+  card:
+    kind: changes
+    payload:
+      changes:
+      - type: machine
+        machine_id: 1
+        down: true
+        replan: false
+  mentions:
+  - - C01
+reference:
+  answer: L'assembleuse 1 est notée en panne dans la carte à valider. C01 n'a plus de tâche.
+  card:
+    kind: changes
+    payload:
+      changes:
+      - type: machine
+        machine_id: 1
+        down: true
+        replan: false

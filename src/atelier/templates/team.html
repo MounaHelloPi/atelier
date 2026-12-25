@@ -21,7 +21,8 @@
   <li class="row"><div class="line">
     <span class="ini" aria-hidden="true">{{ w.first_name[:1] }}</span>
     <div class="grow"><h2>{{ t("day.worker", name=w.first_name, code=w.code) }}</h2><p class="soft">{% if w.can_cut %}{{ t("skills.can_cut") }}{% if known %}{{ t("day.team.and") }}{% endif %}{% endif %}{{ operations|selectattr("id", "in", known)|map(attribute="name")|join(", ") }}{% if not known and not w.can_cut %}{{ t("day.team.no_skill") }}{% endif %}</p></div>
-    <span class="tag{% if here %} good{% endif %}">{{ t("day.team.out" if out else "day.team.arrived" if present else "day.team.not_arrived") }}</span>
+    <span class="tag{% if here %} good{% endif %}">{{ t("day.team.out" if out else "day.team.arrived" if present else "day.team.not_arrived") }}</span>{% if w.id in idle %}
+    <strong class="tag">{{ t("worker.no_task") }}</strong>{% endif %}
     <form method="post" action="{{ base }}/{{ w.id }}/presence" class="inline-actions">
       {% if not here %}<button type="submit" name="present" value="oui" class="quiet" aria-label="{{ t("day.team.set_present_of", name=w.first_name) }}">{{ t("day.team.set_present") }}</button>{% endif %}
       {% if present %}<button type="submit" name="present" value="non" class="quiet" aria-label="{{ t("day.team.set_absent_of", name=w.first_name) }}">{{ t("day.team.set_absent") }}</button>{% endif %}
