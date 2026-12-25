@@ -7,7 +7,8 @@ from typing import Any, Protocol
 from pydantic import BaseModel, computed_field
 
 from atelier.chat.agent import CHAT_SYSTEM, CHAT_TOOLS
-from atelier.planning.agent import AGENT_EFFORT, SYSTEM_TEMPLATE, TOOLS, AgentClient, run_agent
+from atelier.llm.port import LanguageModel
+from atelier.planning.agent import AGENT_EFFORT, SYSTEM_TEMPLATE, TOOLS, run_agent
 from atelier.planning.incidents import (
     INCIDENT_SYSTEM,
     INCIDENT_TOOLS,
@@ -100,10 +101,9 @@ def prompts_hash(rules: str = DEFAULT_RULES) -> str:
 
 
 def run_case(
-    client: AgentClient,
+    client: LanguageModel,
     case: Case,
     *,
-    model: str,
     max_steps: int,
     rules: str = DEFAULT_RULES,
 ) -> Run:
@@ -113,7 +113,6 @@ def run_case(
             client,
             case.text or "",
             case.screen or "/",
-            model=model,
             max_steps=max_steps,
             waiting_plan=case.waiting_plan,
             machines=case.machines,
@@ -125,16 +124,14 @@ def run_case(
         tokens = turn.tokens()
     elif case.kind == "plan":
         assert case.situation is not None
-        plan = run_agent(
-            client, model=model, rules=rules, snapshot=case.situation, max_steps=max_steps
-        )
+        plan = run_agent(client, rules=rules, snapshot=case.situation, max_steps=max_steps)
         output, error = plan.proposal, plan.error
         detail = plan.outage_detail
         tokens = plan.tokens()
     else:
         assert case.situation is not None
         reading = ReadingInput(incident_id=0, text=case.text or "", snapshot=case.situation)
-        loop = ask_reading(client, reading, model=model, max_steps=max_steps)
+        loop = ask_reading(client, reading, max_steps=max_steps)
         output, error = loop.output, loop.error
         detail = loop.outage_detail
         tokens = loop.tokens()
@@ -147,10 +144,9 @@ def run_case(
 
 
 def run_eval(
-    client: AgentClient,
+    client: LanguageModel,
     cases: list[Case],
     *,
-    model: str,
     max_steps: int,
     rules: str | None = None,
     progress: Progress | None = None,
@@ -158,7 +154,7 @@ def run_eval(
     used = DEFAULT_RULES if rules is None else rules
     results: list[CaseResult] = []
     report = Report(
-        model=model,
+        model=client.name,
         prompts_hash=prompts_hash(used),
         cases_hash=cases_hash(cases),
         rules=rules,
@@ -170,7 +166,7 @@ def run_eval(
         for attempt in range(1, case.repetitions + 1):
             if progress is not None:
                 progress.started(case, attempt)
-            run = run_case(client, case, model=model, max_steps=max_steps, rules=used)
+            run = run_case(client, case, max_steps=max_steps, rules=used)
             result.runs.append(run)
             if progress is not None:
                 progress.finished(run, report)

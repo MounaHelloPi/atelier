@@ -15,8 +15,9 @@ from sqlalchemy.orm import Session
 
 from atelier.clock import workshop_day
 from atelier.events import record_event
+from atelier.llm.port import LanguageModel
 from atelier.models import Event, Incident, IncidentStatus
-from atelier.planning.agent import TOOLS, AgentClient, AgentResult, LoopResult, run_tool_loop
+from atelier.planning.agent import TOOLS, AgentResult, LoopResult, run_tool_loop
 from atelier.planning.schemas import Snapshot, _Frozen
 from atelier.planning.service import (
     Decision,
@@ -147,11 +148,10 @@ def prepare_reading(
 
 
 def ask_reading(
-    client: AgentClient, reading: ReadingInput, *, model: str, max_steps: int
+    client: LanguageModel, reading: ReadingInput, *, max_steps: int
 ) -> LoopResult[IncidentReading]:
     return run_tool_loop(
         client,
-        model=model,
         system=INCIDENT_SYSTEM,
         first_message=f"Imprévu signalé par la propriétaire :\n{reading.text}",
         tools=INCIDENT_TOOLS,
@@ -167,7 +167,6 @@ def record_reading(
     reading: ReadingInput,
     loop: LoopResult[IncidentReading],
     *,
-    model: str,
     max_steps: int,
 ) -> str | None:
     """Trace la lecture (rejouable) ; renvoie le code d'erreur (« unavailable »…) ou None."""
@@ -181,7 +180,7 @@ def record_reading(
         entity_id=incident.id,
         actor="agent",
         payload={
-            "model": model,
+            "model": loop.model,
             "max_steps": max_steps,
             "steps": loop.steps,
             **loop.tokens(),
@@ -204,18 +203,17 @@ def record_reading(
 
 def read_incident(
     session: Session,
-    client: AgentClient,
+    client: LanguageModel,
     incident: Incident,
     *,
     at: datetime,
-    model: str,
     max_steps: int,
     min_batches: int,
 ) -> str | None:
     """Raccourci (tests, scripts) : préparer, demander, tracer dans la même session."""
     reading = prepare_reading(session, incident, at=at, min_batches=min_batches)
-    loop = ask_reading(client, reading, model=model, max_steps=max_steps)
-    return record_reading(session, reading, loop, model=model, max_steps=max_steps)
+    loop = ask_reading(client, reading, max_steps=max_steps)
+    return record_reading(session, reading, loop, max_steps=max_steps)
 
 
 def replay_reading(session: Session, event_id: int) -> IncidentReading:
@@ -318,7 +316,6 @@ def record_incident_plan(
     request: IncidentPlanning,
     result: AgentResult,
     *,
-    model: str,
     max_steps: int,
     actor: str,
 ) -> Decision:
@@ -326,7 +323,6 @@ def record_incident_plan(
         session,
         request.planning,
         result,
-        model=model,
         max_steps=max_steps,
         actor=actor,
         extra={"incident_id": request.incident_id, "context": request.context},
@@ -340,12 +336,11 @@ def record_incident_plan(
 
 def answer_and_plan(
     session: Session,
-    client: AgentClient,
+    client: LanguageModel,
     incident: Incident,
     answer: str,
     *,
     at: datetime,
-    model: str,
     max_steps: int,
     min_batches: int,
     actor: str,
@@ -354,9 +349,5 @@ def answer_and_plan(
     request = prepare_incident_plan(
         session, incident, answer, at=at, min_batches=min_batches, actor=actor
     )
-    result = ask_agent(
-        client, request.planning, model=model, max_steps=max_steps, context=request.context
-    )
-    return record_incident_plan(
-        session, request, result, model=model, max_steps=max_steps, actor=actor
-    )
+    result = ask_agent(client, request.planning, max_steps=max_steps, context=request.context)
+    return record_incident_plan(session, request, result, max_steps=max_steps, actor=actor)

@@ -40,6 +40,7 @@ class Meter:
     tools: tuple[str, ...]  # dans l'ordre des appels
     cost: float | None  # estimé, en dollars ; None : tarif du modèle inconnu
     today: DayTotal  # toutes les demandes du jour, celle-ci comprise
+    model: str = ""  # celui qui a répondu ; un secours si Claude ne répondait pas (ADR 0063)
     running: bool = False
 
     @property
@@ -57,8 +58,8 @@ def _cost(payload: Mapping[str, Any]) -> float | None:
     return calls_cost(payload.get("model") or "", calls)
 
 
-def _meter(turn: ChatTurn, model: str, before: DayTotal, *, running: bool) -> Meter:
-    cost = calls_cost(model, turn.calls)
+def _meter(turn: ChatTurn, before: DayTotal, *, running: bool) -> Meter:
+    cost = calls_cost(turn.model, turn.calls)
     read = turn.input_tokens + turn.cache_read_tokens + turn.cache_write_tokens
     return Meter(
         context=turn.context_tokens,
@@ -68,6 +69,7 @@ def _meter(turn: ChatTurn, model: str, before: DayTotal, *, running: bool) -> Me
         tools=tuple(turn.tools),
         cost=cost,
         today=DayTotal(before.tokens + read + turn.output_tokens, _add(before.cost, cost)),
+        model=turn.model,
         running=running,
     )
 
@@ -85,9 +87,9 @@ class LiveMeter:
 
     def start(self, before: DayTotal, model: str) -> Callable[[ChatTurn], None]:
         def show(turn: ChatTurn) -> None:
-            self._now = _meter(turn, model, before, running=True)
+            self._now = _meter(turn, before, running=True)
 
-        show(ChatTurn())
+        show(ChatTurn(model=model))
         return show
 
     def stop(self) -> None:
@@ -126,6 +128,7 @@ def last_meter(session: Session, at: datetime) -> Meter:
         tools=tuple(p.get("tools", ())),
         cost=_cost(p),
         today=today,
+        model=p.get("model") or "",
     )
 
 

@@ -19,6 +19,7 @@ from atelier.blockages import cause_of, current_stops
 from atelier.clock import workshop_day
 from atelier.events import record_event
 from atelier.i18n import translate
+from atelier.llm.port import LanguageModel
 from atelier.machines import free_if_unskilled, machines
 from atelier.models import (
     PRODUCING,
@@ -43,7 +44,7 @@ from atelier.models import (
     Worker,
 )
 from atelier.picks import card_ranks
-from atelier.planning.agent import AgentClient, AgentResult, run_agent
+from atelier.planning.agent import AgentResult, run_agent
 from atelier.planning.moves import Board, fill
 from atelier.planning.planner import build_plan
 from atelier.planning.rules import RulesError, parse_rules
@@ -420,17 +421,15 @@ def prepare_planning(
 
 
 def ask_agent(
-    client: AgentClient,
+    client: LanguageModel,
     planning: PlanningInput,
     *,
-    model: str,
     max_steps: int,
     context: str | None = None,
 ) -> AgentResult:
     """Appel au modèle, hors de toute session : la base n'est pas verrouillée pendant ce temps."""
     return run_agent(
         client,
-        model=model,
         rules=planning.rules_text,
         snapshot=_agent_view(planning.snapshot),
         max_steps=max_steps,
@@ -443,7 +442,6 @@ def record_decision(
     planning: PlanningInput,
     result: AgentResult,
     *,
-    model: str,
     max_steps: int,
     actor: str,
     extra: dict[str, Any] | None = None,
@@ -461,7 +459,7 @@ def record_decision(
         entity_id=0,
         actor="agent",
         payload={
-            "model": model,
+            "model": result.model,
             "rules_version": planning.rules_version,
             "max_steps": max_steps,
             "steps": result.steps,
@@ -490,18 +488,17 @@ def record_decision(
 
 def propose_plan(
     session: Session,
-    client: AgentClient,
+    client: LanguageModel,
     *,
     at: datetime,
-    model: str,
     max_steps: int,
     min_batches: int,
     actor: str,
 ) -> Decision:
     """Raccourci (tests, scripts) : préparer, demander, tracer dans la même session."""
     planning = prepare_planning(session, at=at, min_batches=min_batches, actor=actor)
-    result = ask_agent(client, planning, model=model, max_steps=max_steps)
-    return record_decision(session, planning, result, model=model, max_steps=max_steps, actor=actor)
+    result = ask_agent(client, planning, max_steps=max_steps)
+    return record_decision(session, planning, result, max_steps=max_steps, actor=actor)
 
 
 def plan_by_code(

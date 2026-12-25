@@ -7,6 +7,7 @@
   <progress max="{{ meter.window }}" value="{{ meter.context }}" aria-hidden="true"></progress>
   <div><span>{{ t("meter.running" if meter.running else "meter.last") }}</span><b>{{ t("meter.read_written", read=meter.read|thousands, written=meter.written|thousands) }}</b></div>
   {% if meter.cached %}<div class="soft"><span>{{ t("meter.cached") }}</span><span>{{ meter.cached|thousands }}</span></div>{% endif %}
+  {% if meter.model %}<div class="soft"><span>{{ t("meter.model") }}</span><span>{{ meter.model }}</span></div>{% endif %}
   {{ cost(meter.cost) }}
   <div><span>{{ t("meter.today") }}</span><b>{{ t("meter.tokens", count=meter.today.tokens|thousands) }}</b></div>
   {{ cost(meter.today.cost) }}

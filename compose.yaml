@@ -16,6 +16,9 @@ services:
     environment:
       # Poste d'abord, `.env` ensuite, vide sinon (mode secours).
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Modèles de secours gratuits, facultatifs (ADR 0063).
+      ATELIER_GEMINI_API_KEY: ${ATELIER_GEMINI_API_KEY:-}
+      ATELIER_OPENROUTER_API_KEY: ${ATELIER_OPENROUTER_API_KEY:-}
       # Mot de passe à part (PGPASSWORD) : aucun caractère à échapper dans l'adresse.
       DATABASE_URL: postgresql+psycopg://atelier@postgres/atelier
       PGPASSWORD: ${ATELIER_DB_PASSWORD:-atelier}

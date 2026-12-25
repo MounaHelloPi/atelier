@@ -71,6 +71,15 @@ URGENT_SKU = "HOOD-MOL-BLEU-48"
 OWNER = "owner"
 
 
+def real_client() -> Any:
+    """Le client du SDK : le relevé se place entre lui et l'application."""
+    try:
+        from atelier.llm.providers import anthropic_client
+    except ImportError:  # ancienne version
+        return web_plan.default_agent_client()
+    return anthropic_client()
+
+
 class DayRun:
     def __init__(self, config: dict[str, Any], client: Any) -> None:
         self.mode: str = config["mode"]
@@ -98,6 +107,7 @@ class DayRun:
             run_id=config["run_id"],
             prices=config["prices"],
             budget=config["budget"],
+            model=os.environ["ATELIER_AGENT_MODEL"],
         )
         if self.mode == OLD:
             self._watch_agent_plans()
@@ -532,7 +542,7 @@ def main(config_path: str) -> int:
         print(f"Mauvaise version du code chargée : {demo.__file__}", file=sys.stderr)
         return 2
     try:
-        client = ScriptedModel() if config["scripted"] else web_plan.default_agent_client()
+        client = ScriptedModel() if config["scripted"] else real_client()
     except RuntimeError as error:  # rien n'a encore été dépensé
         print(f"Clé API introuvable (ANTHROPIC_API_KEY) : {error}", file=sys.stderr)
         return 2

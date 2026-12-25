@@ -1,6 +1,7 @@
 import re
 from collections.abc import Iterator
 from datetime import date, datetime, timedelta
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +10,7 @@ from markupsafe import escape
 from atelier.cutting import cutting_cards, record_cut
 from atelier.db import create_all
 from atelier.i18n import translate
+from atelier.llm.providers import default_model
 from atelier.main import create_app
 from atelier.models import (
     Article,
@@ -33,7 +35,6 @@ from atelier.planning.service import build_snapshot, replay_decision, set_skills
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
 from atelier.web_forms import duration_text
-from atelier.web_plan import default_agent_client
 from tests.database import database_url
 from tests.fake_anthropic import FakeClient, Response
 from tests.owner import login_owner
@@ -236,13 +237,15 @@ def test_client_without_any_credential_is_refused(monkeypatch: pytest.MonkeyPatc
     import anthropic
 
     class NoCredentials:
+        def __init__(self, **options: Any) -> None: ...
+
         api_key = None
         auth_token = None
         credentials = None
 
     monkeypatch.setattr(anthropic, "Anthropic", NoCredentials)
     with pytest.raises(RuntimeError):
-        default_agent_client()
+        default_model()
 
 
 def test_skills_screen(client: TestClient) -> None:

@@ -189,7 +189,7 @@ def test_agent_plans_only_the_chosen_work_and_cannot_hold_a_card(
         return AgentResult(proposal=None, error="refusal", steps=1)
 
     monkeypatch.setattr("atelier.planning.service.run_agent", agent)
-    ask_agent(object(), planning, model="m", max_steps=1)  # type: ignore[arg-type]
+    ask_agent(object(), planning, max_steps=1)  # type: ignore[arg-type]
     assert [c.id for c in sent[0].cards] == [cut.id]
 
     def proposal(*unassigned: UnassignedCard) -> AgentResult:
@@ -203,7 +203,7 @@ def test_agent_plans_only_the_chosen_work_and_cannot_hold_a_card(
         )
 
     def record(result: AgentResult) -> object:
-        return record_decision(session, planning, result, model="m", max_steps=3, actor="owner")
+        return record_decision(session, planning, result, max_steps=3, actor="owner")
 
     accepted = record(proposal())
     assert accepted.plan is not None  # type: ignore[attr-defined]

@@ -48,7 +48,7 @@ from tests.fake_anthropic import (
 
 T0 = datetime(2027, 1, 4, 8, 0)
 NOW = T0 + timedelta(hours=2)
-KW = {"model": "claude-sonnet-5-5", "max_steps": 4, "min_batches": 5, "actor": "owner"}
+KW = {"max_steps": 4, "min_batches": 5, "actor": "owner"}
 
 
 @pytest.fixture
