@@ -235,10 +235,17 @@ a.row:hover { background: var(--muted); }
 .say input { flex: 1; min-width: 0; min-height: 3.125rem; padding: 0 1.25rem; border-radius: var(--pill); }
 .say button, form.say:not(:has(table)) > button { flex: none; margin: 0; }
 ::placeholder { color: var(--soft-ink); opacity: 1; }
-/* Écran Assistant : la conversation au milieu, le compteur à droite quand il est affiché. */
+/* Écran Assistant : la conversation large, au milieu, en petits caractères ; le compteur à droite
+   quand il est affiché. */
+main:has(.assistant-page) { max-width: 100rem; }
 .assistant-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-.assistant-page:has(.meter-aside h2) { grid-template-columns: minmax(0, 1fr) 24rem; }
-.assistant-page > .chat { justify-self: center; width: 100%; max-width: 48rem; }
+.assistant-page:has(.meter-aside h2) { grid-template-columns: minmax(0, 1fr) 19rem; }
+.assistant-page > .chat { justify-self: center; width: 100%; max-width: 75rem; font-size: 0.875rem; }
+.assistant-page > .chat h2 { font-size: 1.0625rem; }
+.assistant-page > .chat h3 { font-size: 0.9375rem; }
+.assistant-page > .chat .soft { font-size: 0.8125rem; }
+/* Sur téléphone, un champ sous 16 px fait zoomer l'écran : il garde sa taille. */
+@media (min-width: 761px) { .assistant-page > .chat :is(textarea, button, .action) { font-size: 0.875rem; } }
 .meter-aside { position: sticky; top: 1rem; padding: 1rem 1.25rem; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
 .meter-aside:empty, .meter-aside:not(:has(*)) { display: none; }
 .meter-aside h2 { margin: 0 0 0.5rem; font-size: 1.125rem; }
@@ -568,13 +575,12 @@ form:not(:has(table)) > button { margin-bottom: 0.75rem; }
 .chat .alert { margin: 0 0 0.75rem; font-weight: 400; background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
 .chat .alert p { margin: 0.25rem 0; }
 .chat .alert a { color: inherit; }
-/* Saisie : un seul bloc, le message en haut, le rappel et l'envoi sur la même ligne. */
-.chat form.chat-compose { flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 1rem; }
+/* Saisie : un seul bloc, le message, et la flèche d'envoi à sa droite. */
+.chat form.chat-compose { flex-wrap: nowrap; align-items: flex-end; gap: 0.5rem 0.75rem; margin: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 1rem; }
 .chat-compose:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
-.chat .chat-compose label:has(textarea) { margin: 0; }
+.chat .chat-compose label:has(textarea) { flex: 1 1 0; min-width: 0; margin: 0; }
 .chat .chat-compose textarea { min-height: 3.5rem; padding: 0; border: 0; border-radius: 0; outline: 0; resize: vertical; }
-.chat-compose button[type="submit"] { flex: none; margin: 0; }
-.chat .chat-compose .chat-reminder { flex: 1 1 10rem; margin: 0; font-size: 0.8125rem; line-height: 1.35; }
+.chat .chat-compose .chat-send { flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; min-height: 0; margin: 0 0 0 auto; padding: 0; border-radius: 50%; }
 .chat-thinking { display: none; margin: 0 0 0.5rem; }
 .chat.htmx-request .chat-thinking { display: block; }
 button:disabled { opacity: 0.6; cursor: wait; }
