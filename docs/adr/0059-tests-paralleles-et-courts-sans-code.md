@@ -1,6 +1,6 @@
 # ADR 0059 : Tests en parallèle sur GitHub, courts quand le code ne change pas
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-25
 - **Complète :** ADR 0011 (intégration continue)
 

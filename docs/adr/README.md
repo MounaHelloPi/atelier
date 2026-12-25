@@ -63,4 +63,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0056 | Une ouvrière placée sur une machine, « Sans tâche » quand la machine tombe en panne | Proposé |
 | 0057 | L'atelier d'essai sur internet, avec Render et Neon | Accepté |
 | 0058 | Tous les écrans dans le menu, sans page « Plus » | Proposé |
-| 0059 | Tests en parallèle sur GitHub, courts quand le code ne change pas | Proposé |
+| 0059 | Tests en parallèle sur GitHub, courts quand le code ne change pas | Accepté |
