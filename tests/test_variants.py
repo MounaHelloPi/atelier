@@ -20,7 +20,7 @@ from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 BLUE, WHITE, CAMEL = "HOOD-MOL-BLEU-48", "HOOD-MOL-BLANC-46", "HOOD-MOL-CAMEL-60"
-PIECES = "/journee/articles/1/pieces"
+PIECES = "/ordres/nouveau/articles/1/pieces"
 
 
 @pytest.fixture
@@ -40,9 +40,9 @@ def client(shop: FakeShop) -> Iterator[TestClient]:
     with TestClient(app, follow_redirects=False) as c:
         login_owner(c)
         c.factory = app.state.session_factory  # type: ignore[attr-defined]
-        assert post(c, "/journee/articles", ("name", "Hoodie")).status_code == 303
+        assert post(c, "/ordres/nouveau/articles", ("name", "Hoodie")).status_code == 303
         step = [("operation_id", ""), ("new_operation", "Assemblage"), ("minutes", "1")]
-        assert post(c, "/journee/articles/1/fiche", *step).status_code == 303
+        assert post(c, "/ordres/nouveau/articles/1/fiche", *step).status_code == 303
         yield c
 
 
@@ -92,7 +92,7 @@ def test_a_reference_is_read_as_a_color_and_a_size() -> None:
 
 
 def test_the_owner_never_sees_a_reference_for_a_known_article(known: TestClient) -> None:
-    page = known.get("/journee/articles/1").text
+    page = known.get("/ordres/nouveau/articles/1").text
     assert "<b>Bleu, taille 48</b>" in page
     assert 'name="color"' in page and 'name="size"' in page
     assert not says(page, "day.article.reference_help")
@@ -152,7 +152,7 @@ def test_shop_down_is_said_when_adding(known: TestClient, shop: FakeShop) -> Non
 
 
 def test_a_new_article_needs_one_reference_then_offers_the_lists(client: TestClient) -> None:
-    page = client.get("/journee/articles/1").text
+    page = client.get("/ordres/nouveau/articles/1").text
     assert says(page, "day.article.reference_help") and 'name="color"' not in page
     first = [("sku", BLUE), ("quantity", 10), ("add", 1)]
     page = post(client, PIECES, *first).text

@@ -39,11 +39,11 @@ def urgent_events(client: TestClient) -> int:
 def test_three_clicks_from_home_to_the_validated_plan(client: TestClient) -> None:
     presence(client, "C01", "oui")
     # Clic 1 : « Urgence ».
-    assert 'href="/journee/urgence"' in client.get("/").text
-    page = client.get("/journee/urgence").text
+    assert 'href="/ordres/urgence"' in client.get("/").text
+    page = client.get("/ordres/urgence").text
     assert "Article H-M" in page and "Article P-46" in page
     # Clic 2 : la commande. Elle est notée et le plan est déjà proposé.
-    answer = post(client, "/journee/urgence", order_id="2")
+    answer = post(client, "/ordres/urgence", order_id="2")
     assert answer.status_code == 303
     shown = client.get(answer.headers["location"]).text
     assert text("day.urgent.noted", article="Article P-46", order=2) in shown
@@ -61,7 +61,7 @@ def test_three_clicks_from_home_to_the_validated_plan(client: TestClient) -> Non
 
 
 def test_urgency_is_kept_when_nobody_is_there_yet(client: TestClient) -> None:
-    answer = post(client, "/journee/urgence", order_id="2")
+    answer = post(client, "/ordres/urgence", order_id="2")
     shown = client.get(answer.headers["location"]).text
     assert text("day.urgent.noted", article="Article P-46", order=2) in shown
     assert text("day.urgent.validate") not in shown
@@ -75,7 +75,7 @@ def test_an_older_proposal_is_not_presented_as_the_new_plan(client: TestClient) 
     presence(client, "C01", "oui")
     client.post("/plan/proposer")
     presence(client, "C01", "non")
-    answer = post(client, "/journee/urgence", order_id="2")
+    answer = post(client, "/ordres/urgence", order_id="2")
     shown = client.get(answer.headers["location"]).text
     assert text("day.urgent.noted", article="Article P-46", order=2) in shown
     assert text("day.urgent.validate") not in shown
@@ -83,7 +83,7 @@ def test_an_older_proposal_is_not_presented_as_the_new_plan(client: TestClient) 
 
 @pytest.mark.parametrize("order_id", ["", "abc", "99"])
 def test_unknown_order_is_404(client: TestClient, order_id: str) -> None:
-    assert post(client, "/journee/urgence", order_id=order_id).status_code == 404
+    assert post(client, "/ordres/urgence", order_id=order_id).status_code == 404
     assert urgent_events(client) == 0
 
 
@@ -93,8 +93,8 @@ def test_only_launched_unfinished_orders_can_be_chosen(client: TestClient) -> No
         assert order is not None
         order.status = OrderStatus.DONE
         s.commit()
-    assert "Article P-46" not in client.get("/journee/urgence").text
-    assert post(client, "/journee/urgence", order_id="2").status_code == 404
+    assert "Article P-46" not in client.get("/ordres/urgence").text
+    assert post(client, "/ordres/urgence", order_id="2").status_code == 404
 
 
 def test_notice_needs_an_order_really_urgent(client: TestClient) -> None:

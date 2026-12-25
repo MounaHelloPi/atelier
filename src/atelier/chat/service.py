@@ -107,7 +107,8 @@ _SCREENS = [
     r"/ordres/\d+",
     r"/articles/\d+/fiche",
     r"/plan/manuel",
-    r"/journee/articles/\d+",
+    r"/ordres/nouveau(?:/articles/\d+)?",
+    r"/ordres/urgence",
     r"/journee/(?:equipe|commandes|plan)",
     r"/(?:assistant|a-faire|envois|ordres|plan|ouvrieres|articles|operations)",
 ]

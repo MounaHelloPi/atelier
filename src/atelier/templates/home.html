@@ -8,7 +8,7 @@
     <h1 id="hero-title">{{ t(hero.key) }}</h1>
     <p>{{ t(hero.key ~ ".text", count=home.team|length) }}</p>
     <a class="action big" href="{{ hero.url }}">{{ t(hero.key ~ ".act") }}</a>
-    <p class="hero-links"><a href="/journee/nouvelle-commande">{{ t("home.new_order") }}</a> <a href="/journee/urgence">{{ t("home.urgent") }}</a></p>
+    <p class="hero-links"><a href="/ordres/nouveau">{{ t("home.new_order") }}</a> <a href="/ordres/urgence">{{ t("home.urgent") }}</a></p>
   </div>
   {{ rail() }}
 </section>

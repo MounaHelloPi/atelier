@@ -7,7 +7,7 @@
 {# hx-boost : les formulaires de ce bloc ne remplacent que lui, sans recharger la page. #}
 <div id="choose" class="stack" hx-boost="true" hx-target="#choose" hx-select="#choose" hx-swap="outerHTML" hx-push-url="false">
 <div class="page-head"><div><h1>{{ t("home.hero.choose") }}</h1><p class="soft">{{ t("choose.help") }}</p></div>
-  <a class="action quiet" href="/journee/nouvelle-commande" hx-boost="false">{{ t("home.new_order") }}</a></div>
+  <a class="action quiet" href="/ordres/nouveau" hx-boost="false">{{ t("home.new_order") }}</a></div>
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
 {% if pending or followed %}<p class="plan-link">{{ t("choose.pending" if pending else "choose.followed") }} <a class="text-link" href="/plan" hx-boost="false">{{ t("decision.act.plan") }}</a></p>{% endif %}
 <div class="choose">

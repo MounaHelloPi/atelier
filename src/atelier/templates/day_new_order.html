@@ -2,13 +2,13 @@
 {% from "_garment.html" import garment %}
 {% block content %}
 <div class="ask">
-<a class="text-link" href="/a-faire">{{ t("ask.back") }}</a>
+<a class="text-link" href="/ordres">{{ t("ask.back") }}</a>
 <h1>{{ t("day.new.which") }}</h1>
-{% if articles %}<ul class="arts">{% for a in articles %}<li><a class="art" href="/journee/articles/{{ a.id }}">{{ garment(garment_of(a.name)) }}<span>{{ a.name }}</span></a></li>{% endfor %}</ul>{% endif %}
+{% if articles %}<ul class="arts">{% for a in articles %}<li><a class="art" href="/ordres/nouveau/articles/{{ a.id }}">{{ garment(garment_of(a.name)) }}<span>{{ a.name }}</span></a></li>{% endfor %}</ul>{% endif %}
 <details class="fallback" id="nouvel-article"{% if not articles or error %} open{% endif %}>
   <summary>{{ t("day.orders.new_article") }}</summary>
   {% include "_error.html" %}
-  <form method="post" action="/journee/articles" class="row new-worker">
+  <form method="post" action="/ordres/nouveau/articles" class="row new-worker">
     <label>{{ t("articles.name") }} <input name="name" required maxlength="200"></label>
     <button type="submit">{{ t("ask.next") }}</button>
   </form>
