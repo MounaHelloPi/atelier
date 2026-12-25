@@ -738,6 +738,14 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - Écarté : une table de correspondance de plus en base, car chaque machine porte déjà son opération.
 - Fusionné avant l'eval réelle, à la demande de la porteuse du projet : l'eval prévue pour les tâches 8.14 et 8.21 couvre aussi cette consigne.
 
+## 81. L'atelier d'essai sur internet (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0057)
+- Render et Neon, offres gratuites. Écarté : la base gratuite de Render, effacée après 30 jours.
+- Un seul réglage, `ATELIER_HOSTED=oui`, ajoute les protections ; il n'en retire aucune. Une autre valeur arrête le démarrage.
+- Pointage et grand écran derrière la connexion sur internet. Écarté : les laisser publics, car le code « C01 » se devine et les prénoms seraient visibles de tous.
+- Dix connexions ratées en 15 minutes ferment la connexion pour tout le monde. Écarté : compter par adresse, car l'adresse du visiteur vient d'un en-tête qui se falsifie.
+- Mesuré dans Docker avec la puissance de l'offre gratuite (0,1 processeur, 512 Mo) : 8 minutes au premier démarrage, 1 min 40 au réveil, 133 Mo de mémoire.
+- Corrigé au passage : l'atelier vide affichait le titre de l'écran du mot de passe (deux textes avaient le même nom dans `fr.json`).
+
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
 
@@ -758,9 +766,10 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Le menu mène à cet écran ; le panneau de droite s'ouvre par un bouton rond en bas à droite de chaque écran, avec « Agrandir » vers l'écran Assistant (demandé par la porteuse du projet). Remplace l'ouverture du panneau par le menu.
 - Le bouton rond ne cache aucun bouton : au-dessus du menu sur téléphone, et une place libre à droite des barres du bas.
 
-## 81. Historique de l'assistant : outils cliquables (25 décembre 2026, demandé par la porteuse du projet)
-- Une demande qui a appelé des outils s'ouvre sur leur liste ; chaque outil s'ouvre sur ce qui a été demandé et ce qui a été répondu, avec « refusé » si le code a dit non. Une demande sans outil ne s'ouvre pas et n'a pas l'air cliquable.
-- Tout vient de la transcription déjà gardée au journal : ni migration, ni nouvelle donnée, et les anciennes demandes s'ouvrent aussi (**décidé par Claude**).
+## 81. Zone de saisie de l'assistant (25 décembre 2026)
+- Entrée envoie, le bouton devient une flèche, la phrase « N'écrivez aucun nom de personne… » disparaît de l'assistant (demandé par la porteuse du projet). Les protections du code ne changent pas.
+- Maj+Entrée va à la ligne ; la flèche garde le libellé « Envoyer » pour un lecteur d'écran et au survol ; la phrase reste sur l'écran des corrections (**décidé par Claude**).
+- Écran Assistant : conversation élargie (75 rem au lieu de 48) et texte plus petit (14 px au lieu de 16), demandé par la porteuse du projet ; tailles exactes, compteur réduit à 19 rem et panneau de droite inchangé (**décidé par Claude**). Sur téléphone, le champ de saisie reste à 16 px, sinon l'écran zoome.
 
 ## 82. L'assistant écrit au fil de l'eau (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
 - Avant : la réponse arrivait en un bloc à la fin. Après : le message envoyé s'affiche tout de suite, puis le texte à mesure que le modèle l'écrit, sur l'écran Assistant et dans le panneau.
@@ -769,3 +778,7 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Une coupure au milieu de la réponse efface le texte commencé, garde le message et donne la cause, avec « Réessayer ». Le SDK ne relance pas seul un appel déjà commencé.
 - Le délai de 60 secondes compte maintenant le silence du modèle, pas toute la réponse.
 - Pas d'eval réelle à refaire pour ce changement : consigne, outils et réglages envoyés au modèle sont les mêmes.
+
+## 83. Historique de l'assistant : outils cliquables (25 décembre 2026, demandé par la porteuse du projet)
+- Une demande qui a appelé des outils s'ouvre sur leur liste ; chaque outil s'ouvre sur ce qui a été demandé et ce qui a été répondu, avec « refusé » si le code a dit non. Une demande sans outil ne s'ouvre pas et n'a pas l'air cliquable.
+- Tout vient de la transcription déjà gardée au journal : ni migration, ni nouvelle donnée, et les anciennes demandes s'ouvrent aussi (**décidé par Claude**).

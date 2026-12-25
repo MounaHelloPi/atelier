@@ -67,7 +67,9 @@ Tâches A.1 à A.3, lancées le 21 décembre 2026 et retirées par la porteuse d
 Décision de la porteuse du projet (23 décembre 2026). Fait évoluer le tableau « À faire » (tâche 4.6), sans nouvel écran ni nouvelle entrée de menu. Plan à valider avant de coder.
 - ☑ **4.8 Lots par commande** (tâche 8.2, PR 121). *Critères :* chaque commande lancée et non terminée montre son avancement et s'ouvre sur ses lots ; chaque lot montre son opération en cours et son état (à faire, en cours, en pause, bloqué, terminé) ; les lots pas encore commencés sont visibles ; les décisions à prendre restent en tête ; lecture seule, état lu dans les pointages ; aucune ouvrière nommée (ADR 0024) ; lisible sur téléphone et sans JavaScript.
 
-## Étape 6 bis : après la démo (rôles, obligatoire avant tout hébergement)
+## Étape 6 bis : après la démo (rôles, obligatoire avant toute donnée réelle sur internet)
+Fait en avance pour l'atelier d'essai (ADR 0057) : cookie `Secure`, limite des échecs de connexion, code d'installation.
+
 Reporté de l'étape 6 par la porteuse du projet (21 décembre 2026), ADR 0034 point 9. Plan détaillé à proposer après la démo.
 - ⊘ Jeton CSRF lié à la session (champ caché par macro Jinja, en-tête `X-CSRF-Token` pour htmx, cookie temporaire pour `/connexion`).
 - ⊘ Délai progressif des échecs : connexion par adresse, pointage par adresse et par code, plafonné, compteur en base ; remplace le délai fixe de 2 secondes.

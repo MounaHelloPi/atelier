@@ -211,3 +211,15 @@ def test_more_only_leads_to_screens_missing_from_the_menu(client: TestClient) ->
         assert answer.url.path == url, url  # ne renvoie pas ailleurs
         if 'id="menu"' in answer.text:
             assert re.search(r'href="/plus" aria-current="true"', answer.text), url
+
+
+def test_assistant_composer_sends_with_an_arrow_and_enter(client: TestClient) -> None:
+    for path in ("/", "/assistant"):
+        page = client.get(path).text
+        composer = page.split('class="chat-compose"', 1)[1].split("</form>", 1)[0]
+        assert f'aria-label="{translate("fr", "chat.send")}"' in composer
+        assert '<svg class="icon"' in composer
+        assert str(escape(translate("fr", "incident.reminder"))) not in page
+    script = (STATIC / "atelier.js").read_text(encoding="utf-8")
+    assert ".chat-compose textarea" in script
+    assert "event.shiftKey" in script

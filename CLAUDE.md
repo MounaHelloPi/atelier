@@ -24,7 +24,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
 - **Boutique suspendue jusqu'à la démo** (pas arrêtée) : garder ce qui est fusionné, ne pas y ajouter de travail. La démo doit pouvoir tourner sans elle (serveur factice ou réglage).
 - **PostgreSQL dès maintenant (24 décembre 2026, ADR 0048, remplace « SQLite jusqu'à la démo »)** : volume Docker persistant. Seul moteur, tests et outils compris (ADR 0054).
 - **Chat (12 décembre 2026, ADR 0025)** : une seule conversation, à l'accueil et sur tous les écrans de la propriétaire. Le principe « formulaires en cas de panne » est remplacé le 22 décembre (ADR 0038) : tout se fait aussi par formulaire, sans agent.
-- **Authentification avant la démo (21 décembre 2026, ADR 0034, remplace la décision du 5 décembre 2026 « pas d'authentification avant la démo locale »)** : version allégée codée (étape 6, vérifiée en répétition Docker) : connexion de la propriétaire par mot de passe, pointage et grand écran publics, contrôle d'origine des POST. Le reste (jeton CSRF, délai progressif, plusieurs comptes…) à l'étape 6 bis, obligatoire avant tout hébergement.
+- **Authentification avant la démo (21 décembre 2026, ADR 0034, remplace la décision du 5 décembre 2026 « pas d'authentification avant la démo locale »)** : version allégée codée (étape 6, vérifiée en répétition Docker) : connexion de la propriétaire par mot de passe, pointage et grand écran publics, contrôle d'origine des POST. Le reste (jeton CSRF, délai progressif, plusieurs comptes…) à l'étape 6 bis, obligatoire avant toute donnée réelle sur internet.
 - **Décisions du 13 décembre 2026** :
   - Pointage sur le poste seul jusqu'à l'authentification (ports liés à `127.0.0.1`).
   - Quantité coupée supérieure à la commande : à l'envoi, la propriétaire choisit d'envoyer la commande seule ou tout ; le surplus reste à l'atelier et l'ordre se termine. L'enquête sur le surplus est hors périmètre.
@@ -46,6 +46,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
 - **Une seule base (24 décembre 2026, ADR 0049, remplace les deux bases de l'ADR 0044)** : l'atelier réel est rempli avec des données de départ ; le mode démo ne change que l'affichage du compteur de l'assistant (contexte, tokens, outils).
 - **Une seule version (24 décembre 2026, ADR 0052)** : pas de plan B ; l'atelier démontré est l'atelier final (PostgreSQL, connexion). Aucun réglage ne coupe la connexion ni ne change la date. La seule différence pendant la démo : le compteur de l'assistant affiché. Raisonner sur l'application finale, jamais sur un secours pour la démo.
 - **Pas d'auto-apprentissage (24 décembre 2026, ADR 0053)** : ni rapport des écarts, ni règle proposée par l'agent, ni règle « même ouvrière pour tout le lot ». Refuser un plan en disant ce qui ne va pas reste (ADR 0050), « un lot change trop de mains » compris.
+- **Atelier d'essai sur internet (25 décembre 2026, ADR 0057)** : données fictives seulement, pour essayer sans être devant le poste (`docs/hebergement.md`). La démo reste sur le poste.
 - **Pas d'écran Soucis (24 décembre 2026, ADR 0045)** : un souci se note par le formulaire de l'écran concerné (« Machines », « Ouvrières », « À faire ») ou se dit à l'assistant.
 
 ## Règles de travail

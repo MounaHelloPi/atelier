@@ -101,7 +101,7 @@ Priorités et état : `docs/FEUILLE-DE-ROUTE.md`. Les numéros d'étape ne donne
 - Étapes 1 à 4, faites : parcours simple ; absence, imprévus et sorties ; eval et chat ; défauts, retouche, blocages et semaine de démo.
 - Étape 6 : connexion de la propriétaire, version allégée. Répétition dans Docker réussie le 25 décembre 2026.
 - **Étape 7, en cours :** planification autonome, par le code et les formulaires, puis agent pour le texte libre.
-- Étape 6 bis, après la démo : reste de la sécurité, obligatoire avant tout hébergement.
+- Étape 6 bis, après la démo : reste de la sécurité, obligatoire avant toute donnée réelle sur internet (essai avec données fictives : ADR 0057).
 - Étape 5, après la démo : pause sur consigne, première pièce bloquante.
 
 Après la démo aussi : correction après coupe, documents imprimables, tableau de bord, classes et seuils de défauts, écran d'édition des règles avec « Tester », QR et lecteur, nettoyage, métrage et retrait, heures supplémentaires, arabe, mode sans boutique, comparaison de modèles (ADR 0024).
