@@ -14,7 +14,7 @@ Système qui pilote un atelier de confection de 12 personnes au maximum, de l'or
 Les décisions de la section « Décisions de la propriétaire » priment sur `SPEC.md`, les ADR et la planification tant qu'elles n'y sont pas reportées. Signaler tout écart trouvé.
 
 ## État
-Données fictives. Étape en cours : **7, planification autonome** (`docs/planification.md`), à démontrer le 15 janvier 2027. Étapes 1 à 4 terminées, sauf l'essai de la 3.10 par une personne qui ne connaît pas l'outil ; étape 6 codée, reste la répétition connectée dans Docker (6.4) ; 6 bis après la démo. Mettre à jour cette ligne à chaque changement d'étape, et `docs/FEUILLE-DE-ROUTE.md` à chaque changement de priorité.
+Données fictives. Étape en cours : **7, planification autonome** (`docs/planification.md`), à démontrer le 15 janvier 2027. Étapes 1 à 4 terminées, sauf l'essai de la 3.10 par une personne qui ne connaît pas l'outil ; étape 6 terminée, répétition connectée dans Docker réussie le 25 décembre 2026 ; 6 bis après la démo. Mettre à jour cette ligne à chaque changement d'étape, et `docs/FEUILLE-DE-ROUTE.md` à chaque changement de priorité.
 
 ## Décisions de la propriétaire (11 décembre 2026)
 - **Pas d'évaluation individuelle** : ni évaluation à 30 jours, ni rendement, retard ou classement par ouvrière. L'étape 4 montre les blocages et leur cause (machine, matière, consigne, absence…). (« Machine, simple cause » : remplacé le 23 décembre, voir plus bas.)
@@ -24,7 +24,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
 - **Boutique suspendue jusqu'à la démo** (pas arrêtée) : garder ce qui est fusionné, ne pas y ajouter de travail. La démo doit pouvoir tourner sans elle (serveur factice ou réglage).
 - **PostgreSQL dès maintenant (24 décembre 2026, ADR 0048, remplace « SQLite jusqu'à la démo »)** : volume Docker persistant. Seul moteur, tests et outils compris (ADR 0054).
 - **Chat (12 décembre 2026, ADR 0025)** : une seule conversation, à l'accueil et sur tous les écrans de la propriétaire. Le principe « formulaires en cas de panne » est remplacé le 22 décembre (ADR 0038) : tout se fait aussi par formulaire, sans agent.
-- **Authentification avant la démo (21 décembre 2026, ADR 0034, remplace la décision du 5 décembre 2026 « pas d'authentification avant la démo locale »)** : version allégée codée (étape 6, à vérifier en répétition Docker) : connexion de la propriétaire par mot de passe, pointage et grand écran publics, contrôle d'origine des POST. Le reste (jeton CSRF, délai progressif, plusieurs comptes…) à l'étape 6 bis, obligatoire avant tout hébergement.
+- **Authentification avant la démo (21 décembre 2026, ADR 0034, remplace la décision du 5 décembre 2026 « pas d'authentification avant la démo locale »)** : version allégée codée (étape 6, vérifiée en répétition Docker) : connexion de la propriétaire par mot de passe, pointage et grand écran publics, contrôle d'origine des POST. Le reste (jeton CSRF, délai progressif, plusieurs comptes…) à l'étape 6 bis, obligatoire avant tout hébergement.
 - **Décisions du 13 décembre 2026** :
   - Pointage sur le poste seul jusqu'à l'authentification (ports liés à `127.0.0.1`).
   - Quantité coupée supérieure à la commande : à l'envoi, la propriétaire choisit d'envoyer la commande seule ou tout ; le surplus reste à l'atelier et l'ordre se termine. L'enquête sur le surplus est hors périmètre.
@@ -42,6 +42,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
   - Écrans, critère n° 1 : une personne peu habituée à l'informatique s'en sort seule ; n° 2 : la propriétaire est une femme de terrain, donc clair au premier regard et peu d'étapes. Un état ne ressemble jamais à un bouton.
 - **Décision du 23 décembre 2026** : la propriétaire peut toujours voir les lots dans une liste de tâches ; la commande regroupe ses lots, comme un « epic » dans Jira. Aucune ouvrière nommée dans cette liste.
 - **Machines (23 décembre 2026, ADR 0043)** : l'atelier note ses machines ; une panne arrête une opération seulement si aucune autre machine ne la fait.
+- **Ouvrière et machine (25 décembre 2026, ADR 0056)** : une ouvrière se place sur une machine, par formulaire ou par l'assistant. En cas de panne, elle est notée « Sans tâche » et ses lots, même celui en cours, retournent à « À faire » ; rien n'est redonné tout seul.
 - **Une seule base (24 décembre 2026, ADR 0049, remplace les deux bases de l'ADR 0044)** : l'atelier réel est rempli avec des données de départ ; le mode démo ne change que l'affichage du compteur de l'assistant (contexte, tokens, outils).
 - **Une seule version (24 décembre 2026, ADR 0052)** : pas de plan B ; l'atelier démontré est l'atelier final (PostgreSQL, connexion). Aucun réglage ne coupe la connexion ni ne change la date. La seule différence pendant la démo : le compteur de l'assistant affiché. Raisonner sur l'application finale, jamais sur un secours pour la démo.
 - **Pas d'auto-apprentissage (24 décembre 2026, ADR 0053)** : ni rapport des écarts, ni règle proposée par l'agent, ni règle « même ouvrière pour tout le lot ». Refuser un plan en disant ce qui ne va pas reste (ADR 0050), « un lot change trop de mains » compris.
@@ -94,7 +95,7 @@ Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par co
 
 ## Invariants de l'agent (non négociables)
 - Un seul agent. Il propose, la propriétaire décide : chaque plan et chaque mise à jour sont validés par elle.
-- Le code construit le plan à partir de `regles.txt` (ligne inconnue = erreur, jamais ignorée), puis le vérifie (absentes, compétences, ordre des opérations, lots oubliés ou en double, lot en cours non déplacé) ; un plan refusé n'est jamais affiché.
+- Le code construit le plan à partir de `regles.txt` (ligne inconnue = erreur, jamais ignorée), puis le vérifie (absentes, compétences, ordre des opérations, lots oubliés ou en double, lot en cours non déplacé, sauf panne de sa machine, ADR 0056) ; un plan refusé n'est jamais affiché.
 - L'agent n'écrit jamais en base : il appelle des fonctions du backend à droits limités, entrées et sorties validées par Pydantic.
 - L'agent ne reçoit que des codes d'ouvrières, jamais de nom.
 - Interdits à l'agent : payer, commander, publier, modifier une heure passée, noter ou classer une ouvrière, sanctionner, licencier.

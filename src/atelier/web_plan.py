@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.blockages import open_blockages
+from atelier.board import without_task
 from atelier.config import Settings
 from atelier.day import URLS
 from atelier.i18n import translate
@@ -265,6 +266,7 @@ def register(
         current, pending = current_plan(session), pending_plan(session)
         workers = {w.code: w for w in session.query(Worker)}
         snapshot = build_snapshot(session, clock(), min_batches=min_batches)
+        idle = frozenset(w.code for w in without_task(session, clock()))
 
         def columns(plan: Plan | None) -> PlanColumns | None:
             if plan is None:
@@ -278,6 +280,7 @@ def register(
                 snapshot,
                 followed=current if plan is pending else None,
                 editable=plan is pending,
+                idle=idle if plan is current else frozenset(),
             )
 
         board = columns(pending or current)

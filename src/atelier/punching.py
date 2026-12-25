@@ -46,9 +46,10 @@ from atelier.states import transition_card
 CODE_PATTERN = re.compile(r"^[A-Z0-9]{2,16}$")
 _DAY_KINDS = frozenset({PunchKind.ARRIVAL, PunchKind.DEPARTURE, PunchKind.EXIT, PunchKind.RETURN})
 # Intervalles travaillés sur un lot : ouverts par un début de lot ou un retour qui le reprend,
-# fermés par une fin de lot, ou par un départ ou une sortie qui le met en pause.
+# fermés par une fin de lot, un arrêt (panne de sa machine), ou par un départ ou une sortie qui le
+# met en pause.
 _OPENS = frozenset({PunchKind.CARD_START, PunchKind.RETURN})
-_CLOSES = frozenset({PunchKind.CARD_END, PunchKind.DEPARTURE, PunchKind.EXIT})
+_CLOSES = frozenset({PunchKind.CARD_END, PunchKind.CARD_STOP, PunchKind.DEPARTURE, PunchKind.EXIT})
 _ORDER_OPEN = frozenset(
     {
         OrderStatus.LAUNCHED,
@@ -153,7 +154,8 @@ def is_available(session: Session, worker: Worker, at: datetime) -> bool:
 
 
 def current_card(session: Session, worker: Worker) -> Card | None:
-    last = _last_punch(session, worker, frozenset({PunchKind.CARD_START, PunchKind.CARD_END}))
+    kinds = frozenset({PunchKind.CARD_START, PunchKind.CARD_END, PunchKind.CARD_STOP})
+    last = _last_punch(session, worker, kinds)
     if last is None or last.kind is not PunchKind.CARD_START or last.card_id is None:
         return None
     card = session.get(Card, last.card_id)
@@ -284,6 +286,7 @@ def punch(
         target = {
             PunchKind.CARD_START: CardStatus.IN_PROGRESS,
             PunchKind.CARD_END: CardStatus.DONE,
+            PunchKind.CARD_STOP: CardStatus.PAUSED,
             PunchKind.DEPARTURE: CardStatus.PAUSED,
             PunchKind.EXIT: CardStatus.PAUSED,
             PunchKind.RETURN: CardStatus.IN_PROGRESS,
@@ -291,6 +294,8 @@ def punch(
         transition_card(session, card, target, actor=actor)
         if kind is PunchKind.CARD_START:
             on_card_started(session, card, actor=actor)
+        elif kind is PunchKind.CARD_STOP:
+            transition_card(session, card, CardStatus.TODO, actor=actor)
     p = Punch(worker_id=worker.id, kind=kind, at=at, card_id=card.id if card else None)
     session.add(p)
     session.flush()
@@ -307,8 +312,8 @@ def punch(
 
 def card_duration_seconds(session: Session, card: Card) -> int:
     """Somme des intervalles travaillés, en secondes réelles : chaque intervalle va d'un début
-    de lot (ou d'un retour qui le reprend) à sa fin, ou au départ ou à la sortie qui l'a mis en
-    pause. La nuit et le temps de sortie ne sont jamais comptés."""
+    de lot (ou d'un retour qui le reprend) à sa fin, à son arrêt, ou au départ ou à la sortie
+    qui l'a mis en pause. La nuit et le temps de sortie ne sont jamais comptés."""
     punches = (
         valid_punches(session)
         .filter(Punch.card_id == card.id, Punch.kind.in_(_OPENS | _CLOSES))

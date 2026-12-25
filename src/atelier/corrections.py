@@ -44,6 +44,7 @@ _REVERSIBLE = {
     PunchKind.DEPARTURE: (CardStatus.PAUSED, CardStatus.IN_PROGRESS),
     PunchKind.EXIT: (CardStatus.PAUSED, CardStatus.IN_PROGRESS),
     PunchKind.RETURN: (CardStatus.IN_PROGRESS, CardStatus.PAUSED),
+    PunchKind.CARD_STOP: (CardStatus.TODO, CardStatus.IN_PROGRESS),
 }
 
 
@@ -194,7 +195,7 @@ def _is_cancelled(session: Session, punch_id: int) -> bool:
 def cancel_punch(session: Session, punch_id: int, *, reason: str, actor: str) -> None:
     """Annule un pointage erroné. Un pointage qui a changé l'état d'une carte ne s'annule que
     s'il s'agit d'un départ ou d'une sortie (la carte reprend) ou d'un retour (elle se remet en
-    pause, ADR 0039), dernier pointage de la carte."""
+    pause, ADR 0039) ou d'un arrêt par panne (ADR 0056), dernier pointage de la carte."""
     reason = _reason(session, reason)
     p = session.get(Punch, punch_id)
     if p is None:

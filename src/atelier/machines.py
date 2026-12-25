@@ -1,7 +1,8 @@
-"""Machines de l'atelier (tâche 8.8, ADR 0043).
+"""Machines de l'atelier (tâches 8.8 et 8.19, ADR 0043 et 0056).
 
 Une panne arrête une opération seulement si aucune autre machine ne la fait. Une opération sans
-machine notée n'est jamais arrêtée par ce calcul.
+machine notée n'est jamais arrêtée par ce calcul. Une panne qui libère l'ouvrière placée et ses
+lots passe par `breakdowns.break_down`.
 """
 
 from datetime import datetime
@@ -9,7 +10,7 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from atelier.events import record_event
-from atelier.models import Machine, Operation
+from atelier.models import Machine, Operation, Skill, Worker
 
 MAX_NAME = 100
 
@@ -65,7 +66,55 @@ def remove_machine(session: Session, machine: Machine, *, actor: str) -> None:
     """La machine n'est plus montrée ni comptée ; le journal garde son histoire."""
     if machine.active:
         machine.active = False
+        free_machine(session, machine, actor=actor)
         _record(session, "machine.removed", machine, actor)
+
+
+def knows_work(session: Session, worker: Worker, machine: Machine) -> bool:
+    """Elle sait faire le travail de cette machine."""
+    if machine.operation_id is None:
+        return worker.can_cut
+    known = session.query(Skill).filter_by(worker_id=worker.id, operation_id=machine.operation_id)
+    return known.first() is not None
+
+
+def machine_of(session: Session, worker: Worker) -> Machine | None:
+    return session.query(Machine).filter_by(active=True, worker_id=worker.id).one_or_none()
+
+
+def place_worker(session: Session, machine: Machine, worker: Worker | None, *, actor: str) -> None:
+    """Place une ouvrière sur la machine ; None : plus personne. Elle quitte son ancienne machine,
+    et celle qui occupait celle-ci n'en a plus."""
+    if worker is None:
+        free_machine(session, machine, actor=actor)
+        return
+    if machine.worker_id == worker.id:
+        return
+    if not machine.active or machine.down_since is not None:
+        raise MachineError("machine.error.down")
+    if not worker.active:
+        raise MachineError("machine.error.worker")
+    if not knows_work(session, worker, machine):
+        raise MachineError("machine.error.skill")
+    if (before := machine_of(session, worker)) is not None:
+        free_machine(session, before, actor=actor)
+    free_machine(session, machine, actor=actor)
+    machine.worker = worker
+    _record(session, "machine.placed", machine, actor, {"worker": worker.code})
+
+
+def free_machine(session: Session, machine: Machine, *, actor: str) -> None:
+    if machine.worker is not None:
+        code = machine.worker.code
+        machine.worker = None
+        _record(session, "machine.freed", machine, actor, {"worker": code})
+
+
+def free_if_unskilled(session: Session, worker: Worker, *, actor: str) -> None:
+    """Savoir-faire retiré : elle ne reste pas sur une machine dont elle ne fait plus le travail."""
+    machine = machine_of(session, worker)
+    if machine is not None and not knows_work(session, worker, machine):
+        free_machine(session, machine, actor=actor)
 
 
 def _record(

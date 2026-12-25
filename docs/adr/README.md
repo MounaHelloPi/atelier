@@ -17,7 +17,7 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0010 | Le projet sert aussi de support à la certification Claude Certified Architect | Accepté (suspension du code remplacée par 0012) |
 | 0011 | Intégration continue avec GitHub Actions | Accepté |
 | 0012 | Reprise du code avant la démo et mode de travail par étape | Accepté |
-| 0013 | Un seul agent qui construit le plan, vérifié par le code, validé par la propriétaire | Accepté ; partiellement remplacé par 0024 et 0038 |
+| 0013 | Un seul agent qui construit le plan, vérifié par le code, validé par la propriétaire | Accepté ; partiellement remplacé par 0024, 0038 et 0056 |
 | 0014 | Interfaces Jinja et HTMX seulement, textes traduisibles | Accepté |
 | 0015 | Pointage par code tapé, sans QR ni coupons avant la démo | Accepté |
 | 0016 | États d'ordre et de carte de travail, journal en ajout seul | Accepté ; partiellement remplacé par 0024 |
@@ -30,7 +30,7 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0023 | Correction des pointages par ajout ou annulation, jamais par modification | Accepté ; partiellement remplacé par 0039 |
 | 0024 | Périmètre de la démo : pas d'évaluation individuelle, règles fixes, boutique suspendue | Accepté |
 | 0025 | Chat avec l'agent comme accueil, formulaires en mode secours | Accepté ; partiellement remplacé par 0038 |
-| 0026 | Un blocage déclaré par la propriétaire retient les cartes dans le plan | Accepté ; partiellement remplacé par 0038 |
+| 0026 | Un blocage déclaré par la propriétaire retient les cartes dans le plan | Accepté ; partiellement remplacé par 0038 et 0056 |
 | 0027 | Interface chaleureuse, pages du serveur et htmx | Accepté ; couleurs remplacées par 0032 |
 | 0028 | Pièces abîmées notées avant l'envoi | Accepté |
 | 0029 | La retouche est une carte du plan, l'ordre peut être partiellement livré | Accepté |
@@ -47,7 +47,7 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0040 | Session de la propriétaire close après 15 minutes sans action | Accepté |
 | 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Remplacé par 0053 |
 | 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Accepté |
-| 0043 | Table des machines, une panne arrête un travail si aucune autre machine ne le fait | Accepté |
+| 0043 | Table des machines, une panne arrête un travail si aucune autre machine ne le fait | Accepté ; partiellement remplacé par 0056 |
 | 0044 | Le mode démo se choisit à l'écran, avec deux bases séparées | Remplacé par 0049 |
 | 0045 | Pas d'écran Soucis, un souci se note là où il se trouve ou se dit à l'assistant | Accepté |
 | 0046 | La démo lancée par Docker se quitte à l'écran | Remplacé par 0049 |
@@ -59,3 +59,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0052 | Une seule version de l'atelier, sans plan B | Accepté ; partiellement remplacé par 0054 |
 | 0053 | Pas d'auto-apprentissage, les règles se changent à la main | Accepté |
 | 0054 | PostgreSQL est le seul moteur de base | Accepté |
+| 0056 | Une ouvrière placée sur une machine, « Sans tâche » quand la machine tombe en panne | Proposé |

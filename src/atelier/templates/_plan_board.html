@@ -29,12 +29,12 @@
   {% for column in board.columns %}
   {% set finished = column.cards|selectattr("done")|list %}{% set open = column.cards|rejectattr("done")|list %}{% set more = open[shown_jobs:] %}
   <section class="who plan-column" aria-label="{{ column.worker }}"{% if plan_id %} data-drop="{{ column.code }}" data-ranked{% endif %}>
-    <h3><span class="ini" aria-hidden="true">{{ column.worker[:1] }}</span>{{ column.worker }}</h3>
+    <h3><span class="ini" aria-hidden="true">{{ column.worker[:1] }}</span>{{ column.worker }}{% if column.idle %} <strong class="tag">{{ t("worker.no_task") }}</strong>{% endif %}</h3>
     {% if column.reordered %}<p class="plan-change">{{ t("plan.card.reordered") }}</p>{% endif %}
     {{ jobs(open[:shown_jobs]) }}
     {% if more %}<details class="fallback"{% if selected and selected in more %} open{% endif %}><summary>{{ t("plan.more", count=more|length) }}</summary>{{ jobs(more) }}</details>{% endif %}
     {% if finished %}<details class="fallback"><summary>{{ t("plan.finished", count=finished|length) }}</summary>{{ jobs(finished) }}</details>{% endif %}
-    {% if not column.cards %}<p class="soft">{{ t("plan.nothing_yet") }}</p>{% endif %}
+    {% if not column.cards and not column.idle %}<p class="soft">{{ t("plan.nothing_yet") }}</p>{% endif %}
   </section>
   {% endfor %}
   </div>

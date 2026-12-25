@@ -19,6 +19,7 @@ from atelier.blockages import cause_of, current_stops
 from atelier.clock import workshop_day
 from atelier.events import record_event
 from atelier.i18n import translate
+from atelier.machines import free_if_unskilled
 from atelier.models import (
     PRODUCING,
     Assignment,
@@ -144,6 +145,7 @@ def set_skills(
     session.add_all(Skill(worker_id=worker.id, operation_id=op_id) for op_id in operation_ids)
     worker.can_cut = can_cut
     session.flush()
+    free_if_unskilled(session, worker, actor=actor)
     record_event(
         session,
         kind="worker.skills_set",
@@ -719,6 +721,80 @@ def restore_plan(
         payload=_trace(snapshot, proposal, violations),
     )
     return True
+
+
+def release_cards(
+    session: Session, worker: Worker, *, at: datetime, min_batches: int, actor: str, locale: str
+) -> list[int]:
+    """Panne de sa machine (ADR 0056) : ses cartes pas commencées, et la suite de leurs lots,
+    n'ont plus d'ouvrière. Le plan suivi est remplacé par un autre, pour garder l'ancien intact ;
+    il n'est pas vérifié, car des cartes attendent d'être redonnées. Rend les cartes retirées."""
+    snapshot = build_snapshot(session, at, min_batches=min_batches)
+    running = {w.current_card_id for w in snapshot.workers}
+    pending, followed = pending_plan(session), current_plan(session)
+
+    def without_her(plan: Plan) -> tuple[Board, set[int]]:
+        board = Board(snapshot, PlanProposal(assignments=plan_as_proposal(plan).assignments))
+        hers = [a.card_id for a in plan.assignments if a.worker_id == worker.id]
+        gone: set[int] = set()
+        for card_id in hers:
+            if card_id in board.cards and card_id not in running:
+                gone |= {card_id, *board.later(board.cards[card_id])} - running
+                board.put_aside(card_id)
+        return board, gone
+
+    if pending is not None:
+        board, gone = without_her(pending)
+        if gone:
+            proposal = board.proposal(locale).model_copy(update={"alerts": list(pending.alerts)})
+            if violations := verify(snapshot, proposal):
+                invalidate_plan(session, pending, violations, actor=actor)
+            else:
+                _rewrite(session, pending, proposal)
+    if followed is None:
+        return []
+    _, gone = without_her(followed)
+    if not gone:
+        return []
+    hers = {a.card_id for a in followed.assignments if a.worker_id == worker.id}
+    reasons = {
+        card_id: translate(locale, f"plan.reason.{'machine' if card_id in hers else 'waiting'}")
+        for card_id in sorted(gone)
+    }
+    kept = [a for a in followed.assignments if a.card_id not in gone]
+    followed.status = PlanStatus.SUPERSEDED
+    session.flush()
+    plan = Plan(
+        status=PlanStatus.VALIDATED,
+        source=followed.source,
+        decision_event_id=followed.decision_event_id,
+        alerts=list(followed.alerts),
+        unassigned=[
+            *(u for u in followed.unassigned if u["card_id"] not in gone),
+            *(
+                UnassignedCard(card_id=i, reason=r).model_dump(mode="json")
+                for i, r in reasons.items()
+            ),
+        ],
+        assignments=[
+            Assignment(card_id=a.card_id, worker_id=a.worker_id, position=a.position) for a in kept
+        ],
+    )
+    session.add(plan)
+    session.flush()
+    record_event(
+        session,
+        kind="plan.released",
+        entity="plan",
+        entity_id=plan.id,
+        actor=actor,
+        payload={
+            "previous_plan_id": followed.id,
+            "worker": worker.code,
+            "card_ids": sorted(gone),
+        },
+    )
+    return sorted(gone)
 
 
 def invalidate_plan(

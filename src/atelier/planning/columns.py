@@ -39,6 +39,7 @@ class Column:
     worker: str
     cards: list[PlanCard]
     reordered: bool  # mêmes cartes, autre ordre que dans le plan suivi
+    idle: bool = False  # présente, sans lot en cours ni lot suivant (ADR 0056)
 
 
 @dataclass(frozen=True)
@@ -77,9 +78,11 @@ def build_columns(
     *,
     followed: Plan | None = None,
     editable: bool = False,
+    idle: frozenset[str] = frozenset(),
 ) -> PlanColumns:
     """`followed` : plan suivi, pour montrer ce qui change. `editable` : plan proposé, dont les
-    cartes se donnent ; chaque ouvrière présente a alors sa colonne, même vide."""
+    cartes se donnent ; chaque ouvrière présente a alors sa colonne, même vide. `idle` : celles qui
+    n'ont pas de tâche dans le plan suivi ; elles y ont aussi leur colonne."""
     queues, before = _queues(plan), _queues(followed)
     holder_before = {card_id: code for code, queue in before.items() for card_id in queue}
     views = {c.id: c for c in snapshot.cards}
@@ -117,7 +120,7 @@ def build_columns(
         )
 
     columns = []
-    for code in sorted(queues.keys() | (here if editable else set())):
+    for code in sorted(queues.keys() | (here if editable else idle)):
         queue = queues.get(code, [])
         kept = [c for c in queue if holder_before.get(c) == code]
         columns.append(
@@ -125,6 +128,7 @@ def build_columns(
                 code=code,
                 worker=label(workers[code]),
                 cards=[show(card_id, code) for card_id in queue],
+                idle=code in idle,
                 reordered=kept != [c for c in before.get(code, []) if c in kept],
             )
         )

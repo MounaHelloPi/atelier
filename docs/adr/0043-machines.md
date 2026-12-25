@@ -1,6 +1,6 @@
 # ADR 0043 : Table des machines, une panne arrête un travail si aucune autre machine ne le fait
 
-- **Statut :** Accepté
+- **Statut :** Accepté ; partiellement remplacé par 0056 (ouvrière placée, rôle de l'agent)
 - **Date :** 2026-12-23
 - **Complète :** ADR 0026 (un blocage retient les cartes dans le plan)
 - **Remplace en partie :** ADR 0024 et 0026 (« pas de table des machines »)
