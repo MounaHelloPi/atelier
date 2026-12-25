@@ -582,7 +582,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 /* Saisie ouverte : « Valider l'envoi » se cache, sinon les nombres tapés seraient perdus. */
 .defects[open] + form { display: none; }
 .fallback summary { padding: 0.75rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }
-/* L'assistant s'ouvre à droite depuis le menu, sur tout écran ; la page reste utilisable à côté. */
+/* L'assistant s'ouvre à droite par le bouton rond, sur tout écran ; la page reste utilisable à côté. */
 .chat-side { position: fixed; inset: 0 0 0 auto; box-sizing: border-box; width: min(25rem, 100vw); height: 100dvh; margin: 0; padding: 0.75rem 1rem 1rem; border: 0; border-left: 1px solid var(--hairline); background: var(--card); color: var(--ink); overflow-y: auto; }
 .chat-side:popover-open { display: flex; flex-direction: column; box-shadow: var(--shadow); }
 .chat-side-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex: none; margin: 0 0 0.25rem; }
@@ -591,6 +591,11 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .chat-fab { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 10; display: grid; place-items: center; width: 3.75rem; height: 3.75rem; border-radius: 50%; background: var(--accent); color: var(--card); box-shadow: var(--shadow); }
 .chat-fab .icon { width: 1.75rem; height: 1.75rem; }
 .owner:has(.chat-side:popover-open) .chat-fab { display: none; }
+/* Le bouton rond ne cache rien : place libre en bas de page et à droite des barres collées en bas ;
+   sur téléphone, il est au-dessus du menu. */
+.owner:has(.chat-fab) main { padding-bottom: 6.5rem; }
+@media (max-width: 1500px) { .owner:has(.chat-fab):not(:has(.chat-side:popover-open)) :is(.foot, .decision-bar) { padding-right: 5.5rem; } }
+@media (max-width: 760px) { .chat-fab { right: 1rem; bottom: 5.5rem; } }
 .chat-side .chat { flex: 1; min-height: 0; padding: 0; box-shadow: none; }
 .chat-side .chat-scroll { flex: 1 1 auto; max-height: none; }
 @media (max-width: 760px) { .chat-side { width: 100vw; border: 0; } }
