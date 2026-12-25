@@ -819,6 +819,7 @@
   "meter.tool.other": "Outil inconnu",
   "meter.tool.list_articles": "Lire les articles",
   "meter.tool.list_orders": "Lire les commandes",
+  "meter.tool.list_machines": "Lire les machines",
   "meter.tool.list_operations": "Lire les opérations",
   "meter.tool.list_cuts": "Lire les coupes",
   "meter.tool.list_workers": "Lire qui est là",
