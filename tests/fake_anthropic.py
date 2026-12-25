@@ -2,6 +2,9 @@
 
 import copy
 import json
+import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -48,6 +51,22 @@ def reading() -> Response:
     )
 
 
+class FakeStream:
+    """La même réponse, mot par mot."""
+
+    def __init__(self, response: Response) -> None:
+        self.response = response
+
+    @property
+    def text_stream(self) -> Iterator[str]:
+        for block in self.response.content:
+            if block["type"] == "text":
+                yield from re.findall(r"\S+\s*|\s+", block["text"])
+
+    def get_final_message(self) -> Response:
+        return self.response
+
+
 class FakeMessages:
     def __init__(self, script: list[Response | Exception]) -> None:
         self.script = list(script)
@@ -59,6 +78,10 @@ class FakeMessages:
         if isinstance(item, Exception):
             raise item
         return item
+
+    @contextmanager
+    def stream(self, **kwargs: Any) -> Iterator[FakeStream]:
+        yield FakeStream(self.create(**kwargs))
 
     def sent_text(self) -> str:
         return json.dumps(self.calls, default=str, ensure_ascii=False)

@@ -88,6 +88,10 @@
     {% if chat.waiting %}<p class="soft">{{ t("chat.waiting") }}</p>{% endif %}
     </div>
   </div>
+  {# Bulles affichées pendant la réponse par `atelier.js`, puis remplacées par la conversation enregistrée. #}
+  <template id="chat-live">
+    {% for author in ("owner", "agent") %}<p class="bubble from-{{ author }}" aria-live="off"><span class="visually-hidden">{{ t(chat_key("from", author)) }}</span><span data-text></span></p>{% endfor %}
+  </template>
   {% if chat.outage %}
   <div class="alert" role="alert">
     <p><strong>{{ t(chat_key("outage", chat.outage)) }}</strong></p>

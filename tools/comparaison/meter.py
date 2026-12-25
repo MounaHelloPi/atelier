@@ -7,7 +7,8 @@ dans une vraie journée. Ce numéro ajoute la même dizaine de tokens par appel 
 """
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -17,6 +18,17 @@ CACHE_TTL = timedelta(minutes=5)
 class DayStoppedError(Exception):
     """Plafond atteint ou modèle injoignable. L'application ne connaît pas cette erreur : elle la
     laisse passer au lieu de la transformer en mode secours, et la journée s'arrête."""
+
+
+class WholeAnswer:
+    """Réponse déjà complète, lue comme un flux : le relevé compte les tokens, pas l'affichage."""
+
+    def __init__(self, response: Any) -> None:
+        self.response = response
+        self.text_stream: Iterator[str] = iter(())
+
+    def get_final_message(self) -> Any:
+        return self.response
 
 
 class Meter:
@@ -83,3 +95,7 @@ class Meter:
             + call["cache_write_tokens"] * price_write
         ) / 1_000_000
         return response
+
+    @contextmanager
+    def stream(self, **request: Any) -> Iterator[WholeAnswer]:
+        yield WholeAnswer(self.create(**request))

@@ -762,3 +762,11 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Entrée envoie, le bouton devient une flèche, la phrase « N'écrivez aucun nom de personne… » disparaît de l'assistant (demandé par la porteuse du projet). Les protections du code ne changent pas.
 - Maj+Entrée va à la ligne ; la flèche garde le libellé « Envoyer » pour un lecteur d'écran et au survol ; la phrase reste sur l'écran des corrections (**décidé par Claude**).
 - Écran Assistant : conversation élargie (75 rem au lieu de 48) et texte plus petit (14 px au lieu de 16), demandé par la porteuse du projet ; tailles exactes, compteur réduit à 19 rem et panneau de droite inchangé (**décidé par Claude**). Sur téléphone, le champ de saisie reste à 16 px, sinon l'écran zoome.
+
+## 82. L'assistant écrit au fil de l'eau (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : la réponse arrivait en un bloc à la fin. Après : le message envoyé s'affiche tout de suite, puis le texte à mesure que le modèle l'écrit, sur l'écran Assistant et dans le panneau.
+- Le texte en direct est seulement montré. La réponse enregistrée, sa carte et les contrôles du code arrivent à la fin, comme avant ; sans JavaScript, la page marche comme avant.
+- Transport : événements envoyés par le serveur (`GET /assistant/direct`), lus par `EventSource`, sans dépendance nouvelle. Écarté : WebSocket, inutile dans un seul sens ; l'extension SSE de htmx, une dépendance de plus.
+- Une coupure au milieu de la réponse efface le texte commencé, garde le message et donne la cause, avec « Réessayer ». Le SDK ne relance pas seul un appel déjà commencé.
+- Le délai de 60 secondes compte maintenant le silence du modèle, pas toute la réponse.
+- Pas d'eval réelle à refaire pour ce changement : consigne, outils et réglages envoyés au modèle sont les mêmes.
