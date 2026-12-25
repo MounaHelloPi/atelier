@@ -149,6 +149,15 @@ if (assistant?.showPopover) {
   if (wide && sessionStorage.getItem(memory.key) === memory.open) assistant.showPopover();
 }
 
+// Zone de saisie de l'assistant : Entrée envoie, Maj+Entrée va à la ligne. Le clic sur le bouton garde
+// ses protections : rien ne part si le message est vide ou si une réponse est en cours.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+  if (!event.target.matches?.(".chat-compose textarea")) return;
+  event.preventDefault();
+  event.target.form.querySelector(".chat-send").click();
+});
+
 // Compteur de l'assistant : relu chaque seconde pendant que l'agent répond. L'en-tête dit au serveur
 // que ce n'est pas une action de la propriétaire : la session n'en est pas prolongée.
 let metering = null;
