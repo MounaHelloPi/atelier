@@ -720,3 +720,7 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - « Préparer une commande sans la lancer » (écran Commandes) ne propose que les couleurs et tailles déjà fabriquées ; une nouvelle passe par « Nouvelle commande », qui lance la commande.
 - « La journée est prête » s'affiche seulement s'il ne reste ni travail sans ouvrière ni décision. Sinon, l'écran dit ce qui reste.
 - À l'écran, « ordre » devient « commande » et « SKU » devient « couleur et taille ». Les messages que l'assistant lit aussi (refus d'une proposition, effets d'un changement, alerte de délai) ne changent pas : les modifier demanderait une eval réelle.
+
+## 79. Textes relus sans redémarrer (25 décembre 2026, **décidé par Claude**)
+- Le catalogue `fr.json` est relu dès que sa date de modification change, comme les gabarits. Avant, `uvicorn --reload`, qui ne surveille que les `.py`, gardait les anciens textes : un écran qui utilisait un nouveau texte renvoyait une erreur 500 jusqu'au redémarrage. Coût mesuré : environ 0,02 ms par texte.
+- Écarté : `--reload-include "*.json"`, qui demande la dépendance `watchfiles` et que chacun pense à l'option.
