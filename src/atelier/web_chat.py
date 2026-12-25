@@ -16,7 +16,15 @@ from sqlalchemy.orm import Session
 
 from atelier.chat.agent import CHAT_TOOLS, ChatTurn, run_chat
 from atelier.chat.changes import StaleChangesError
-from atelier.chat.meter import LiveMeter, Meter, last_meter, meter_on, tokens_today
+from atelier.chat.meter import (
+    LiveMeter,
+    Meter,
+    PastTurn,
+    last_meter,
+    meter_history,
+    meter_on,
+    tokens_today,
+)
 from atelier.chat.plans import plan_without_agent, post_decision, post_error
 from atelier.chat.service import (
     MAX_TEXT,
@@ -36,6 +44,7 @@ from atelier.chat.service import (
     undo_card,
 )
 from atelier.chat.tools import CardRefusedError, ChatToolbox
+from atelier.clock import to_local
 from atelier.config import Settings
 from atelier.models import ChatCard, ChatCardKind, ProductionOrder, Shipment
 from atelier.planning.agent import AgentClient
@@ -85,15 +94,21 @@ def register(
                 return None
             return live.now or last_meter(session, clock())
 
+    def chat_meter_history() -> list[PastTurn]:
+        with factory() as session:
+            return meter_history(session) if meter_on(session) else []
+
     # Appelées par les gabarits : le chat est sur tous les écrans de la propriétaire.
     templates.env.globals["chat_view"] = chat_view
     templates.env.globals["chat_outage"] = chat_outage
     templates.env.globals["chat_meter"] = chat_meter
+    templates.env.globals["chat_meter_history"] = chat_meter_history
     # Un nom d'outil inventé par le modèle est montré tel quel, sous un libellé général.
     templates.env.globals["tool_key"] = lambda name: (
         f"meter.tool.{name if name in TOOL_NAMES else 'other'}"
     )
     # Milliers séparés par une espace fine insécable.
+    templates.env.filters["hour"] = lambda at: to_local(at).strftime("%H:%M")
     templates.env.filters["thousands"] = lambda n: f"{n:,}".replace(",", "\u202f")
     templates.env.globals["chat_max_text"] = MAX_TEXT
     templates.env.globals["screen_of"] = screen_of
@@ -118,6 +133,7 @@ def register(
             "chat_error": (error.key, getattr(error, "params", {})) if error else None,
             "chat_text": text,
             "chat_focus": True,
+            "chat_oob": htmx,
         }
         name = "_chat.html" if htmx else "chat.html"
         headers = {"HX-Refresh": "true"} if htmx and refresh else None

@@ -96,10 +96,11 @@
   {% if chat.outage or chat.waiting %}{% call chat_form("/chat/reessayer") %}<button type="submit" class="quiet">{{ t("chat.retry") }}</button>{% endcall %}{% endif %}
   {% if chat_error %}<p role="alert" class="error">{{ t(chat_error[0], **chat_error[1]) }}</p>{% endif %}
   <p class="chat-thinking soft" aria-live="polite">{{ t("chat.thinking") }}</p>
-  {% include "_chat_meter.html" %}
+  {% if screen != "/assistant" %}{% include "_chat_meter.html" %}{% endif %}
   {% call chat_form("/chat", "chat-compose") %}
   <label><span class="soft">{{ t("chat.message") }}</span> <textarea name="text" rows="2" required maxlength="{{ chat_max_text }}" aria-describedby="chat-reminder"{% if chat_focus %} autofocus{% endif %}>{{ chat_text }}</textarea></label>
   <p id="chat-reminder" class="soft chat-reminder">{{ t("incident.reminder") }}</p>
   <button type="submit">{{ t("chat.send") }}</button>
   {% endcall %}
 </section>
+{% if chat_oob and screen == "/assistant" %}{% set meter_oob = True %}{% include "_meter_aside.html" %}{% endif %}

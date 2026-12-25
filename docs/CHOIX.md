@@ -724,3 +724,6 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 ## 79. Textes relus sans redémarrer (25 décembre 2026, **décidé par Claude**)
 - Le catalogue `fr.json` est relu dès que sa date de modification change, comme les gabarits. Avant, `uvicorn --reload`, qui ne surveille que les `.py`, gardait les anciens textes : un écran qui utilisait un nouveau texte renvoyait une erreur 500 jusqu'au redémarrage. Coût mesuré : environ 0,02 ms par texte.
 - Écarté : `--reload-include "*.json"`, qui demande la dépendance `watchfiles` et que chacun pense à l'option.
+
+## 80. Écran Assistant : compteur à droite (25 décembre 2026, **décidé par Claude**)
+- Écran Assistant : la conversation au milieu, le compteur et les 10 dernières demandes (heure, tokens lus et écrits, nombre d'outils) dans une colonne à droite, seulement si le compteur est affiché. Sur les autres écrans, le compteur reste sous la conversation. Sous 1 100 px, la colonne passe sous la conversation. (décidé par Claude)

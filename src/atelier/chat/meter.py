@@ -101,6 +101,27 @@ def last_meter(session: Session, at: datetime) -> Meter:
     )
 
 
+@dataclass(frozen=True)
+class PastTurn:
+    at: datetime
+    read: int
+    written: int
+    tools: int
+
+
+def meter_history(session: Session, limit: int = 10) -> list[PastTurn]:
+    """Les dernières demandes, la plus récente d'abord, lues au journal."""
+    events = session.scalars(
+        select(Event).filter_by(kind=TURN).order_by(Event.id.desc()).limit(limit)
+    )
+    past = []
+    for e in events:
+        p = e.payload
+        read = p["input_tokens"] + p.get("cache_read_tokens", 0) + p.get("cache_write_tokens", 0)
+        past.append(PastTurn(e.at, read, p["output_tokens"], len(p.get("tools", ()))))
+    return past
+
+
 def meter_on(session: Session) -> bool:
     """Affiché, sauf si la propriétaire l'a coupé dans « Paramètres »."""
     chosen = session.get(Setting, KEY)

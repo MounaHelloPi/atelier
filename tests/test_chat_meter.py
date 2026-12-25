@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from atelier.chat.agent import CHAT_TOOLS
 from atelier.chat.meter import last_meter, tokens_today
-from atelier.clock import simulate
+from atelier.clock import simulate, to_local
 from atelier.i18n import load_catalog, translate
 from atelier.models import Event
 from tests.fake_anthropic import Response, Usage, connection_error, tool_use
@@ -122,3 +122,27 @@ def test_every_tool_has_a_name(client: TestClient, script: Script) -> None:
 @pytest.mark.parametrize("path", ["/pointage", "/grand-ecran"])
 def test_no_meter_on_kiosk_screens(client: TestClient, path: str) -> None:
     assert "chat-meter" not in client.get(path).text
+
+
+def test_assistant_screen_shows_meter_and_history_on_the_right(
+    client: TestClient, script: Script
+) -> None:
+    _ask(client, script)
+    page = client.get("/assistant").text
+    aside = page[page.index('id="meter-aside"') :]
+    assert page.count('id="chat-meter"') == 1  # dans la colonne, pas sous la conversation
+    assert 'id="chat-meter"' in aside
+    assert translate("fr", "meter.history") in aside
+    assert to_local(NOW).strftime("%H:%M") in aside
+    client.post("/parametres/compteur", content="compteur=non", headers=FORM)
+    page = client.get("/assistant").text
+    assert "chat-meter" not in page
+    assert translate("fr", "meter.history") not in page
+
+
+def test_chat_reply_refreshes_the_history(client: TestClient, script: Script) -> None:
+    script.next = [say("Bonjour")]
+    answer = client.post(
+        "/chat", content="screen=/assistant&text=Bonjour", headers={**FORM, "HX-Request": "true"}
+    )
+    assert 'id="meter-aside" class="meter-aside" hx-swap-oob="true"' in answer.text
