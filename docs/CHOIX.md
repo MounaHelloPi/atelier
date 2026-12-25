@@ -778,3 +778,7 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Une coupure au milieu de la réponse efface le texte commencé, garde le message et donne la cause, avec « Réessayer ». Le SDK ne relance pas seul un appel déjà commencé.
 - Le délai de 60 secondes compte maintenant le silence du modèle, pas toute la réponse.
 - Pas d'eval réelle à refaire pour ce changement : consigne, outils et réglages envoyés au modèle sont les mêmes.
+
+## 83. Historique de l'assistant : outils cliquables (25 décembre 2026, demandé par la porteuse du projet)
+- Une demande qui a appelé des outils s'ouvre sur leur liste ; chaque outil s'ouvre sur ce qui a été demandé et ce qui a été répondu, avec « refusé » si le code a dit non. Une demande sans outil ne s'ouvre pas et n'a pas l'air cliquable.
+- Tout vient de la transcription déjà gardée au journal : ni migration, ni nouvelle donnée, et les anciennes demandes s'ouvrent aussi (**décidé par Claude**).

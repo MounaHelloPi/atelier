@@ -4,9 +4,11 @@ Pendant une réponse, la boucle d'outils donne ses chiffres après chaque appel 
 restent en mémoire, le temps de la réponse. Ensuite, tout se lit dans le journal (`chat.turn`).
 """
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -102,11 +104,55 @@ def last_meter(session: Session, at: datetime) -> Meter:
 
 
 @dataclass(frozen=True)
+class ToolCall:
+    name: str
+    asked: str = ""  # vide : l'outil a été appelé sans précision
+    answered: str = ""  # vide : la réponse n'est pas au journal
+    refused: bool = False
+
+
+@dataclass(frozen=True)
 class PastTurn:
     at: datetime
     read: int
     written: int
-    tools: int
+    tools: tuple[ToolCall, ...]
+
+
+def _readable(text: str) -> str:
+    """Du JSON mis à la ligne ; une phrase reste telle quelle."""
+    try:
+        return json.dumps(json.loads(text), ensure_ascii=False, indent=2)
+    except ValueError:
+        return text
+
+
+def _tool_calls(payload: dict[str, Any]) -> tuple[ToolCall, ...]:
+    """Appels d'une demande, dans l'ordre, avec leur réponse. La conversation d'avant n'est gardée
+    qu'en texte : tous les blocs d'outils de la transcription sont donc de cette demande."""
+    blocks = [
+        block
+        for message in payload.get("transcript", ())
+        if isinstance(message["content"], list)
+        for block in message["content"]
+    ]
+    results = {b["tool_use_id"]: b for b in blocks if b.get("type") == "tool_result"}
+    calls = []
+    for block in blocks:
+        if block.get("type") != "tool_use":
+            continue
+        result = results.get(block["id"], {})
+        asked = block.get("input")
+        calls.append(
+            ToolCall(
+                name=block["name"],
+                asked=json.dumps(asked, ensure_ascii=False, indent=2) if asked else "",
+                answered=_readable(result.get("content", "")),
+                refused=result.get("is_error", False),
+            )
+        )
+    # Anciennes demandes sans transcription : les noms seulement.
+    return tuple(calls) or tuple(ToolCall(name) for name in payload.get("tools", ()))
 
 
 def meter_history(session: Session, limit: int = 10) -> list[PastTurn]:
@@ -118,7 +164,7 @@ def meter_history(session: Session, limit: int = 10) -> list[PastTurn]:
     for e in events:
         p = e.payload
         read = p["input_tokens"] + p.get("cache_read_tokens", 0) + p.get("cache_write_tokens", 0)
-        past.append(PastTurn(e.at, read, p["output_tokens"], len(p.get("tools", ()))))
+        past.append(PastTurn(e.at, read, p["output_tokens"], _tool_calls(p)))
     return past
 
 

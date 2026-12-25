@@ -1,10 +1,18 @@
 {# Écran Assistant : le compteur et les dernières demandes, à droite (mode démo, ADR 0049). #}
+{% macro row(turn) %}<span>{{ turn.at|hour }}</span><span>{{ t("meter.read_written", read=turn.read|thousands, written=turn.written|thousands) }}</span><span class="tools-count">{{ t("meter.history_tool" if turn.tools|length == 1 else "meter.history_tools", count=turn.tools|length) }}</span>{% endmacro %}
 {% set history = chat_meter_history() %}
 <aside id="meter-aside" class="meter-aside"{% if meter_oob %} hx-swap-oob="true"{% endif %} aria-label="{{ t("meter.title") }}">
 {% if chat_meter() %}
   <h2>{{ t("meter.title") }}</h2>
   {% include "_chat_meter.html" %}
   {% if history %}<h3>{{ t("meter.history") }}</h3>
-  <ol class="meter-history">{% for turn in history %}<li><span>{{ turn.at|hour }}</span><span>{{ t("meter.read_written", read=turn.read|thousands, written=turn.written|thousands) }}</span><span class="soft">{{ t("meter.history_tools", count=turn.tools) }}</span></li>{% endfor %}</ol>{% endif %}
+  <ol class="meter-history">{% for turn in history %}<li>
+    {% if turn.tools %}<details><summary>{{ row(turn) }}</summary>
+    <ol>{% for call in turn.tools %}<li><details><summary>{{ t(tool_key(call.name)) }} <code>{{ call.name }}</code>{% if call.refused %} <span class="soft">{{ t("meter.call.refused") }}</span>{% endif %}</summary>
+      <p>{{ t("meter.call.asked") }}</p>{% if call.asked %}<pre tabindex="0">{{ call.asked }}</pre>{% else %}<p class="soft">{{ t("meter.call.nothing_asked") }}</p>{% endif %}
+      <p>{{ t("meter.call.answered") }}</p>{% if call.answered %}<pre tabindex="0">{{ call.answered }}</pre>{% else %}<p class="soft">{{ t("meter.call.no_answer") }}</p>{% endif %}
+    </details></li>{% endfor %}</ol></details>
+    {% else %}<div class="turn">{{ row(turn) }}</div>{% endif %}
+  </li>{% endfor %}</ol>{% endif %}
 {% endif %}
 </aside>
