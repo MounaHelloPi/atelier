@@ -68,6 +68,19 @@ def test_screens_are_reachable_and_translated(client: TestClient) -> None:
         assert translate("fr", key) in response.text
 
 
+def test_add_a_step_button_feeds_the_list_of_steps(client: TestClient) -> None:
+    """Le script pose une ligne par clic ; sans lui, les lignes vides s'envoient quand même."""
+    _setup_article_with_sheet(client)
+    page = client.get("/articles/1/fiche").text
+    listed, spare = page.split('data-adds-to="sheet-steps"')
+    assert 'id="sheet-steps"' in listed
+    assert spare.split("</details>")[0].count('name="operation_id"') >= 1
+
+    body = "instructions=&operation_id=1&minutes=5&operation_id=2&minutes=2&operation_id=&minutes="
+    assert client.post("/articles/1/fiche", content=body, headers=FORM).status_code == 303
+    assert client.get("/articles/1/fiche").text.split("<details")[0].count(" selected") == 2
+
+
 def test_full_entry_then_launch_freezes_copy(client: TestClient) -> None:
     _setup_article_with_sheet(client)
     page = client.get("/articles/1/fiche").text

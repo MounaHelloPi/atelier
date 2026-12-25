@@ -796,3 +796,7 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 ## 86. Tests plus rapides sur GitHub (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0059)
 - Avant : tous les tests l'un après l'autre à chaque PR, environ 11 minutes, même pour un guide. Après : une PR qui ne touche que la documentation ou l'hébergement ne lance que les tests qui lisent ces fichiers ; une PR de code lance tout, en parallèle.
 - Un fichier que la liste ne connaît pas compte comme du code. Sur `master`, tout passe toujours, car c'est cette version qui part en ligne.
+
+## 87. « Ajouter une étape » : une ligne par clic (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : le bouton ouvrait cinq lignes vides d'un coup. Après : chaque clic pose une seule ligne à la suite des étapes, sans limite. Une ligne laissée sur « Aucune étape » n'est pas enregistrée, comme avant.
+- Sans JavaScript, les cinq lignes s'ouvrent encore ensemble (ADR 0027). Le premier formulaire d'un nouvel article n'a pas ce défaut : une ligne par travail, et une seule pour « Un autre travail ».

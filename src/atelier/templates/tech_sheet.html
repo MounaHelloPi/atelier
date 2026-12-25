@@ -18,8 +18,9 @@
 {% include "_error.html" %}
 <form method="post" action="/articles/{{ article.id }}/fiche" class="ask-form">
   <div><h2>{{ t("sheet.steps") }}</h2><p class="soft">{{ t("sheet.help") }}</p></div>
-  <div class="row">{% for s in steps %}{{ step(loop.index, s.operation_id, s.estimated_seconds_per_piece|minutes) }}{% endfor %}</div>
-  <details class="fallback">
+  <div class="row" id="sheet-steps">{% for s in steps %}{{ step(loop.index, s.operation_id, s.estimated_seconds_per_piece|minutes) }}{% endfor %}</div>
+  {# Un clic, une étape (`atelier.js`). Sans JavaScript, toutes les lignes vides s'ouvrent d'un coup. #}
+  <details class="fallback" data-adds-to="sheet-steps">
     <summary>{{ t("sheet.add_steps") }}</summary>
     {% for n in range(empty_rows) %}{{ step(steps|length + n + 1, none, "") }}{% endfor %}
   </details>
