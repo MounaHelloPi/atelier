@@ -25,12 +25,14 @@ from atelier.models import (
 )
 from atelier.orders import StepInput, create_order, launch_order, save_tech_sheet
 from atelier.planning import service
-from atelier.planning.planner import build_plan
+from atelier.planning.columns import Column
+from atelier.planning.planner import WORKDAY_MINUTES, build_plan, card_minutes
 from atelier.planning.rules import parse_rules
 from atelier.planning.schemas import PlannedCard, PlanProposal, Snapshot
-from atelier.planning.service import replay_decision, set_skills
+from atelier.planning.service import build_snapshot, replay_decision, set_skills
 from atelier.punching import create_worker, punch
 from atelier.shop import FakeShop
+from atelier.web_forms import duration_text
 from atelier.web_plan import default_agent_client
 from tests.database import database_url
 from tests.fake_anthropic import FakeClient, Response
@@ -473,7 +475,8 @@ def test_absent_worker_is_never_offered(client: TestClient) -> None:
 
 
 def test_columns_show_nothing_to_compare_workers() -> None:
-    """Liste blanche : ajouter un total, une durée ou une charge casse ce test (ADR 0024)."""
+    """Liste blanche : seul le temps estimé, le même pour toutes, se montre (ADR 0061). Un temps
+    réel, un retard ou une note par ouvrière casse ce test (ADR 0024)."""
     from dataclasses import fields
 
     from atelier.planning.columns import Column, PlanCard
@@ -486,6 +489,7 @@ def test_columns_show_nothing_to_compare_workers() -> None:
         "reordered",
         "idle",
         "machines",
+        "minutes",
     }
     assert {f.name for f in fields(PlanCard)} == {
         "id",
@@ -496,6 +500,7 @@ def test_columns_show_nothing_to_compare_workers() -> None:
         "rework",
         "sku",
         "quantity",
+        "minutes",
         "urgent",
         "in_progress",
         "done",
@@ -505,6 +510,28 @@ def test_columns_show_nothing_to_compare_workers() -> None:
         "can",
         "then",
     }
+
+
+def test_plan_shows_the_planned_time_and_says_when_it_is_too_long(client: TestClient) -> None:
+    cards = _cards(client)
+    _propose(client, (cards["ASM"], "A1", 0), (cards["FIN"], "A1", 1))
+    with client.app.state.session_factory() as s:  # type: ignore[attr-defined]
+        views = {c.id: c for c in build_snapshot(s, T0, min_batches=5).cards}
+    total = sum(card_minutes(views[cards[k]]) for k in ("ASM", "FIN"))
+    column = _column(client.get("/plan").text, "A1")
+    assert f"Prévu : {duration_text(total)}" in column
+    assert f"Environ {duration_text(card_minutes(views[cards['ASM']]))}" in column
+    over = {
+        m: Column("A1", "A1", [], False, minutes=m).over_a_day
+        for m in (WORKDAY_MINUTES, WORKDAY_MINUTES + 1)
+    }
+    assert WORKDAY_MINUTES == 450 and list(over.values()) == [False, True]
+    assert "Prévu" not in client.get("/grand-ecran").text
+
+
+@pytest.mark.parametrize(("minutes", "text"), [(45, "45 min"), (120, "2 h"), (450, "7 h 30")])
+def test_duration_reads_like_a_clock(minutes: int, text: str) -> None:
+    assert duration_text(minutes) == text
 
 
 def test_lot_goes_back_without_a_worker_then_is_shared_out(client: TestClient) -> None:

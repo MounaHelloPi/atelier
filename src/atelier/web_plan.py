@@ -58,7 +58,7 @@ from atelier.planning.service import (
 )
 from atelier.planning.stations import competent
 from atelier.planning.wishes import why_same, wish_lines
-from atelier.web_forms import field, read_form, rows
+from atelier.web_forms import duration_text, field, read_form, rows
 from atelier.web_orders import OWNER
 
 
@@ -165,6 +165,7 @@ def register(
     clock: Callable[[], datetime],
 ) -> None:
     factory: Callable[[], Session] = app.state.session_factory
+    templates.env.filters["duration"] = duration_text
     templates.env.globals["violation_key"] = lambda v: (
         f"plan.violation.{v['code'] if isinstance(v, dict) else v.code}"
     )

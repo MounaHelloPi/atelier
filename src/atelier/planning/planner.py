@@ -40,6 +40,8 @@ from atelier.planning.stations import Stations, competent, knows, work_of
 
 # La coupe n'a pas de temps estimé dans la fiche : valeur commune, écrite à un seul endroit.
 CUT_MINUTES_PER_PIECE = 2
+# Une journée de travail, pauses déduites : 7 h 30 (décision du 25 décembre 2026, ADR 0061).
+WORKDAY_MINUTES = 450
 
 Lot = tuple[int, str, int | None]
 

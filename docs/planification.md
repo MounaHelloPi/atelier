@@ -61,6 +61,7 @@ Demande de la porteuse du projet (25 décembre 2026, ADR 0056), plan validé le 
 - ☑ **8.22 Réponse de l'assistant au fil de l'eau** (demande du 25 décembre 2026). *Critères :* le texte s'affiche pendant que le modèle l'écrit, écran et panneau ; compteur, outils et cartes inchangés ; une coupure garde le message.
 - ☑ **8.23 Tous les écrans dans le menu** (ADR 0058, demande du 25 décembre 2026). *Critères :* ni page ni entrée « Plus » ; chaque écran à un clic sur ordinateur ; « Planifier » et « Plan du jour » séparés ; même liste sur téléphone.
 - ☑ **8.24 Le plan partage les machines** (ADR 0060, demande du 25 décembre 2026, remplace la règle de la 8.20). *Critères :* l'habitude de l'écran « Machines » est la valeur par défaut ; une machine à une seule ouvrière par plan ; une assembleuse sans machine prend celle de `C01`, qui fait une finition ; la machine du jour se voit et se change sur le plan sans toucher à l'habitude ; une panne ne retire que le travail de cette machine.
+- ☑ **8.25 Temps prévu par ouvrière** (ADR 0061, demande du 25 décembre 2026). *Critères :* temps estimé sur chaque lot, total par ouvrière, « Plus d'une journée » au-delà de 7 h 30 ; pour la propriétaire seule.
 
 ## Auto-apprentissage : retiré (ADR 0053)
 Tâches A.1 à A.3, lancées le 21 décembre 2026 et retirées par la porteuse du projet le 24 décembre 2026, avant tout essai réel.

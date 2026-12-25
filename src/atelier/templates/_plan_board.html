@@ -4,6 +4,7 @@
 {% macro inside(c) %}{{ garment(garment_of(c.article)) }}<span><b>{{ c.operation or t("plan.cutting") }}{% if c.rework %} {{ t("punch.rework") }}{% endif %}</b>{% if c.urgent %} <strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}
   <small>{{ t("plan.card.lot" if c.batch else "plan.card.order", article=c.article, order=c.order, batch=c.batch) }}</small>{% if c.sku %}
   <small>{{ c.sku|variant }}</small>{% endif %}
+  {% if c.minutes %}<small>{{ t("plan.card.time", time=c.minutes|duration) }}</small>{% endif %}
   {% if c.then %}<small>{{ t("plan.card.then", operations=c.then|join(", ")) }}</small>{% endif %}
   {% if c.done %}<small class="note">{{ t("plan.card.done") }}</small>{% elif c.in_progress %}<small class="note">{{ t("plan.card.in_progress") }}</small>{% endif %}
   {% if c.moved_from %}<small class="note plan-change">{{ t("plan.card.moved", worker=c.moved_from) }}</small>{% elif c.is_new %}<small class="note plan-change">{{ t("plan.card.new") }}</small>{% endif %}
@@ -31,6 +32,7 @@
   <section class="who plan-column" aria-label="{{ column.worker }}"{% if plan_id %} data-drop="{{ column.code }}" data-ranked{% endif %}>
     <h3><span class="ini" aria-hidden="true">{{ column.worker[:1] }}</span>{{ column.worker }}</h3>
     {% if column.machines %}<p class="soft">{{ column.machines|join(", ") }}</p>{% endif %}
+    {% if column.minutes %}<p>{{ t("plan.total", time=column.minutes|duration) }}{% if column.over_a_day %} <strong class="tag">{{ t("plan.over_a_day") }}</strong>{% endif %}</p>{% endif %}
     {% if column.idle %}<p><strong class="tag">{{ t("worker.no_task") }}</strong></p>{% endif %}
     {% if column.reordered %}<p class="plan-change">{{ t("plan.card.reordered") }}</p>{% endif %}
     {{ jobs(open[:shown_jobs]) }}
