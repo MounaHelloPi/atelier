@@ -10,6 +10,12 @@ class _Frozen(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+class MachineView(_Frozen):
+    """Machine où une ouvrière est placée (ADR 0056) : seul son travail compte pour le plan."""
+
+    operation: str | None  # None : la coupe
+
+
 class WorkerView(_Frozen):
     code: str
     # Présente et pas sortie (tâche 2.2) : seule une ouvrière présente peut être affectée.
@@ -19,6 +25,7 @@ class WorkerView(_Frozen):
     current_card_id: int | None = None
     # Sortie en cours (sans motif) : absente pour le plan, mais elle peut revenir dans la journée.
     out: bool = False
+    machine: MachineView | None = None
 
 
 class NextStep(_Frozen):
@@ -121,6 +128,7 @@ ViolationCode = Literal[
     "unknown_worker",
     "absent",
     "skill",
+    "machine",
     "operation_order",
     "duplicate",
     "forgotten",

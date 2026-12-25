@@ -10,9 +10,13 @@ elle-même non affectée, ou si la propriétaire l'a déclarée bloquée (ADR 00
 ou laissée en attente (`held`, ADR 0042). Une carte
 bloquée n'est jamais affectée, sauf si une ouvrière présente l'a déjà en cours. Une retouche
 demande la compétence de son opération et ne suit aucune étape (ADR 0029).
+
+Machines (ADR 0056) : une ouvrière placée ne fait que le travail de sa machine, et ce travail ne va
+qu'aux ouvrières présentes qui y sont placées. Son lot en cours ou en pause lui reste.
 """
 
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 
 from atelier.planning.schemas import CardView, PlanProposal, Snapshot, Violation, WorkerView
 
@@ -21,6 +25,31 @@ def competent(worker: WorkerView, card: CardView) -> bool:
     if card.kind == "cutting":
         return worker.can_cut
     return card.operation is not None and card.operation in worker.operations
+
+
+class Duties:
+    """Qui peut prendre quel travail : ce qu'elle sait faire, et les machines."""
+
+    def __init__(self, workers: Iterable[WorkerView]) -> None:
+        # Une ouvrière absente ne réserve rien : sinon son travail s'arrêterait pour toutes.
+        self._taken = {w.machine.operation for w in workers if w.present and w.machine}
+
+    def allowed(self, worker: WorkerView, operation: str | None) -> bool:
+        """Les machines lui laissent ce travail ; `None` est la coupe."""
+        if worker.machine is None:
+            return operation not in self._taken
+        return worker.machine.operation == operation
+
+    def can_take(self, worker: WorkerView, card: CardView) -> bool:
+        operation = None if card.kind == "cutting" else card.operation
+        return competent(worker, card) and self.allowed(worker, operation)
+
+
+def keeps(worker: WorkerView, card: CardView) -> bool:
+    """Travail qu'elle a déjà commencé : il lui reste, quelle que soit sa machine."""
+    return worker.current_card_id == card.id or (
+        card.status == "paused" and card.held_by == worker.code
+    )
 
 
 def _previous_step(cards: dict[int, CardView], card: CardView) -> CardView | None:
@@ -42,6 +71,7 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
     cards = {c.id: c for c in snapshot.cards}
     workers = {w.code: w for w in snapshot.workers}
     violations: list[Violation] = []
+    duties = Duties(snapshot.workers)
     running = {w.current_card_id for w in snapshot.workers if w.present}
     held_back = {c.id for c in snapshot.cards if c.blocked and c.id not in running}
 
@@ -71,6 +101,8 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
             add("absent", card.id, worker.code)
         if not competent(worker, card):
             add("skill", card.id, worker.code)
+        elif not (keeps(worker, card) or duties.can_take(worker, card)):
+            add("machine", card.id, worker.code)
         if card.id in held_back:
             add("blocked", card.id, worker.code)
     for code, positions in queues.items():
@@ -130,7 +162,7 @@ def verify(snapshot: Snapshot, proposal: PlanProposal) -> list[Violation]:
         if a is None:
             if card.status == "paused" and card.id not in held_back:
                 continue  # traité plus haut (ADR 0019)
-            nobody = not any(w.present and competent(w, card) for w in workers.values())
+            nobody = not any(w.present and duties.can_take(w, card) for w in workers.values())
             waiting = previous is not None and previous.id not in assigned
             allowed = nobody or waiting or card.id in held_back or card.id in put_aside
             if card.id not in unassigned_ids or not allowed:

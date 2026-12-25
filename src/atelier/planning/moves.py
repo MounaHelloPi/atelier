@@ -14,7 +14,7 @@ from atelier.planning.schemas import (
     UnassignedCard,
     Wishes,
 )
-from atelier.planning.verifier import competent
+from atelier.planning.verifier import Duties, competent, keeps
 
 
 class Board:
@@ -23,6 +23,7 @@ class Board:
     def __init__(self, snapshot: Snapshot, proposal: PlanProposal) -> None:
         self.snapshot = snapshot
         self.alerts = proposal.alerts
+        self.duties = Duties(snapshot.workers)
         self.cards = {c.id: c for c in snapshot.cards}
         self.queues: dict[str, list[int]] = {}
         for a in sorted(proposal.assignments, key=lambda a: a.position):
@@ -32,8 +33,8 @@ class Board:
         self._put_started_work_first()
 
     def _drop_impossible(self) -> None:
-        """Une ouvrière partie, un savoir-faire retiré ou un blocage : la carte et la suite de son
-        lot redeviennent « Sans ouvrière »."""
+        """Une ouvrière partie, un savoir-faire retiré, une autre machine ou un blocage : la carte
+        et la suite de son lot redeviennent « Sans ouvrière »."""
         workers = {w.code: w for w in self.snapshot.workers}
         for code, queue in list(self.queues.items()):
             worker = workers.get(code)
@@ -41,7 +42,8 @@ class Board:
                 card = self.cards[card_id]
                 if worker is not None and worker.current_card_id == card_id and worker.present:
                     continue
-                able = worker is not None and worker.present and competent(worker, card)
+                able = worker is not None and worker.present
+                able = able and (keeps(worker, card) or self.duties.can_take(worker, card))
                 if not able or card.blocked is not None:
                     self.put_aside(card_id)
 
@@ -123,6 +125,8 @@ class Board:
                 reason = translate(locale, "plan.reason.blocked", cause=cause)
             elif not any(competent(w, card) for w in present):
                 reason = translate(locale, "plan.reason.nobody")
+            elif not any(self.duties.can_take(w, card) for w in present):
+                reason = translate(locale, "plan.reason.machines")
             elif self.before(card) not in assigned | {None}:
                 reason = translate(locale, "plan.reason.waiting")
             else:
@@ -164,7 +168,7 @@ def fill(board: Board, rules: Rules, wishes: Wishes = NO_WISH) -> None:
         ready = board.before(card) in assigned | {None}
         if card.id in assigned or card.blocked or board.snapshot.set_aside(card) or not ready:
             continue
-        able = wishes.allowed([w.code for w in present if competent(w, card)])
+        able = wishes.allowed([w.code for w in present if board.duties.can_take(w, card)])
         if able:
             code = min(able, key=lambda c: (busy[c], c))
             board.give(card.id, code)

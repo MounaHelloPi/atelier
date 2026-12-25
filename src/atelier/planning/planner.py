@@ -13,6 +13,9 @@ propriétaire, avant l'ordre des règles ; les autres attendent, sauf celles dé
 Demandes faites en refusant un plan (ADR 0050) : une commande d'abord, une ouvrière à soulager, un
 lot gardé par la même (sauf si la carte finirait alors après l'échéance ; elle va dans ce cas à
 celle qui la finit le plus tôt). Sans elles, le même atelier redonnerait le plan refusé.
+
+Machines (ADR 0056) : une ouvrière placée ne reçoit que le travail de sa machine, et ce travail ne
+va qu'à celles qui y sont placées (`Duties`, la même règle que le vérificateur).
 """
 
 import math
@@ -30,7 +33,7 @@ from atelier.planning.schemas import (
     UnassignedCard,
     Wishes,
 )
-from atelier.planning.verifier import competent
+from atelier.planning.verifier import Duties, competent
 
 # La coupe n'a pas de temps estimé dans la fiche : valeur commune, écrite à un seul endroit.
 CUT_MINUTES_PER_PIECE = 2
@@ -49,6 +52,7 @@ def build_plan(
 ) -> PlanProposal:
     asked = {order_id: place for place, order_id in enumerate(wishes.first_orders)}
     present = [w for w in snapshot.workers if w.present]
+    duties = Duties(present)
     runner = {w.current_card_id: w.code for w in present if w.current_card_id is not None}
     busy = {w.code: 0 for w in present}  # minutes avant d'être libre, attentes comprises
     queue = {w.code: 0 for w in present}
@@ -95,7 +99,7 @@ def build_plan(
         """Ouvrière qui peut commencer la carte le plus tôt, puis la moins occupée ; et quand."""
         batch = card.kind == "batch"
         after = lot_ready.get(lot_of(card), 0) if batch else 0
-        able = wishes.allowed([w.code for w in present if competent(w, card)])
+        able = wishes.allowed([w.code for w in present if duties.can_take(w, card)])
         worker = kept_by(card)
         if worker is None and able:
             worker = min(able, key=lambda code: (max(busy[code], after), busy[code], code))
@@ -124,7 +128,7 @@ def build_plan(
         left.remove(card)
         lot = lot_of(card)
         is_batch = card.kind == "batch"
-        able = [w.code for w in present if competent(w, card)]
+        able = [w.code for w in present if duties.can_take(w, card)]
         blocked = card.blocked is not None and card.id not in runner
         waiting = is_batch and lot in stuck
         worker, start = choose(card)
@@ -139,6 +143,8 @@ def build_plan(
                 reason = translate(locale, "plan.reason.not_chosen")
             elif waiting and able:
                 reason = translate(locale, "plan.reason.waiting")
+            elif any(competent(w, card) for w in present):
+                reason = translate(locale, "plan.reason.machines")
             else:
                 reason = translate(locale, "plan.reason.nobody")
             if is_batch:
@@ -166,9 +172,10 @@ def _delay_alerts(snapshot: Snapshot, ends: dict[int, int], locale: str) -> list
     nuit : les horaires de l'atelier ne sont pas connus, l'alerte ne se trompe donc que par
     défaut. Une carte sans ouvrière est déjà signalée avec sa raison."""
     able: dict[str, int] = {}
+    duties = Duties(snapshot.workers)
     for worker in snapshot.workers:
         if worker.present:
-            for operation in worker.operations:
+            for operation in (o for o in worker.operations if duties.allowed(worker, o)):
                 able[operation] = able.get(operation, 0) + 1
     finish: dict[int, int] = {}
     for card in snapshot.cards:

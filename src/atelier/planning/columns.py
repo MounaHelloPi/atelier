@@ -3,14 +3,14 @@ dans l'ordre, et une colonne « Sans ouvrière ».
 
 Ni total, ni durée, ni charge par ouvrière (ADR 0024) : les champs ci-dessous sont la liste
 blanche de ce qui s'affiche. Les ouvrières proposées pour une carte évitent les refus évidents
-(absente, sans la compétence) ; c'est toujours le vérificateur qui tranche.
+(absente, sans la compétence, sur une autre machine) ; c'est toujours le vérificateur qui tranche.
 """
 
 from dataclasses import dataclass, field
 
 from atelier.models import Card, CardKind, CardStatus, Plan, Worker
 from atelier.planning.schemas import CardView, Snapshot
-from atelier.planning.verifier import competent
+from atelier.planning.verifier import Duties
 
 
 @dataclass(frozen=True)
@@ -88,13 +88,14 @@ def build_columns(
     views = {c.id: c for c in snapshot.cards}
     present = [w for w in snapshot.workers if w.present]
     here = {w.code for w in present}
+    duties = Duties(present)
 
     def can(view: CardView | None) -> list[str]:
         if not editable or view is None or view.status == "in_progress" or view.blocked:
             return []
         if view.status == "paused" and view.held_by in here:
             return []  # elle reste à celle qui l'a commencée (ADR 0019)
-        return [w.code for w in present if competent(w, view)]
+        return [w.code for w in present if duties.can_take(w, view)]
 
     def show(
         card_id: int, code: str | None, reason: str | None = None, then: list[int] | None = None

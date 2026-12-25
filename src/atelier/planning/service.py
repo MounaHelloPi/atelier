@@ -19,7 +19,7 @@ from atelier.blockages import cause_of, current_stops
 from atelier.clock import workshop_day
 from atelier.events import record_event
 from atelier.i18n import translate
-from atelier.machines import free_if_unskilled
+from atelier.machines import free_if_unskilled, machines
 from atelier.models import (
     PRODUCING,
     Assignment,
@@ -48,6 +48,7 @@ from atelier.planning.rules import RulesError, parse_rules
 from atelier.planning.schemas import (
     NO_WISH,
     CardView,
+    MachineView,
     NextStep,
     PlannedCard,
     PlanProposal,
@@ -163,6 +164,11 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
     skills: dict[int, list[str]] = {}
     for s in session.query(Skill):
         skills.setdefault(s.worker_id, []).append(op_codes[s.operation_id])
+    placed = {
+        m.worker_id: MachineView(operation=op_codes[m.operation_id] if m.operation_id else None)
+        for m in machines(session)
+        if m.worker_id is not None and m.down_since is None
+    }
     workers = []
     for w in session.query(Worker).filter_by(active=True).order_by(Worker.code):
         running = current_card(session, w)
@@ -174,6 +180,7 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
                 can_cut=w.can_cut,
                 current_card_id=running.id if running else None,
                 out=exit_in_progress(session, w, at) is not None,
+                machine=placed.get(w.id),
             )
         )
     codes = {w.id: w.code for w in session.query(Worker)}

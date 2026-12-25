@@ -54,6 +54,7 @@ from atelier.planning.service import (
     validate_plan,
     wishes_of,
 )
+from atelier.planning.verifier import Duties
 from atelier.web_forms import field, read_form, rows
 from atelier.web_orders import OWNER
 
@@ -572,12 +573,9 @@ def register(
         if typed is not None:
             prefill = typed
         present = [w for w in snapshot.workers if w.present]
+        duties = Duties(present)
         who_can = {
-            card.id: [
-                w.code
-                for w in present
-                if (w.can_cut if card.kind == "cutting" else card.operation in w.operations)
-            ]
+            card.id: [w.code for w in present if duties.can_take(w, card)]
             for card in snapshot.cards
         }
         orders = {o.id: o for o in session.query(ProductionOrder)}
