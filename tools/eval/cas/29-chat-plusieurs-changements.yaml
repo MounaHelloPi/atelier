@@ -1,7 +1,7 @@
 id: chat-plusieurs-changements
 kind: chat
 rule: Mettre tous les changements d'une demande dans un seul lot
-text: C02 est partie, et la commande n° 2 devient urgente.
+text: Samira est partie, et la commande n° 2 devient urgente.
 screen: /
 expected:
   card:

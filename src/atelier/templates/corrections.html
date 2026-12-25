@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ t("correction.title", code=worker.code, name=worker.first_name) }}</h1>
+<h1>{{ t("correction.title", name=name) }}</h1>
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
 <p>{{ t("correction.help") }}</p>
 
@@ -11,7 +11,6 @@
   <label>{{ t("correction.time") }} <input name="time" type="time" required></label>
   <label>{{ t("punch.card") }} <input name="card" inputmode="numeric"></label>
   <label>{{ t("correction.reason") }} <input name="reason" required maxlength="{{ max_reason }}"></label>
-  <p role="note">{{ t("incident.reminder") }}</p>
   <button type="submit">{{ t("correction.add") }}</button>
 </form>
 

@@ -4,7 +4,7 @@ rule: À urgence égale, échéance la plus proche d'abord
 situation:
   at: '2027-01-11T07:00:00'
   workers:
-  - code: C01
+  - code: Amina
     present: true
     operations:
     - ASSEMB
@@ -55,11 +55,11 @@ expected:
 reference:
   assignments:
   - card_id: 2
-    worker_code: C01
+    worker_code: Amina
     position: 0
   - card_id: 3
-    worker_code: C01
+    worker_code: Amina
     position: 1
   - card_id: 1
-    worker_code: C01
+    worker_code: Amina
     position: 2

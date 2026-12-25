@@ -15,7 +15,7 @@ Version du 2026-12-23 (périmètre de la démo, ADR 0024 ; chat avec l'agent, AD
 - **Connexion (ADR 0034)** : la propriétaire se connecte par mot de passe (un seul compte) ; tous ses écrans et le chat sont refusés sans session. Le pointage et le grand écran restent ouverts, sans connexion. Aucun réglage ne coupe la connexion (ADR 0052).
 - **Première connexion (ADR 0051)** : sans mot de passe, la propriétaire le crée à l'écran, sur le poste de l'atelier, une seule fois ; elle est ensuite connectée.
 - **Fin de session (ADR 0040)** : après 15 minutes sans action, au plus tard 8 heures après la connexion ; un pointage ne la ferme pas et ne la prolonge pas.
-- Aucun nom en dur. L'agent ne reçoit que des codes d'ouvrières.
+- Aucun nom en dur. À l'écran et chez l'agent, une ouvrière est désignée par son prénom ; son code ne sert qu'à pointer (ADR 0062).
 
 ## 3. Agent
 Un seul agent (ADR 0013), SDK Anthropic direct, Sonnet 5.5 configurable à version fixée. Il traduit une demande en texte libre en appels aux fonctions du code, puis présente le résultat ; il ne construit pas le plan (ADR 0038). Il demande ce qui manque, sans inventer. Invariants : voir `CLAUDE.md`.
@@ -27,7 +27,7 @@ Un seul agent (ADR 0013), SDK Anthropic direct, Sonnet 5.5 configurable à versi
 - Une demande qui porte plusieurs faits donne un seul lot : faits compris, nouveau plan, effets de bord. Simulé, validé ou refusé en bloc, annulable ; recalculé si l'atelier a changé entre-temps (ADR 0039).
 - Les formulaires font la même chose sans agent ; ils ne sont plus réservés aux pannes.
 - Mode secours : si l'agent est en panne (pas de connexion, clé absente ou refusée, crédit épuisé, service saturé), un bandeau en donne la cause et les formulaires s'affichent, avec un bouton « Réessayer l'assistant ».
-- Toujours hors du chat : pointage des ouvrières (par code), correction d'une heure passée (interdite à l'agent, qui peut seulement proposer un départ ou une arrivée à l'heure actuelle), prénoms (création d'une ouvrière par formulaire).
+- Toujours hors du chat : pointage des ouvrières (par code), correction d'une heure passée (interdite à l'agent, qui peut seulement proposer un départ ou une arrivée à l'heure actuelle), création d'une ouvrière (par formulaire).
 
 ## 4. Parcours
 ### Ordre et dossier technique

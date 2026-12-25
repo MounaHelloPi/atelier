@@ -18,6 +18,7 @@ from atelier.models import (
     OrderStep,
     ProductionOrder,
     Punch,
+    PunchCorrection,
     PunchKind,
     Variant,
     Worker,
@@ -71,12 +72,9 @@ def test_reason_is_mandatory(session: Session, setup: dict[str, Card]) -> None:
     assert session.query(Punch).count() == 0
 
 
-def test_first_name_in_the_reason_is_refused(session: Session, setup: dict[str, Card]) -> None:
-    with pytest.raises(CorrectionError) as err:
-        add_punch(
-            session, "A12", PunchKind.ARRIVAL, at=T0, now=NOW, reason="Amel a oublié", actor="o"
-        )
-    assert err.value.key == "correction.error.name"
+def test_the_reason_can_carry_a_first_name(session: Session, setup: dict[str, Card]) -> None:
+    add_punch(session, "A12", PunchKind.ARRIVAL, at=T0, now=NOW, reason="Amel a oublié", actor="o")
+    assert session.query(PunchCorrection).one().reason == "Amel a oublié"
 
 
 def test_forgotten_departure_pauses_the_card_and_fixes_its_duration(

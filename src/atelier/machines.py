@@ -13,7 +13,6 @@ from sqlalchemy.orm import Session
 
 from atelier.events import record_event
 from atelier.models import Machine, Operation, Skill, Worker
-from atelier.names import contains_worker_name
 
 MAX_NAME = 100
 
@@ -24,12 +23,6 @@ class MachineError(ValueError):
     def __init__(self, key: str) -> None:
         super().__init__(key)
         self.key = key
-
-
-def shown_name(session: Session, machine: Machine) -> str:
-    """Nom que l'assistant peut lire : jamais un prénom d'ouvrière (ADR 0022)."""
-    hidden = contains_worker_name(session, machine.name)
-    return f"Machine n° {machine.id}" if hidden else machine.name
 
 
 def machines(session: Session) -> list[Machine]:

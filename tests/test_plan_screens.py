@@ -127,7 +127,7 @@ def test_proposal_then_validation(client: TestClient) -> None:
     assert response.headers["location"] == "/plan"  # type: ignore[attr-defined]
     page = client.get("/plan").text
     assert escape(translate("fr", "home.hero.validate")) in page
-    assert "Prénomdeux (B2)" in page and "Finition" in page and "Hoodie" in page
+    assert "Prénomdeux" in page and "Finition" in page and "Hoodie" in page
     assert escape(translate("fr", "plan.card.new")) not in page  # aucun plan suivi à comparer
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
         plan_id = s.query(Plan).one().id
@@ -156,7 +156,7 @@ def test_refused_plan_is_not_displayed(client: TestClient, monkeypatch: pytest.M
     page = client.get(location)
     assert page.status_code == 422
     assert escape(translate("fr", "plan.refused")) in page.text
-    expected = translate("fr", "plan.violation.skill", card=cards["ASM"], worker="B2")
+    expected = translate("fr", "plan.violation.skill", card=cards["ASM"], worker="Prénomdeux")
     assert escape(expected) in page.text
     assert escape(translate("fr", "home.hero.validate")) not in page.text
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
@@ -337,7 +337,8 @@ def test_forgotten_card_says_who_can_do_it(client: TestClient) -> None:
         f"&card_id={cards['FIN']}&worker_code=&position="
     )
     page = _post(client, "/plan/manuel", body).text  # type: ignore[attr-defined]
-    message = translate("fr", "plan.violation.forgotten_manual", card=cards["FIN"], who="A1, B2")
+    who = "Prénomun, Prénomdeux"
+    message = translate("fr", "plan.violation.forgotten_manual", card=cards["FIN"], who=who)
     assert escape(message) in page
 
 
@@ -380,7 +381,7 @@ def test_one_column_per_worker_in_queue_order(client: TestClient) -> None:
     cards = _cards(client)
     page = _propose(client, (cards["FIN"], "A1", 1), (cards["ASM"], "A1", 0))
     column = _column(page, "A1")
-    assert "Prénomun (A1)" in column and "H-S" in column
+    assert "Prénomun" in column and "H-S" in column
     assert column.index("Assemblage") < column.index("Finition")
 
 
@@ -443,7 +444,7 @@ def test_changes_are_marked_on_the_cards(client: TestClient) -> None:
     assert escape(translate("fr", "plan.no_change")) in same and "job changed" not in same
     other = _propose(client, (cards["ASM"], "A1", 0), (cards["FIN"], "A1", 1))
     assert other.count("job changed") == 1
-    assert escape(translate("fr", "plan.card.moved", worker="Prénomdeux (B2)")) in other
+    assert escape(translate("fr", "plan.card.moved", worker="Prénomdeux")) in other
     assert escape(translate("fr", "plan.changes")) in other
 
 

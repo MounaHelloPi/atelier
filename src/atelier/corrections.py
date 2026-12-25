@@ -3,7 +3,7 @@
 Un pointage n'est jamais modifié ni supprimé. Corriger, c'est :
 - **ajouter** un pointage oublié (arrivée, départ, début ou fin de lot), à une heure passée ;
 - **annuler** un pointage erroné : il reste en base et dans l'historique, mais ne compte plus.
-Chaque correction porte un motif obligatoire, sans prénom (ADR 0022), et est tracée. Les
+Chaque correction porte un motif obligatoire et est tracée. Les
 durées et la médiane se recalculent seules : elles sont toujours calculées à partir des
 pointages valides. L'agent n'a aucun outil pour corriger.
 """
@@ -24,7 +24,6 @@ from atelier.models import (
     PunchKind,
     Worker,
 )
-from atelier.names import contains_worker_name
 from atelier.punching import (
     PunchRefusedError,
     UnknownWorkerError,
@@ -56,12 +55,10 @@ class CorrectionError(ValueError):
         self.key = key
 
 
-def _reason(session: Session, reason: str) -> str:
+def _reason(reason: str) -> str:
     reason = reason.strip()
     if not reason or len(reason) > MAX_REASON:
         raise CorrectionError("correction.error.reason")
-    if contains_worker_name(session, reason):
-        raise CorrectionError("correction.error.name")
     return reason
 
 
@@ -107,7 +104,7 @@ def add_punch(
     card_id: int | None = None,
 ) -> Punch:
     """Ajoute un pointage oublié, à une heure passée ; ses effets sur la carte sont appliqués."""
-    reason = _reason(session, reason)
+    reason = _reason(reason)
     try:
         worker = find_worker(session, code)
     except UnknownWorkerError as exc:
@@ -165,7 +162,7 @@ def set_presence(
 
     Mêmes contrôles et mêmes effets que si l'ouvrière avait pointé ; la correction est tracée.
     Une heure passée se corrige avec `add_punch`."""
-    reason = _reason(session, reason)
+    reason = _reason(reason)
     try:
         worker = find_worker(session, code)
         if not present:
@@ -196,7 +193,7 @@ def cancel_punch(session: Session, punch_id: int, *, reason: str, actor: str) ->
     """Annule un pointage erroné. Un pointage qui a changé l'état d'une carte ne s'annule que
     s'il s'agit d'un départ ou d'une sortie (la carte reprend) ou d'un retour (elle se remet en
     pause, ADR 0039) ou d'un arrêt par panne (ADR 0056), dernier pointage de la carte."""
-    reason = _reason(session, reason)
+    reason = _reason(reason)
     p = session.get(Punch, punch_id)
     if p is None:
         raise CorrectionError("correction.error.unknown")

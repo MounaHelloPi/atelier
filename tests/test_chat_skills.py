@@ -20,7 +20,7 @@ from tests.database import database_url
 from tests.owner import login_owner
 from tests.test_chat import T0, Script, _seed, act, count, db, say, send, use
 
-FIN = {"worker_code": "A1", "add_operations": ["FIN"], "remove_operations": [], "can_cut": None}
+FIN = {"worker": "Amel", "add_operations": ["FIN"], "remove_operations": [], "can_cut": None}
 
 
 @pytest.fixture
@@ -66,7 +66,7 @@ def skills(client: TestClient) -> tuple[set[str], bool]:
 
 def propose(client: TestClient, script: Script, **changes: Any) -> Any:
     script.next = [use("propose_skills", {**FIN, **changes}), say("Vérifiez la carte.")]
-    return send(client, "A1 sait maintenant faire la finition")
+    return send(client, "Amel sait maintenant faire la finition")
 
 
 def tool_result(script: Script) -> dict[str, Any]:
@@ -77,7 +77,7 @@ def test_nothing_changes_before_confirmation(client: TestClient, script: Script)
     propose(client, script)
     assert skills(client) == ({"ASM"}, False)
     page = client.get("/assistant").text
-    assert escape(translate("fr", "chat.card.skills", worker="A1 Amel")) in page
+    assert escape(translate("fr", "chat.card.skills", worker="Amel")) in page
     assert escape(translate("fr", "chat.card.skills_added", operations="Finition")) in page
     assert escape(translate("fr", "chat.card.confirm.skills")) in page
 
@@ -120,7 +120,7 @@ def test_refused_card_changes_nothing(client: TestClient, script: Script) -> Non
     ("changes", "key", "params"),
     [
         ({"add_operations": ["BRODE"]}, "chat.card.error.operation", {"codes": "BRODE"}),
-        ({"worker_code": "Z9"}, "chat.card.error.worker", {}),
+        ({"worker": "Zohra"}, "chat.card.error.unknown_worker", {"worker": "Zohra"}),
         ({"add_operations": ["ASM"]}, "chat.card.error.skills_unchanged", {}),
         ({"add_operations": [], "can_cut": False}, "chat.card.error.skills_unchanged", {}),
         ({"remove_operations": ["FIN"]}, "chat.card.error.input", {}),
@@ -133,6 +133,19 @@ def test_wrong_proposal_goes_back_to_the_agent(
     result = tool_result(script)
     assert result["is_error"] and result["content"] == translate("fr", key, **params)
     assert count(client, ChatCard) == 0
+
+
+def test_two_workers_with_the_same_name_are_never_guessed(
+    client: TestClient, script: Script
+) -> None:
+    with db(client) as s:  # base d'avant le contrôle à la création (ADR 0062)
+        s.add(Worker(code="B2", first_name="amel"))
+        s.commit()
+    propose(client, script)
+    expected = translate("fr", "chat.card.error.same_name", workers="Amel (A1), amel (B2)")
+    assert tool_result(script)["content"] == expected
+    propose(client, script, worker="Amel (A1)")
+    assert count(client, ChatCard) == 1
 
 
 def test_inactive_worker_is_refused(client: TestClient, script: Script) -> None:
@@ -157,7 +170,7 @@ def test_card_is_checked_again_when_confirmed(client: TestClient, script: Script
         assert card.error["key"] == "chat.card.error.skills_unchanged"
 
 
-def test_agent_sees_codes_and_never_a_name(client: TestClient, script: Script) -> None:
+def test_agent_sees_operation_codes_and_first_names(client: TestClient, script: Script) -> None:
     script.next = [use("list_operations"), say("Voici les opérations.")]
     send(client, "Quelles opérations existent ?")
     result = tool_result(script)
@@ -166,7 +179,7 @@ def test_agent_sees_codes_and_never_a_name(client: TestClient, script: Script) -
     script.next = [say("C'est noté.")]
     send(client, "Merci")
     sent = script.last.messages.sent_text()
-    assert "A1" in sent and "Amel" not in sent
+    assert "Amel" in sent and "A1" not in sent
 
 
 def test_draft_lists_are_sorted_and_without_duplicates() -> None:

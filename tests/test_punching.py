@@ -122,7 +122,7 @@ def test_card_start_refusals(session: Session, launched: ProductionOrder, op: Op
     card = _card(session, launched, op)
     other = _card(session, launched, op)
     create_worker(session, "A12", "Prénom", actor="owner")
-    create_worker(session, "B34", "Prénom", actor="owner")
+    create_worker(session, "B34", "Autre", actor="owner")
 
     with pytest.raises(PunchRefusedError) as err:
         punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
@@ -159,7 +159,7 @@ def test_card_of_a_draft_order_cannot_start(
 def test_card_end_refusals(session: Session, launched: ProductionOrder, op: Operation) -> None:
     card = _card(session, launched, op)
     create_worker(session, "A12", "Prénom", actor="owner")
-    create_worker(session, "B34", "Prénom", actor="owner")
+    create_worker(session, "B34", "Autre", actor="owner")
     punch(session, "A12", PunchKind.ARRIVAL, at=T0)
     punch(session, "B34", PunchKind.ARRIVAL, at=T0)
     with pytest.raises(PunchRefusedError) as err:
@@ -213,7 +213,7 @@ def _paused_by_a12(session: Session, order: ProductionOrder, op: Operation) -> C
     """A12 commence la carte, travaille une heure et part : la carte est en pause chez elle."""
     card = _card(session, order, op)
     create_worker(session, "A12", "Prénom", actor="owner")
-    create_worker(session, "B34", "Prénom", actor="owner")
+    create_worker(session, "B34", "Autre", actor="owner")
     punch(session, "A12", PunchKind.ARRIVAL, at=T0)
     punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
     punch(session, "A12", PunchKind.DEPARTURE, at=T0 + timedelta(hours=1))
@@ -350,7 +350,7 @@ def test_return_does_not_resume_a_card_given_to_another(
 ) -> None:
     card = _card(session, launched, op)
     create_worker(session, "A12", "Prénom", actor="owner")
-    create_worker(session, "B34", "Prénom", actor="owner")
+    create_worker(session, "B34", "Autre", actor="owner")
     punch(session, "A12", PunchKind.ARRIVAL, at=T0)
     punch(session, "B34", PunchKind.ARRIVAL, at=T0)
     punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
@@ -368,7 +368,7 @@ def test_return_does_not_resume_a_card_the_validated_plan_gives_to_another(
 ) -> None:
     card = _card(session, launched, op)
     create_worker(session, "A12", "Prénom", actor="owner")
-    create_worker(session, "B34", "Prénom", actor="owner")
+    create_worker(session, "B34", "Autre", actor="owner")
     punch(session, "A12", PunchKind.ARRIVAL, at=T0)
     punch(session, "A12", PunchKind.CARD_START, at=T0, card_id=card.id)
     punch(session, "A12", PunchKind.EXIT, at=T0 + timedelta(minutes=10))

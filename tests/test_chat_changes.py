@@ -34,6 +34,7 @@ from atelier.models import (
     Variant,
     Worker,
 )
+from atelier.names import worker_names
 from atelier.orders import StepInput, create_article, create_order, launch_order, save_tech_sheet
 from atelier.picks import chosen_lots, place, put_back
 from atelier.planning.service import current_plan, replay_decision, set_skills
@@ -122,11 +123,11 @@ def _seed(s: Session, shop: FakeShop) -> None:
 
 
 def leaves(code: str = "C06") -> dict[str, Any]:
-    return {"type": "presence", "worker_code": code, "present": False}
+    return {"type": "presence", "worker": f"Fictive{code}", "present": False}
 
 
 def comes(code: str = "C06") -> dict[str, Any]:
-    return {"type": "presence", "worker_code": code, "present": True}
+    return {"type": "presence", "worker": f"Fictive{code}", "present": True}
 
 
 def urgent(order_id: int = 1, value: bool = True) -> dict[str, Any]:
@@ -206,7 +207,7 @@ def test_embroiderer_leaves_and_an_urgent_order_comes_in(
     found = json.loads(calls[1]["messages"][-1]["content"][0]["content"])
     assert found == {"skus": WIDE, "not_in_shop": []}
     told = json.loads(calls[2]["messages"][-1]["content"][0]["content"])
-    assert translate("fr", "chat.changes.fact.absent", worker="C06") in told["compris"]
+    assert translate("fr", "chat.changes.fact.absent", worker="FictiveC06") in told["compris"]
     assert any("15 références × 1 = 15 pièces" in fact for fact in told["compris"])
     assert any(effect.startswith("En pause") for effect in told["effets"])
     assert any(effect.startswith("Références ajoutées") for effect in told["effets"])
@@ -282,7 +283,7 @@ def test_what_the_tool_cannot_express(
 @pytest.mark.parametrize(
     ("changes", "key", "params"),
     [
-        ([leaves("ZZ")], "correction.error.worker", {}),
+        ([leaves("ZZ")], "chat.card.error.unknown_worker", {"worker": "FictiveZZ"}),
         ([comes()], "punch.error.already_present", {}),
         ([leaves(), comes("c06")], "chat.changes.error.twice", {}),
         ([urgent(), urgent(value=False)], "chat.changes.error.twice", {}),
@@ -538,7 +539,7 @@ def test_history_keeps_facts_and_effects_not_the_whole_plan(
     script.next = [say("Oui.")]
     send(client, "Et alors ?")
     sent = script.last.messages.sent_text()
-    assert translate("fr", "chat.changes.fact.absent", worker="C06") in sent
+    assert translate("fr", "chat.changes.fact.absent", worker="FictiveC06") in sent
     assert "unassigned" not in sent
 
 
@@ -588,7 +589,9 @@ def test_the_demo_example_works_on_the_demo_week(script: Script) -> None:
             punch(s, "C02", PunchKind.CARD_END, at=now, card_id=64)
             s.commit()
         order = {**wide_order(list(WIDE_SKUS)), "article_id": 4, "due_date": "2027-01-22"}
-        propose(c, script, leaves(), order)
+        with db(c) as s:
+            gone = {**leaves(), "worker": worker_names(s)["C06"]}
+        propose(c, script, gone, order)
         with db(c) as s:
             result = s.query(ChatCard).one().payload["result"]
         assert (len(result["assigned"]), len(result["unassigned"])) == (18, 13)

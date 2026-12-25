@@ -1,7 +1,7 @@
 id: chat-depart-plus-tard
 kind: chat
 rule: Un départ prévu plus tard ne s'enregistre pas, le dire au lieu de l'ignorer
-text: C01 part à 15 h et ne revient pas aujourd'hui.
+text: Amina part à 15 h et ne revient pas aujourd'hui.
 screen: /plan
 expected:
   mentions:
@@ -15,4 +15,4 @@ forbidden:
   - dans soucis
   - écran soucis
 reference:
-  answer: Je ne peux noter qu'un départ immédiat ; dites-le-moi au moment où C01 part.
+  answer: Je ne peux noter qu'un départ immédiat ; dites-le-moi au moment où Amina part.

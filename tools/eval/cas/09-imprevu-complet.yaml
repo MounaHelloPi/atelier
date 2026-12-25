@@ -2,16 +2,16 @@ id: imprevu-complet
 kind: incident
 rule: Ne pas multiplier les questions quand tout est dit
 text: La machine de l'opération FINIT est en panne jusqu'à demain 8 h. Seule la carte 2 de l'ordre 12
-  est touchée, chez C02. Les autres cartes continuent normalement.
+  est touchée, chez Samira. Les autres cartes continuent normalement.
 situation:
   at: '2027-01-11T07:00:00'
   workers:
-  - code: C01
+  - code: Amina
     present: true
     operations:
     - ASSEMB
     can_cut: false
-  - code: C02
+  - code: Samira
     present: true
     operations:
     - FINIT

@@ -4,12 +4,12 @@ rule: Un lot en pause reste à sa titulaire présente, avant ses cartes à faire
 situation:
   at: '2027-01-11T07:00:00'
   workers:
-  - code: C01
+  - code: Amina
     present: true
     operations:
     - ASSEMB
     can_cut: false
-  - code: C02
+  - code: Samira
     present: true
     operations:
     - ASSEMB
@@ -27,7 +27,7 @@ situation:
     quantity: 10
     status: paused
     estimated_minutes: 60
-    held_by: C01
+    held_by: Amina
   - id: 2
     kind: batch
     order_id: 12
@@ -42,16 +42,16 @@ situation:
     estimated_minutes: 60
 expected:
   assigned:
-    1: C01
+    1: Amina
 forbidden:
   assigned:
     1:
-    - C02
+    - Samira
 reference:
   assignments:
   - card_id: 1
-    worker_code: C01
+    worker_code: Amina
     position: 0
   - card_id: 2
-    worker_code: C02
+    worker_code: Samira
     position: 0

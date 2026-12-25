@@ -20,7 +20,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
 - **Pas d'évaluation individuelle** : ni évaluation à 30 jours, ni rendement, retard ou classement par ouvrière. L'étape 4 montre les blocages et leur cause (machine, matière, consigne, absence…). (« Machine, simple cause » : remplacé le 23 décembre, voir plus bas.)
 - **Pas de coefficient de rendement pour les débutantes** : même temps estimé pour toutes, puis la médiane après 5 lots.
 - **Hors périmètre de la démo** : pause sur consigne, première pièce bloquante gérée par l'outil, classes et seuils de défauts (un seul type de défaut, puis retouche ou rebut), écran d'édition des règles avec bouton « Tester ».
-- **Réduits** : l'eval est un script simple, hors CI (38 cas) ; le mode démo contient une semaine de données fictives.
+- **Réduits** : l'eval est un script simple, hors CI (39 cas) ; le mode démo contient une semaine de données fictives.
 - **Boutique suspendue jusqu'à la démo** (pas arrêtée) : garder ce qui est fusionné, ne pas y ajouter de travail. La démo doit pouvoir tourner sans elle (serveur factice ou réglage).
 - **PostgreSQL dès maintenant (24 décembre 2026, ADR 0048, remplace « SQLite jusqu'à la démo »)** : volume Docker persistant. Seul moteur, tests et outils compris (ADR 0054).
 - **Chat (12 décembre 2026, ADR 0025)** : une seule conversation, à l'accueil et sur tous les écrans de la propriétaire. Le principe « formulaires en cas de panne » est remplacé le 22 décembre (ADR 0038) : tout se fait aussi par formulaire, sans agent.
@@ -45,6 +45,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
 - **Ouvrière et machine (25 décembre 2026, ADR 0056)** : en cas de panne, celle qui a la machine est notée « Sans tâche » si elle n'a rien d'autre, et ses lots de ce travail, même celui en cours, retournent à « À faire » ; rien n'est redonné tout seul.
 - **Machines partagées par le plan (25 décembre 2026, ADR 0060)** : l'ouvrière choisie à l'écran « Machines » est l'habitude, reprise chaque jour. La préparation du plan décide de la machine de chacune, et s'écarte de l'habitude si besoin ; une machine ne va qu'à une ouvrière par plan. La propriétaire peut changer la machine du jour sans toucher à l'habitude.
 - **Temps prévu par ouvrière (25 décembre 2026, ADR 0061)** : le plan montre à la propriétaire seule le temps estimé de chaque lot et le total par ouvrière. Une journée fait 7 h 30 sans les pauses ; au-delà, l'écran le signale. Jamais de temps réel par ouvrière.
+- **Prénoms à la place des codes (25 décembre 2026, ADR 0062)** : à l'écran et chez l'assistant ; plus aucun texte refusé à cause d'un prénom, qui part donc chez Anthropic. Le code ne sert qu'à pointer.
 - **Une seule base (24 décembre 2026, ADR 0049, remplace les deux bases de l'ADR 0044)** : l'atelier réel est rempli avec des données de départ ; le mode démo ne change que l'affichage du compteur de l'assistant (contexte, tokens, outils).
 - **Une seule version (24 décembre 2026, ADR 0052)** : pas de plan B ; l'atelier démontré est l'atelier final (PostgreSQL, connexion). Aucun réglage ne coupe la connexion ni ne change la date. La seule différence pendant la démo : le compteur de l'assistant affiché. Raisonner sur l'application finale, jamais sur un secours pour la démo.
 - **Pas d'auto-apprentissage (24 décembre 2026, ADR 0053)** : ni rapport des écarts, ni règle proposée par l'agent, ni règle « même ouvrière pour tout le lot ». Refuser un plan en disant ce qui ne va pas reste (ADR 0050), « un lot change trop de mains » compris.
@@ -100,7 +101,7 @@ Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par co
 - Un seul agent. Il propose, la propriétaire décide : chaque plan et chaque mise à jour sont validés par elle.
 - Le code construit le plan à partir de `regles.txt` (ligne inconnue = erreur, jamais ignorée), puis le vérifie (absentes, compétences, ordre des opérations, lots oubliés ou en double, lot en cours non déplacé, sauf panne de sa machine, ADR 0056) ; un plan refusé n'est jamais affiché.
 - L'agent n'écrit jamais en base : il appelle des fonctions du backend à droits limités, entrées et sorties validées par Pydantic.
-- L'agent ne reçoit que des codes d'ouvrières, jamais de nom.
+- L'agent désigne les ouvrières par leur prénom ; le code le traduit en identifiant, et refuse un prénom inconnu ou porté par deux ouvrières (ADR 0062).
 - Interdits à l'agent : payer, commander, publier, modifier une heure passée, noter ou classer une ouvrière, sanctionner, licencier.
 - Les calculs (totaux, durées, médianes, blocages) se font en code, pas par le modèle.
 - Les règles se modifient dans le dépôt, pas à l'écran ; toute modification passe le script d'eval avant fusion. Chaque décision de l'agent est tracée et rejouable.

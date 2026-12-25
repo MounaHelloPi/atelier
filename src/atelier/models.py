@@ -194,7 +194,7 @@ class OrderStep(Base):
 
 
 class Worker(Base):
-    """Ouvrière : seul `code` sort de l'atelier vers l'agent, jamais le prénom."""
+    """Ouvrière : `first_name` à l'écran et chez l'agent, `code` pour pointer (ADR 0062)."""
 
     __tablename__ = "worker"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -457,7 +457,7 @@ class IncidentStatus(StrEnum):
 
 
 class Incident(Base):
-    """Imprévu saisi en texte libre par la propriétaire (tâche 2.3) ; jamais de prénom."""
+    """Imprévu saisi en texte libre par la propriétaire (tâche 2.3)."""
 
     __tablename__ = "incident"
     id: Mapped[int] = mapped_column(primary_key=True)

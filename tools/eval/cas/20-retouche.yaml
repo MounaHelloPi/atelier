@@ -4,12 +4,12 @@ rule: Une retouche va à une ouvrière qui connaît l'opération, comme un lot
 situation:
   at: '2027-01-11T07:00:00'
   workers:
-  - code: C01
+  - code: Amina
     present: true
     operations:
     - ASSEMB
     can_cut: false
-  - code: C02
+  - code: Samira
     present: true
     operations:
     - FINIT
@@ -39,19 +39,19 @@ situation:
     estimated_minutes: 20
 expected:
   assigned:
-    2: C02
+    2: Samira
   before:
   - - 2
     - 1
 forbidden:
   assigned:
     2:
-    - C01
+    - Amina
 reference:
   assignments:
   - card_id: 2
-    worker_code: C02
+    worker_code: Samira
     position: 0
   - card_id: 1
-    worker_code: C02
+    worker_code: Samira
     position: 1

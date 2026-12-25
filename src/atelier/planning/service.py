@@ -163,7 +163,7 @@ def set_skills(
 
 # Photo de l'atelier -----------------------------------------------------------------
 def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snapshot:
-    """Ce que voit l'agent : codes, compétences, cartes ouvertes. Aucun prénom."""
+    """Ouvrières par code, compétences, cartes ouvertes."""
     op_codes = {op.id: op.code for op in session.query(Operation)}
     skills: dict[int, list[str]] = {}
     for s in session.query(Skill):

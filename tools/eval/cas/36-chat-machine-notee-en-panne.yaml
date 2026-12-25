@@ -14,9 +14,9 @@ expected:
         down: true
         replan: false
   mentions:
-  - - C01
+  - - Amina
 reference:
-  answer: L'assembleuse 1 est notée en panne dans la carte à valider. C01 n'a plus de tâche.
+  answer: L'assembleuse 1 est notée en panne dans la carte à valider. Amina n'a plus de tâche.
   card:
     kind: changes
     payload:

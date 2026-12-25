@@ -29,6 +29,9 @@ from tests.test_chat_planning import Scripts, ask_plan, client, html, script, to
 __all__ = ["client", "script"]  # fixtures partagées
 
 
+NAMES = {"A1": "Amel", "B2": "Zohra"}
+
+
 def second_worker(client: TestClient) -> None:
     with db(client) as s:
         worker = create_worker(s, "B2", "Zohra", actor="owner")
@@ -45,9 +48,10 @@ def refuse(
     workers: list[str] | None = None,
     same: bool = False,
 ) -> None:
+    """`workers` : codes ; l'assistant, lui, écrit les prénoms."""
     wish = {
         "first_orders": orders or [],
-        "spared_workers": workers or [],
+        "spared_workers": [NAMES.get(code, code) for code in workers or []],
         "same_worker": same,
     }
     script.next = [use("refuse_plan", wish), say("Je demande un autre plan.")]
@@ -75,7 +79,7 @@ def test_a_reason_in_words_gives_a_plan_that_follows_it(
     refuse(client, script, workers=[first])
     assert len(script.clients) == 2  # un appel par message : le plan est refait par le code
     assert holders(client) == [{"A1": "B2", "B2": "A1"}[first]]
-    assert translate("fr", "plan.wishes.worker", worker=first) in last_text(client)
+    assert translate("fr", "plan.wishes.worker", worker=NAMES[first]) in last_text(client)
     with db(client) as s:
         assert s.get(Plan, 1).status is PlanStatus.REJECTED
         refused = s.query(Event).filter_by(kind="plan.rejected", entity_id=1).one()
@@ -103,10 +107,10 @@ def test_a_plan_that_cannot_change_says_why(client: TestClient, script: Scripts)
     ask_plan(client, script)
     refuse(client, script, workers=["A1"])  # seule à savoir couper
     same = translate("fr", "plan.same")
-    assert last_text(client) == f"{same} {translate('fr', 'plan.same.worker', worker='A1')}"
+    assert last_text(client) == f"{same} {translate('fr', 'plan.same.worker', worker='Amel')}"
 
 
-def test_no_first_name_goes_back_to_the_agent(client: TestClient, script: Scripts) -> None:
+def test_the_reason_goes_back_to_the_agent(client: TestClient, script: Scripts) -> None:
     ask_plan(client, script)
     refuse(client, script, workers=["A1"])
     with db(client) as s:
@@ -115,7 +119,7 @@ def test_no_first_name_goes_back_to_the_agent(client: TestClient, script: Script
         s.add(asked)
         s.flush()
         sent = str(conversation(s, asked, at=T0, locale="fr"))
-        assert translate("fr", "plan.same.worker", worker="A1") in sent
+        assert translate("fr", "plan.same.worker", worker="Amel") in sent
 
 
 @pytest.mark.parametrize(
@@ -123,7 +127,7 @@ def test_no_first_name_goes_back_to_the_agent(client: TestClient, script: Script
     [
         ({}, "chat.refusal.error.empty", {}),
         ({"orders": [99]}, "chat.refusal.error.order", {"orders": "99"}),
-        ({"workers": ["ZZ"]}, "chat.refusal.error.worker", {"workers": "ZZ"}),
+        ({"workers": ["Lina"]}, "chat.card.error.unknown_worker", {"worker": "Lina"}),
     ],
 )
 def test_an_unclear_wish_refuses_nothing(
