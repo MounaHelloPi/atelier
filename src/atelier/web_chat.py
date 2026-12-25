@@ -47,8 +47,8 @@ from atelier.chat.service import (
 from atelier.chat.tools import CardRefusedError, ChatToolbox, PlanRefusal, PlanRequest
 from atelier.clock import to_local
 from atelier.config import Settings
+from atelier.llm.port import LanguageModel
 from atelier.models import ChatCard, ChatCardKind, ProductionOrder, Shipment
-from atelier.planning.agent import AgentClient
 from atelier.shipments import ShipmentChoice, pending_shipment, send_and_update
 from atelier.shop import ShopGateway
 from atelier.web_forms import field, read_form
@@ -79,11 +79,11 @@ def register(
     templates: Jinja2Templates,
     settings: Settings,
     clock: Callable[[], datetime],
-    agent_client: Callable[[], AgentClient],
+    agent_client: Callable[[], LanguageModel],
     shop: ShopGateway,
 ) -> None:
     factory: Callable[[], Session] = app.state.session_factory
-    model, max_steps = settings.agent_model, settings.agent_max_steps
+    max_steps = settings.agent_max_steps
     min_batches = settings.median_min_batches
 
     def chat_view() -> ChatView:
@@ -175,7 +175,7 @@ def register(
             if message is None or message.id != message_id:
                 return False
             messages = conversation(session, message, at=at, locale=settings.locale)
-            show = live.start(today_total(session, at), model)
+            show = live.start(today_total(session, at), settings.agent_model)
         writing.start()
         toolbox = ChatToolbox(
             factory,
@@ -188,13 +188,12 @@ def register(
         try:
             client = agent_client()
         except Exception:  # client impossible à créer : aucune clé configurée
-            turn = ChatTurn(outage="no_key", transcript=messages)
+            turn = ChatTurn(outage="no_key", model=settings.agent_model, transcript=messages)
         else:
             turn = run_chat(
                 client,
                 toolbox,
                 messages,
-                model=model,
                 max_steps=max_steps,
                 on_step=show,
                 on_text=writing.show,
@@ -210,7 +209,6 @@ def register(
                     turn,
                     toolbox.draft,
                     at=clock(),
-                    model=model,
                     max_steps=max_steps,
                 )
                 session.commit()

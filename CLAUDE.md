@@ -46,6 +46,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
 - **Machines partagées par le plan (25 décembre 2026, ADR 0060)** : l'ouvrière choisie à l'écran « Machines » est l'habitude, reprise chaque jour. La préparation du plan décide de la machine de chacune, et s'écarte de l'habitude si besoin ; une machine ne va qu'à une ouvrière par plan. La propriétaire peut changer la machine du jour sans toucher à l'habitude.
 - **Temps prévu par ouvrière (25 décembre 2026, ADR 0061)** : le plan montre à la propriétaire seule le temps estimé de chaque lot et le total par ouvrière. Une journée fait 7 h 30 sans les pauses ; au-delà, l'écran le signale. Jamais de temps réel par ouvrière.
 - **Prénoms à la place des codes (25 décembre 2026, ADR 0062)** : à l'écran et chez l'assistant ; plus aucun texte refusé à cause d'un prénom, qui part donc chez Anthropic. Le code ne sert qu'à pointer.
+- **Fournisseur isolé et API gratuites de secours (25 décembre 2026, ADR 0063)** : le métier ne connaît que `llm/port.py`. Claude d'abord ; Gemini puis OpenRouter s'il ne répond pas, seulement si leur clé est donnée, après une eval, et avec des données fictives.
 - **Une seule base (24 décembre 2026, ADR 0049, remplace les deux bases de l'ADR 0044)** : l'atelier réel est rempli avec des données de départ ; le mode démo ne change que l'affichage du compteur de l'assistant (contexte, tokens, coût estimé, outils).
 - **Une seule version (24 décembre 2026, ADR 0052)** : pas de plan B ; l'atelier démontré est l'atelier final (PostgreSQL, connexion). Aucun réglage ne coupe la connexion ni ne change la date. La seule différence pendant la démo : le compteur de l'assistant affiché. Raisonner sur l'application finale, jamais sur un secours pour la démo.
 - **Pas d'auto-apprentissage (24 décembre 2026, ADR 0053)** : ni rapport des écarts, ni règle proposée par l'agent, ni règle « même ouvrière pour tout le lot ». Refuser un plan en disant ce qui ne va pas reste (ADR 0050), « un lot change trop de mains » compris.
@@ -120,7 +121,7 @@ Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par co
 ## Commandes
 - `pip install -e ".[dev]"` : installation.
 - `pytest -n auto` : tests en parallèle, sur PostgreSQL (`docker compose up -d postgres`, ou un autre serveur dans `ATELIER_TEST_DATABASE_URL`). `ruff check . && ruff format --check .` : qualité.
-- `python -m tools.eval` : eval des consignes, avec le vrai modèle (`tools/eval/README.md`) ; `--a-blanc` pour vérifier les cas sans appel.
+- `python -m tools.eval` : eval des consignes, avec le vrai modèle (`tools/eval/README.md`) ; `--secours gemini` note un modèle de secours ; `--a-blanc` pour vérifier les cas sans appel.
 - `uvicorn --factory atelier.main:create_app --reload` : serveur (à partir de la tâche 1.1).
 - `python -m atelier.starting_data` : données de départ sur une base vide (ADR 0049).
 - Serveur factice de la boutique : voir `tools/boutique-mock/README.md`.

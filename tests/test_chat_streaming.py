@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from atelier.chat.agent import ChatTurn, run_chat
 from atelier.chat.live import LiveAnswer
 from atelier.i18n import translate
+from atelier.llm.anthropic import AnthropicModel
 from tests.test_chat import HTMX, Script, client, say, script, send, shop, use
 
 __all__ = ["client", "script", "shop"]  # fixtures
@@ -93,7 +94,7 @@ def _run(*bodies: bytes | httpx2.SyncByteStream) -> tuple[ChatTurn, list[str], l
     http = httpx2.Client(transport=httpx2.MockTransport(reply))
     sdk = anthropic.Anthropic(api_key="test", http_client=http)
     question = [{"role": "user", "content": "Où en est-on ?"}]
-    turn = run_chat(sdk, NoTools(), question, model="m", max_steps=4, on_text=seen.append)  # type: ignore[arg-type]
+    turn = run_chat(AnthropicModel(sdk, "m"), NoTools(), question, max_steps=4, on_text=seen.append)  # type: ignore[arg-type]
     return turn, seen, sent
 
 

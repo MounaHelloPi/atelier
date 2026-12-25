@@ -11,6 +11,8 @@ from typing import Any
 import anthropic
 import httpx2 as httpx
 
+from atelier.llm.anthropic import AnthropicModel
+
 
 @dataclass
 class Usage:
@@ -93,9 +95,12 @@ def system_text(call: dict[str, Any]) -> str:
     return system if isinstance(system, str) else "".join(b["text"] for b in system)
 
 
-class FakeClient:
-    def __init__(self, *script: Response | Exception) -> None:
+class FakeClient(AnthropicModel):
+    """Le vrai adaptateur Anthropic, sur un faux SDK : les tests voient la requête envoyée."""
+
+    def __init__(self, *script: Response | Exception, model: str = "claude-sonnet-5-5") -> None:
         self.messages = FakeMessages(list(script))
+        super().__init__(self, model)
 
 
 def connection_error() -> anthropic.APIConnectionError:

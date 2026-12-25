@@ -8,7 +8,8 @@ import os
 import pytest
 
 from atelier import config
-from atelier.web_plan import default_agent_client
+from atelier.llm.anthropic import AnthropicModel
+from atelier.llm.providers import default_model, main_model
 
 FAKE = "cle-factice-de-test"
 
@@ -35,8 +36,9 @@ def test_windows_account_variable_when_the_process_has_none(
     monkeypatch.delenv("ANTHROPIC_API_KEY")
     monkeypatch.setattr(config, "_windows_user_variable", lambda name: f"  {FAKE}\n")
     assert config.model_api_key() == FAKE
-    client = default_agent_client()  # aucun appel réseau à la création
-    assert client.api_key == FAKE  # type: ignore[attr-defined]
+    model = default_model()  # aucun appel réseau à la création
+    assert isinstance(model, AnthropicModel)
+    assert model.sdk.api_key == FAKE  # type: ignore[attr-defined]
 
 
 def test_no_key_anywhere_keeps_the_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -44,7 +46,7 @@ def test_no_key_anywhere_keeps_the_fallback(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
     monkeypatch.setattr(config, "_windows_user_variable", lambda name: None)
     with pytest.raises(RuntimeError):
-        default_agent_client()
+        default_model()
 
 
 def test_eval_uses_the_same_key_lookup() -> None:
@@ -52,4 +54,4 @@ def test_eval_uses_the_same_key_lookup() -> None:
 
     from tools.eval.__main__ import main
 
-    assert inspect.signature(main).parameters["client_factory"].default is default_agent_client
+    assert inspect.signature(main).parameters["client_factory"].default is main_model

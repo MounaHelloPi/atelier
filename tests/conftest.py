@@ -49,7 +49,8 @@ def pytest_sessionstart() -> None:
 def no_real_model_key(monkeypatch: pytest.MonkeyPatch) -> None:
     """Variable vide : l'atelier ne cherche pas la clé du compte Windows (ADR 0033). Les tests
     n'appellent jamais le vrai modèle."""
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    for name in ("ANTHROPIC", "ATELIER_GEMINI", "ATELIER_OPENROUTER"):
+        monkeypatch.setenv(f"{name}_API_KEY", "")
 
 
 @pytest.fixture(autouse=True)

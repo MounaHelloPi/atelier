@@ -40,7 +40,9 @@ class Meter:
         run_id: str,
         prices: list[float],
         budget: float,
+        model: str = "",
     ) -> None:
+        self.model = model
         self.client, self.clock = client, clock
         self.run_id, self.prices, self.budget = run_id, prices, budget
         self.calls: list[dict[str, Any]] = []
@@ -95,6 +97,16 @@ class Meter:
             + call["cache_write_tokens"] * price_write
         ) / 1_000_000
         return response
+
+    @property
+    def name(self) -> str:
+        return self.model
+
+    def complete(self, request: Any, on_text: Any = None) -> Any:
+        """Contrat de la nouvelle version (ADR 0063), que l'ancienne n'a pas."""
+        from atelier.llm.anthropic import AnthropicModel
+
+        return AnthropicModel(self, self.model).complete(request, on_text)
 
     @contextmanager
     def stream(self, **request: Any) -> Iterator[WholeAnswer]:

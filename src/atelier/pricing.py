@@ -1,13 +1,15 @@
-"""Tarifs publics d'Anthropic : le seul endroit où ils sont écrits (écran, eval, comparaisons).
+"""Tarifs publics des modèles : le seul endroit où ils sont écrits (écran, eval, comparaisons).
 
 Source : https://platform.claude.com/docs/en/about-claude/pricing, relevée à la date `CHECKED_ON`.
-Un modèle absent d'ici a un coût inconnu, jamais zéro.
+Un modèle absent d'ici a un coût inconnu, jamais zéro. Un modèle de secours (ADR 0063) vaut zéro :
+c'est son offre gratuite qui est utilisée ; avec un compte payant, ce zéro serait faux.
 """
 
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
+from typing import Any
 
 CHECKED_ON = date(2026, 12, 25)
 
@@ -33,6 +35,8 @@ PRICES: dict[str, Price] = {
     "claude-sonnet-4-6": Price(3, 15, 0.30, 3.75),
     "claude-haiku-5-5": Price(0.10, 0.50, 0.01, 0.125),
     "claude-haiku-4-5": Price(1, 5, 0.10, 1.25),
+    "gemini-3.5-flash-lite": Price(0, 0, 0, 0),
+    "z-ai/glm-5.3:free": Price(0, 0, 0, 0),
 }
 # Ce modèle coûte plus cher dès qu'un appel lit plus de 100 000 tokens, cache compris.
 LONG_PROMPT = 100_000
@@ -63,8 +67,13 @@ def cost(
     return dollars / 1_000_000
 
 
-def calls_cost(model: str, calls: list[Mapping[str, int]]) -> float | None:
-    """Coût estimé de plusieurs appels. Rien de consommé ne coûte rien, quel que soit le modèle."""
-    amounts = [cost(model, **call) for call in calls if any(call.values())]
+def calls_cost(model: str, calls: list[Mapping[str, Any]]) -> float | None:
+    """Coût estimé de plusieurs appels. Rien de consommé ne coûte rien, quel que soit le modèle.
+    `model` : celui des appels qui ne disent pas le leur (anciennes demandes)."""
+    amounts = []
+    for call in calls:
+        tokens = {key: count for key, count in call.items() if key != "model"}
+        if any(tokens.values()):
+            amounts.append(cost(call.get("model") or model, **tokens))
     known = [amount for amount in amounts if amount is not None]
     return sum(known) if len(known) == len(amounts) else None

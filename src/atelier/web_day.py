@@ -27,6 +27,7 @@ from atelier.day import (
     unknown_work,
 )
 from atelier.i18n import translate
+from atelier.llm.port import LanguageModel
 from atelier.models import (
     CLOSED_ORDERS,
     Article,
@@ -45,7 +46,6 @@ from atelier.orders import (
     set_urgent,
 )
 from atelier.picks import put_urgent_first
-from atelier.planning.agent import AgentClient
 from atelier.planning.service import set_skills
 from atelier.punching import SameNameError, create_worker, exit_in_progress, is_present
 from atelier.shop import ShopGateway, ShopUnavailableError
@@ -69,7 +69,7 @@ def register(
     templates: Jinja2Templates,
     settings: Settings,
     clock: Callable[[], datetime],
-    agent_client: Callable[[], AgentClient],
+    agent_client: Callable[[], LanguageModel],
     shop: ShopGateway,
 ) -> None:
     factory: Callable[[], Session] = app.state.session_factory

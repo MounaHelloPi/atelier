@@ -7,7 +7,7 @@ modèle hors transaction, puis réponse et trace dans une autre transaction cour
 import json
 import re
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from typing import Any
 
@@ -373,7 +373,6 @@ def record_turn(
     draft: Draft | None,
     *,
     at: datetime,
-    model: str,
     max_steps: int,
 ) -> bool:
     """Trace le tour, puis enregistre la réponse et sa carte, ou la cause de la panne. Vrai : la
@@ -388,7 +387,9 @@ def record_turn(
         entity_id=message_id,
         actor="agent",
         payload={
-            "model": model,
+            "model": turn.model,
+            # Modèles essayés avant, sans réponse (ADR 0063).
+            "fallbacks": [asdict(f) for f in turn.fallbacks],
             "max_steps": max_steps,
             "steps": turn.steps,
             **turn.tokens(),

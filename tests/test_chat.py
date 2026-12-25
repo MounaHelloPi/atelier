@@ -12,11 +12,12 @@ import pytest
 from fastapi.testclient import TestClient
 from markupsafe import escape
 
-from atelier.chat.agent import CHAT_SYSTEM, CHAT_TOOLS, outage_cause
+from atelier.chat.agent import CHAT_SYSTEM, CHAT_TOOLS
 from atelier.chat.service import HISTORY, confirm_card, screen_of
 from atelier.chat.tools import CardRefusedError
 from atelier.db import create_all, make_engine, make_session_factory
 from atelier.i18n import load_catalog, translate
+from atelier.llm.anthropic import outage_cause
 from atelier.main import create_app
 from atelier.models import (
     Article,

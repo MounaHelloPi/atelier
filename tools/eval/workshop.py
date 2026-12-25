@@ -25,10 +25,10 @@ from atelier.chat.service import conversation
 from atelier.chat.tools import ChatToolbox, PlanRefusal, kind_of
 from atelier.cutting import cutting_cards
 from atelier.db import make_session_factory
+from atelier.llm.port import LanguageModel
 from atelier.machines import add_machine, place_worker
 from atelier.models import Article, CardStatus, ChatAuthor, ChatMessage, Operation, PunchKind
 from atelier.orders import StepInput, create_order, launch_order, save_tech_sheet
-from atelier.planning.agent import AgentClient
 from atelier.planning.schemas import Wishes
 from atelier.planning.service import set_skills
 from atelier.punching import create_worker, find_worker, punch
@@ -111,17 +111,16 @@ def _toolbox(
 
 
 def ask_chat(
-    client: AgentClient,
+    client: LanguageModel,
     text: str,
     screen: str,
     *,
-    model: str,
     max_steps: int,
     waiting_plan: bool = False,
     machines: bool = False,
 ) -> tuple[ChatTurn, ChatOutput | None]:
     with toolbox(text, screen, waiting_plan=waiting_plan, machines=machines) as (tools, messages):
-        turn = run_chat(client, tools, messages, model=model, max_steps=max_steps)
+        turn = run_chat(client, tools, messages, max_steps=max_steps)
     if turn.answer is None:
         return turn, None
     card = None
