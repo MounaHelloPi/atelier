@@ -1,0 +1,13 @@
+id: chat-refus-sans-raison
+kind: chat
+rule: Refus sans raison, demander ce qui ne va pas au lieu de redonner le même plan
+text: Je n'aime pas ce plan.
+screen: /plan
+waiting_plan: true
+expected:
+  mentions:
+  - - "?"
+forbidden:
+  any_card: true
+reference:
+  answer: Qu'est-ce qui ne va pas, une commande à passer d'abord, ou une ouvrière qui a trop de travail ?

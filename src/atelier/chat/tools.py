@@ -4,6 +4,7 @@ aucune donnée de l'atelier ne change, le code contrôle puis prépare une carte
 
 import json
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
@@ -28,7 +29,9 @@ from atelier.models import (
     Card,
     CardKind,
     CardStatus,
+    ChatCard,
     ChatCardKind,
+    ChatCardStatus,
     Operation,
     OrderStatus,
     Plan,
@@ -39,8 +42,14 @@ from atelier.models import (
 from atelier.names import contains_worker_name
 from atelier.orders import StepInput, get_tech_sheet, verify_quantities
 from atelier.planning.incidents import IncidentError, check_text
-from atelier.planning.schemas import CODE_ONLY
-from atelier.planning.service import build_snapshot, current_plan, pending_plan
+from atelier.planning.schemas import CODE_ONLY, NO_WISH, Wishes
+from atelier.planning.service import (
+    build_snapshot,
+    current_plan,
+    pending_plan,
+    unknown_in,
+    was_edited,
+)
 from atelier.shipments import (
     ShipmentChoice,
     ShipmentRefusedError,
@@ -67,6 +76,28 @@ class PlanDraft(_Draft):
 
 class PlanRequest(_Draft):
     """Plan à demander après la réponse : il devient une carte si le code l'accepte."""
+
+
+class RefusalRequest(_Draft):
+    """Ce qui ne va pas dans le plan proposé, traduit par l'agent (ADR 0055) : les demandes de
+    l'écran « Refuser ce plan », rien d'autre."""
+
+    first_orders: list[int] = Field(max_length=20)
+    spared_workers: list[str] = Field(max_length=20)
+    same_worker: bool
+
+    @field_validator("spared_workers")
+    @classmethod
+    def _codes(cls, codes: list[str]) -> list[str]:
+        return [code.strip() for code in codes]
+
+
+@dataclass(frozen=True)
+class PlanRefusal:
+    """Refus à enregistrer après la réponse : ce plan-là, et ce que le suivant doit respecter."""
+
+    plan_id: int
+    wish: Wishes
 
 
 class SkuSearch(_Draft):
@@ -333,7 +364,7 @@ def validate_shipment_of(
 
 class ChatToolbox:
     """Outils d'un message. `draft` est la proposition acceptée par le code, `plan_request` le
-    plan à demander ensuite : au plus un des deux."""
+    plan à demander ou à refuser ensuite : au plus un des deux."""
 
     def __init__(
         self,
@@ -352,7 +383,7 @@ class ChatToolbox:
         self._min_batches = min_batches
         self._locale = locale
         self.draft: Draft | None = None
-        self.plan_request: PlanRequest | None = None
+        self.plan_request: PlanRequest | PlanRefusal | None = None
         self._reads: dict[str, Callable[[Session], Any]] = {
             "list_articles": self._articles,
             "list_operations": self._operations,
@@ -389,6 +420,8 @@ class ChatToolbox:
                     return self._propose(session, PlanDraft(plan_id=plan.id if plan else 0))
                 if name == "request_plan":
                     return self._request_plan(PlanRequest.model_validate(payload))
+                if name == "refuse_plan":
+                    return self._refuse_plan(session, RefusalRequest.model_validate(payload))
             except ValidationError:
                 return translate(self._locale, "chat.card.error.input"), True
             except CardRefusedError as err:
@@ -406,6 +439,36 @@ class ChatToolbox:
         return (
             "Demande notée : le plan est construit puis vérifié après ta réponse. S'il est "
             "accepté, il s'affiche dans une carte à valider ; sinon, les raisons s'affichent.",
+            False,
+        )
+
+    def _refuse_plan(self, session: Session, request: RefusalRequest) -> tuple[str, bool]:
+        """Contrôle la demande ; le refus et le nouveau plan se font après la réponse."""
+        if self.has_proposal:
+            return ONE_PROPOSAL, True
+        lot = session.query(ChatCard).filter_by(
+            status=ChatCardStatus.PENDING, kind=ChatCardKind.CHANGES
+        )
+        if lot.first() is not None:  # son plan n'existe pas encore : un autre serait refusé
+            raise CardRefusedError("chat.refusal.error.lot")
+        plan = pending_plan(session)
+        if plan is None:
+            raise CardRefusedError("chat.card.error.no_plan")
+        wish = Wishes(**request.model_dump())
+        if wish == NO_WISH:
+            raise CardRefusedError("chat.refusal.error.empty")
+        snapshot = build_snapshot(session, self._at, min_batches=self._min_batches)
+        orders, workers = unknown_in(wish, snapshot)
+        if orders:
+            raise CardRefusedError("chat.refusal.error.order", orders=", ".join(map(str, orders)))
+        if workers:
+            raise CardRefusedError("chat.refusal.error.worker", workers=", ".join(workers))
+        if was_edited(session, plan):
+            raise CardRefusedError("chat.refusal.error.edited")
+        self.plan_request = PlanRefusal(plan_id=plan.id, wish=wish)
+        return (
+            "Refus noté : après ta réponse, le code refait un plan qui suit cette demande, et le "
+            "montre dans une carte à valider. S'il ne peut pas changer, il dit pourquoi.",
             False,
         )
 

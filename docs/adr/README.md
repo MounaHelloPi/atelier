@@ -59,4 +59,5 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0052 | Une seule version de l'atelier, sans plan B | Accepté ; partiellement remplacé par 0054 |
 | 0053 | Pas d'auto-apprentissage, les règles se changent à la main | Accepté |
 | 0054 | PostgreSQL est le seul moteur de base | Accepté |
+| 0055 | Le motif d'un refus se dit aussi à l'assistant | Proposé |
 | 0056 | Une ouvrière placée sur une machine, « Sans tâche » quand la machine tombe en panne | Proposé |

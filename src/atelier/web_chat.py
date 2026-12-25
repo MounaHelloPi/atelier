@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from atelier.chat.agent import CHAT_TOOLS, ChatTurn, run_chat
 from atelier.chat.changes import StaleChangesError
 from atelier.chat.meter import LiveMeter, Meter, last_meter, meter_on, tokens_today
-from atelier.chat.plans import plan_without_agent, post_decision, post_error
+from atelier.chat.plans import plan_without_agent, post_decision, post_error, refuse_without_agent
 from atelier.chat.service import (
     MAX_TEXT,
     ChatError,
@@ -35,7 +35,7 @@ from atelier.chat.service import (
     unanswered,
     undo_card,
 )
-from atelier.chat.tools import CardRefusedError, ChatToolbox
+from atelier.chat.tools import CardRefusedError, ChatToolbox, PlanRefusal, PlanRequest
 from atelier.config import Settings
 from atelier.models import ChatCard, ChatCardKind, ProductionOrder, Shipment
 from atelier.planning.agent import AgentClient
@@ -123,11 +123,17 @@ def register(
         headers = {"HX-Refresh": "true"} if htmx and refresh else None
         return templates.TemplateResponse(request, name, ctx, status_code=status, headers=headers)
 
-    def code_plan(session: Session) -> bool:
+    def code_plan(session: Session, request: PlanRequest | PlanRefusal) -> bool:
+        at, locale = clock(), settings.locale
         try:
-            plan_without_agent(
-                session, at=clock(), min_batches=min_batches, actor=OWNER, locale=settings.locale
-            )
+            if isinstance(request, PlanRefusal):
+                refuse_without_agent(
+                    session, request, at=at, min_batches=min_batches, actor=OWNER, locale=locale
+                )
+            else:
+                plan_without_agent(
+                    session, at=at, min_batches=min_batches, actor=OWNER, locale=locale
+                )
             session.commit()
         except IntegrityError:  # un autre plan vient d'être enregistré
             session.rollback()
@@ -179,7 +185,7 @@ def register(
                 return False
             if not recorded or toolbox.plan_request is None:
                 return False
-            return code_plan(session)
+            return code_plan(session, toolbox.plan_request)
 
     @app.get(ASSISTANT, response_class=HTMLResponse)
     def show_assistant(request: Request) -> Response:

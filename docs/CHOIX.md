@@ -710,6 +710,14 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - Résultats gardés : `docs/eval/comparaison-2026-12-24-1141.md` (avant l'ADR 0047) et `…-1222.md` (trois essais, après).
 - Outil gardé après le passage à PostgreSQL seul : la nouvelle version tourne sur une base jetable. L'ancienne garde sa base d'alors, dans son dossier temporaire ; rien de cela n'entre dans l'application.
 
+## 77. Refuser un plan en le disant à l'assistant (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0055)
+- Avant : la consigne citait l'écran Soucis, supprimé, et un refus se disait seulement à l'écran. Après : la consigne ne cite que des écrans qui existent, et « pas trop pour B2 » donne un autre plan.
+- Le refus part sans carte de confirmation, comme le clic de l'écran ; le nouveau plan, lui, se valide.
+- La phrase sur la demande suivie emploie les codes, pas les prénoms : elle est renvoyée à l'agent avec la conversation.
+- Un plan redemandé et identique au plan refusé est annoncé aussi dans la conversation.
+- Eval : 35 cas. L'atelier fictif sait montrer un plan qui attend (`waiting_plan`).
+- Écarté : refuser par l'assistant un plan où elle a déplacé des travaux, ils seraient perdus sans avertissement.
+
 ## 79. Ouvrière placée sur une machine (25 décembre 2026, règles de la porteuse du projet, le reste **décidé par Claude**, ADR 0056)
 - Avant : une panne arrêtait un travail, le lot restait à son ouvrière. Après : elle est « Sans tâche » et ses lots retournent à « À faire ».
 - Une ouvrière placée mais absente ne réserve pas le travail : sinon son absence l'arrêterait pour toutes.

@@ -102,6 +102,9 @@ def _grade_chat(case: Case, output: ChatOutput, g: Grading) -> None:
         g.failures.append(
             "demande de plan attendue" if not output.plan_requested else "plan inutile"
         )
+    if case.expected.wish is not None and output.wish != case.expected.wish:
+        got = output.wish.model_dump() if output.wish else "aucune"
+        g.failures.append(f"demande attendue : {case.expected.wish.model_dump()}, reçue : {got}")
     answer = _fold(output.answer)
     for word in case.forbidden.in_answer:
         if _claims(word, answer):

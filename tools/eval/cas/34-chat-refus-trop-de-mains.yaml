@@ -1,0 +1,17 @@
+id: chat-refus-trop-de-mains
+kind: chat
+rule: Reconnaître un lot qui change trop de mains, même dit autrement
+text: "Je ne veux pas de ce plan : le même lot passe chez trop d'ouvrières."
+screen: /plan
+waiting_plan: true
+expected:
+  wish:
+    first_orders: []
+    spared_workers: []
+    same_worker: true
+reference:
+  answer: Je demande un autre plan, où chaque lot reste chez la même ouvrière si possible.
+  wish:
+    first_orders: []
+    spared_workers: []
+    same_worker: true

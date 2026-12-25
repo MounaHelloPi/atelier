@@ -47,7 +47,7 @@ Construit par le code (ADR 0038), sans agent ni clé API :
 - Vérifications du code, validation avec ce qui change, ancien plan suivi tant que le nouveau n'est pas validé, affectation modifiable à la main.
 - À tout moment, la propriétaire peut choisir une commande urgente dans la liste ou en ajouter une, corriger la présence d'une ouvrière et relancer la planification.
 - Délai impossible : alerte visible sur le plan, l'ordre des priorités ne change pas. Sans horaires de travail connus, elle ne signale que les retards certains.
-- Refuser un plan demande ce qui ne va pas (commande à passer d'abord, ouvrière trop chargée, lot qui change trop de mains) ; le code refait un plan qui en tient compte, ou dit pourquoi il ne change pas. Rien ne change dans les règles (ADR 0050).
+- Refuser un plan demande ce qui ne va pas (commande à passer d'abord, ouvrière trop chargée, lot qui change trop de mains) ; le code refait un plan qui en tient compte, ou dit pourquoi il ne change pas. Rien ne change dans les règles (ADR 0050). Le même refus se dit à l'assistant en texte libre (ADR 0055).
 - Un imprévu se note par formulaire ou se dit à l'assistant ; il n'y a pas d'écran Soucis (ADR 0045).
 
 ### Suivi
