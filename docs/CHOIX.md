@@ -716,6 +716,8 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - La suite d'un lot retiré sort aussi du plan, même chez une autre ouvrière : elle ne peut pas être faite avant.
 - Le lot en cours est arrêté par un pointage, pas effacé : la durée garde le temps des deux ouvrières. Une fausse panne se rattrape en annulant ce pointage.
 - « Sans tâche » est calculé, et s'affiche aussi pour celle qui a fini tout son travail.
+- Une seule règle, `Duties`, sert au planificateur, au vérificateur et aux écrans ; la simulation en ligne en a une copie, comparée sur 500 ateliers avec machines.
+- Un travail que d'autres savent faire mais dont la machine est prise attend, avec sa raison : « Attend une machine ».
 - Une machine réparée revient sans ouvrière. Retirer une machine libère l'ouvrière sans toucher à ses lots.
 
 ## Écarts à traiter (résumé)

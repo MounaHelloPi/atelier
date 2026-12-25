@@ -81,6 +81,7 @@ ONLY_IN_THE_TOOL = {"summary": True, "unassigned": {"__all__": {"held"}}}
 def test_browser_and_code_build_the_same_plans() -> None:
     rng = random.Random(20270115)
     snapshots = [random_workshop(rng) for _ in range(500)] + late_workshops()
+    snapshots += [random_workshop(rng, machines=0.3) for _ in range(500)]
     snapshots.append(Snapshot.model_validate(site_data()["snapshot"]))
     expected = [build_plan(s, RULES) for s in snapshots]
     assert sum(bool(p.alerts) for p in expected) > 50

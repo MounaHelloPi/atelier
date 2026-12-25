@@ -56,7 +56,7 @@ Suite, maquette validée par la porteuse du projet le même jour (écrans sous �
 - ☑ **8.18 Couleur et taille dans une liste, message juste, mots simples.** *Critères :* aucune référence à écrire pour un article déjà fabriqué ; « la journée est prête » seulement s'il ne reste ni travail sans ouvrière ni décision ; plus de « SKU », « ordre » ni « brouillon » dans les textes que l'assistant ne lit pas.
 Demande de la porteuse du projet (25 décembre 2026, ADR 0056), plan validé le même jour, une PR chacune, empilées :
 - ☑ **8.19 Ouvrière sur une machine, et panne.** *Critères :* une ouvrière par machine et l'inverse, seulement si elle sait faire ce travail ; panne : « Sans tâche » à l'écran de la propriétaire, lots rendus à « À faire », même celui en cours, temps gardé ; rien au grand écran ; tout par formulaire.
-- ☐ **8.20 Le plan suit les machines.** *Critères :* une ouvrière placée ne reçoit que le travail de sa machine ; ce travail ne va qu'à celles qui y sont placées ; personne de placé, plan inchangé ; vérificateur et simulation en ligne d'accord.
+- ☑ **8.20 Le plan suit les machines.** *Critères :* une ouvrière placée ne reçoit que le travail de sa machine ; ce travail ne va qu'à celles qui y sont placées ; personne de placé, plan inchangé ; vérificateur et simulation en ligne d'accord.
 - ☐ **8.21 L'assistant et les machines.** *Critères :* placer, noter une panne ou une remise en marche en une carte, annulable ; codes seulement ; eval réelle acceptée avant la fusion, avec celle de la 8.14.
 
 ## Auto-apprentissage : retiré (ADR 0053)

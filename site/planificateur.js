@@ -16,6 +16,17 @@ function competent(worker, card) {
   return card.kind === "cutting" ? worker.can_cut : worker.operations.includes(card.operation);
 }
 
+/* Machines (ADR 0056) : une ouvrière placée ne fait que le travail de sa machine, et ce travail ne
+   va qu'à celles qui y sont placées. `null` est la coupe. */
+function duties(present) {
+  const taken = new Set(present.filter((w) => w.machine).map((w) => w.machine.operation));
+  const allowed = (worker, operation) =>
+    worker.machine ? worker.machine.operation === operation : !taken.has(operation);
+  const canTake = (worker, card) =>
+    competent(worker, card) && allowed(worker, card.kind === "cutting" ? null : card.operation);
+  return { allowed, canTake };
+}
+
 function compare(a, b) {
   for (let i = 0; i < a.length; i++) {
     if (a[i] < b[i]) return -1;
@@ -28,6 +39,7 @@ function compare(a, b) {
    `localAt` : heure de l'atelier, « 2027-01-15T09:00 ». */
 function buildPlan(snapshot, ranking, localAt) {
   const present = snapshot.workers.filter((w) => w.present);
+  const { canTake } = duties(present);
   const runner = new Map(
     present.filter((w) => w.current_card_id !== null).map((w) => [w.current_card_id, w.code]),
   );
@@ -74,7 +86,7 @@ function buildPlan(snapshot, ranking, localAt) {
     for (const card of left) {
       const isBatch = card.kind === "batch";
       if (isBatch && first.get(lotOf(card)) !== card) continue;
-      const free = present.filter((w) => competent(w, card)).map((w) => busy.get(w.code));
+      const free = present.filter((w) => canTake(w, card)).map((w) => busy.get(w.code));
       const after = isBatch ? (lotReady.get(lotOf(card)) ?? 0) : 0;
       const start = Math.max(free.length ? Math.min(...free) : 0, after);
       if (start < bestStart) [best, bestStart] = [card, start];
@@ -92,7 +104,7 @@ function buildPlan(snapshot, ranking, localAt) {
     const lot = lotOf(card);
     const isBatch = card.kind === "batch";
     const running = runner.has(card.id);
-    const able = present.filter((w) => competent(w, card)).map((w) => w.code);
+    const able = present.filter((w) => canTake(w, card)).map((w) => w.code);
     const blocked = card.blocked !== null && !running;
     const waiting = isBatch && stuck.has(lot);
     let worker = keptBy(card);
@@ -107,6 +119,8 @@ function buildPlan(snapshot, ranking, localAt) {
       let reason = "Personne de présent ne sait la faire.";
       if (blocked) reason = `Bloquée : ${CAUSES[card.blocked]}.`;
       else if (waiting && able.length) reason = "Attend l'étape d'avant, qui n'a pas d'ouvrière.";
+      else if (present.some((w) => competent(w, card)))
+        reason = "Attend une machine : personne n'est libre pour ce travail.";
       if (isBatch) stuck.add(lot);
       unassigned.push({ card_id: card.id, reason });
       continue;
@@ -124,8 +138,11 @@ function buildPlan(snapshot, ranking, localAt) {
 
 function delayAlerts(snapshot, ends, localAt) {
   const able = new Map();
-  for (const worker of snapshot.workers.filter((w) => w.present)) {
-    for (const operation of worker.operations) able.set(operation, (able.get(operation) ?? 0) + 1);
+  const present = snapshot.workers.filter((w) => w.present);
+  const { allowed } = duties(present);
+  for (const worker of present) {
+    for (const operation of worker.operations.filter((o) => allowed(worker, o)))
+      able.set(operation, (able.get(operation) ?? 0) + 1);
   }
   const finish = new Map();
   const dueDates = new Map();

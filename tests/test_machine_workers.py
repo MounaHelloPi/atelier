@@ -1,6 +1,6 @@
 """Ouvrière placée sur une machine (tâche 8.19, ADR 0056) : placement, panne, « Sans tâche »."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import datetime, timedelta
 
 import pytest
@@ -11,16 +11,18 @@ from sqlalchemy.orm import Session
 from atelier.board import without_task
 from atelier.breakdowns import break_down
 from atelier.corrections import cancel_punch
+from atelier.day import build_day
 from atelier.db import create_all
 from atelier.i18n import translate
 from atelier.machines import MachineError, add_machine, place_worker, remove_machine, set_down
 from atelier.main import create_app
 from atelier.models import Card, CardStatus, Event, Machine, Plan, PlanStatus, PunchKind, Worker
-from atelier.planning.schemas import PlannedCard, PlanProposal
+from atelier.planning.schemas import PlannedCard, PlanProposal, UnassignedCard
 from atelier.planning.service import (
     current_plan,
     manual_plan,
     pending_plan,
+    plan_by_code,
     set_skills,
     validate_plan,
 )
@@ -62,13 +64,14 @@ def place(session: Session, ids: dict[str, int], name: str, code: str | None) ->
     place_worker(session, machine(session, ids, name), worker, actor="owner")
 
 
-def follow(session: Session, queues: dict[str, list[int]]) -> Plan:
+def follow(session: Session, queues: dict[str, list[int]], aside: Sequence[int] = ()) -> Plan:
     proposal = PlanProposal(
         assignments=[
             PlannedCard(card_id=card, worker_code=code, position=i)
             for code, cards in queues.items()
             for i, card in enumerate(cards)
-        ]
+        ],
+        unassigned=[UnassignedCard(card_id=c, reason="", held=True) for c in aside],
     )
     plan = manual_plan(session, proposal, at=NOW, actor="owner", min_batches=5)
     validate_plan(session, plan, at=NOW, actor="owner", min_batches=5)
@@ -335,3 +338,42 @@ def test_reviewing_the_plan_gives_work_again(client: TestClient) -> None:
         waiting = pending_plan(s)
         assert waiting is not None
         assert {u["card_id"] for u in waiting.unassigned} == {ids["ASM1"], ids["FIN1"]}
+
+
+# Le plan suit les machines (tâche 8.20) --------------------------------------------------------
+def test_the_code_plans_around_the_machines(session: Session, ids: dict[str, int]) -> None:
+    place(session, ids, "Assembleuse 1", "A1")
+    decision = plan_by_code(session, at=NOW, min_batches=5, actor="owner")
+    assert decision.plan is not None and decision.violations == []
+    session.refresh(decision.plan)
+    assert {(a.card_id, a.worker.code) for a in decision.plan.assignments} == {
+        (ids["ASM1"], "A1"),
+        (ids["ASM2"], "A1"),
+        (ids["FIN1"], "B2"),
+        (ids["FIN2"], "B2"),
+    }
+
+
+def test_placing_someone_makes_the_followed_plan_outdated(
+    session: Session, ids: dict[str, int]
+) -> None:
+    follow(session, {"A1": [ids["ASM1"], ids["FIN1"]], "B2": [ids["ASM2"], ids["FIN2"]]})
+    assert not build_day(session, NOW, min_batches=5).plan_outdated
+    place(session, ids, "Fin", "A1")
+    assert build_day(session, NOW, min_batches=5).plan_outdated
+
+
+def test_after_a_breakdown_a_new_plan_uses_the_other_machine(
+    session: Session, ids: dict[str, int]
+) -> None:
+    place(session, ids, "Assembleuse 1", "A1")
+    place(session, ids, "Assembleuse 2", "B2")
+    follow(session, {"A1": [ids["ASM1"]], "B2": [ids["ASM2"]]}, aside=[ids["FIN1"], ids["FIN2"]])
+    breakdown(session, ids, "Assembleuse 1")
+    assert build_day(session, LATER, min_batches=5).plan_outdated
+    decision = plan_by_code(session, at=LATER, min_batches=5, actor="owner")
+    assert decision.plan is not None
+    session.refresh(decision.plan)
+    given = {a.card_id: a.worker.code for a in decision.plan.assignments}
+    assert given[ids["ASM1"]] == given[ids["ASM2"]] == "B2"
+    assert given[ids["FIN1"]] == "A1"  # sans machine, elle fait un autre travail
