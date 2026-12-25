@@ -1,6 +1,6 @@
 """Écran d'accueil (tâche 3.7, ADR 0027) : une question, un bouton, puis ce qui attend une
 décision. La page se met à jour seule avec htmx : le navigateur redemande « / » et n'en garde que
-le bloc `#today`, sans route dédiée. « Plus » range les écrans qui ne servent pas chaque jour."""
+le bloc `#today`, sans route dédiée."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from atelier.clock import workshop_day
 from atelier.day import URLS, Day, build_day
 from atelier.garments import garment
-from atelier.home import build_home, build_more, setup_steps
+from atelier.home import build_home, setup_steps
 from atelier.i18n import translate
 
 DECISIONS_SHOWN = 3
@@ -87,10 +87,3 @@ def register(
             "today": today,
         }
         return templates.TemplateResponse(request, "home.html", ctx)
-
-    @app.get("/plus", response_class=HTMLResponse)
-    def more(request: Request) -> Response:
-        now = clock()
-        with factory() as session:
-            ctx = {"more": build_more(session, now)}
-        return templates.TemplateResponse(request, "more.html", ctx)

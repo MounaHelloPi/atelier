@@ -59,6 +59,7 @@ Demande de la porteuse du projet (25 décembre 2026, ADR 0056), plan validé le 
 - ☑ **8.20 Le plan suit les machines.** *Critères :* une ouvrière placée ne reçoit que le travail de sa machine ; ce travail ne va qu'à celles qui y sont placées ; personne de placé, plan inchangé ; vérificateur et simulation en ligne d'accord.
 - ◐ **8.21 L'assistant et les machines.** Code et tests faits, reste l'eval réelle. *Critères :* placer, noter une panne ou une remise en marche en une carte, annulable ; codes seulement ; eval réelle acceptée avant la fusion, avec celle de la 8.14.
 - ☑ **8.22 Réponse de l'assistant au fil de l'eau** (demande du 25 décembre 2026). *Critères :* le texte s'affiche pendant que le modèle l'écrit, écran et panneau ; compteur, outils et cartes inchangés ; une coupure garde le message.
+- ☑ **8.23 Tous les écrans dans le menu** (ADR 0058, demande du 25 décembre 2026). *Critères :* ni page ni entrée « Plus » ; chaque écran à un clic sur ordinateur ; « Planifier » et « Plan du jour » séparés ; même liste sur téléphone.
 
 ## Auto-apprentissage : retiré (ADR 0053)
 Tâches A.1 à A.3, lancées le 21 décembre 2026 et retirées par la porteuse du projet le 24 décembre 2026, avant tout essai réel.

@@ -63,26 +63,33 @@ body { margin: 0; }
 }
 .site-header .brand { font-size: 1.25rem; font-weight: 700; color: var(--accent); text-decoration: none; }
 
-/* Menu de la propriétaire : cinq entrées, à gauche sur ordinateur, en bas sur téléphone. */
-#menu ul { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
-#menu a { position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 0.75rem; border-radius: 10px; color: inherit; font-weight: 500; text-decoration: none; }
-#menu a:hover { background: var(--muted); color: var(--lilac-ink); }
+/* Menu de la propriétaire : tous les écrans. À gauche sur ordinateur ; sur téléphone, le bouton
+   « Menu », en haut, ouvre la même liste (`popover`, sans script). */
+#menu ul { display: grid; gap: 0.125rem; margin: 0; padding: 0; list-style: none; }
+#menu :is(a, button) { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 2.75rem; margin: 0; padding: 0.375rem 0.75rem; border: 0; border-radius: 10px; background: none; box-shadow: none; color: inherit; font: inherit; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; }
+#menu form { margin: 0; }
+#menu :is(a, button):hover { background: var(--muted); color: var(--lilac-ink); }
 #menu a[aria-current] { background: var(--lilac-bg); color: var(--lilac-ink); font-weight: 600; }
-#menu a:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+#menu :is(a, button):focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+#menu .count { margin-left: auto; }
+.menu-title { margin: 0.75rem 0 0.25rem; padding: 0 0.75rem; color: var(--soft-ink); font-size: 0.875rem; font-weight: 600; }
+#menu .menu-end { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--hairline); }
 .icon { flex: none; width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 @media (min-width: 761px) {
   .owner:has(.sidebar) { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); align-items: start; }
   .owner:has(.sidebar) main { width: 100%; }
   .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 0.75rem; background: var(--card); border-right: 1px solid var(--hairline); }
-  .sidebar .site-header { padding: 0.75rem 0.75rem 1rem; box-shadow: none; }
+  .sidebar .site-header { display: block; padding: 0; box-shadow: none; }
+  .sidebar .brand { display: block; padding: 0.25rem 0.75rem 0.625rem; }
+  .owner .menu-open { display: none; }
+  #menu { display: block; position: static; width: auto; height: auto; margin: 0; padding: 0; border: 0; overflow: visible; background: none; color: inherit; }
+  #menu :is(a, button) { min-height: 2.25rem; }
 }
 @media (max-width: 760px) {
-  .owner:has(.sidebar) { padding-bottom: 4.5rem; }
-  .sidebar .site-header { display: none; }
-  #menu { position: fixed; inset: auto 0 0; z-index: 3; padding: 0.375rem; background: var(--card); box-shadow: 0 -2px 14px rgb(56 47 94 / 12%); }
-  #menu ul { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.125rem; }
-  #menu a { flex-direction: column; justify-content: center; gap: 0.125rem; padding: 0.375rem 0.125rem; font-size: 0.8125rem; text-align: center; }
-  #menu .count { position: absolute; top: 0.125rem; left: 55%; }
+  .sidebar { position: sticky; top: 0; z-index: 3; }
+  .sidebar .site-header { justify-content: space-between; min-height: 4rem; padding: 0.5rem 1rem; }
+  .owner .menu-open { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+  #menu { inset: 4rem 0 0; width: 100%; height: auto; max-height: none; margin: 0; padding: 0.75rem 1rem 1.5rem; border: 0; overflow-y: auto; background: var(--card); color: var(--ink); }
 }
 
 main { padding: 1rem 1.25rem 3rem; max-width: 72rem; margin: 0 auto; overflow-x: auto; }
@@ -182,16 +189,7 @@ a.row:hover { background: var(--muted); }
 .shirt { fill: var(--done); }
 .seam { fill: none; stroke: var(--card); stroke-width: 1.4; stroke-dasharray: 3 2; stroke-opacity: 0.8; }
 
-/* « Plus » et l'équipe. */
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.875rem; margin: 0; padding: 0; list-style: none; }
-.tile { display: flex; align-items: center; gap: 1rem; height: 100%; padding: 1.25rem; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); color: inherit; text-decoration: none; }
-.tile:hover { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
-.tile b { display: block; font-size: 1.125rem; font-weight: 600; }
-.tile .soft, .tile .waits { font-size: 0.9375rem; line-height: 1.35; }
-.tile .waits { color: var(--warn); font-weight: 600; }
-.tile-icon { display: grid; flex: none; place-items: center; width: 3rem; height: 3rem; border-radius: 14px; background: var(--lilac-bg); color: var(--lilac-ink); }
-.also { display: flex; flex-wrap: wrap; gap: 0 1rem; }
-.logout { margin: 0; }
+/* L'équipe. */
 .tag.good { background: var(--ok-bg); color: var(--ok); }
 .people h2 { margin: 0; font-size: 1.0625rem; }
 .owner .stack .people h2 { margin: 0; }
@@ -207,8 +205,6 @@ a.row:hover { background: var(--muted); }
 .review p { flex: 1 1 14rem; margin: 0; }
 .owner .review form, .owner .review button { margin: 0; }
 @media (max-width: 760px) {
-  .tiles { grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
-  .tile { padding: 0.875rem 1rem; }
   .people .line { flex-wrap: wrap; }
   .setting .line { flex-wrap: wrap; }
   .setting .line .grow { flex: 1 0 100%; }
@@ -311,7 +307,6 @@ progress::-moz-progress-bar { background: var(--done); }
   .lot-state { flex: 1 1 9rem; }
 }
 .count { min-width: 1.5rem; padding: 0 0.4rem; border-radius: var(--pill); background: var(--accent); color: var(--accent-ink); font-size: 0.8125rem; font-weight: 600; line-height: 1.5rem; text-align: center; }
-@media (min-width: 761px) { #menu .count { margin-left: auto; } }
 
 /* Une question par écran : nouvelle commande, préparation des lots. ------------------------ */
 .ask { display: grid; gap: 1.25rem; max-width: 42.5rem; margin: 0 auto; }
@@ -372,7 +367,6 @@ main:has(.foot) { overflow: visible; }
   .arts { grid-template-columns: minmax(0, 1fr); }
   .art { flex-direction: row; padding: 0.75rem 1.125rem; font-size: 1.125rem; }
   .art .garment { width: 3.5rem; height: 3.5rem; }
-  .foot { bottom: 4.75rem; }
   .foot button, .foot form { flex: 1 1 100%; }
 }
 
@@ -608,11 +602,10 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .chat-fab { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 10; display: grid; place-items: center; width: 3.75rem; height: 3.75rem; border-radius: 50%; background: var(--accent); color: var(--card); box-shadow: var(--shadow); }
 .chat-fab .icon { width: 1.75rem; height: 1.75rem; }
 .owner:has(.chat-side:popover-open) .chat-fab { display: none; }
-/* Le bouton rond ne cache rien : place libre en bas de page et à droite des barres collées en bas ;
-   sur téléphone, il est au-dessus du menu. */
+/* Le bouton rond ne cache rien : place libre en bas de page et à droite des barres collées en bas. */
 .owner:has(.chat-fab) main { padding-bottom: 6.5rem; }
 @media (max-width: 1500px) { .owner:has(.chat-fab):not(:has(.chat-side:popover-open)) :is(.foot, .decision-bar) { padding-right: 5.5rem; } }
-@media (max-width: 760px) { .chat-fab { right: 1rem; bottom: 5.5rem; } }
+@media (max-width: 760px) { .chat-fab { right: 1rem; bottom: 1rem; } }
 .chat-side .chat { flex: 1; min-height: 0; padding: 0; box-shadow: none; }
 .chat-side .chat-scroll { flex: 1 1 auto; max-height: none; }
 @media (max-width: 760px) { .chat-side { width: 100vw; border: 0; } }

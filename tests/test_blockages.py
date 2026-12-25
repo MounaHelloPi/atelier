@@ -320,7 +320,7 @@ def test_work_stopped_by_the_assistant_starts_again_by_form(client: TestClient) 
 def test_there_is_no_issue_screen_any_more(client: TestClient) -> None:
     for path in ("/blocages", "/journee/soucis", "/imprevus"):
         assert client.get(path).status_code == 404
-        assert path not in client.get("/plus").text
+        assert path not in client.get("/").text
 
 
 def test_manual_plan_screen_holds_blocked_cards(client: TestClient) -> None:

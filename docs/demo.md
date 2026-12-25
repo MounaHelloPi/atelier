@@ -19,7 +19,7 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 
    Compter une à deux minutes. **Avant chaque passage**, refaire ces trois commandes. Elles effacent tout l'atelier : pour garder un travail, le sauvegarder d'abord (`docs/installation.md` §4).
 3. **Ouvrir http://localhost:8000**, jamais http://127.0.0.1:8000 (les envois seraient refusés). La page « Connexion de la propriétaire » s'affiche : **se connecter** (étape 0 du parcours) pour vérifier le mot de passe, puis laisser la session ouverte ou se déconnecter pour la montrer au public. L'accueil dit la date du jour et « Qui est là aujourd'hui ? ».
-   **Mode démo :** « Plus », « Paramètres », « Mode démo » doit être « Activé ». C'est tout ce que change ce mode.
+   **Mode démo :** menu, « Paramètres », « Mode démo » doit être « Activé ». C'est tout ce que change ce mode.
    **Faire arriver cinq ouvrières :** au pointage, `C01` à `C05`, chacune **Continuer** puis **J'arrive**. Garder `C06` pour l'étape 2.
 4. **Vérifier la clé de l'agent**, sans montrer ni lire la clé : cliquer **Assistant** dans le menu, écrire « Bonjour » puis **Entrée** (ou la flèche).
    - L'agent répond : tout va bien.
@@ -32,7 +32,7 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 
 ### 0. Connexion de la propriétaire (1 minute)
 
-- **Écran :** http://localhost:8000 (toujours cette adresse). Sans session, l'atelier ouvre « Connexion de la propriétaire » : un seul champ « Mot de passe », ni menu ni assistant. Si la session de la préparation est encore ouverte, cliquer **Plus**, puis **Se déconnecter**, pour montrer l'écran.
+- **Écran :** http://localhost:8000 (toujours cette adresse). Sans session, l'atelier ouvre « Connexion de la propriétaire » : un seul champ « Mot de passe », ni menu ni assistant. Si la session de la préparation est encore ouverte, cliquer **Se déconnecter**, en bas du menu, pour montrer l'écran.
 - **Faire :** taper le mot de passe de démo, **Se connecter**.
 - **À voir :** l'accueil, avec « Vendredi 15 janvier ». Un mot de passe faux répond après 2 secondes « Connexion refusée. Vérifiez le mot de passe et recommencez. », sans blocage.
 - **À dire :** « Seule la propriétaire entre dans les écrans de décision. Les ouvrières n'ont pas de mot de passe : elles pointent avec leur code, et le pointage comme le grand écran ne mènent à aucun écran de la propriétaire. »
@@ -99,7 +99,7 @@ C'est le cœur de la démo.
 
 ### 6. Une panne et sa conséquence (1 minute 30)
 
-- **Écran :** menu, **Plus**, puis **Machines**. Tout est « En marche ».
+- **Écran :** menu, **Machines**. Tout est « En marche ».
 - **Faire :** en bas, « Finition » : **Noter en panne** sur « Table de finition 1 ».
 - **À voir :** la table est « En panne », et rien d'autre ne change.
 - **À dire :** « Une machine s'arrête, mais une autre fait le même travail : l'atelier continue. »
@@ -123,7 +123,7 @@ C'est le cœur de la démo.
 
 ### 8. L'envoi en stock (1 minute)
 
-- **Écran :** menu, **Plus**, puis **Envois** (« Commandes à envoyer : 1 »).
+- **Écran :** menu, **Envois** (un « 1 » à côté : une commande à envoyer).
 - **À voir :** « Veste brodée, commande 3 », Bleu nuit, taille 50 : 8, **Envoyer 8 pièces**, puis « Déjà partis » avec l'historique de la semaine.
 - **Faire :** **Envoyer 8 pièces**.
 - **À voir :** « Aucune pièce prête », et en tête de « Déjà partis » : Veste brodée, commande 3, 15/01/2027, 8 pièces.
@@ -156,7 +156,7 @@ Une seule version de l'atelier, celle de la démo (ADR 0052). Le dernier recours
 | Toutes | Un onglet de la propriétaire affiche la connexion au milieu de la démo | Session close (déconnexion, 15 minutes sans action de la propriétaire, ou 8 heures après la connexion) : se reconnecter, la page demandée revient ensuite. |
 | Toutes | Les données ne sont plus celles du début (répétition, fausse manœuvre) | Refaire la base (« Avant la démo », point 2). Compter une à deux minutes. |
 | 1, 2 | La page ne s'ouvre pas | Attendre quelques secondes ; `docker compose ps` doit montrer l'atelier `healthy`. Sinon `docs/installation.md` §5. |
-| 5 | Agent en panne : « L'assistant n'est pas encore réglé sur ce poste : il lui manque sa clé. » ou « L'assistant ne répond pas. » | L'assistant garde le message et propose les formulaires. Dire : « Si l'agent tombe, l'atelier continue : ce sont les mêmes fonctions. » **Plus**, **Ouvrières** : **Noter absente** sur la ligne de `C06`. Accueil, **Nouvelle commande** : **Pantalon large**, 5 pièces de `PANT-LARGE-BLANC-46`, **Continuer**, « vendredi 22 janvier », cocher « C'est urgent », **Lancer la commande**. Puis **Choisir le travail du jour**, **Préparer le plan**, **Valider ce plan**. Une seule référence suffit ; les autres étapes se passent pareil, avec une carte de retouche d'un autre numéro. |
+| 5 | Agent en panne : « L'assistant n'est pas encore réglé sur ce poste : il lui manque sa clé. » ou « L'assistant ne répond pas. » | L'assistant garde le message et propose les formulaires. Dire : « Si l'agent tombe, l'atelier continue : ce sont les mêmes fonctions. » Menu, **Ouvrières** : **Noter absente** sur la ligne de `C06`. Accueil, **Nouvelle commande** : **Pantalon large**, 5 pièces de `PANT-LARGE-BLANC-46`, **Continuer**, « vendredi 22 janvier », cocher « C'est urgent », **Lancer la commande**. Puis **Choisir le travail du jour**, **Préparer le plan**, **Valider ce plan**. Une seule référence suffit ; les autres étapes se passent pareil, avec une carte de retouche d'un autre numéro. |
 | 5 | L'agent ne pose pas la question, ou en pose une autre | Lire « Ce que j'ai compris » à voix haute : le total affiché montre comment il a lu la phrase. Si c'est faux, **Ne pas le faire** et préciser dans l'assistant. |
 | 3 | « Aucun plan calculé : des règles de planification ne sont pas comprises. » | `regles.txt` a été modifié : l'écran nomme la ligne à corriger. En attendant, « Autres actions », **Faire le plan à la main**. |
 | 3 | Un choix de travail a été fait par erreur | « Planifier », **Retirer** chaque lot, puis **Préparer le plan**. |

@@ -271,7 +271,7 @@ def test_empty_workshop_says_where_to_start() -> None:
     create_all(app.state.engine)
     with TestClient(app, follow_redirects=False) as c:
         login_owner(c)
-        page = c.get("/").text
+        page = c.get("/").text.split("<main", 1)[1]
         assert translate("fr", "setup.title") in page
         assert 'class="rail"' in page  # même image qu'à l'accueil habituel
         assert page.index('href="/journee/equipe"') < page.index('href="/machines"')

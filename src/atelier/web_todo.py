@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from atelier.blockages import BlockageError
 from atelier.holds import HOLD_CAUSES, build_holds, hold_lots, release_order
-from atelier.home import build_decisions
+from atelier.home import build_waiting
 from atelier.todo import build_todo
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
@@ -22,10 +22,9 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
 
     def waiting() -> dict[str, int]:
         with factory() as session:
-            kinds = [d.kind for d in build_decisions(session)]
-        return {"all": len(kinds), "shipments": sum(k in {"ship", "resend"} for k in kinds)}
+            return build_waiting(session)
 
-    templates.env.globals["waiting_decisions"] = waiting
+    templates.env.globals["waiting_counts"] = waiting
     templates.env.globals["lot_name_key"] = lambda lot: f"lot.{lot.kind.value}"
     templates.env.globals["lot_state_key"] = lambda lot: f"lot.state.{lot.state.value}"
 

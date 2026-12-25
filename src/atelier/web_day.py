@@ -109,7 +109,7 @@ def register(
         return RedirectResponse(step.url if step else URLS["plan"], status_code=303)
 
     # 1. Équipe ------------------------------------------------------------------------
-    # Le même écran sous deux adresses : dans la démarche guidée, et « Ouvrières » sous « Plus ».
+    # Le même écran sous deux adresses : dans la démarche guidée, et « Ouvrières » dans le menu.
     def team_page(
         request: Request,
         session: Session,

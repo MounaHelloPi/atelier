@@ -182,7 +182,7 @@ def test_shipments_page_refuses_when_nothing_is_ready(screen: Screen) -> None:
     assert escape(translate("fr", "shipment.error.nothing_ready")) in _main(refused.text)
 
 
-def test_more_shows_the_waiting_shipments(screen: Screen) -> None:
-    main = screen.client.get("/plus").text.split("<main", 1)[1]
-    entry = main.split('href="/envois"', 1)[1].split("</a>", 1)[0]
-    assert str(escape(translate("fr", "more.shipments", count=1))) in entry
+def test_menu_shows_the_waiting_shipments(screen: Screen) -> None:
+    menu = screen.client.get("/").text.split("<nav", 1)[1].split("</nav>", 1)[0]
+    entry = menu.split('href="/envois"', 1)[1].split("</a>", 1)[0]
+    assert str(escape(translate("fr", "nav.to_ship", count=1))) in entry

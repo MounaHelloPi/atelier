@@ -380,7 +380,7 @@ def test_logout_closes_the_session(app: FastAPI, client: TestClient) -> None:
 
 def test_owner_screens_offer_logout(client: TestClient) -> None:
     login_owner(client)
-    assert 'action="/deconnexion"' in client.get("/plus").text
+    assert 'action="/deconnexion"' in client.get("/").text
 
 
 def test_failed_logins_do_not_block_other_requests(

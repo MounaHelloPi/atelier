@@ -40,11 +40,11 @@ La base de l'atelier est gardée entre deux démarrages (volume Docker `atelier-
 
 ## 3. Essayer le parcours simple
 
-Le menu, à gauche (derrière un bouton sur un écran étroit), a cinq entrées : **Accueil**, **À faire**, **Planifier**, **Assistant** et **Plus**. L'atelier est déjà rempli par les données de départ : pour aller vite, commencer à l'étape 5, avec les codes `C01` à `C06`. Les étapes 1 à 4 montrent comment ajouter une ouvrière, une machine, un article ou une commande.
+Le menu, à gauche (derrière le bouton **Menu** sur un téléphone), mène à tous les écrans. L'atelier est déjà rempli par les données de départ : pour aller vite, commencer à l'étape 5, avec les codes `C01` à `C06`. Les étapes 1 à 4 montrent comment ajouter une ouvrière, une machine, un article ou une commande.
 
-1. **Ouvrières** (« Plus », http://localhost:8000/ouvrieres) : ajouter deux ou trois ouvrières fictives, avec un prénom, un code et ce qu'elles savent faire. Au moins une sait couper, et chaque travail a au moins une ouvrière.
-2. **Machines** (« Plus », http://localhost:8000/machines), facultatif : un nom et le travail qu'elle fait. Une panne arrête un travail seulement si aucune autre machine ne le fait.
-3. **Articles** (« Plus », http://localhost:8000/articles) : ajouter « Hoodie oversize », **Continuer**, puis les minutes par pièce, par exemple Assemblage 10 et Finition 4. Laisser à zéro ce qui ne sert pas. **Enregistrer**.
+1. **Ouvrières** (http://localhost:8000/ouvrieres) : ajouter deux ou trois ouvrières fictives, avec un prénom, un code et ce qu'elles savent faire. Au moins une sait couper, et chaque travail a au moins une ouvrière.
+2. **Machines** (http://localhost:8000/machines), facultatif : un nom et le travail qu'elle fait. Une panne arrête un travail seulement si aucune autre machine ne le fait.
+3. **Articles** (http://localhost:8000/articles) : ajouter « Hoodie oversize », **Continuer**, puis les minutes par pièce, par exemple Assemblage 10 et Finition 4. Laisser à zéro ce qui ne sert pas. **Enregistrer**.
 4. **Commande** (« À faire », **Nouvelle commande**) : choisir l'article, écrire le nombre de pièces à côté de la couleur et de la taille, par exemple « Bleu, taille 48 » du hoodie, 25 pièces, **Continuer**, choisir la date, puis **Lancer la commande**. « Une autre taille ou couleur » se choisit dans deux listes ; la boutique factice n'en a d'autres que pour le pantalon large (blanc, noir, bleu, du 46 au 54). Un choix qu'elle n'a pas est refusé : c'est la vérification de la référence.
 5. **Pointage** (http://localhost:8000/pointage), dans un autre onglet : chaque ouvrière tape son code, **Continuer**, puis **J'arrive**.
 6. **Planifier** (http://localhost:8000/planifier) : ajouter la commande par **Ajouter** ou en la glissant (sans choix, le plan prend tout), **Préparer le plan**, puis **Valider ce plan**. Le code construit le plan, sans agent. Pour donner un travail à une autre ouvrière : cliquer dessus ou le glisser.
@@ -52,7 +52,7 @@ Le menu, à gauche (derrière un bouton sur un écran étroit), a cinq entrées 
 8. **Planifier** de nouveau : **Préparer le plan** pour placer les lots, puis **Valider ce plan**.
 9. **Grand écran** (http://localhost:8000/grand-ecran), dans un autre onglet : chaque ouvrière présente, son travail en cours et le suivant.
 10. **Production** : au pointage, pour chaque lot, le code puis **Je commence**, ensuite le code puis **J'ai fini ce lot**. L'écran propose le bon lot ; **Commencer un autre lot** montre les autres lots possibles.
-11. **Envois** (« Plus », http://localhost:8000/envois) : **Envoyer 25 pièces**. Quand toutes les pièces sont envoyées, la commande est « Terminé » (« À faire », **Toutes les commandes, même terminées**).
+11. **Envois** (http://localhost:8000/envois) : **Envoyer 25 pièces**. Quand toutes les pièces sont envoyées, la commande est « Terminé » (« À faire », **Toutes les commandes, même terminées**).
 12. **Stock à la boutique** : vérifier ce que la boutique factice a reçu, par exemple http://localhost:8081/_mock/stock/HOOD-MOL-BLEU-48. À faire **juste après l'envoi, sans redémarrer** : après un redémarrage, la boutique factice affiche 0 même si l'envoi a bien eu lieu. Un SKU mal tapé affiche « SKU inconnu ».
 
 **Quand quelque chose change**, il y a un formulaire là où ça se passe :
