@@ -68,4 +68,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0061 | Le temps prévu de chaque ouvrière est montré à la propriétaire | Accepté |
 | 0062 | Les prénoms remplacent les codes, à l'écran et chez l'assistant | Accepté ; partiellement remplacé par 0063 |
 | 0063 | Le métier ne connaît pas le fournisseur du modèle, et une API gratuite prend le relais de Claude | Proposé |
-| 0064 | Un article n'a pas besoin d'exister dans la boutique | Proposé |
+| 0064 | Un article n'a pas besoin d'exister dans la boutique | Accepté |

@@ -65,6 +65,7 @@ from atelier.shipments import (
     ShipmentChoice,
     ShipmentRefusedError,
     defect_totals,
+    keep_unknown_pieces,
     kept_pieces,
     pending_shipment,
     ready_to_ship,
@@ -685,3 +686,14 @@ def register(
             if shipment is None or shipment.order_id != order.id:
                 raise HTTPException(404)
             return send_and_close(request, session, order, shipment, liste)
+
+    @app.post("/ordres/{order_id}/envois/{shipment_id}/garder")
+    def post_keep_pieces(order_id: int, shipment_id: int, liste: bool = False) -> Response:
+        """Garde à l'atelier les pièces que la boutique ne connaît pas (ADR 0064)."""
+        with db() as session:
+            shipment = session.get(Shipment, shipment_id)
+            if shipment is None or shipment.order_id != order_id:
+                raise HTTPException(404)
+            keep_unknown_pieces(session, shipment, actor=OWNER)
+            session.commit()
+        return see_other("/envois" if liste else f"/ordres/{order_id}")

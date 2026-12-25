@@ -362,6 +362,7 @@ class DayPick(Base):
 class ShipmentStatus(StrEnum):
     PENDING = "pending"
     SENT = "sent"
+    KEPT = "kept"  # rien n'est parti : la boutique ne connaît aucune pièce (ADR 0064)
 
 
 class Shipment(Base):
@@ -382,6 +383,20 @@ class Shipment(Base):
         order_by="ShipmentLine.id", back_populates="shipment"
     )
 
+    @property
+    def waiting_lines(self) -> list["ShipmentLine"]:
+        """Ni reçues par la boutique, ni gardées à l'atelier."""
+        return [line for line in self.lines if line.sent_at is None and line.kept_at is None]
+
+    @property
+    def unknown_lines(self) -> list["ShipmentLine"]:
+        """Parmi elles, celles que la boutique ne connaissait pas au dernier essai."""
+        return [line for line in self.waiting_lines if line.unknown_at is not None]
+
+    @property
+    def sent_lines(self) -> list["ShipmentLine"]:
+        return [line for line in self.lines if line.sent_at is not None]
+
 
 class ShipmentLine(Base):
     __tablename__ = "shipment_line"
@@ -394,6 +409,9 @@ class ShipmentLine(Base):
     variant_id: Mapped[int] = mapped_column(ForeignKey("variant.id"))
     quantity: Mapped[int] = mapped_column(Integer)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # Boutique qui ne connaît pas la référence, puis choix de la propriétaire (ADR 0064).
+    unknown_at: Mapped[datetime | None] = mapped_column(DateTime)
+    kept_at: Mapped[datetime | None] = mapped_column(DateTime)
     variant: Mapped[Variant] = relationship()
     shipment: Mapped[Shipment] = relationship(back_populates="lines")
 

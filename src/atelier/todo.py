@@ -83,7 +83,7 @@ def build_todo(session: Session, at: datetime) -> Todo:
         orders=orders_with_lots(session),
         finished=_grouped(session.scalars(done.order_by(Card.order_id, Card.id))),
         sent=[
-            Sent(s.order_id, s.order.article.name, sum(line.quantity for line in s.lines))
+            Sent(s.order_id, s.order.article.name, sum(line.quantity for line in s.sent_lines))
             for s in session.scalars(shipments.order_by(Shipment.id))
         ],
     )

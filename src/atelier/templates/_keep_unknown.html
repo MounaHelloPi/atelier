@@ -1,0 +1,5 @@
+{# Pièces que la boutique ne connaît pas (ADR 0064) : `shipment` et `list_query`. #}
+{% if shipment.unknown_lines %}
+<div class="send surplus"><p class="soft">{{ t("shipment.unknown", skus=shipment.unknown_lines|map(attribute="variant.sku")|join(", ")) }}</p>
+<form method="post" action="/ordres/{{ shipment.order_id }}/envois/{{ shipment.id }}/garder{{ list_query }}"><button type="submit" class="quiet">{{ t("shipment.keep_unknown", quantity=shipment.unknown_lines|sum(attribute="quantity")) }}</button></form></div>
+{% endif %}

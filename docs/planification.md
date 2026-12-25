@@ -66,7 +66,7 @@ Demande de la porteuse du projet (25 décembre 2026, ADR 0056), plan validé le 
 - ☑ **8.27 Coût estimé de l'assistant** (demande du 25 décembre 2026). *Critères :* en dollars, pour la dernière demande, depuis ce matin et pour chaque demande de l'historique ; selon le modèle et le cache ; un tarif inconnu est dit, jamais 0 ; masqué avec le mode démo.
 - ◐ **8.28 Fournisseur isolé et API gratuites de secours** (ADR 0063, demande du 25 décembre 2026). Codé ; reste l'eval réelle du modèle de secours. *Critères :* ni `planning` ni `chat` n'importent un fournisseur ; la demande à Claude ne change pas ; sans clé de secours, rien ne change ; Claude en panne ou sans crédit, le secours répond avec les mêmes outils et contrôles ; le modèle qui a répondu est au journal et au compteur.
 - ☑ **8.29 « Commandes » dans le menu** (demande du 25 décembre 2026). *Critères :* la liste et « Nouvelle commande » à un clic du menu ; plus de saisie de commande sous `/journee` ; les anciennes adresses redirigent.
-- ☑ **8.30 Article inconnu de la boutique** (ADR 0064, demande du 25 décembre 2026). *Critères :* un nouvel article se commande sans référence à écrire ; une référence mal écrite est encore refusée ; à l'envoi, les pièces inconnues attendent sans bloquer les autres.
+- ☑ **8.30 Article inconnu de la boutique** (ADR 0064, demande du 25 décembre 2026). *Critères :* un nouvel article se commande sans référence à écrire ; une référence mal écrite est encore refusée ; à l'envoi, les pièces inconnues attendent sans bloquer les autres, ou sont gardées à l'atelier et la commande se termine.
 
 ## Auto-apprentissage : retiré (ADR 0053)
 Tâches A.1 à A.3, lancées le 21 décembre 2026 et retirées par la porteuse du projet le 24 décembre 2026, avant tout essai réel.

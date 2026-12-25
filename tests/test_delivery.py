@@ -23,6 +23,8 @@ from atelier.punching import create_worker, punch
 from atelier.shipments import (
     ShipmentRefusedError,
     complete_order_if_all_sent,
+    keep_unknown_pieces,
+    kept_pieces,
     pending_shipment,
     ready_to_ship,
     send_and_update,
@@ -233,6 +235,59 @@ def test_pieces_unknown_to_the_shop_wait_without_stopping_the_others(ws: Worksho
     ws.shop.skus[M] = "active"  # créé dans la boutique, puis « Renvoyer »
     assert send_and_update(ws.s, ws.shop, shipment, actor="owner") is None
     assert ws.shop.stock == {M: 12, L: 5} and ws.order.status is OrderStatus.DONE
+
+
+def test_unknown_pieces_kept_at_the_workshop_end_the_order(ws: Workshop) -> None:
+    """Décision du 25 décembre 2026 (ADR 0064) : le M n'ira pas en boutique, l'ordre se termine."""
+    ws.finish_variant(M)
+    ws.finish_variant(L)
+    del ws.shop.skus[M]
+    shipment = validate_shipment(ws.s, ws.order, actor="owner")
+    assert shipment is not None
+    keep_unknown_pieces(ws.s, shipment, actor="owner")  # pas encore essayé : rien à garder
+    assert shipment.status is ShipmentStatus.PENDING
+    send_and_update(ws.s, ws.shop, shipment, actor="owner")
+    for _ in range(2):  # un double clic ne change rien
+        keep_unknown_pieces(ws.s, shipment, actor="owner")
+    assert shipment.status is ShipmentStatus.SENT and ws.order.status is OrderStatus.DONE
+    assert ws.shop.stock == {L: 5} and sum(kept_pieces(ws.s, ws.order).values()) == 12
+    assert _kinds(ws.s).count("shipment.pieces_kept") == 1
+    ws.shop.skus[M] = "active"  # créé plus tard : les pièces gardées ne partent pas
+    send_and_update(ws.s, ws.shop, shipment, actor="owner")
+    assert ws.shop.stock == {L: 5}
+
+
+def test_nothing_sent_and_everything_kept(ws: Workshop) -> None:
+    ws.finish_variant(M)
+    ws.shop.skus.clear()
+    shipment = validate_shipment(ws.s, ws.order, actor="owner")
+    assert shipment is not None
+    send_and_update(ws.s, ws.shop, shipment, actor="owner")
+    keep_unknown_pieces(ws.s, shipment, actor="owner")
+    assert shipment.status is ShipmentStatus.KEPT and shipment.sent_at is None
+    assert ws.order.status is OrderStatus.IN_PRODUCTION  # le L reste à finir, rien n'est livré
+    assert ready_to_ship(ws.s, ws.order) == {}
+    ws.finish_variant(L)
+    ws.shop.skus[L] = "active"
+    second = validate_shipment(ws.s, ws.order, actor="owner")
+    assert second is not None
+    assert send_and_update(ws.s, ws.shop, second, actor="owner") is None
+    assert ws.order.status is OrderStatus.DONE and ws.shop.stock == {L: 5}
+
+
+def test_a_line_waiting_for_the_shop_stays_when_the_unknown_is_kept(ws: Workshop) -> None:
+    ws.finish_variant(M)
+    ws.finish_variant(L)
+    del ws.shop.skus[M]
+    ws.shop.fail_on_skus = {L}
+    shipment = validate_shipment(ws.s, ws.order, actor="owner")
+    assert shipment is not None
+    send_and_update(ws.s, ws.shop, shipment, actor="owner")
+    keep_unknown_pieces(ws.s, shipment, actor="owner")
+    assert shipment.status is ShipmentStatus.PENDING
+    ws.shop.fail_on_skus = set()
+    assert send_and_update(ws.s, ws.shop, shipment, actor="owner") is None
+    assert ws.shop.stock == {L: 5} and ws.order.status is OrderStatus.DONE
 
 
 def test_rate_limited_shop_keeps_the_shipment_pending(ws: Workshop) -> None:

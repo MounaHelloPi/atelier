@@ -186,3 +186,26 @@ def test_menu_shows_the_waiting_shipments(screen: Screen) -> None:
     menu = screen.client.get("/").text.split("<nav", 1)[1].split("</nav>", 1)[0]
     entry = menu.split('href="/envois"', 1)[1].split("</a>", 1)[0]
     assert str(escape(translate("fr", "nav.to_ship", count=1))) in entry
+
+
+@pytest.mark.parametrize("from_list", [True, False])
+def test_the_owner_keeps_pieces_unknown_to_the_shop(from_list: bool) -> None:
+    screen = Screen()
+    screen.finish_variant(L)
+    del screen.shop.skus[M]
+    keep = str(escape(translate("fr", "shipment.keep_unknown", quantity=12)))
+    page = screen.ship().text  # type: ignore[attr-defined]
+    assert str(escape(translate("fr", "shipment.error.unknown_sku", skus=M))) in page
+    listing = screen.client.get("/envois").text
+    assert keep in page and keep in listing and "renvoyer" in listing
+    ((_, shipment_id),) = screen.shipments()
+    url = f"/ordres/{screen.order_id}/envois/{shipment_id}/garder"
+    response = screen.client.post(url + ("?liste=1" if from_list else ""))
+    expected = "/envois" if from_list else f"/ordres/{screen.order_id}"
+    assert response.status_code == 303 and response.headers["location"] == expected
+    assert screen.status() is OrderStatus.DONE and screen.shop.stock == {L: 5}
+    page = screen.page()
+    assert str(escape(translate("fr", "shipment.order_done_kept"))) in page
+    kept = translate("fr", "shipment.kept_line", sku=M_NAME, quantity=12)
+    assert str(escape(kept)) in page
+    assert screen.client.post(f"/ordres/99/envois/{shipment_id}/garder").status_code == 404
