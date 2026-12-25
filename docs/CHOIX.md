@@ -509,13 +509,8 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - Un POST refusé renvoie, après la connexion, à la page du formulaire (`Referer` du même hôte) : avec une session courte, l'ancienne adresse donnait souvent une erreur 405.
 - Numéros 45 et 46 : réservés aux PR 112 et 113, encore ouvertes.
 
-## 48. Simulation de planification en ligne (22 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
+## 48. Retiré, voir §88 : simulation de planification en ligne (22 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
 - Avant : site vitrine et chat simulé par réponses écrites d'avance (§30). Après : une seule page, sans connexion, où l'on change l'équipe, les commandes et les machines, puis « Replanifier », valider ou refuser.
-- Planificateur recopié en JavaScript (`site/planificateur.js`), sans serveur ni appel extérieur. Écarté : Python dans le navigateur (Pyodide, plusieurs Mo à télécharger d'un autre site) ; hébergement de l'application (interdit avant l'étape 6 bis).
-- La copie ne peut pas s'écarter en silence : `tests/test_site_simulation.py` compare les deux plans sur 701 ateliers (Node.js, présent en CI ; test sauté s'il est absent).
-- Données tirées de la semaine de démo par `python -m tools.site_simulation`, codes d'ouvrières seulement. Le texte libre et l'agent n'y sont pas : ils demandent une clé API.
-- Mêmes quatre étapes et mêmes libellés que « Préparer ma journée » (ADR 0031), une question par écran. Avant : tout sur une page, avec des boutons « Présente » et « Urgente » pris pour des états. Après : l'état est un texte avec une pastille, le bouton dit l'action (« Noter absente ») ; demande de la porteuse du projet.
-- L'heure reste fixée au 15 janvier 2027, 9 h : la simulation planifie, elle ne fait pas avancer le travail.
 
 ## 49. Retiré, voir §74 : règles proposées lisibles par le planificateur (22 décembre 2026, **décidé par Claude**, ADR 0041, demande de la porteuse du projet)
 - Critère `same_worker` codé mais pas en service : seule façon d'avoir une proposition acceptable. L'exemple « même ouvrière pour tout le lot » reprend l'essai simulé du 21 décembre.
@@ -523,7 +518,6 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - « Correction retrouvée » : la carte va à la même ouvrière, ou le lot reste dans les mêmes mains si c'était l'effet de la correction (le lot entier peut aller à une autre). Pour une carte déplacée dans la file : même place.
 - Changer la place d'un critère sans effet n'est pas une nouvelle règle.
 - Démonstration : une correction simulée par matin au plus ; `docs/apprentissage/essai-simule/` remplacé par `docs/apprentissage/demo-simulee/` (l'ancienne règle n'est pas lisible par le planificateur).
-- La simulation en ligne (§48) ne connaît pas `same_worker` : à ajouter dans `site/planificateur.js` si la règle est adoptée ; son test de comparaison échouera sinon.
 
 ## 50. Urgence en trois clics et lots terminés (22 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
 - « Urgence » à l'accueil, puis la commande, puis « Valider ce plan ». Avant : 5 clics, sans confirmation, « Replanifier » en bas de page. Le lien « Commande urgente » de l'écran du plan mène au même endroit.
@@ -647,7 +641,6 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - Écarts entre atelier réel et démo, écran par écran : même menu, mêmes écrans. Trois écarts, corrigés : le retour à l'atelier, l'image de l'accueil, et les travaux (la démo en avait, un atelier neuf aucun).
 - Travaux courants proposés partout (ouvrières, machines, articles) : assemblage, surjet, broderie, finition. Enregistrés seulement quand ils servent. Écarté : les écrire d'avance dans la base, qui ne serait plus vide.
 - Nouvel article : son nom, puis les minutes par travail, à zéro pour ce qui ne sert pas. L'ordre est celui de la liste ; la fiche permet ensuite de le changer.
-- Simulation en ligne : l'étape « Un souci ? » disparaît ; la matière se note sur la commande, les machines sous les commandes.
 
 ## 69. Personne n'attend tant qu'un travail est prêt (24 décembre 2026, correction demandée par la porteuse du projet, le détail **décidé par Claude**, ADR 0047)
 - Le planificateur place d'abord la carte qui peut commencer le plus tôt, puis la plus prioritaire. Avant, une ouvrière libre pouvait attendre des heures une étape urgente pas encore prête.
@@ -696,7 +689,7 @@ Remplacé par le §73 : ces réglages n'existent plus.
 ## 75. PostgreSQL seul, et une application sans logique de démo (24 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0054)
 - Avant : deux moteurs, et une commande lancée hors de Docker écrivait dans un fichier à part. Après : un seul moteur, et la base de Docker par défaut. Remplace le §1 et la ligne « Tests » du §70.
 - Commande de reprise d'une ancienne base SQLite retirée : elle ne servait qu'à des données fictives, et gardait SQLite dans le code.
-- Eval et simulation en ligne : base jetable, effacée à la fin (`tools/scratch_database.py`). Écarté : la base de l'atelier, qu'un outil ne doit jamais toucher.
+- Eval : base jetable, effacée à la fin (`tools/scratch_database.py`). Écarté : la base de l'atelier, qu'un outil ne doit jamais toucher.
 - Pendant les tests, `DATABASE_URL` désigne le serveur de tests : un test ne peut pas ouvrir la base de l'atelier.
 - `atelier.demo` devient `atelier.starting_data` et `ATELIER_DEMO_SKUS` devient `ATELIER_SHOP_SKUS` : ce sont des données de départ, pas une démo. Une ancienne ligne `ATELIER_DEMO_SKUS` est ignorée.
 - `docs/demo.md` reste : c'est le texte de la présentation, pas du code.
@@ -724,7 +717,7 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - La suite d'un lot retiré sort aussi du plan, même chez une autre ouvrière : elle ne peut pas être faite avant.
 - Le lot en cours est arrêté par un pointage, pas effacé : la durée garde le temps des deux ouvrières. Une fausse panne se rattrape en annulant ce pointage.
 - « Sans tâche » est calculé, et s'affiche aussi pour celle qui a fini tout son travail.
-- Une seule règle, `Duties`, sert au planificateur, au vérificateur et aux écrans ; la simulation en ligne en a une copie, comparée sur 500 ateliers avec machines.
+- Une seule règle, `Duties`, sert au planificateur, au vérificateur et aux écrans.
 - Un travail que d'autres savent faire mais dont la machine est prise attend, avec sa raison : « Attend une machine ».
 - Assistant : deux changements de plus dans le lot existant (`machine`, `placement`) et une lecture (`list_machines`), au lieu d'un outil d'écriture. Une panne dite seule garde le plan, sans rien redonner ; « et refais le plan » le refait (`replan`). Un placement refait le plan.
 - Si une phrase dit une panne et un placement, la panne passe d'abord, quel que soit l'ordre des mots.
@@ -800,3 +793,8 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 ## 87. « Ajouter une étape » : une ligne par clic (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
 - Avant : le bouton ouvrait cinq lignes vides d'un coup. Après : chaque clic pose une seule ligne à la suite des étapes, sans limite. Une ligne laissée sur « Aucune étape » n'est pas enregistrée, comme avant.
 - Sans JavaScript, les cinq lignes s'ouvrent encore ensemble (ADR 0027). Le premier formulaire d'un nouvel article n'a pas ce défaut : une ligne par travail, et une seule pour « Un autre travail ».
+
+## 88. Plus de page GitHub Pages (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : une simulation publique avec une copie en JavaScript du planificateur (§48). Après : plus rien à cette adresse ; pour essayer sans être devant le poste, l'atelier d'essai sur internet (ADR 0057).
+- Retirés avec elle : la publication, l'outil qui fabriquait ses données et le test qui comparait les deux planificateurs. Un changement du planificateur ne se fait plus qu'à un seul endroit.
+- Ce qu'on perd : un essai sans connexion. L'atelier en ligne demande le mot de passe de la propriétaire.

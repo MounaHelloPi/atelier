@@ -38,7 +38,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
   - L'agent peut proposer un départ ou une arrivée à l'heure actuelle, jamais une heure passée.
   - (Règle « même ouvrière pour tout le lot » : retirée le 24 décembre, voir plus bas.)
   - Session de la propriétaire close après inactivité ; un pointage ne la ferme pas (ADR 0040).
-  - Page GitHub Pages : une simulation de planification sans connexion, ni documentation ni vitrine.
+  - (Page GitHub Pages, une simulation de planification : retirée le 25 décembre, l'atelier d'essai sur internet la remplace.)
   - Écrans, critère n° 1 : une personne peu habituée à l'informatique s'en sort seule ; n° 2 : la propriétaire est une femme de terrain, donc clair au premier regard et peu d'étapes. Un état ne ressemble jamais à un bouton.
 - **Décision du 23 décembre 2026** : la propriétaire peut toujours voir les lots dans une liste de tâches ; la commande regroupe ses lots, comme un « epic » dans Jira. Aucune ouvrière nommée dans cette liste.
 - **Machines (23 décembre 2026, ADR 0043)** : l'atelier note ses machines ; une panne arrête une opération seulement si aucune autre machine ne la fait.
