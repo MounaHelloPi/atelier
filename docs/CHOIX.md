@@ -732,6 +732,12 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - Eval : 38 cas, dont trois avec des machines.
 - Une machine réparée revient sans ouvrière. Retirer une machine libère l'ouvrière sans toucher à ses lots.
 
+## 80. L'assistant relie chaque machine à son travail (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : `list_machines` donnait seulement un code (« ASSEMB »). Après : le nom du travail (« Assemblage ») et les codes des ouvrières qui savent le faire, lus en base.
+- La consigne donne le vocabulaire du métier (piqueuse : assemblage, surjeteuse : surjet, brodeuse : broderie, tables de coupe et de finition). La liste de l'atelier prime.
+- Écarté : une table de correspondance de plus en base, car chaque machine porte déjà son opération.
+- Fusionné avant l'eval réelle, à la demande de la porteuse du projet : l'eval prévue pour les tâches 8.14 et 8.21 couvre aussi cette consigne.
+
 ## Écarts à traiter (résumé)
 aucun vérificateur de types · dépendances non verrouillées · authentification allégée (étape 6 bis avant hébergement) · coût par appel non calculé. Suivi dans `docs/A-FAIRE.md`.
 
