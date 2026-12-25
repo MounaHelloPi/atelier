@@ -21,7 +21,7 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 3. **Ouvrir http://localhost:8000**, jamais http://127.0.0.1:8000 (les envois seraient refusés). La page « Connexion de la propriétaire » s'affiche : **se connecter** (étape 0 du parcours) pour vérifier le mot de passe, puis laisser la session ouverte ou se déconnecter pour la montrer au public. L'accueil dit la date du jour et « Qui est là aujourd'hui ? ».
    **Mode démo :** menu, « Paramètres », « Mode démo » doit être « Activé ». C'est tout ce que change ce mode.
    **Faire arriver cinq ouvrières :** au pointage, `C01` à `C05`, chacune **Continuer** puis **J'arrive**. Garder `C06` pour l'étape 2.
-4. **Vérifier la clé de l'agent**, sans montrer ni lire la clé : cliquer **Assistant** dans le menu, écrire « Bonjour » et **Envoyer**.
+4. **Vérifier la clé de l'agent**, sans montrer ni lire la clé : cliquer **Assistant** dans le menu, écrire « Bonjour » puis **Entrée** (ou la flèche).
    - L'agent répond : tout va bien.
    - « L'assistant n'est pas encore réglé sur ce poste : il lui manque sa clé. » ou « L'assistant ne répond pas. » : voir `docs/installation.md` §5, puis cliquer **Réessayer l'assistant** dans l'assistant. Si rien n'y fait, présenter **sans agent** : tout le parcours marche sans lui.
    - Ce message de vérification reste dans la conversation. Pour une conversation vide, refaire la base (point 2) avant le public.
@@ -83,10 +83,10 @@ Les ouvrières sont désignées ici par leur code (`C01` à `C06`). Les écrans 
 C'est le cœur de la démo.
 
 - **Écran :** accueil, puis **Assistant** dans le menu : la conversation s'ouvre à droite, la page reste visible.
-- **Faire :** écrire « C06 est partie, reporte ses lots de broderie. Ajoute une commande urgente de 5 pantalons larges par couleur, en blanc, noir et bleu, tailles 46 à 54, après les lots en cours. », puis **Envoyer**.
+- **Faire :** écrire « C06 est partie, reporte ses lots de broderie. Ajoute une commande urgente de 5 pantalons larges par couleur, en blanc, noir et bleu, tailles 46 à 54, après les lots en cours. », puis **Entrée** (ou la flèche).
 - **À voir :** l'agent ne prépare rien : il demande l'échéance, et si « 5 par couleur » veut dire 5 en tout ou 5 par taille.
 - **À dire :** « Il manque une date, et la quantité a deux sens. L'agent demande, il ne devine pas. »
-- **Faire :** répondre « 5 en tout par couleur, une par taille, pour le 22 janvier », **Envoyer**.
+- **Faire :** répondre « 5 en tout par couleur, une par taille, pour le 22 janvier », puis **Entrée**.
 - **À voir :** une seule carte, « Changements et nouveau plan ». « Ce que j'ai compris » : `C06` part maintenant ; nouvelle commande urgente, Pantalon large, 15 références × 1 = 15 pièces, pour le 22/01/2027. « Ce que cela change aussi » : le pointage de `C06`, la carte 66 en pause et gardée pour elle, la fiche figée et 15 coupes créées, 14 références ajoutées, 12 cartes qui n'ont plus d'ouvrière. « Nouveau plan : 18 cartes placées, 13 sans ouvrière » s'ouvre d'un clic.
 - **À voir aussi :** sous la conversation, le compteur : taille du contexte, tokens de la demande et du jour, « Outils appelés ». Il avance pendant que l'agent travaille ; un clic sur « Outils appelés » montre la liste après la réponse.
 - **À dire :** « Chaque appel de l'agent se voit : ce qu'il lit, ce que ça consomme, quels outils il utilise. »

@@ -216,3 +216,15 @@ def test_assistant_opens_from_every_screen(client: TestClient, url: str) -> None
 @pytest.mark.parametrize("url", ["/assistant", "/pointage", "/grand-ecran"])
 def test_no_panel_where_it_makes_no_sense(client: TestClient, url: str) -> None:
     assert 'id="assistant"' not in client.get(url).text
+
+
+def test_assistant_composer_sends_with_an_arrow_and_enter(client: TestClient) -> None:
+    for path in ("/", "/assistant"):
+        page = client.get(path).text
+        composer = page.split('class="chat-compose"', 1)[1].split("</form>", 1)[0]
+        assert f'aria-label="{translate("fr", "chat.send")}"' in composer
+        assert '<svg class="icon"' in composer
+        assert str(escape(translate("fr", "incident.reminder"))) not in page
+    script = (STATIC / "atelier.js").read_text(encoding="utf-8")
+    assert ".chat-compose textarea" in script
+    assert "event.shiftKey" in script
