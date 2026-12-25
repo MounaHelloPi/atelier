@@ -18,7 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 starting-data = ["faker>=25"]
-dev = ["pytest>=8", "ruff>=0.6", "faker>=25", "jsonschema>=4.22", "pyyaml>=6"]
+dev = ["pytest>=8", "pytest-xdist>=3.6", "ruff>=0.6", "faker>=25", "jsonschema>=4.22", "pyyaml>=6"]
 
 [build-system]
 requires = ["setuptools>=68"]

@@ -126,10 +126,12 @@ Sur PostgreSQL : chaque test crée puis efface sa propre base, jamais celle de l
 
 ```bash
 docker compose up -d postgres
-pytest
+pytest -n auto
 ruff check . && ruff format --check .
 python -m tools.eval --a-blanc
 ```
+
+`-n auto` lance les tests en parallèle ; `pytest` seul marche aussi, en plus lent. Sur GitHub, une pull request sans code (documentation, hébergement) ne lance que quelques tests (ADR 0059).
 
 Les tests n'appellent jamais le vrai modèle, `--a-blanc` non plus. L'eval réelle, elle, consomme du crédit API :
 

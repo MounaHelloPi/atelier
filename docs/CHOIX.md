@@ -787,3 +787,7 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Avant : cinq entrées et une page `/plus`. Après : tous les écrans dans le menu, le travail du jour d'abord, puis « Mon atelier », « Écrans pour l'atelier », et les réglages en bas.
 - Sur téléphone, un bouton « Menu » en haut remplace la barre du bas, où treize entrées ne tiennent pas.
 - « Envois » et « Machines » gardent un nombre dans le menu, à la place des phrases des tuiles.
+
+## 86. Tests plus rapides sur GitHub (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0059)
+- Avant : tous les tests l'un après l'autre à chaque PR, environ 11 minutes, même pour un guide. Après : une PR qui ne touche que la documentation ou l'hébergement ne lance que les tests qui lisent ces fichiers ; une PR de code lance tout, en parallèle.
+- Un fichier que la liste ne connaît pas compte comme du code. Sur `master`, tout passe toujours, car c'est cette version qui part en ligne.
