@@ -18,7 +18,7 @@
 {% elif wishes %}<p role="status">{{ t("plan.wishes", wishes=wishes|join(", ")) }}</p>{% endif %}
 {% if pending %}{% for alert in pending.alerts %}<p class="alert">{{ alert }}</p>{% endfor %}{% endif %}
 {% if not day.anyone_present %}<p class="alert">{{ t("day.plan.nobody") }} <a href="/journee/equipe" hx-boost="false">{{ t("day.step.team") }}</a></p>
-{% elif not day.open_cards %}<p class="alert">{{ t("day.plan.no_card") }} <a href="/journee/commandes" hx-boost="false">{{ t("day.step.orders") }}</a></p>
+{% elif not day.open_cards %}<p class="alert">{{ t("day.plan.no_card") }} <a href="{{ "/journee/commandes" if guided else "/ordres" }}" hx-boost="false">{{ t("day.step.orders") }}</a></p>
 {% elif not pending %}{% if day.steps[-1].done %}
 {% set alone = board.unassigned|rejectattr("done")|list|length %}{% set decisions = waiting_counts()["all"] %}
 {% if alone or decisions %}<div class="alert"><p>{{ t("day.plan.left") }}</p><ul>{% if alone %}<li>{{ t("day.plan.left_unassigned", count=alone) }}</li>{% endif %}{% if decisions %}<li><a href="/a-faire" hx-boost="false">{{ t("day.plan.left_decisions", count=decisions) }}</a></li>{% endif %}</ul></div>
@@ -63,7 +63,7 @@
   {% if pending and followed_board %}<p>{{ t("plan.changes" if board.has_changes else "plan.no_change") }}</p>{% endif %}
   <div class="page-actions">
     {% if possible %}<form method="post" action="/plan/proposer{{ query }}"><button type="submit" class="quiet">{{ t("plan.replan" if followed else "plan.propose") }}</button></form>{% endif %}
-    <a href="/journee/urgence" hx-boost="false">{{ t("plan.urgent_link") }}</a>
+    <a href="/ordres/urgence" hx-boost="false">{{ t("plan.urgent_link") }}</a>
     <a href="/journee/equipe" hx-boost="false">{{ t("plan.presence_link") }}</a>
     <a href="/plan/manuel{{ query }}" hx-boost="false">{{ t("plan.manual_link") }}</a>
   </div>

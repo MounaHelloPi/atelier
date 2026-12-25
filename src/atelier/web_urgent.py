@@ -36,7 +36,7 @@ def register(
     factory: Callable[[], Session] = app.state.session_factory
     min_batches = settings.median_min_batches
 
-    @app.get("/journee/urgence", response_class=HTMLResponse)
+    @app.get("/ordres/urgence", response_class=HTMLResponse)
     def choose_urgent(request: Request) -> Response:
         with factory() as session:
             orders = (
@@ -47,7 +47,7 @@ def register(
             )
             return templates.TemplateResponse(request, "day_urgent.html", {"orders": orders})
 
-    @app.post("/journee/urgence")
+    @app.post("/ordres/urgence")
     async def post_urgent_order(request: Request) -> Response:
         choice = field(await read_form(request), "order_id")
         with factory() as session:

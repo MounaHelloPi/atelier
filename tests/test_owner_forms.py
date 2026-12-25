@@ -204,6 +204,22 @@ def test_urgent_refusals(client: TestClient) -> None:
         assert s.query(Event).filter_by(kind="order.urgency_changed").count() == 0
 
 
+def test_urgent_from_the_order_page(client: TestClient) -> None:
+    for value, shown in (("oui", "day.orders.not_urgent_of"), ("non", "day.orders.make_urgent_of")):
+        answer = post(client, "/ordres/2/urgence", urgent=value)
+        assert (answer.status_code, answer.headers["location"]) == (303, "/ordres/2")
+        assert str(escape(translate("fr", shown, order=2))) in client.get("/ordres/2").text
+    assert post(client, "/ordres/99/urgence", urgent="oui").status_code == 404
+    assert post(client, "/ordres/2/urgence").status_code == 422
+    with db(client) as s:
+        order = s.get(ProductionOrder, 2)
+        assert order is not None
+        order.status = OrderStatus.DONE
+        s.commit()
+    assert "/ordres/2/urgence" not in client.get("/ordres/2").text
+    assert post(client, "/ordres/2/urgence", urgent="oui").status_code == 422
+
+
 # Parcours --------------------------------------------------------------------------------
 def test_urgency_absence_and_new_plan_without_the_agent(client: TestClient) -> None:
     presence(client, "C01", "oui")

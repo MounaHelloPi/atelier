@@ -12,9 +12,9 @@
 {% endif %}
 {% if articles %}
 <h2>{{ t("day.orders.which") }}</h2>
-<ul class="day-articles">{% for a in articles %}<li><a class="action" href="/journee/articles/{{ a.id }}">{{ a.name }}</a></li>{% endfor %}</ul>
+<ul class="day-articles">{% for a in articles %}<li><a class="action" href="/ordres/nouveau/articles/{{ a.id }}">{{ a.name }}</a></li>{% endfor %}</ul>
 {% endif %}
-<p><a class="{{ "text-link" if articles else "action" }}" href="/journee/nouvelle-commande#nouvel-article">{{ t("day.orders.new_article") }}</a></p>
+<p><a class="{{ "text-link" if articles else "action" }}" href="/ordres/nouveau#nouvel-article">{{ t("day.orders.new_article") }}</a></p>
 {% if running %}
 <h2>{{ t("day.orders.running") }}</h2>
 <ul class="day-list">{% for o in running %}<li>{{ line(o) }}{{ urgency(o) }}</li>{% endfor %}</ul>

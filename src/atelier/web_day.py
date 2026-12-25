@@ -367,7 +367,16 @@ def register(
         articles = session.query(Article).order_by(Article.name).all()
         return render(request, "day_new_order.html", {"articles": articles, "error": error})
 
-    @app.get("/journee/nouvelle-commande", response_class=HTMLResponse)
+    # Adresses d'avant l'entrée « Commandes » du menu : un favori ou un onglet ouvert marche encore.
+    @app.get("/journee/nouvelle-commande")
+    @app.get("/journee/urgence")
+    @app.get("/journee/articles/{article_id}")
+    def moved(request: Request) -> Response:
+        path = request.url.path.replace("/journee/nouvelle-commande", "/ordres/nouveau")
+        path = path.replace("/journee/articles", "/ordres/nouveau/articles")
+        return go(path.replace("/journee/urgence", "/ordres/urgence"))
+
+    @app.get("/ordres/nouveau", response_class=HTMLResponse)
     def choose_article(request: Request) -> Response:
         with factory() as session:
             return choice_page(request, session)
@@ -391,7 +400,7 @@ def register(
         except ValueError as exc:
             raise FormError("day.error.twice") from exc
 
-    @app.post("/journee/articles")
+    @app.post("/ordres/nouveau/articles")
     async def post_article(request: Request) -> Response:
         """Le nom seul ; l'écran suivant demande les travaux, puis les pièces."""
         form = await read_form(request)
@@ -402,15 +411,15 @@ def register(
                 session.rollback()
                 return choice_page(request, session, FormError("form.error.article_name"))
             session.commit()
-            return go(f"/journee/articles/{article.id}")
+            return go(f"/ordres/nouveau/articles/{article.id}")
 
-    @app.get("/journee/articles/{article_id}", response_class=HTMLResponse)
+    @app.get("/ordres/nouveau/articles/{article_id}", response_class=HTMLResponse)
     def show_article(request: Request, article_id: int) -> Response:
         with factory() as session:
             article = get(session, Article, article_id)
             return article_page(request, session, article, typed=order_step(request))
 
-    @app.post("/journee/articles/{article_id}/fiche")
+    @app.post("/ordres/nouveau/articles/{article_id}/fiche")
     async def post_steps(request: Request, article_id: int) -> Response:
         form = await read_form(request)
         with factory() as session:
@@ -421,9 +430,9 @@ def register(
             except FormError as err:
                 session.rollback()
                 return article_page(request, session, article, err, form)
-        return go(f"/journee/articles/{article_id}")
+        return go(f"/ordres/nouveau/articles/{article_id}")
 
-    @app.post("/journee/articles/{article_id}/pieces")
+    @app.post("/ordres/nouveau/articles/{article_id}/pieces")
     async def post_pieces(request: Request, article_id: int) -> Response:
         """Contrôle les pièces avant de demander la date ; rien n'est encore enregistré."""
         form = await read_form(request)
@@ -441,18 +450,18 @@ def register(
             except FormError as err:
                 return article_page(request, session, article, err, form)
         query = urlencode({name: kept.get(name, []) for name in KEPT}, doseq=True)
-        return go(f"/journee/articles/{article_id}/date?{query}")
+        return go(f"/ordres/nouveau/articles/{article_id}/date?{query}")
 
-    @app.get("/journee/articles/{article_id}/date", response_class=HTMLResponse)
+    @app.get("/ordres/nouveau/articles/{article_id}/date", response_class=HTMLResponse)
     def show_due(request: Request, article_id: int) -> Response:
         form = order_step(request)
         with factory() as session:
             article = get(session, Article, article_id)
             if not form["sku"]:
-                return go(f"/journee/articles/{article_id}")
+                return go(f"/ordres/nouveau/articles/{article_id}")
             return due_page(request, article, form)
 
-    @app.post("/journee/articles/{article_id}/commande")
+    @app.post("/ordres/nouveau/articles/{article_id}/commande")
     async def post_order(request: Request, article_id: int) -> Response:
         """Crée l'ordre et le lance d'un seul geste : tout ou rien."""
         form = await read_form(request)

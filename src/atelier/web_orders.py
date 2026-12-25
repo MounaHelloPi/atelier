@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from atelier.clock import to_local, utc_now, workshop_day
 from atelier.models import (
+    CLOSED_ORDERS,
     PRODUCING,
     Article,
     Card,
@@ -40,6 +41,7 @@ from atelier.orders import (
     get_tech_sheet,
     launch_order,
     save_tech_sheet,
+    set_urgent,
     update_order_steps,
     verify_quantities,
 )
@@ -415,6 +417,7 @@ def register(
         ctx = {
             "order": order,
             "editable": order.status is OrderStatus.DRAFT,
+            "closed": order.status in CLOSED_ORDERS,
             "times": {
                 st.id: operation_time(
                     session,
@@ -487,6 +490,23 @@ def register(
                 session.rollback()
                 return order_page(request, session, order, FormError("form.error.steps"))
             session.commit()
+        return see_other(f"/ordres/{order_id}")
+
+    @app.post("/ordres/{order_id}/urgence")
+    async def post_urgency(request: Request, order_id: int) -> Response:
+        choice = _one(await _form(request), "urgent")
+        with db() as session:
+            order = _get(session, ProductionOrder, order_id)
+            try:
+                if choice not in {"oui", "non"}:
+                    raise ValueError(choice)
+                set_urgent(session, order, choice == "oui", actor=OWNER)
+                if order.urgent:
+                    put_urgent_first(session, workshop_day(clock()), order.id, actor=OWNER)
+                session.commit()
+            except ValueError:
+                session.rollback()
+                return order_page(request, session, order, FormError("day.error.urgent"))
         return see_other(f"/ordres/{order_id}")
 
     @app.post("/ordres/{order_id}/lancer")

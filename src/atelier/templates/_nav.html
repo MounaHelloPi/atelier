@@ -7,7 +7,8 @@
 {% set groups = [
   (none, [
     ("/", "nav.home", "home", ()),
-    ("/a-faire", "todo.title", "todo", ("/ordres", "/journee/commandes", "/journee/nouvelle-commande", "/journee/articles", "/journee/urgence")),
+    ("/a-faire", "todo.title", "todo", ()),
+    ("/ordres", "nav.orders", "bag", ("/journee/commandes",)),
     ("/planifier", "nav.plan_work", "plan", ()),
     ("/plan", "nav.day_plan", "orders", ("/journee/plan",)),
     ("/envois", "nav.shipments", "shipments", ()),

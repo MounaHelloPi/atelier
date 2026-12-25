@@ -20,7 +20,7 @@ from tests.owner import login_owner
 
 FORM = {"content-type": "application/x-www-form-urlencoded"}
 BLUE, WHITE, CAMEL = "HOOD-MOL-BLEU-48", "HOOD-MOL-BLANC-46", "HOOD-MOL-CAMEL-60"
-PIECES = "/journee/articles/1/pieces"
+PIECES = "/ordres/nouveau/articles/1/pieces"
 
 
 @pytest.fixture
@@ -40,9 +40,9 @@ def client(shop: FakeShop) -> Iterator[TestClient]:
     with TestClient(app, follow_redirects=False) as c:
         login_owner(c)
         c.factory = app.state.session_factory  # type: ignore[attr-defined]
-        assert post(c, "/journee/articles", ("name", "Hoodie")).status_code == 303
+        assert post(c, "/ordres/nouveau/articles", ("name", "Hoodie")).status_code == 303
         step = [("operation_id", ""), ("new_operation", "Assemblage"), ("minutes", "1")]
-        assert post(c, "/journee/articles/1/fiche", *step).status_code == 303
+        assert post(c, "/ordres/nouveau/articles/1/fiche", *step).status_code == 303
         yield c
 
 
@@ -92,7 +92,7 @@ def test_a_reference_is_read_as_a_color_and_a_size() -> None:
 
 
 def test_the_owner_never_sees_a_reference_for_a_known_article(known: TestClient) -> None:
-    page = known.get("/journee/articles/1").text
+    page = known.get("/ordres/nouveau/articles/1").text
     assert "<b>Bleu, taille 48</b>" in page
     assert 'name="color"' in page and 'name="size"' in page
     assert not says(page, "day.article.reference_help")
@@ -154,7 +154,7 @@ def test_shop_down_does_not_stop_an_article_of_the_workshop(
 
 def test_a_new_article_unknown_to_the_shop_is_ordered(client: TestClient, shop: FakeShop) -> None:
     """ADR 0064 : ni référence à écrire, ni article à créer d'abord dans la boutique."""
-    page = client.get("/journee/articles/1").text
+    page = client.get("/ordres/nouveau/articles/1").text
     assert says(page, "day.article.first_piece") and '<details class="fallback" open>' in page
     added = post(client, PIECES, *choice("ROUGE", "46"), ("add", 1)).text
     red, black = "HOODIE-ROUGE-46", "HOODIE-NOIR-48"
@@ -162,7 +162,7 @@ def test_a_new_article_unknown_to_the_shop_is_ordered(client: TestClient, shop: 
     response = post(client, PIECES, *line(red, 4), *choice("NOIR", "48", 5))
     assert asked(response.headers["location"]) == {red: "4", black: "5"}
     order = [*line(red, 4), *line(black, 5), ("due_date", "2027-01-20")]
-    assert post(client, "/journee/articles/1/commande", *order).status_code == 303
+    assert post(client, "/ordres/nouveau/articles/1/commande", *order).status_code == 303
     with client.factory() as s:  # type: ignore[attr-defined]
         assert {v.sku for v in s.query(Variant)} == {red, black}
 
@@ -181,7 +181,7 @@ def test_the_reference_of_a_new_article_comes_from_its_name(known: TestClient) -
 
 
 def test_an_article_already_in_the_shop_keeps_its_reference(client: TestClient) -> None:
-    assert says(client.get("/journee/articles/1").text, "day.article.in_shop")
+    assert says(client.get("/ordres/nouveau/articles/1").text, "day.article.in_shop")
     page = post(client, PIECES, ("sku", BLUE), ("quantity", 10), ("add", 1)).text
     assert "<b>Bleu, taille 48</b>" in page
     assert not says(page, "day.article.reference_help")

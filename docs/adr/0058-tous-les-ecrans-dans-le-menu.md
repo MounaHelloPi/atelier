@@ -9,7 +9,7 @@ Le menu avait cinq entrées et « Plus » menait à une page de tuiles : un clic
 
 ## Décision
 - Le menu montre tous les écrans, dans cet ordre :
-  - Accueil, À faire, Planifier, Plan du jour, Envois, Assistant ;
+  - Accueil, À faire, Commandes (ajoutée le même jour, à la demande de la porteuse du projet), Planifier, Plan du jour, Envois, Assistant ;
   - « Mon atelier » : Ouvrières, Machines, Articles, Opérations ;
   - « Écrans pour l'atelier » : Grand écran, Pointage ;
   - Paramètres, Se déconnecter.
@@ -18,7 +18,7 @@ Le menu avait cinq entrées et « Plus » menait à une page de tuiles : un clic
 - La page `/plus` n'existe plus.
 
 ## Alternatives écartées
-- **Garder une barre en bas du téléphone avec les écrans courants :** treize entrées n'y tiennent pas, et un bouton pour le reste serait un « Plus » sous un autre nom.
+- **Garder une barre en bas du téléphone avec les écrans courants :** quatorze entrées n'y tiennent pas, et un bouton pour le reste serait un « Plus » sous un autre nom.
 - **Rediriger `/plus` vers l'accueil :** personne n'a encore cette adresse en favori.
 
 ## Conséquences

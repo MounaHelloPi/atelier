@@ -301,3 +301,21 @@ def test_dates_are_written_one_way_and_today_stands_out(client: TestClient) -> N
     assert listing.count(today) == 1
     assert today in client.get("/ordres/1").text
     assert today not in client.get("/ordres/2").text
+
+
+# Entrée « Commandes » du menu ------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("/journee/nouvelle-commande", "/ordres/nouveau"),
+        ("/journee/urgence", "/ordres/urgence"),
+        ("/journee/articles/1", "/ordres/nouveau/articles/1"),
+    ],
+)
+def test_old_order_addresses_still_open(client: TestClient, old: str, new: str) -> None:
+    answer = client.get(old, follow_redirects=False)
+    assert (answer.status_code, answer.headers["location"]) == (303, new)
+
+
+def test_orders_list_starts_an_order(client: TestClient) -> None:
+    assert 'class="action" href="/ordres/nouveau"' in client.get("/ordres").text

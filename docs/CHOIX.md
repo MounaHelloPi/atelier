@@ -842,7 +842,13 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Vérifié : la demande envoyée à Claude est identique à celle d'avant, octet pour octet, avec la même empreinte de consignes. Pas de nouvelle eval pour lui.
 - Pas vérifié : un appel réel à Gemini ou à OpenRouter, faute de clé.
 
-## 95. Un article inconnu de la boutique (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0064)
+## 95. « Commandes » dans le menu (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : la liste des commandes n'était qu'un lien en bas d'« À faire », et une nouvelle commande se saisissait sous `/journee/…`. Après : « Commandes » dans le menu, sous « À faire », ouvre la liste avec « Nouvelle commande » en haut.
+- Adresses : `/ordres/nouveau`, `/ordres/nouveau/articles/…` et `/ordres/urgence`. Les anciennes pages redirigent. Le mot « ordre » reste dans les adresses, comme dans le glossaire ; écarté : tout renommer en `/commandes`, ce qui touchait aussi les cas de l'eval réelle déjà acceptée.
+- `/journee` garde seulement la démarche guidée « Préparer ma journée » (équipe, commandes, plan).
+- « Rendre urgente » et « Retirer l'urgence » sont aussi sur la page de la commande. Écarté : un bouton par ligne dans la liste, trop chargé sur téléphone.
+
+## 96. Un article inconnu de la boutique (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0064)
 - Avant : un nouvel article demandait de recopier une référence de la boutique, et une couleur ou une taille qu'elle n'avait pas était refusée. Après : on choisit la couleur et la taille, et l'atelier bâtit la référence avec le nom de l'article. Remplace « un seul inconnu refuse l'ordre entier » plus haut.
 - La référence de la boutique reste possible, repliée sous « Cet article est déjà dans la boutique ».
 - Contrôle gardé : une référence étrangère à l'article doit exister dans la boutique, pour repérer une faute de frappe.

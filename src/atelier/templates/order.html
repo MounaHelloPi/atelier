@@ -3,6 +3,7 @@
 <h1>{{ t("order.title", number=order.id, article=order.article.name) }}</h1>
 {% include "_error.html" %}
 <p class="meta"><span>{{ t("orders.due_date") }} {{ order.due_date.strftime("%d/%m/%Y") }}</span>{% if due_today(order.due_date) %} <strong class="tag">{{ t("orders.due_today") }}</strong>{% endif %}{% if order.urgent %} <strong>{{ t("orders.urgent") }}</strong>{% endif %} <span>{{ t(order_status_key(order.status)) }}</span></p>
+{% if not closed %}<form method="post" action="/ordres/{{ order.id }}/urgence"><button type="submit" name="urgent" value="{{ "non" if order.urgent else "oui" }}" class="quiet" aria-label="{{ t("day.orders.not_urgent_of" if order.urgent else "day.orders.make_urgent_of", order=order.id) }}">{{ t("day.orders.not_urgent" if order.urgent else "day.orders.make_urgent") }}</button></form>{% endif %}
 <table>
   <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
   <tbody>{% for line in order.lines %}<tr><td>{{ line.variant.sku|variant }}{% if line.variant.sku|variant != line.variant.sku %} <span class="soft">{{ line.variant.sku }}</span>{% endif %}</td><td>{{ line.quantity }}</td></tr>{% endfor %}</tbody>

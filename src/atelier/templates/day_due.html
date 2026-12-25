@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="ask">
-<a class="text-link" href="/journee/articles/{{ article.id }}?{{ back }}">{{ t("ask.back") }}</a>
+<a class="text-link" href="/ordres/nouveau/articles/{{ article.id }}?{{ back }}">{{ t("ask.back") }}</a>
 <h1>{{ t("day.due.title") }}</h1>
 {% include "_error.html" %}
-<form method="post" action="/journee/articles/{{ article.id }}/commande" class="ask-form">
+<form method="post" action="/ordres/nouveau/articles/{{ article.id }}/commande" class="ask-form">
   {% for sku, quantity in lines %}<input type="hidden" name="sku" value="{{ sku }}"><input type="hidden" name="quantity" value="{{ quantity }}">{% endfor %}
   <div class="chips" role="radiogroup" aria-label="{{ t("day.due.title") }}">
   {% for weeks, day in dates %}<label class="chip"><input type="radio" name="due_date" value="{{ day.isoformat() }}" required{% if due_date == day.isoformat() %} checked{% endif %}>{{ long_date(day) }}</label>{% endfor %}
