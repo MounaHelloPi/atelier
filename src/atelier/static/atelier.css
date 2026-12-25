@@ -597,6 +597,10 @@ button:disabled { opacity: 0.6; cursor: wait; }
 /* Saisie ouverte : « Valider l'envoi » se cache, sinon les nombres tapés seraient perdus. */
 .defects[open] + form { display: none; }
 .fallback summary { padding: 0.75rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }
+/* Rien ne se déplie quand le script ajoute les lignes une à une : un « + » à la place du triangle. */
+.js [data-adds-to] > summary { list-style: none; }
+.js [data-adds-to] > summary::-webkit-details-marker { display: none; }
+.js [data-adds-to] > summary::before { content: "+"; margin-right: 0.5rem; font-weight: 700; }
 /* L'assistant s'ouvre à droite par le bouton rond, sur tout écran ; la page reste utilisable à côté. */
 .chat-side { position: fixed; inset: 0 0 0 auto; box-sizing: border-box; width: min(25rem, 100vw); height: 100dvh; margin: 0; padding: 0.75rem 1rem 1rem; border: 0; border-left: 1px solid var(--hairline); background: var(--card); color: var(--ink); overflow-y: auto; }
 .chat-side:popover-open { display: flex; flex-direction: column; box-shadow: var(--shadow); }

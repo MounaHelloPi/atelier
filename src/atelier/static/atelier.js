@@ -14,6 +14,27 @@ document.addEventListener("click", (event) => {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
+// « Ajouter une étape » : chaque clic pose une seule ligne vide à la suite des autres. La dernière de
+// la réserve est d'abord recopiée avec le numéro suivant : on peut toujours en ajouter une.
+document.addEventListener("click", (event) => {
+  const summary = event.target.closest("[data-adds-to] > summary");
+  if (!summary) return;
+  event.preventDefault();
+  const row = summary.nextElementSibling;
+  if (!row.nextElementSibling) {
+    const next = row.cloneNode(true);
+    const rank = next.querySelector(".rank");
+    const [now, after] = [rank.textContent, String(Number(rank.textContent) + 1)];
+    rank.textContent = after;
+    next.querySelectorAll("[aria-label]").forEach((control) => {
+      control.setAttribute("aria-label", control.getAttribute("aria-label").replace(now, after));
+    });
+    row.after(next);
+  }
+  document.getElementById(summary.parentElement.dataset.addsTo).append(row);
+  row.querySelector("select").focus();
+});
+
 // Pavé tactile du pointage : chaque touche ajoute son signe, la touche vide efface le dernier. Le
 // clavier de la tablette reste fermé quand le pavé a tout ce qu'il faut.
 document.addEventListener("click", (event) => {
