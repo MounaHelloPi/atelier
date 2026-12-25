@@ -107,7 +107,7 @@ def send_shipment(session: Session, shop: ShopGateway, shipment: Shipment, *, ac
     """Envoie (ou rejoue) les lignes non encore passées, avec le `batch_id` d'origine.
     Une référence que la boutique ne connaît pas encore n'arrête pas les autres : sa ligne
     attend, et l'erreur est levée à la fin (ADR 0064)."""
-    if shipment.status is ShipmentStatus.SENT:
+    if shipment.status is not ShipmentStatus.PENDING:
         record_event(
             session,
             kind="shipment.replayed",
@@ -119,9 +119,7 @@ def send_shipment(session: Session, shop: ShopGateway, shipment: Shipment, *, ac
         session.flush()
         return
     unknown: list[str] = []
-    for line in shipment.lines:
-        if line.sent_at is not None:
-            continue
+    for line in shipment.waiting_lines:
         sku = line.variant.sku
         entry = StockEntry(
             quantity=line.quantity, batch_id=shipment.batch_id, entered_at=shipment.entered_at
@@ -129,6 +127,7 @@ def send_shipment(session: Session, shop: ShopGateway, shipment: Shipment, *, ac
         try:
             result = shop.add_stock_entry(sku, entry)
         except ShopSkuNotFoundError:
+            line.unknown_at = utcnow()
             unknown.append(sku)
             continue
         except ShopUnavailableError as exc:
@@ -156,7 +155,7 @@ def send_shipment(session: Session, shop: ShopGateway, shipment: Shipment, *, ac
             )
             session.flush()
             raise
-        line.sent_at = utcnow()
+        line.sent_at, line.unknown_at = utcnow(), None
         record_event(
             session,
             kind="shipment.line_sent",
@@ -177,6 +176,15 @@ def send_shipment(session: Session, shop: ShopGateway, shipment: Shipment, *, ac
         )
         session.flush()
         raise ShopSkuNotFoundError(*unknown)
+    _close_shipment(session, shipment, actor=actor)
+
+
+def _close_shipment(session: Session, shipment: Shipment, *, actor: str) -> None:
+    """Plus aucune ligne en attente : reçu par la boutique, ou tout gardé à l'atelier."""
+    if not shipment.sent_lines:
+        shipment.status = ShipmentStatus.KEPT
+        session.flush()
+        return
     shipment.status = ShipmentStatus.SENT
     shipment.sent_at = utcnow()
     record_event(
@@ -188,6 +196,32 @@ def send_shipment(session: Session, shop: ShopGateway, shipment: Shipment, *, ac
         payload={"batch_id": shipment.batch_id},
     )
     session.flush()
+
+
+def keep_unknown_pieces(session: Session, shipment: Shipment, *, actor: str) -> None:
+    """La propriétaire garde à l'atelier les pièces que la boutique ne connaît pas : elles ne
+    partiront plus et ne retiennent plus l'ordre (décision du 25 décembre 2026, ADR 0064).
+    Sans effet s'il n'y en a pas, par exemple au deuxième clic."""
+    lines = shipment.unknown_lines
+    if not lines:
+        return
+    for line in lines:
+        line.kept_at = utcnow()
+    record_event(
+        session,
+        kind="shipment.pieces_kept",
+        entity="shipment",
+        entity_id=shipment.id,
+        actor=actor,
+        payload={
+            "batch_id": shipment.batch_id,
+            "kept": {line.variant.sku: line.quantity for line in lines},
+        },
+    )
+    session.flush()
+    if not shipment.waiting_lines:
+        _close_shipment(session, shipment, actor=actor)
+    update_order_after_shipment(session, shipment.order, actor=actor)
 
 
 # Fin d'ordre -------------------------------------------------------------------------
@@ -256,9 +290,11 @@ def good_pieces(session: Session, order: ProductionOrder) -> dict[int, int]:
 
 
 def _shipped(order_shipments: list[Shipment], *, sent_only: bool) -> Counter[int]:
+    """Pièces mises dans un envoi, y compris celles gardées faute d'être connues de la boutique :
+    elles ne sont plus à envoyer. `sent_only` : sans les envois en attente."""
     total: Counter[int] = Counter()
     for shipment in order_shipments:
-        if sent_only and shipment.status is not ShipmentStatus.SENT:
+        if sent_only and shipment.status is ShipmentStatus.PENDING:
             continue
         for line in shipment.lines:
             total[line.variant_id] += line.quantity
@@ -298,7 +334,13 @@ def surplus(session: Session, order: ProductionOrder) -> dict[int, int]:
 
 
 def kept_pieces(session: Session, order: ProductionOrder) -> dict[int, int]:
-    return dict(_kept(session, order))
+    """Surplus de coupe et pièces inconnues de la boutique, restés à l'atelier."""
+    kept = _kept(session, order)
+    for shipment in _shipments(session, order):
+        for line in shipment.lines:
+            if line.kept_at is not None:
+                kept[line.variant_id] += line.quantity
+    return dict(kept)
 
 
 class ShipmentChoice(StrEnum):
