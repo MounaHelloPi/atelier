@@ -10,8 +10,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from atelier.blockages import close_blockage, open_blockages
-from atelier.board import without_task
-from atelier.breakdowns import break_down
+from atelier.breakdowns import break_down, stranded
 from atelier.config import Settings
 from atelier.machines import (
     MAX_NAME,
@@ -25,6 +24,7 @@ from atelier.machines import (
     stopped_operations,
 )
 from atelier.models import Machine, Operation, Worker
+from atelier.planning.columns import label
 from atelier.punching import PunchRefusedError
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
@@ -76,7 +76,7 @@ def register(
             ],
             # Celles qui savent faire le travail de chaque machine.
             "able": {m.id: [w for w in team if knows_work(session, w, m)] for m in known},
-            "idle": without_task(session, clock()),
+            "idle": [label(w) for w in stranded(session, clock())],
             "work_choices": work_choices(session, locale),
             "cutting": CUTTING,
             "max_name": MAX_NAME,
