@@ -91,7 +91,6 @@ Construit par le code (ADR 0038), sans agent ni clé API :
 
 ## 7. Essais et eval
 - Générateur d'une semaine de données de départ. Mode démo : seulement l'affichage du compteur de l'assistant.
-- **Simulation en ligne** : une page publique, sans connexion ni agent, où l'on change l'équipe, les commandes et les machines, puis on replanifie. Même planificateur, recopié en JavaScript et comparé au code par un test. Ni documentation ni vitrine.
 - Eval en Python, hors CI : cas YAML (situation, attendu, interdits), notée par code, 3 répétitions pour les règles interdites, rapport Markdown (réussites, échecs, coût, comparaison). Une règle interdite violée = refus.
 - Règles modifiées dans le dépôt, sans écran d'édition ni bouton « Tester » (ADR 0024). Toute modification d'une règle ou d'une consigne passe le script d'eval avant fusion.
 - Comparaison de modèles : après la démo, mêmes cas, résultat indicatif.

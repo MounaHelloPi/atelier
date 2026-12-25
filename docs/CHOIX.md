@@ -509,7 +509,7 @@ Remplacé par le §73 : ces réglages n'existent plus.
 - Un POST refusé renvoie, après la connexion, à la page du formulaire (`Referer` du même hôte) : avec une session courte, l'ancienne adresse donnait souvent une erreur 405.
 - Numéros 45 et 46 : réservés aux PR 112 et 113, encore ouvertes.
 
-## 48. Simulation de planification en ligne (22 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
+## 48. Retiré, voir §88 : simulation de planification en ligne (22 décembre 2026, **décidé par Claude**, demande de la porteuse du projet)
 - Avant : site vitrine et chat simulé par réponses écrites d'avance (§30). Après : une seule page, sans connexion, où l'on change l'équipe, les commandes et les machines, puis « Replanifier », valider ou refuser.
 - Planificateur recopié en JavaScript (`site/planificateur.js`), sans serveur ni appel extérieur. Écarté : Python dans le navigateur (Pyodide, plusieurs Mo à télécharger d'un autre site) ; hébergement de l'application (interdit avant l'étape 6 bis).
 - La copie ne peut pas s'écarter en silence : `tests/test_site_simulation.py` compare les deux plans sur 701 ateliers (Node.js, présent en CI ; test sauté s'il est absent).
@@ -800,3 +800,8 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 ## 87. « Ajouter une étape » : une ligne par clic (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
 - Avant : le bouton ouvrait cinq lignes vides d'un coup. Après : chaque clic pose une seule ligne à la suite des étapes, sans limite. Une ligne laissée sur « Aucune étape » n'est pas enregistrée, comme avant.
 - Sans JavaScript, les cinq lignes s'ouvrent encore ensemble (ADR 0027). Le premier formulaire d'un nouvel article n'a pas ce défaut : une ligne par travail, et une seule pour « Un autre travail ».
+
+## 88. Plus de page GitHub Pages (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : une simulation publique avec une copie en JavaScript du planificateur (§48). Après : plus rien à cette adresse ; pour essayer sans être devant le poste, l'atelier d'essai sur internet (ADR 0057).
+- Retirés avec elle : la publication, l'outil qui fabriquait ses données et le test qui comparait les deux planificateurs. Un changement du planificateur ne se fait plus qu'à un seul endroit.
+- Ce qu'on perd : un essai sans connexion. L'atelier en ligne demande le mot de passe de la propriétaire.
