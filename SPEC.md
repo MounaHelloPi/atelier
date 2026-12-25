@@ -31,7 +31,7 @@ Un seul agent (ADR 0013), Claude Sonnet 5.5, configurable, à version fixée ; u
 
 ## 4. Parcours
 ### Ordre et dossier technique
-- Contenu, par formulaire ou par le chat : quantité par variante, échéance, opérations, urgence éventuelle. Chaque référence (SKU) est vérifiée auprès de la boutique. Une échéance déjà passée est refusée, au formulaire comme au chat.
+- Contenu, par formulaire ou par le chat : quantité par variante, échéance, opérations, urgence éventuelle. L'article n'a pas besoin d'exister dans la boutique ; une référence (SKU) qui ne vient pas de l'article est vérifiée auprès d'elle (ADR 0064). Une échéance déjà passée est refusée, au formulaire comme au chat.
 - Dossier technique saisi une fois par article (fiche) : liste ordonnée d'opérations choisies dans une liste gérée par la propriétaire, consigne libre, PDF facultatif, temps estimé par pièce pour chaque opération.
 - Chaque ordre reçoit une copie modifiable de la fiche, figée au lancement : modifier la fiche ne change pas les ordres en cours.
 

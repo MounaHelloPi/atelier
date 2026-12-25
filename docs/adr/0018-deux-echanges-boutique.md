@@ -1,6 +1,6 @@
 # ADR 0018 : Deux échanges avec la boutique derrière une interface
 
-- **Statut :** Accepté
+- **Statut :** Accepté ; partiellement remplacé par 0064 (article inconnu accepté)
 - **Date :** 2026-11-30
 - **Remplace :** ADR 0008
 

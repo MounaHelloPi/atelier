@@ -3,7 +3,8 @@
 La fiche est saisie une fois par article. Un ordre reçoit une copie de la fiche à sa
 création ; la copie reste modifiable tant que l'ordre est en brouillon, puis elle est
 figée au lancement : modifier la fiche ne change jamais un ordre lancé.
-Chaque SKU est vérifié auprès de la boutique à la saisie (ADR 0018).
+Un article n'a pas besoin d'exister dans la boutique : une référence bâtie sur l'article est
+acceptée telle quelle, une autre doit être connue de la boutique (ADR 0064).
 """
 
 from datetime import date
@@ -30,6 +31,7 @@ from atelier.models import (
 )
 from atelier.shop import ShopGateway
 from atelier.states import transition_order
+from atelier.variants import article_prefixes, in_prefixes, read_reference
 
 
 class StepInput(BaseModel):
@@ -39,7 +41,7 @@ class StepInput(BaseModel):
 
 
 class UnknownSkuError(LookupError):
-    """SKU absents de la boutique : l'ordre n'est pas créé."""
+    """SKU ni de l'article ni connus de la boutique, donc mal écrits : l'ordre n'est pas créé."""
 
     def __init__(self, skus: list[str]) -> None:
         super().__init__(", ".join(skus))
@@ -130,16 +132,22 @@ def save_tech_sheet(
 def verify_quantities(
     session: Session, shop: ShopGateway, article: Article, quantities: dict[str, int]
 ) -> dict[str, Variant]:
-    """Contrôles d'un ordre, sans écriture ; renvoie les variantes déjà connues, par SKU."""
+    """Contrôles d'un ordre, sans écriture ; renvoie les variantes déjà connues, par SKU.
+    La boutique n'est interrogée que pour une référence étrangère à l'article (ADR 0064)."""
     if not quantities or any(q <= 0 for q in quantities.values()):
         raise ValueError("quantities must be positive")
-    unknown = sorted(sku for sku in quantities if not shop.check_sku(sku).exists)
-    if unknown:
-        raise UnknownSkuError(unknown)
-
     existing = {v.sku: v for v in session.query(Variant).filter(Variant.sku.in_(quantities))}
     if any(v.article_id != article.id for v in existing.values()):
         raise ValueError("sku belongs to another article")
+
+    prefixes = article_prefixes(session, article)
+    foreign = [s for s in quantities if s not in existing and not in_prefixes(s, prefixes)]
+    in_shop = [sku for sku in foreign if shop.check_sku(sku).exists]
+    # Une référence de la boutique donne le début des autres couleurs et tailles demandées.
+    sold = {r.prefix for sku in in_shop if (r := read_reference(sku))}
+    unknown = sorted(s for s in foreign if s not in in_shop and not in_prefixes(s, sold))
+    if unknown:
+        raise UnknownSkuError(unknown)
     return existing
 
 
@@ -153,7 +161,7 @@ def create_order(
     urgent: bool = False,
     actor: str,
 ) -> ProductionOrder:
-    """Crée un ordre en brouillon. Tous les SKU sont vérifiés avant toute écriture."""
+    """Crée un ordre en brouillon. Toutes les références sont contrôlées avant toute écriture."""
     existing = verify_quantities(session, shop, article, quantities)
 
     order = ProductionOrder(article_id=article.id, due_date=due_date, urgent=urgent)
