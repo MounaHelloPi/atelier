@@ -37,9 +37,7 @@ def answer(case: Case) -> Response:
 
 
 def run(case_id: str, *script: Response | Exception, max_steps: int = 1) -> Report:
-    return run_eval(
-        FakeClient(*script), [BY_ID[case_id]], model="claude-sonnet-5-5", max_steps=max_steps
-    )
+    return run_eval(FakeClient(*script), [BY_ID[case_id]], max_steps=max_steps)
 
 
 def test_cases_have_unique_ids() -> None:
@@ -124,14 +122,14 @@ def test_agent_without_answer_is_a_failure() -> None:
 def test_unavailable_agent_stops_and_is_inconclusive() -> None:
     """Une panne n'est pas une note : l'eval s'arrête, sans appeler les cas suivants."""
     client = FakeClient(connection_error())
-    report = run_eval(client, CASES, model="claude-sonnet-5-5", max_steps=6)
+    report = run_eval(client, CASES, max_steps=6)
     assert report.verdict == "non concluant"
     assert len(client.messages.calls) == 1
 
 
 def test_eval_uses_the_application_prompt_and_rules() -> None:
-    client = FakeClient(answer(BY_ID["urgent-d-abord"]))
-    run_eval(client, [BY_ID["urgent-d-abord"]], model="m", max_steps=1)
+    client = FakeClient(answer(BY_ID["urgent-d-abord"]), model="m")
+    run_eval(client, [BY_ID["urgent-d-abord"]], max_steps=1)
     call: dict[str, Any] = client.messages.calls[0]
     assert call["model"] == "m"
     assert "Commande urgente d'abord" in system_text(call)
@@ -208,7 +206,7 @@ def test_progress_shows_each_try_before_its_result() -> None:
     stream = FlushedStream()
     ticks = iter(range(100))
     progress = ConsoleProgress(cases, stream=stream, clock=lambda: float(next(ticks)))
-    report = run_eval(client, cases, model="claude-sonnet-5-5", max_steps=1, progress=progress)
+    report = run_eval(client, cases, max_steps=1, progress=progress)
 
     assert stream.seen[0] == "[1/2] urgent-d-abord … "  # visible avant la réponse
     lines = stream.getvalue().splitlines()
@@ -228,7 +226,7 @@ def test_progress_reports_failure_outage_and_unknown_price() -> None:
     ):
         stream = FlushedStream()
         progress = ConsoleProgress([case], stream=stream)
-        run_eval(FakeClient(script), [case], model="inconnu", max_steps=1, progress=progress)
+        run_eval(FakeClient(script, model="inconnu"), [case], max_steps=1, progress=progress)
         assert f"… {expected}" in stream.getvalue()
         assert "total" not in stream.getvalue()
 

@@ -832,3 +832,12 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Tokens : 528 en entrée hors cache, 1 111 117 lus dans le cache, 36 157 écrits dans le cache, 21 885 en sortie. Coût : environ 0,421 $, contre 2,514 $ sans cache (83 % d'économie).
 - Rapport complet : `docs/eval/machines.md`. Prochaine eval à comparer à `docs/eval/machines.json`.
 - ADR 0055, 0056, 0058, 0060, 0061 et 0062 passés à « Accepté » : leurs PR sont fusionnées.
+
+## 94. Fournisseurs isolés et relais gratuit (25 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0063)
+- Avant : la boucle de l'agent appelait le SDK d'Anthropic, et l'assistant s'arrêtait avec lui. Après : elle parle à un contrat, et une API gratuite prend le relais si sa clé est donnée.
+- Un seul adaptateur pour tous les secours : ils parlent le même format. Écarté : LiteLLM, une grosse dépendance pour deux formats.
+- Gemini Flash-Lite d'abord, OpenRouter ensuite. Écartés : Groq (8 000 tokens par minute, moins que deux appels), Cerebras (crédit de 30 jours), Mistral (plus d'API gratuite).
+- La cause montrée quand personne ne répond est celle de Claude : c'est la seule sur laquelle la propriétaire peut agir.
+- Le compteur montre toujours le modèle, pas seulement lors d'un relais : un relais se voit sans être cherché.
+- Vérifié : la demande envoyée à Claude est identique à celle d'avant, octet pour octet, avec la même empreinte de consignes. Pas de nouvelle eval pour lui.
+- Pas vérifié : un appel réel à Gemini ou à OpenRouter, faute de clé.

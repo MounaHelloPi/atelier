@@ -9,9 +9,10 @@ from io import TextIOWrapper
 from pathlib import Path
 
 from atelier.config import load_settings
-from atelier.planning.agent import AgentClient
-from atelier.web_plan import default_agent_client
+from atelier.llm.port import LanguageModel
+from atelier.llm.providers import BACKUPS, backup_model, key_name, main_model
 from tools.eval.cases import load_cases
+from tools.eval.pace import PacedModel
 from tools.eval.progress import ConsoleProgress
 from tools.eval.report import render
 from tools.eval.runner import run_eval
@@ -20,13 +21,16 @@ from tools.eval.runner import run_eval
 def main(
     argv: list[str] | None = None,
     *,
-    client_factory: Callable[[], AgentClient] = default_agent_client,
+    client_factory: Callable[[], LanguageModel] = main_model,
 ) -> int:
     parser = argparse.ArgumentParser(prog="python -m tools.eval", description="Eval des consignes")
     parser.add_argument("--a-blanc", action="store_true", help="valider les cas, sans appel")
     parser.add_argument("--cas", action="append", help="identifiant d'un cas (répétable)")
     parser.add_argument("--comparer", type=Path, help="rapport .json précédent")
     parser.add_argument("--regles", type=Path, help="règles à l'essai, pour cette eval seulement")
+    parser.add_argument(
+        "--secours", choices=sorted(BACKUPS), help="noter ce modèle de secours, pas Claude"
+    )
     parser.add_argument("--sortie", type=Path, default=Path("docs/eval"))
     parser.add_argument("--nom", default=datetime.now().strftime("%Y-%m-%d-%H%M"))
     args = parser.parse_args(argv)
@@ -49,10 +53,17 @@ def main(
     # Lu avant les appels : un chemin faux ne doit pas faire payer une eval pour rien.
     previous = json.loads(args.comparer.read_text(encoding="utf-8")) if args.comparer else None
     settings = load_settings()
+    if args.secours:
+        provider = BACKUPS[args.secours]
+        backup = backup_model(provider, settings)
+        if backup is None:
+            parser.error(f"clé absente : {key_name(provider)}")
+        client: LanguageModel = PacedModel(backup, provider.per_minute)
+    else:
+        client = client_factory()
     report = run_eval(
-        client_factory(),
+        client,
         cases,
-        model=settings.agent_model,
         max_steps=settings.agent_max_steps,
         rules=rules,
         progress=ConsoleProgress(cases),

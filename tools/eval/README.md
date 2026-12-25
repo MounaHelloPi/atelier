@@ -8,7 +8,10 @@ python -m tools.eval --nom avant                        # eval complète
 python -m tools.eval --nom apres --comparer docs/eval/avant.json
 python -m tools.eval --cas absente                      # un seul cas
 python -m tools.eval --regles tools/eval/regles/echeance-avant-urgence.txt --nom essai --comparer docs/eval/2026-12-12-retouche.json
+python -m tools.eval --secours gemini --nom secours-gemini   # un modèle de secours, seul
 ```
+
+`--secours` note un modèle de secours gratuit au lieu de Claude (ADR 0063), avec la clé `ATELIER_GEMINI_API_KEY` ou `ATELIER_OPENROUTER_API_KEY`. Les appels sont espacés pour respecter l'offre gratuite : compter au moins un quart d'heure avec Gemini. OpenRouter n'accepte que 50 appels par jour : l'eval complète n'y tient pas, choisir des cas avec `--cas`.
 
 `--regles` note des règles à l'essai sans modifier celles de l'application. C'est l'avant/après à montrer : « avant », les règles actuelles ; « après », l'échéance passe devant l'urgence. Le cas `urgent-d-abord` échoue alors (rapport `docs/eval/2026-12-13-avant-apres.md`) : la modification n'est pas fusionnée. En gras dans la comparaison : ce qui a changé.
 

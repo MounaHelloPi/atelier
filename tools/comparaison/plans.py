@@ -22,13 +22,13 @@ from typing import Any
 from pydantic import BaseModel
 
 from atelier.config import load_settings
-from atelier.planning.agent import AGENT_EFFORT, SYSTEM_TEMPLATE, TOOLS, AgentClient, run_agent
+from atelier.llm.providers import anthropic_client
+from atelier.planning.agent import AGENT_EFFORT, SYSTEM_TEMPLATE, TOOLS, run_agent
 from atelier.planning.planner import build_plan
 from atelier.planning.rules import parse_rules
 from atelier.planning.schemas import PlanProposal, Snapshot
 from atelier.planning.service import DEFAULT_RULES
 from atelier.pricing import cost, price_of
-from atelier.web_plan import default_agent_client
 from tools.comparaison.day import NEW, OLD
 from tools.comparaison.grading import grade_plan
 from tools.comparaison.meter import DayStoppedError, Meter
@@ -105,9 +105,7 @@ def try_case(case: Case, mode: str, attempt: int, *, meter: Meter, model: str, s
     error = None
     if mode == OLD:
         meter.event = f"{case.id}, essai {attempt}"
-        result = run_agent(
-            meter, model=model, rules=DEFAULT_RULES, snapshot=case.situation, max_steps=steps
-        )
+        result = run_agent(meter, rules=DEFAULT_RULES, snapshot=case.situation, max_steps=steps)
         proposal, error = result.proposal, result.error
     else:
         proposal = by_code(case.situation)
@@ -268,7 +266,7 @@ def _positive(text: str) -> int:
 def main(
     argv: list[str] | None = None,
     *,
-    client_factory: Callable[[], AgentClient] = default_agent_client,
+    client_factory: Callable[[], Any] = anthropic_client,
 ) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m tools.comparaison.plans",
@@ -299,6 +297,7 @@ def main(
         run_id=uuid.uuid4().hex[:6],
         prices=[price.input, price.output, price.cache_read, price.cache_write],
         budget=args.plafond,
+        model=model,
     )
     groups = planning_cases()
     cases = groups[0] + groups[1]

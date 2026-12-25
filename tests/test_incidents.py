@@ -19,7 +19,7 @@ from atelier.punching import create_worker, punch
 from tests.fake_anthropic import FakeClient, Response, connection_error, reading, submit, tool_use
 
 T0 = datetime(2027, 1, 4, 8, 0)
-KW = {"model": "claude-sonnet-5-5", "max_steps": 4, "min_batches": 5}
+KW = {"max_steps": 4, "min_batches": 5}
 
 
 @pytest.fixture

@@ -8,24 +8,16 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-import anthropic
-import httpx2
-
 from atelier.chat.tools import ChatToolbox
+from atelier.llm.port import Failure, LanguageModel, ModelError, Request
 from atelier.models import BlockageCause
 from atelier.planning.agent import (
     AGENT_EFFORT,
-    CACHE,
     TOOLS,
-    AgentClient,
     TokenCount,
-    _block_dict,
-    cached_system,
-    outage_cause,
-    outage_detail,
 )
 
-# La propriétaire attend devant l'écran : pas les dix minutes par défaut du SDK.
+# La propriétaire attend devant l'écran : pas les dix minutes par défaut d'un fournisseur.
 TIMEOUT_SECONDS = 60.0
 
 CHAT_SYSTEM = """Tu aides la propriétaire d'un atelier de confection à le piloter, par chat.
@@ -446,62 +438,57 @@ class ChatTurn(TokenCount):
     outage_detail: str | None = None
     steps: int = 0
     context_tokens: int = 0  # lus et écrits au dernier appel : la taille de la conversation
-    # Tokens de chaque appel : certains tarifs dépendent de la taille d'un appel.
-    calls: list[dict[str, int]] = field(default_factory=list)
+    model: str = ""  # celui qui a répondu en dernier (relais : ADR 0063)
+    fallbacks: list[Failure] = field(default_factory=list)
+    # Modèle et tokens de chaque appel : certains tarifs dépendent de la taille d'un appel.
+    calls: list[dict[str, Any]] = field(default_factory=list)
     tools: list[str] = field(default_factory=list)  # outils appelés, dans l'ordre
     transcript: list[dict[str, Any]] = field(default_factory=list)
 
 
 def run_chat(
-    client: AgentClient,
+    client: LanguageModel,
     toolbox: ChatToolbox,
     messages: list[dict[str, Any]],
     *,
-    model: str,
     max_steps: int,
     on_step: Callable[[ChatTurn], None] | None = None,
     on_text: Callable[[str], None] | None = None,
 ) -> ChatTurn:
     """`on_step` : prévenu après chaque appel au modèle, pour le compteur de l'écran. `on_text` :
     reçoit le texte de l'appel en cours, depuis son début, à chaque morceau écrit par le modèle."""
-    turn = ChatTurn(transcript=list(messages))
+    turn = ChatTurn(model=client.name, transcript=list(messages))
     for _ in range(max_steps):
         turn.steps += 1
         try:
-            with client.messages.stream(
-                model=model,
-                max_tokens=16000,
-                system=cached_system(CHAT_SYSTEM),
-                tools=CHAT_TOOLS,
-                tool_choice={"type": "auto"},
-                messages=turn.transcript,
-                output_config={"effort": AGENT_EFFORT},
-                timeout=TIMEOUT_SECONDS,
-                cache_control=CACHE,
-            ) as stream:
-                written = ""
-                for piece in stream.text_stream:
-                    written += piece
-                    if on_text is not None:
-                        on_text(written)
-                response = stream.get_final_message()
-        # Une coupure au milieu de la réponse arrive telle quelle : le SDK ne l'enveloppe pas.
-        except (anthropic.AnthropicError, httpx2.TransportError, TypeError) as error:
-            turn.outage = outage_cause(error)
-            turn.outage_detail = outage_detail(error)
+            reply = client.complete(
+                Request(
+                    system=CHAT_SYSTEM,
+                    messages=turn.transcript,
+                    tools=CHAT_TOOLS,
+                    effort=AGENT_EFFORT,
+                    timeout=TIMEOUT_SECONDS,
+                ),
+                on_text,
+            )
+        except ModelError as error:
+            turn.outage = error.cause
+            turn.outage_detail = error.detail
             return turn
-        turn.add(response.usage)
+        turn.model = reply.model
+        turn.fallbacks += reply.failures
+        turn.add(reply.usage)
         call = TokenCount()
-        call.add(response.usage)
-        turn.calls.append(call.tokens())
+        call.add(reply.usage)
+        turn.calls.append({"model": reply.model, **call.tokens()})
         turn.context_tokens = sum(call.tokens().values())
-        content = [_block_dict(b) for b in response.content]
+        content = reply.content
         turn.tools += [b["name"] for b in content if b.get("type") == "tool_use"]
         if on_step is not None:
             on_step(turn)
         turn.transcript.append({"role": "assistant", "content": content})
-        if response.stop_reason in {"refusal", "max_tokens"}:
-            turn.outage = "refusal" if response.stop_reason == "refusal" else "incomplete"
+        if reply.stop in {"refusal", "max_tokens"}:
+            turn.outage = "refusal" if reply.stop == "refusal" else "incomplete"
             return turn
         results: list[dict[str, Any]] = []
         for block in content:

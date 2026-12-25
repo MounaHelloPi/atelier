@@ -24,6 +24,8 @@ class Settings:
     default_batch_size: int = 10
     agent_model: str = "claude-sonnet-5-5"
     agent_max_steps: int = 6
+    # Modèle de secours choisi par fournisseur (ADR 0063) ; absent : celui de sa fiche.
+    backup_models: dict[str, str] = field(default_factory=dict)
     exit_replan_minutes: int = 30
     timezone: str = "Africa/Tunis"
     shop_url: str | None = None
@@ -110,14 +112,18 @@ def _windows_user_variable(name: str) -> str | None:
     return value if isinstance(value, str) else None
 
 
-def model_api_key() -> str | None:
-    """Clé du modèle (ADR 0033). La variable du processus gagne, même vide : vide veut dire
-    « sans agent », exprès (tests, essais). Absente, celle du compte Windows. Jamais écrite
+def secret(name: str) -> str | None:
+    """Clé d'un modèle (ADR 0033). La variable du processus gagne, même vide : vide veut dire
+    « sans ce modèle », exprès (tests, essais). Absente, celle du compte Windows. Jamais écrite
     ni affichée : elle ne sert qu'à créer le client."""
-    if MODEL_KEY in os.environ:
-        return os.environ[MODEL_KEY].strip() or None
-    value = _windows_user_variable(MODEL_KEY)
+    if name in os.environ:
+        return os.environ[name].strip() or None
+    value = _windows_user_variable(name)
     return value.strip() or None if value else None
+
+
+def model_api_key() -> str | None:
+    return secret(MODEL_KEY)
 
 
 def load_settings() -> Settings:
@@ -137,6 +143,11 @@ def load_settings() -> Settings:
         default_batch_size=_positive_int("ATELIER_DEFAULT_BATCH_SIZE", 10),
         # Modèle de l'agent, version fixée (ADR 0013) ; tout changement relance l'eval.
         agent_model=os.environ.get("ATELIER_AGENT_MODEL") or "claude-sonnet-5-5",
+        backup_models={
+            provider: model
+            for provider in ("gemini", "openrouter")
+            if (model := (os.environ.get(f"ATELIER_{provider.upper()}_MODEL") or "").strip())
+        },
         # Nombre maximal d'appels au modèle pour un plan.
         agent_max_steps=_positive_int("ATELIER_AGENT_MAX_STEPS", 6),
         # Minutes de sortie sans retour avant qu'un nouveau plan soit demandé à l'agent.

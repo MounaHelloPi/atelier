@@ -27,4 +27,5 @@ Pour l'essayer depuis un téléphone ou un autre ordinateur, poste éteint. **Do
 - **Les deux ateliers sont séparés :** rien ne passe du poste à internet.
 - **Mise à jour :** automatique après chaque fusion dans `master`, si la CI est verte.
 - **Repartir de zéro, ou mot de passe oublié :** dans Neon, créer une base neuve, mettre son adresse dans `DATABASE_URL` sur Render, et refaire l'étape 4.
+- **Assistant de secours gratuit** (facultatif, ADR 0063) : dans Render, **Environment**, ajouter `ATELIER_GEMINI_API_KEY`. Un atelier déjà en ligne ne la demande pas tout seul.
 - **Arrêter :** dans Render, **Suspend**. Clé perdue ou montrée à quelqu'un : la supprimer chez Anthropic.

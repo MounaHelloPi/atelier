@@ -23,7 +23,6 @@ from atelier.i18n import translate
 from atelier.machines import machines, stopped_operations
 from atelier.models import Card, Event, Operation, Plan, ProductionOrder, Skill, Worker
 from atelier.names import worker_names
-from atelier.planning.agent import AgentClient
 from atelier.planning.auto import AUTO_ACTOR
 from atelier.planning.columns import PlanColumns, build_columns
 from atelier.planning.rules import Criterion, RulesError, parse_rules
@@ -76,21 +75,6 @@ SHOWN_JOBS = 4  # cartes montrées par ouvrière ; les suivantes sont repliées
 
 # Causes de panne communes au chat et à l'écran Plan (`chat.outage.*`).
 OUTAGES = frozenset({"offline", "no_key", "key_refused", "no_credit", "busy", "other"})
-
-
-def default_agent_client() -> AgentClient:
-    """Client réel. Clé : variable du processus, sinon celle du compte Windows (ADR 0033)."""
-    import anthropic
-
-    from atelier.config import model_api_key
-
-    key = model_api_key()
-    client = anthropic.Anthropic(api_key=key) if key else anthropic.Anthropic()
-    # Sans clé, le SDK crée le client mais l'appel lève une `TypeError` (pas une `APIError`) :
-    # on refuse ici le client, l'écran propose alors le plan manuel (démo sans `.env`).
-    if not (client.api_key or client.auth_token or getattr(client, "credentials", None)):
-        raise RuntimeError("no Anthropic credentials configured")
-    return client
 
 
 def selection(board: PlanColumns, card_id: int | None, names: dict[str, str]) -> dict[str, Any]:

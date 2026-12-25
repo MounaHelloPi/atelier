@@ -26,4 +26,9 @@ services:
       # Clé à part, avec son plafond. Sans elle, tout marche par formulaire.
       - key: ANTHROPIC_API_KEY
         sync: false
+      # Modèles de secours gratuits, facultatifs (ADR 0063).
+      - key: ATELIER_GEMINI_API_KEY
+        sync: false
+      - key: ATELIER_OPENROUTER_API_KEY
+        sync: false
       # Pas d'ATELIER_SHOP_URL : boutique fictive en mémoire, jamais la vraie.

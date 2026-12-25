@@ -829,6 +829,7 @@
   "meter.last": "Dernière demande",
   "meter.read_written": "{read} lus, {written} écrits",
   "meter.cached": "dont relus en cache",
+  "meter.model": "Modèle",
   "meter.cost": "Coût estimé",
   "meter.cost_unknown": "tarif du modèle inconnu",
   "meter.history_cost": "coût estimé {amount}",

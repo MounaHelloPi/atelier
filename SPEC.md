@@ -18,7 +18,7 @@ Version du 2026-12-23 (périmètre de la démo, ADR 0024 ; chat avec l'agent, AD
 - Aucun nom en dur. À l'écran et chez l'agent, une ouvrière est désignée par son prénom ; son code ne sert qu'à pointer (ADR 0062).
 
 ## 3. Agent
-Un seul agent (ADR 0013), SDK Anthropic direct, Sonnet 5.5 configurable à version fixée. Il traduit une demande en texte libre en appels aux fonctions du code, puis présente le résultat ; il ne construit pas le plan (ADR 0038). Il demande ce qui manque, sans inventer. Invariants : voir `CLAUDE.md`.
+Un seul agent (ADR 0013), Claude Sonnet 5.5, configurable, à version fixée ; une API gratuite prend le relais s'il ne répond pas et si sa clé est donnée (ADR 0063). Il traduit une demande en texte libre en appels aux fonctions du code, puis présente le résultat ; il ne construit pas le plan (ADR 0038). Il demande ce qui manque, sans inventer. Invariants : voir `CLAUDE.md`.
 
 ### Chat et mode secours (ADR 0025, modifié par 0038 et 0039)
 - Un seul chat, le même sur tous les écrans de la propriétaire : la conversation continue quand elle change d'écran. Absent du pointage et du grand écran.
@@ -26,7 +26,7 @@ Un seul agent (ADR 0013), SDK Anthropic direct, Sonnet 5.5 configurable à versi
 - Lecture : réponse immédiate. Modification : l'agent prépare, le code vérifie, la propriétaire confirme sur une carte, le code enregistre. Rien n'est enregistré sans confirmation.
 - Une demande qui porte plusieurs faits donne un seul lot : faits compris, nouveau plan, effets de bord. Simulé, validé ou refusé en bloc, annulable ; recalculé si l'atelier a changé entre-temps (ADR 0039).
 - Les formulaires font la même chose sans agent ; ils ne sont plus réservés aux pannes.
-- Mode secours : si l'agent est en panne (pas de connexion, clé absente ou refusée, crédit épuisé, service saturé), un bandeau en donne la cause et les formulaires s'affichent, avec un bouton « Réessayer l'assistant ».
+- Mode secours : si aucun modèle ne répond (pas de connexion, clé absente ou refusée, crédit épuisé, service saturé), un bandeau en donne la cause et les formulaires s'affichent, avec un bouton « Réessayer l'assistant ».
 - Toujours hors du chat : pointage des ouvrières (par code), correction d'une heure passée (interdite à l'agent, qui peut seulement proposer un départ ou une arrivée à l'heure actuelle), création d'une ouvrière (par formulaire).
 
 ## 4. Parcours

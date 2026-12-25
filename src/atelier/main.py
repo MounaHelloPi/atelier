@@ -33,7 +33,8 @@ from atelier.guards import (
     require_owner,
 )
 from atelier.i18n import translate
-from atelier.planning.agent import AgentClient
+from atelier.llm.port import LanguageModel
+from atelier.llm.providers import default_model
 from atelier.planning.auto import replan_after_exits
 from atelier.shop import FakeShop, HttpShop, ShopGateway
 from atelier.variants import variant_name
@@ -48,7 +49,6 @@ from atelier.web_home import register as register_home_screen
 from atelier.web_machines import register as register_machine_screens
 from atelier.web_orders import register as register_order_screens
 from atelier.web_picks import register as register_picks_screen
-from atelier.web_plan import default_agent_client
 from atelier.web_plan import register as register_plan_screens
 from atelier.web_punching import register as register_punching_screens
 from atelier.web_settings import register as register_settings_screen
@@ -105,7 +105,7 @@ def create_app(
     database_url: str | None = None,
     shop: ShopGateway | None = None,
     clock: Callable[[], datetime] = utc_now,
-    agent_client: Callable[[], AgentClient] | None = None,
+    agent_client: Callable[[], LanguageModel] | None = None,
     replan_check_seconds: float | None = 60.0,
 ) -> FastAPI:
     """`shop` : adaptateur boutique. Par défaut : HTTP si `ATELIER_SHOP_URL` est défini,
@@ -117,7 +117,7 @@ def create_app(
     url = database_url or settings.database_url
     engine = make_engine(url)
     session_factory = make_session_factory(engine)
-    client_factory = agent_client or default_agent_client
+    client_factory = agent_client or default_model
 
     if shop is None:
         if settings.shop_url and settings.shop_api_key:
@@ -170,7 +170,7 @@ def _build_app(
     engine: Engine,
     shop: ShopGateway,
     clock: Callable[[], datetime],
-    client_factory: Callable[[], AgentClient],
+    client_factory: Callable[[], LanguageModel],
     *,
     lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None,
 ) -> FastAPI:

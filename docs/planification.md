@@ -64,6 +64,7 @@ Demande de la porteuse du projet (25 décembre 2026, ADR 0056), plan validé le 
 - ☑ **8.25 Temps prévu par ouvrière** (ADR 0061, demande du 25 décembre 2026). *Critères :* temps estimé sur chaque lot, total par ouvrière, « Plus d'une journée » au-delà de 7 h 30 ; pour la propriétaire seule.
 - ☑ **8.26 Prénoms à la place des codes** (ADR 0062, demande du 25 décembre 2026). Eval réelle acceptée le 25 décembre 2026. *Critères :* aucun code hors « Ouvrières » et du pointage ; un message avec un prénom part à l'assistant ; un prénom inconnu ou en double n'est pas deviné.
 - ☑ **8.27 Coût estimé de l'assistant** (demande du 25 décembre 2026). *Critères :* en dollars, pour la dernière demande, depuis ce matin et pour chaque demande de l'historique ; selon le modèle et le cache ; un tarif inconnu est dit, jamais 0 ; masqué avec le mode démo.
+- ◐ **8.28 Fournisseur isolé et API gratuites de secours** (ADR 0063, demande du 25 décembre 2026). Codé ; reste l'eval réelle du modèle de secours. *Critères :* ni `planning` ni `chat` n'importent un fournisseur ; la demande à Claude ne change pas ; sans clé de secours, rien ne change ; Claude en panne ou sans crédit, le secours répond avec les mêmes outils et contrôles ; le modèle qui a répondu est au journal et au compteur.
 
 ## Auto-apprentissage : retiré (ADR 0053)
 Tâches A.1 à A.3, lancées le 21 décembre 2026 et retirées par la porteuse du projet le 24 décembre 2026, avant tout essai réel.
