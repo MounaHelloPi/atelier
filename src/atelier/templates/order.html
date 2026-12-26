@@ -9,16 +9,17 @@
   <tbody>{% for line in order.lines %}<tr><td>{{ line.variant.sku|variant }}{% if line.variant.sku|variant != line.variant.sku %} <span class="soft">{{ line.variant.sku }}</span>{% endif %}</td><td>{{ line.quantity }}</td></tr>{% endfor %}</tbody>
 </table>
 {% if editable %}
+{# Le bouton du haut envoie aussi la consigne et les étapes écrites plus bas. Entrée au clavier :
+   « Enregistrer », jamais « Lancer ». #}
+<button type="submit" form="etapes" hidden></button>
+{% if many %}<label class="alert"><input form="etapes" name="many" type="checkbox" value="{{ many }}"> {{ t("orders.many", count=many) }}</label>{% endif %}
+<p><button type="submit" form="etapes" formaction="/ordres/{{ order.id }}/lancer" class="big">{{ t("order.launch") }}</button></p>
 <h2>{{ t("order.copy_editable") }}</h2>
-<form method="post" action="/ordres/{{ order.id }}/etapes">
-  <label>{{ t("sheet.instructions") }} <textarea name="instructions">{{ order.instructions }}</textarea></label>
-  {% with steps = order.steps %}{% include "_steps.html" %}{% endwith %}
-  <button type="submit">{{ t("sheet.save") }}</button>
+<form id="etapes" method="post" action="/ordres/{{ order.id }}/etapes">
+  <label>{{ t("sheet.instructions") }} <textarea name="instructions">{{ instructions }}</textarea></label>
+  {% include "_steps.html" %}
+  <button type="submit" class="quiet">{{ t("sheet.save") }}</button>
 </form>
-<details class="fallback"{% if chat_outage() or error %} open{% endif %}>
-<summary>{{ t("order.launch_form") }}</summary>
-<form method="post" action="/ordres/{{ order.id }}/lancer"><button type="submit">{{ t("order.launch") }}</button></form>
-</details>
 {% else %}
 <p><a href="/ordres/{{ order.id }}/coupe">{{ t("order.cutting_link") }}</a></p>
 <h2>{{ t("order.copy_frozen") }}</h2>
@@ -84,7 +85,7 @@
 {% endif %}
 {% endif %}
 {% if can_ship and waiting_rework %}
-<h3>{{ t("rework.title") }}</h3>
+<h3 id="retouches">{{ t("rework.title") }}</h3>
 <p>{{ t("rework.help") }}</p>
 {% for variant, waiting in waiting_rework %}{% set values = rework_typed if rework_typed.variant_id == variant.id|string else {} %}
 <form method="post" action="/ordres/{{ order.id }}/retouches">
@@ -100,7 +101,7 @@
 {% endfor %}
 {% endif %}
 {% if reworks %}
-<h3>{{ t("rework.cards") }}</h3>
+<h3 id="retouches-en-cours">{{ t("rework.cards") }}</h3>
 <ul>
 {% for card in reworks %}
   <li>{{ t("rework.card", card=card.id, operation=card.operation.name, sku=card.variant.sku|variant, count=card.quantity, minutes=card.estimated_minutes) }} <strong>{{ t("rework.checked") if card.checked_at else t(card_status_key(card.status)) }}</strong>

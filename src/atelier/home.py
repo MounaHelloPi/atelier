@@ -56,11 +56,11 @@ def order_decision(session: Session, order: ProductionOrder) -> Decision | None:
         return Decision("resend", url, params)
     if order.status in PRODUCING:
         if any(awaits_result(c) for c in rework_cards(session, order)):
-            return Decision("rework_result", url, params)
+            return Decision("rework_result", f"{url}#retouches-en-cours", params)
         if ready_to_ship(session, order):
             return Decision("ship", url, params)
         if any(total.waiting for total in defect_totals(session, order).values()):
-            return Decision("rework", url, params)
+            return Decision("rework", f"{url}#retouches", params)
     return None
 
 

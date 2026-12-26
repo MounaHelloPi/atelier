@@ -869,3 +869,12 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - L'alerte « Personne dans l'équipe ne connaît encore… » n'existait que dans la démarche : elle est maintenant dans « Commandes ».
 - Les six anciennes pages `/journee/…` redirigent, comme au point 95. Les anciens formulaires, eux, n'existent plus : un onglet ouvert avant la mise à jour doit être rechargé.
 - L'assistant prenait « Machines », « Planifier » et « Paramètres » pour l'accueil : il reçoit maintenant leur nom. Ses consignes ne changent pas. Le cas 30 de l'eval part de « Commandes », son écran d'origine n'existant plus : pas rejoué avec le vrai modèle.
+
+## 99. Cinq défauts des formulaires (26 décembre 2026, test UX demandé par la porteuse du projet, le détail **décidé par Claude**)
+- « Lancer la commande » est en haut de la page d'une commande à lancer. Avant : replié tout en bas, sous « sans l'assistant ».
+- Ce bouton enregistre aussi la consigne et les étapes écrites à l'écran, puis lance : tout ou rien. Avant : une modification non enregistrée était perdue. La touche Entrée enregistre, elle ne lance pas.
+- « Prévoir la retouche » et « Noter les pièces bonnes » arrivent directement sur leur formulaire.
+- Une date oubliée laisse « Une autre date » cochée et son champ ouvert.
+- À partir de 500 pièces au total, une case « Oui, cette commande fait bien 500 pièces » est à cocher avant de lancer. Seuil validé par la porteuse du projet le 26 décembre (`MANY_PIECES`).
+- Au plus 10 000 pièces par taille, la limite de la coupe : au-delà, la commande n'aurait pas pu être coupée. Avant : un nombre énorme ouvrait une page technique.
+- Pas changé : une commande préparée par l'assistant n'a ni ce maximum ni cette case ; la propriétaire voit le nombre sur la proposition avant de valider.

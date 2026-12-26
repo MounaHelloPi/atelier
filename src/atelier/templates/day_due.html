@@ -13,6 +13,7 @@
   <label class="if-other">{{ t("day.due.which") }} <input name="other_date" type="date" value="{{ other_date }}"></label>
   <label><input name="urgent" type="checkbox"{% if urgent %} checked{% endif %}> {{ t("day.due.urgent") }}</label>
   <dl class="row recap"><div><dt>{{ t("orders.article") }}</dt><dd>{{ article.name }}</dd></div>{% for sku, quantity in lines %}<div><dt>{{ t("day.due.pieces") }}</dt><dd>{{ quantity }} <span class="soft">{{ sku|variant }}</span></dd></div>{% endfor %}</dl>
+  {% if many %}<label class="alert"><input name="many" type="checkbox" value="{{ many }}" required{% if confirmed %} checked{% endif %}> {{ t("orders.many", count=many) }}</label>{% endif %}
   <div class="foot"><button type="submit" class="big">{{ t("day.due.launch") }}</button></div>
 </form>
 </div>

@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.clock import to_local, utc_now, workshop_day
+from atelier.cutting import MAX_CUT
 from atelier.day import unknown_work
 from atelier.models import (
     CLOSED_ORDERS,
@@ -86,6 +87,8 @@ from atelier.works import operation_of, read_works, typed_works
 OWNER = "owner"
 EMPTY_ROWS = 5
 RECENT_SHIPMENTS = 20
+# À partir de ce total, une commande ne se lance qu'après « Oui, c'est bien ce nombre ».
+MANY_PIECES = 500
 
 
 def _int(value: str) -> int:
@@ -112,6 +115,11 @@ def _steps(form: dict[str, list[str]], operation: Callable[[str], int]) -> list[
     return steps
 
 
+def _typed_steps(form: dict[str, list[str]]) -> list[tuple[str, str]]:
+    typed = zip(form.get("operation_id", []), form.get("minutes", []), strict=False)
+    return [(op, minutes) for op, minutes in typed if op.strip() or minutes.strip()]
+
+
 def _quantities(form: dict[str, list[str]]) -> dict[str, int]:
     quantities: dict[str, int] = {}
     for sku, qty in rows(form, "sku", "quantity"):
@@ -123,7 +131,22 @@ def _quantities(form: dict[str, list[str]]) -> dict[str, int]:
         quantities[sku] = _int(qty)
     if not quantities or any(q <= 0 for q in quantities.values()):
         raise FormError("form.error.quantity")
+    # Même limite qu'à la coupe : une commande plus grande ne pourrait pas être coupée.
+    if any(q > MAX_CUT for q in quantities.values()):
+        raise FormError("form.error.too_many", max=MAX_CUT)
     return quantities
+
+
+def many_pieces(total: int) -> int | None:
+    """Le total à faire confirmer avant de lancer, ou None s'il est habituel."""
+    return total if total >= MANY_PIECES else None
+
+
+def check_many(total: int, form: dict[str, list[str]]) -> None:
+    """Le total confirmé est celui de la commande : s'il a changé, on redemande."""
+    many = many_pieces(total)
+    if many is not None and _one(form, "many") != str(many):
+        raise FormError("form.error.many", count=many)
 
 
 def ship_choice(session: Session, order: ProductionOrder) -> dict[str, Any]:
@@ -415,12 +438,24 @@ def register(
         error: FormError | None = None,
         defect_form: dict[str, list[str]] | None = None,
         rework_form: dict[str, list[str]] | None = None,
+        steps_form: dict[str, list[str]] | None = None,
     ) -> Response:
+        """`steps_form` : consigne et étapes refusées, remises dans leurs cases."""
         defects = defect_totals(session, order)
         ctx = {
             "order": order,
             "editable": order.status is OrderStatus.DRAFT,
             "closed": order.status in CLOSED_ORDERS,
+            "many": many_pieces(sum(line.quantity for line in order.lines)),
+            "instructions": order.instructions
+            if steps_form is None
+            else _one(steps_form, "instructions"),
+            "typed_steps": [
+                (str(st.operation_id), minutes_text(st.estimated_seconds_per_piece))
+                for st in order.steps
+            ]
+            if steps_form is None
+            else _typed_steps(steps_form),
             "times": {
                 st.id: operation_time(
                     session,
@@ -470,28 +505,32 @@ def register(
         with db() as session:
             return order_page(request, session, _get(session, ProductionOrder, order_id))
 
+    def save_steps(session: Session, order: ProductionOrder, form: dict[str, list[str]]) -> None:
+        try:
+            update_order_steps(
+                session,
+                order,
+                _steps(form, _int),
+                instructions=_one(form, "instructions"),
+                actor=OWNER,
+            )
+        except FrozenOrderError as exc:
+            raise FormError("form.error.frozen") from exc
+        except FormError:
+            raise
+        except ValueError as exc:
+            raise FormError("form.error.steps") from exc
+
     @app.post("/ordres/{order_id}/etapes")
     async def post_order_steps(request: Request, order_id: int) -> Response:
         form = await _form(request)
         with db() as session:
             order = _get(session, ProductionOrder, order_id)
             try:
-                update_order_steps(
-                    session,
-                    order,
-                    _steps(form, _int),
-                    instructions=_one(form, "instructions"),
-                    actor=OWNER,
-                )
+                save_steps(session, order, form)
             except FormError as err:
                 session.rollback()
-                return order_page(request, session, order, err)
-            except FrozenOrderError:
-                session.rollback()
-                return order_page(request, session, order, FormError("form.error.frozen"))
-            except ValueError:
-                session.rollback()
-                return order_page(request, session, order, FormError("form.error.steps"))
+                return order_page(request, session, order, err, steps_form=form)
             session.commit()
         return see_other(f"/ordres/{order_id}")
 
@@ -513,18 +552,27 @@ def register(
         return see_other(f"/ordres/{order_id}")
 
     @app.post("/ordres/{order_id}/lancer")
-    def post_launch(request: Request, order_id: int) -> Response:
+    async def post_launch(request: Request, order_id: int) -> Response:
+        """Enregistre ce qui est écrit à l'écran, puis lance : tout ou rien."""
+        form = await _form(request)
+        typed = form if "operation_id" in form else None
         with db() as session:
             order = _get(session, ProductionOrder, order_id)
             try:
-                launch_order(session, order, actor=OWNER)
+                check_many(sum(line.quantity for line in order.lines), form)
+                if typed is not None:
+                    save_steps(session, order, typed)
+                try:
+                    launch_order(session, order, actor=OWNER)
+                except ValueError as exc:
+                    raise FormError("form.error.launch") from exc
                 if order.urgent:
                     put_urgent_first(session, workshop_day(clock()), order.id, actor=OWNER)
-            except ValueError:
+            except FormError as err:
                 session.rollback()
-                return order_page(request, session, order, FormError("form.error.launch"))
+                return order_page(request, session, order, err, steps_form=typed)
             session.commit()
-        return see_other(f"/ordres/{order_id}")
+        return see_other(f"/a-faire?commande={order_id}")
 
     # Envois vers la boutique (tâche 1.8) ---------------------------------------
     # Envois de tous les ordres (tâche 4.7) : mêmes routes que l'écran de l'ordre, avec
