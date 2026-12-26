@@ -885,5 +885,5 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Retirer une taille garde sa carte de coupe, à zéro pièce : d'anciens plans la citent.
 - La case « Oui, cette commande fait bien… » (point précédent) revient si une correction change le total et atteint 500 pièces.
 - Un envoi en attente se règle avant d'annuler, sinon des pièces seraient à la fois envoyées et gardées.
-- L'annulation montre ses effets avant de confirmer. Elle ne se défait pas : l'atelier a pu avancer entre-temps.
+- Choisi par la porteuse du projet : une annulation arrête aussi les lots commencés. L'annulation montre ses effets avant de confirmer. Elle ne se défait pas : l'atelier a pu avancer entre-temps.
 - Pas fait : corriger, suspendre ou annuler en le disant à l'assistant. Cela change ses consignes et demande une eval réelle.

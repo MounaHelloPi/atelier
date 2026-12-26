@@ -71,4 +71,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0064 | Un article n'a pas besoin d'exister dans la boutique | Accepté |
 | 0065 | La propriétaire choisit le modèle de l'assistant dans « Paramètres » | Proposé |
 | 0066 | Plus de démarche guidée, une seule adresse par écran | Proposé |
-| 0067 | Une commande lancée se corrige, se suspend ou s'annule | Proposé |
+| 0067 | Une commande lancée se corrige, se suspend ou s'annule | Accepté |
