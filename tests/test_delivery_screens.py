@@ -148,9 +148,10 @@ def test_shipments_page_sends_and_comes_back(screen: Screen) -> None:
     page = _main(screen.client.get("/envois").text)
     assert M_NAME in page and f'action="{url}"' in page
     sent = screen.client.post(url, content="", headers=FORM)
-    assert sent.status_code == 303 and sent.headers["location"] == "/envois"
+    assert sent.status_code == 303 and sent.headers["location"] == "/envois?envoye=1"
     assert screen.shop.stock == {M: 12}
-    page = _main(screen.client.get("/envois").text)
+    page = _main(screen.client.get(sent.headers["location"]).text)
+    assert "la boutique a reçu 12 pièces" in page
     assert "<form" not in page and M_NAME in page  # l'envoi reçu est listé
 
 
@@ -163,13 +164,15 @@ def test_shipments_page_keeps_a_failed_shipment_then_replays_it(screen: Screen) 
     page = _main(refused.text)
     assert escape(translate("fr", "shipment.error.unavailable")) in page
     [(_, shipment_id)] = screen.shipments()
+    waiting = _main(screen.client.get(f"/envois?envoye={shipment_id}").text)
+    assert "la boutique a reçu" not in waiting  # rien n'est confirmé avant sa réponse
     replay = f"/ordres/{screen.order_id}/envois/{shipment_id}/renvoyer?liste=1"
     assert page.count("<form") == 1 and f'action="{replay}"' in page
 
     screen.shop.available = True
     for _ in range(2):  # double clic
         response = screen.client.post(replay, content="", headers=FORM)
-        assert response.headers["location"] == "/envois"
+        assert response.headers["location"] == f"/envois?envoye={shipment_id}"
     assert screen.shop.stock == {M: 12}
 
 

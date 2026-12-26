@@ -179,7 +179,7 @@ def test_order_screen_without_a_choice_is_refused(client: TestClient) -> None:
 def test_shipments_list_offers_both_choices(client: TestClient) -> None:
     _choices(client.get("/envois").text)
     response = client.post("/ordres/1/envois?liste=1", content="choix=tout", headers=FORM)
-    assert response.headers["location"] == "/envois"
+    assert response.headers["location"] == "/envois?envoye=1"
     assert client.shop.stock == {M: 14}  # type: ignore[attr-defined]
 
 

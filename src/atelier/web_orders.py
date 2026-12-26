@@ -583,8 +583,15 @@ def register(
         error: FormError | None = None,
         defect_order: int | None = None,
         defect_form: dict[str, list[str]] | None = None,
+        sent_now: int | None = None,
+        noted_order: int | None = None,
     ) -> Response:
-        """`defect_order` : commande dont les pièces abîmées viennent d'être refusées."""
+        """`defect_order` : commande dont les pièces abîmées viennent d'être refusées ;
+        `sent_now` : envoi que la boutique vient de recevoir ; `noted_order` : commande dont
+        les pièces abîmées viennent d'être notées."""
+        arrived = session.get(Shipment, sent_now) if sent_now is not None else None
+        noted = session.get(ProductionOrder, noted_order) if noted_order is not None else None
+        entry = (last_defects(session, noted) or []) if noted is not None else []
         producing = (
             session.query(ProductionOrder)
             .filter(ProductionOrder.status.in_(PRODUCING))
@@ -594,6 +601,16 @@ def register(
         ctx = {
             "error": error,
             "defect_order": defect_order,
+            "arrived": arrived
+            if arrived is not None and arrived.status is ShipmentStatus.SENT
+            else None,
+            "noted": {
+                "order": noted,
+                "rework": sum(d.rework for d in entry),
+                "scrap": sum(d.scrap for d in entry),
+            }
+            if entry
+            else None,
             "typed": _typed_defects(defect_form),
             "pending": shipments.filter_by(status=ShipmentStatus.PENDING)
             .order_by(Shipment.id)
@@ -616,9 +633,12 @@ def register(
         return render(request, "shipments.html", ctx, 422 if error else 200)
 
     @app.get("/envois", response_class=HTMLResponse)
-    def show_shipments(request: Request) -> Response:
+    def show_shipments(
+        request: Request, envoye: int | None = None, abimees: int | None = None
+    ) -> Response:
+        """`envoye` : envoi qui vient de partir ; `abimees` : commande dont la saisie est notée."""
         with db() as session:
-            return shipments_page(request, session)
+            return shipments_page(request, session, sent_now=envoye, noted_order=abimees)
 
     def send_and_close(
         request: Request,
@@ -635,7 +655,7 @@ def register(
             if from_list:
                 return shipments_page(request, session, error)
             return order_page(request, session, order, error)
-        return see_other("/envois" if from_list else f"/ordres/{order.id}")
+        return see_other(f"/envois?envoye={shipment.id}" if from_list else f"/ordres/{order.id}")
 
     @app.post("/ordres/{order_id}/pieces-abimees")
     async def post_defects(request: Request, order_id: int, liste: bool = False) -> Response:
@@ -650,7 +670,7 @@ def register(
                     return shipments_page(request, session, FormError(err.key), order_id, form)
                 return order_page(request, session, order, FormError(err.key), form)
             session.commit()
-        return see_other("/envois" if liste else f"/ordres/{order_id}")
+        return see_other(f"/envois?abimees={order_id}" if liste else f"/ordres/{order_id}")
 
     @app.post("/ordres/{order_id}/pieces-abimees/annuler")
     def post_cancel_defects(request: Request, order_id: int) -> Response:
