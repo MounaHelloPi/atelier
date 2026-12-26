@@ -150,6 +150,8 @@ def register(
     templates.env.globals["violation_key"] = lambda v: (
         f"plan.violation.{v['code'] if isinstance(v, dict) else v.code}"
     )
+    # Le même refus sur les écrans du plan, avec le nom du travail.
+    templates.env.globals["refusal_key"] = lambda v: f"plan.refusal.{v.code}"
     templates.env.globals["plan_error_key"] = lambda e: (
         f"chat.outage.{e}" if e in OUTAGES else f"plan.error.{e}"
     )
