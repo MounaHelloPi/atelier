@@ -31,7 +31,8 @@
 | Défaut | Pièce non conforme au contrôle : un seul type, sans classe (ADR 0024) | |
 | Retouche | Carte de reprise de pièces abîmées sur une opération ; la propriétaire note ensuite les pièces « vendables », les autres sont au rebut | |
 | Partiellement livré | À l'écran : « Envoyée en partie ». Ordre dont un envoi est passé et dont il reste des pièces à finir, à retoucher ou à envoyer | |
-| Annulé | Commande ajoutée par un lot de changements défait avant sa première coupe ; elle reste lisible, rien n'y est à faire | supprimé |
+| Annulé | Ordre arrêté pour de bon par la propriétaire (ADR 0067), ou ajouté par un lot de changements défait avant sa première coupe ; il reste lisible, rien n'y est à faire | supprimé |
+| Suspendu | Ordre dont plus rien ne commence jusqu'à ce que la propriétaire le reprenne ; son état ne change pas | en attente (réservé aux lots, avec une cause) |
 | Envoi | Entrée de stock vers la boutique, avec son propre identifiant | livraison |
 | Temps estimé | Temps par pièce saisi dans la fiche | |
 | Durée réelle | Médiane des durées mesurées après 5 lots d'une opération | |

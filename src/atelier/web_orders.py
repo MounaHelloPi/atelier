@@ -182,7 +182,7 @@ def order_from_form(
     if due < today:
         raise FormError("form.error.past_due")
     quantities, urgent = _quantities(form), _one(form, "urgent") == "on"
-    with _refusals():
+    with refusals():
         return create_order(session, shop, article, quantities, due, urgent=urgent, actor=OWNER)
 
 
@@ -196,14 +196,16 @@ def check_pieces(
 def check_references(
     session: Session, shop: ShopGateway, article: Article, quantities: dict[str, int]
 ) -> None:
-    with _refusals():
+    with refusals():
         verify_quantities(session, shop, article, quantities)
 
 
 @contextmanager
-def _refusals() -> Iterator[None]:
+def refusals() -> Iterator[None]:
     try:
         yield
+    except FormError:
+        raise
     except UnknownSkuError as err:
         raise FormError("form.error.unknown_reference", skus=", ".join(err.skus)) from err
     except ShopUnavailableError as err:

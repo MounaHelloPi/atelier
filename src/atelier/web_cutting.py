@@ -16,7 +16,7 @@ from atelier.cutting import (
     propose_batch_sizes,
     record_cut,
 )
-from atelier.models import Card, CardKind, CardStatus, ProductionOrder
+from atelier.models import CLOSED_ORDERS, Card, CardKind, CardStatus, ProductionOrder
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
 
@@ -87,7 +87,8 @@ def register(app: FastAPI, templates: Jinja2Templates, *, default_batch_size: in
                     "card": card,
                     "finished": card.status is CardStatus.DONE,
                     "lots": sizes,
-                    "locked": any(b.status is not CardStatus.TODO for b in batches),
+                    "locked": order.status in CLOSED_ORDERS
+                    or any(b.status is not CardStatus.TODO for b in batches),
                     "quantity": field(typed, "cut_quantity") if typed else quantity,
                     "choice": field(typed, "batch_size") if typed else str(choice),
                     "offered": [str(size) for size in sorted(offered)],

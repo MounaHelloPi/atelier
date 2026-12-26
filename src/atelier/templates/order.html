@@ -2,8 +2,15 @@
 {% block content %}
 <h1>{{ t("order.title", number=order.id, article=order.article.name) }}</h1>
 {% include "_error.html" %}
+{% if order.suspended_at and not closed %}<p role="status">{{ t("order.suspended") }}</p>{% endif %}
 <p class="meta"><span>{{ t("orders.due_date") }} {{ order.due_date.strftime("%d/%m/%Y") }}</span>{% if due_today(order.due_date) %} <strong class="tag">{{ t("orders.due_today") }}</strong>{% endif %}{% if order.urgent %} <strong>{{ t("orders.urgent") }}</strong>{% endif %} <span>{{ t(order_status_key(order.status)) }}</span></p>
-{% if not closed %}<form method="post" action="/ordres/{{ order.id }}/urgence"><button type="submit" name="urgent" value="{{ "non" if order.urgent else "oui" }}" class="quiet" aria-label="{{ t("day.orders.not_urgent_of" if order.urgent else "day.orders.make_urgent_of", order=order.id) }}">{{ t("day.orders.not_urgent" if order.urgent else "day.orders.make_urgent") }}</button></form>{% endif %}
+{% if not closed %}<div class="page-actions">
+  <form method="post" action="/ordres/{{ order.id }}/urgence"><button type="submit" name="urgent" value="{{ "non" if order.urgent else "oui" }}" class="quiet" aria-label="{{ t("day.orders.not_urgent_of" if order.urgent else "day.orders.make_urgent_of", order=order.id) }}">{{ t("day.orders.not_urgent" if order.urgent else "day.orders.make_urgent") }}</button></form>
+  <a class="action quiet" href="/ordres/{{ order.id }}/corriger">{{ t("order.correct") }}</a>
+  {% if order.suspended_at %}<form method="post" action="/ordres/{{ order.id }}/reprendre"><button type="submit">{{ t("order.resume") }}</button></form>
+  {% elif not editable %}<form method="post" action="/ordres/{{ order.id }}/suspendre"><button type="submit" class="quiet">{{ t("order.suspend") }}</button></form>{% endif %}
+  <a class="action quiet" href="/ordres/{{ order.id }}/annuler">{{ t("order.cancel") }}</a>
+</div>{% endif %}
 <table>
   <thead><tr><th>{{ t("orders.sku") }}</th><th>{{ t("orders.quantity") }}</th></tr></thead>
   <tbody>{% for line in order.lines %}<tr><td>{{ line.variant.sku|variant }}{% if line.variant.sku|variant != line.variant.sku %} <span class="soft">{{ line.variant.sku }}</span>{% endif %}</td><td>{{ line.quantity }}</td></tr>{% endfor %}</tbody>

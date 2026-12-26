@@ -57,7 +57,10 @@ def current_stops(session: Session) -> Stops:
 
 
 def cause_of(stops: Stops, card: Card) -> BlockageCause | None:
-    """Cause qui bloque cette carte : la sienne d'abord, sinon celle de son opération."""
+    """Cause qui bloque cette carte : sa commande suspendue, puis la sienne, puis celle de son
+    opération."""
+    if card.order.suspended_at is not None:
+        return BlockageCause.SUSPENDED
     own = next((b.cause for b in stops.declared if b.card_id == card.id), None)
     if own is not None:
         return own
@@ -81,6 +84,8 @@ def open_blockage(
 ) -> Blockage:
     if (operation_id is None) == (card_id is None):
         raise BlockageError("blockage.error.target")
+    if cause is BlockageCause.SUSPENDED:
+        raise BlockageError("blockage.error.cause")
     if operation_id is not None and session.get(Operation, operation_id) is None:
         raise BlockageError("blockage.error.target")
     if card_id is not None and open_cards(session).filter(Card.id == card_id).first() is None:

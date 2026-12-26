@@ -34,6 +34,7 @@ Un seul agent (ADR 0013), Claude Sonnet 5.5, configurable, à version fixée ; u
 - Contenu, par formulaire ou par le chat : quantité par variante, échéance, opérations, urgence éventuelle. L'article n'a pas besoin d'exister dans la boutique ; une référence (SKU) qui ne vient pas de l'article est vérifiée auprès d'elle (ADR 0064). Une échéance déjà passée est refusée, au formulaire comme au chat.
 - Dossier technique saisi une fois par article (fiche) : liste ordonnée d'opérations choisies dans une liste gérée par la propriétaire, consigne libre, PDF facultatif, temps estimé par pièce pour chaque opération.
 - Chaque ordre reçoit une copie modifiable de la fiche, figée au lancement : modifier la fiche ne change pas les ordres en cours.
+- Une commande lancée se corrige, se suspend ou s'annule par formulaire (décision du 26 décembre 2026, ADR 0067) : une couleur ou une taille se change tant que sa coupe n'a pas commencé, l'échéance et la consigne jusqu'à la fin ; suspendue, le travail en cours se termine et rien d'autre ne commence ; annulée, tout s'arrête et les pièces finies restent à l'atelier.
 
 ### Coupe et lots
 - La coupe est une carte du plan ; à la fin, la propriétaire saisit la quantité réellement coupée. Réception, repos, rétraction, matelas et contrôle des pièces coupées : non suivis.
