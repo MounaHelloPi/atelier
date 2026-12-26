@@ -9,9 +9,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 COPY pyproject.toml constraints.txt ./
 COPY src ./src
-# `starting-data` : prénoms fictifs des données de départ (ADR 0049).
 # Versions figées : l'image installe exactement ce que la CI a testé.
-RUN pip install -c constraints.txt .[starting-data]
+RUN pip install -c constraints.txt .
 COPY alembic.ini start.sh ./
 COPY migrations ./migrations
 

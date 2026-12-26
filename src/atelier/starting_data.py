@@ -20,7 +20,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
-from faker import Faker
 from sqlalchemy import inspect, select
 from sqlalchemy.orm import Session
 
@@ -107,14 +106,15 @@ ARTICLES = {
     # Jamais commandé pendant la semaine : la commande urgente de la démo (tâche 7.6).
     WIDE_SKUS[0]: ("Pantalon large", ("ASSEMB", "SURJET", "FINIT")),
 }
-# Code : opérations connues, sait couper. C06 est seule à broder et absente le jour de la démo.
+# Code : prénom fictif, opérations connues, sait couper. C06 est seule à broder et absente le jour
+# de la démo.
 WORKERS = {
-    "C01": (("ASSEMB", "SURJET"), True),
-    "C02": (("ASSEMB", "FINIT"), False),
-    "C03": (("ASSEMB", "SURJET"), False),
-    "C04": (("FINIT", "SURJET"), True),
-    "C05": (("ASSEMB", "FINIT"), False),
-    "C06": (("BRODE",), False),
+    "C01": ("Hela", ("ASSEMB", "SURJET"), True),
+    "C02": ("Emna", ("ASSEMB", "FINIT"), False),
+    "C03": ("Sonia", ("ASSEMB", "SURJET"), False),
+    "C04": ("Rim", ("FINIT", "SURJET"), True),
+    "C05": ("Yosra", ("ASSEMB", "FINIT"), False),
+    "C06": ("Olfa", ("BRODE",), False),
 }
 ABSENT_ON_DEMO_DAY = "C06"
 
@@ -182,10 +182,8 @@ class _Week:
                 for c in codes
             ]
             save_tech_sheet(s, article, instructions="", steps=steps, actor=OWNER)
-        faker = Faker("fr_FR")
-        faker.seed_instance(SEED)
-        for code, (known, can_cut) in WORKERS.items():
-            worker = create_worker(s, code, faker.unique.first_name_female(), actor=OWNER)
+        for code, (first_name, known, can_cut) in WORKERS.items():
+            worker = create_worker(s, code, first_name, actor=OWNER)
             set_skills(s, worker, {ops[c] for c in known}, can_cut=can_cut, actor=OWNER)
 
     # Propriétaire --------------------------------------------------------------------
