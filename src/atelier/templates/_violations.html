@@ -1,6 +1,8 @@
+{# Refus à l'écran : le travail en toutes lettres (`refused_works`), jamais un numéro de carte.
+   L'assistant garde ses propres phrases (`plan.violation.*`). #}
 {% if refusal %}
 <div role="alert" class="error">
   <p>{% if change_refused %}{{ t("plan.change_refused") }}{% else %}{{ t("plan.refused") }}{% endif %}</p>
-  <ul>{% for v in refusal %}<li>{% if who_can is defined and violation_key(v) == "plan.violation.forgotten" and who_can.get(v.card_id) %}{{ t("plan.violation.forgotten_manual", card=v.card_id, who=who_can[v.card_id] | map("worker_name", worker_names) | join(", ")) }}{% else %}{{ t(violation_key(v), card=v.card_id, worker=v.worker_code | worker_name(worker_names)) }}{% endif %}</li>{% endfor %}</ul>
+  <ul>{% for v in refusal %}{% set work = refused_works.get(v.card_id) or t("plan.refusal.unknown_work") %}<li>{% if who_can is defined and v.code == "forgotten" and who_can.get(v.card_id) %}{{ t("plan.refusal.forgotten_manual", work=work, who=who_can[v.card_id] | map("worker_name", worker_names) | join(", ")) }}{% else %}{{ t("plan.refusal." ~ v.code, work=work, worker=v.worker_code | worker_name(worker_names)) }}{% endif %}</li>{% endfor %}</ul>
 </div>
 {% endif %}

@@ -878,3 +878,11 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - À partir de 500 pièces au total, une case « Oui, cette commande fait bien 500 pièces » est à cocher avant de lancer. Seuil validé par la porteuse du projet le 26 décembre (`MANY_PIECES`).
 - Au plus 10 000 pièces par taille, la limite de la coupe : au-delà, la commande n'aurait pas pu être coupée. Avant : un nombre énorme ouvrait une page technique.
 - Pas changé : une commande préparée par l'assistant n'a ni ce maximum ni cette case ; la propriétaire voit le nombre sur la proposition avant de valider.
+
+## 100. Messages des formulaires (26 décembre 2026, suite du test UX, **décidé par Claude**)
+- Un envoi reçu par la boutique, des pièces abîmées notées et une ouvrière ajoutée se confirment en haut de l'écran. Rien n'est confirmé tant que la boutique n'a pas répondu.
+- Un code déjà pris est nommé comme tel. Avant : le même message que pour un code mal écrit.
+- Des lots au mauvais total disent combien de pièces manquent ou sont en trop, dès l'aperçu.
+- Un plan refusé nomme le travail (« Coupe, Pantalon droit, commande 8 »), plus un numéro de carte.
+- L'assistant garde ses phrases à lui (`plan.violation.*`, `cut.error.batch_sizes`) : les changer demanderait une eval réelle.
+- Pas changé : la page d'une commande ne confirme pas encore un envoi fait depuis elle, car un autre chantier la modifie.

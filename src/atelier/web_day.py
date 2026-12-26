@@ -33,7 +33,13 @@ from atelier.orders import (
 )
 from atelier.picks import put_urgent_first
 from atelier.planning.service import set_skills
-from atelier.punching import SameNameError, create_worker, exit_in_progress, is_present
+from atelier.punching import (
+    CodeTakenError,
+    SameNameError,
+    create_worker,
+    exit_in_progress,
+    is_present,
+)
 from atelier.shop import ShopGateway, ShopUnavailableError
 from atelier.variants import (
     article_prefixes,
@@ -120,6 +126,7 @@ def register(
         error: str | None = None,
         typed: Form | None = None,
         opened: int | None = None,
+        added: int | None = None,
     ) -> Response:
         now = clock()
         workers = session.query(Worker).filter_by(active=True).order_by(Worker.first_name).all()
@@ -144,6 +151,7 @@ def register(
             "typed": typed or {},
             "error": error,
             "opened": opened,  # ouvrière dont le savoir-faire est déplié
+            "added": session.get(Worker, added) if added is not None else None,
         }
         return render(request, "team.html", ctx)
 
@@ -157,10 +165,13 @@ def register(
         set_skills(session, worker, known, can_cut=field(form, "can_cut") == "on", actor=OWNER)
 
     @app.get(WORKERS, response_class=HTMLResponse)
-    def show_team(request: Request, ouverte: int | None = None) -> Response:
-        """`ouverte` : ouvrière dont le savoir-faire est montré, depuis une carte de l'assistant."""
+    def show_team(
+        request: Request, ouverte: int | None = None, ajoutee: int | None = None
+    ) -> Response:
+        """`ouverte` : ouvrière dont le savoir-faire est montré, depuis une carte de l'assistant ;
+        `ajoutee` : celle qui vient d'être ajoutée."""
         with factory() as session:
-            return team_page(request, session, opened=ouverte)
+            return team_page(request, session, opened=ouverte, added=ajoutee)
 
     @app.post(WORKERS)
     async def post_worker(request: Request) -> Response:
@@ -172,13 +183,17 @@ def register(
                 )
                 save_skills(session, worker, form)
                 session.commit()
+                added = worker.id
+            except CodeTakenError:
+                session.rollback()
+                return team_page(request, session, "workers.error.code_taken", form)
             except SameNameError:
                 session.rollback()
                 return team_page(request, session, "workers.error.same_name", form)
             except (ValueError, IntegrityError):
                 session.rollback()
                 return team_page(request, session, "workers.error", form)
-        return go(WORKERS)
+        return go(f"{WORKERS}?ajoutee={added}")
 
     @app.post("/ouvrieres/{worker_id}")
     async def post_worker_skills(request: Request, worker_id: int) -> Response:

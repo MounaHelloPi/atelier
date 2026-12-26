@@ -16,12 +16,21 @@ from atelier.cutting import (
     propose_batch_sizes,
     record_cut,
 )
+from atelier.i18n import translate
 from atelier.models import Card, CardKind, CardStatus, ProductionOrder
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
 
 OTHER_SIZES = "autre"
 SIZES = (5, 10, 15, 20)  # tailles de lot proposées, avec celle du réglage
+
+
+class LotsTotalError(CuttingRefusedError):
+    """Le total des lots n'est pas la quantité coupée : le message dit de combien."""
+
+    def __init__(self, total: int, quantity: int) -> None:
+        super().__init__("cut.error.lots_short" if total < quantity else "cut.error.lots_over")
+        self.params = {"total": total, "quantity": quantity, "gap": abs(quantity - total)}
 
 
 def _parse_sizes(text: str) -> list[int] | None:
@@ -39,7 +48,10 @@ def _sizes(form: dict[str, list[str]], cut_quantity: int) -> list[int] | None:
     """Taille choisie d'un clic, ou « Autres tailles » écrites à la main."""
     per_lot = field(form, "batch_size")
     if per_lot in {"", OTHER_SIZES}:
-        return _parse_sizes(field(form, "batch_sizes"))
+        sizes = _parse_sizes(field(form, "batch_sizes"))
+        if sizes and min(sizes) > 0 and sum(sizes) != cut_quantity:
+            raise LotsTotalError(sum(sizes), cut_quantity)
+        return sizes
     try:
         return propose_batch_sizes(cut_quantity, int(per_lot))
     except ValueError as exc:
@@ -56,15 +68,21 @@ def _cut_quantity(form: dict[str, list[str]]) -> int:
     return quantity
 
 
-def register(app: FastAPI, templates: Jinja2Templates, *, default_batch_size: int) -> None:
+def register(
+    app: FastAPI, templates: Jinja2Templates, *, default_batch_size: int, locale: str = "fr"
+) -> None:
     factory: Callable[[], Session] = app.state.session_factory
     templates.env.globals["card_status_key"] = lambda status: f"card_status.{status.value}"
+
+    def refusal_text(err: CuttingRefusedError) -> str:
+        params = err.params if isinstance(err, LotsTotalError) else {}
+        return translate(locale, err.key, **params)
 
     def page(
         request: Request,
         session: Session,
         order: ProductionOrder,
-        error: tuple[int, str] | None = None,
+        error: tuple[int, CuttingRefusedError] | None = None,
         form: dict[str, list[str]] | None = None,
         created: int | None = None,
     ) -> Response:
@@ -93,7 +111,7 @@ def register(app: FastAPI, templates: Jinja2Templates, *, default_batch_size: in
                     "offered": [str(size) for size in sorted(offered)],
                     "other": field(typed, "batch_sizes") if typed else " ".join(map(str, sizes)),
                     "preview": sizes or propose_batch_sizes(quantity, default_batch_size),
-                    "error": error[1] if error and error[0] == card.id else None,
+                    "error": refusal_text(error[1]) if error and error[0] == card.id else None,
                 }
             )
         ctx = {"order": order, "rows": rows, "created": created}
@@ -137,7 +155,7 @@ def register(app: FastAPI, templates: Jinja2Templates, *, default_batch_size: in
                     raise CuttingRefusedError("cut.error.batch_sizes")
                 ctx = {"lots": sizes, "gap": quantity - card.quantity}
             except CuttingRefusedError as err:
-                ctx = {"refused": err.key}
+                ctx = {"refused": refusal_text(err)}
             ctx["article"] = order.article.name
             return templates.TemplateResponse(request, "_lots_preview.html", ctx)
 
@@ -160,5 +178,5 @@ def register(app: FastAPI, templates: Jinja2Templates, *, default_batch_size: in
                 session.commit()
             except CuttingRefusedError as err:
                 session.rollback()
-                return page(request, session, order, (card.id, err.key), form)
+                return page(request, session, order, (card.id, err), form)
         return RedirectResponse(f"/ordres/{order_id}/coupe?prets={card_id}", status_code=303)

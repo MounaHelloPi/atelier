@@ -116,6 +116,14 @@ def _post(client: TestClient, url: str, body: str = "") -> object:
     return client.post(url, content=body, headers=FORM)
 
 
+def _work(client: TestClient, card_id: int) -> str:
+    """Le travail comme l'écran le nomme, sans numéro de carte."""
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        card = s.get(Card, card_id)
+        place = f"{card.order.article.name}, commande {card.order_id}, lot {card.batch_number}"
+        return f"{card.operation.name}, {place}"
+
+
 def test_plan_page_shows_rules_and_no_plan(client: TestClient) -> None:
     page = client.get("/plan").text
     assert escape(translate("fr", "plan.none")) in page
@@ -157,7 +165,9 @@ def test_refused_plan_is_not_displayed(client: TestClient, monkeypatch: pytest.M
     page = client.get(location)
     assert page.status_code == 422
     assert escape(translate("fr", "plan.refused")) in page.text
-    expected = translate("fr", "plan.violation.skill", card=cards["ASM"], worker="Prénomdeux")
+    expected = translate(
+        "fr", "plan.refusal.skill", work=_work(client, cards["ASM"]), worker="Prénomdeux"
+    )
     assert escape(expected) in page.text
     assert escape(translate("fr", "home.hero.validate")) not in page.text
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
@@ -325,7 +335,9 @@ def test_forgotten_card_says_who_can_do_it(client: TestClient) -> None:
     )
     page = _post(client, "/plan/manuel", body).text  # type: ignore[attr-defined]
     who = "Prénomun, Prénomdeux"
-    message = translate("fr", "plan.violation.forgotten_manual", card=cards["FIN"], who=who)
+    message = translate(
+        "fr", "plan.refusal.forgotten_manual", work=_work(client, cards["FIN"]), who=who
+    )
     assert escape(message) in page
 
 
@@ -403,11 +415,11 @@ def test_moving_first_shifts_the_queue_and_is_still_checked(client: TestClient) 
         headers=FORM,
     )
     assert refused.status_code == 422
-    expected = translate("fr", "plan.violation.operation_order", card=cards["FIN"])
+    expected = translate("fr", "plan.refusal.operation_order", work=_work(client, cards["FIN"]))
     assert escape(expected) in refused.text
     assert escape(translate("fr", "plan.change_refused")) in refused.text
     assert escape(translate("fr", "plan.refused")) not in refused.text
-    position = translate("fr", "plan.violation.position", worker="A1")
+    position = translate("fr", "plan.refusal.position", worker="A1")
     assert escape(position) not in refused.text
     assert _pending(client)[1] == before
 

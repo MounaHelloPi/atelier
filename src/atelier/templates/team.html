@@ -11,6 +11,7 @@
 <div class="stack">
 <div class="page-head"><div><h1>{{ t("workers.title") }}</h1><p class="soft">{{ t("day.team.help") }}</p></div></div>
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+{% if added %}<p role="status" class="all-good">{{ t("workers.added", name=added.first_name, code=added.code) }}</p>{% endif %}
 {% include "_review_plan.html" %}
 {% if nobody_cuts %}<p class="alert">{{ t("day.team.nobody_cuts") }}</p>{% endif %}
 {% if workers %}

@@ -273,7 +273,9 @@ def _build_app(
         locale=locale,
     )
     register_punching_screens(app, templates, clock)
-    register_cutting_screens(app, templates, default_batch_size=settings.default_batch_size)
+    register_cutting_screens(
+        app, templates, default_batch_size=settings.default_batch_size, locale=locale
+    )
     register_plan_screens(app, templates, settings, clock)
     register_board_screen(app, templates, clock)
     register_correction_screens(app, templates, clock)

@@ -135,7 +135,7 @@ def test_started_lots_cannot_be_made_again(client: TestClient, clock: Clock) -> 
 @pytest.mark.parametrize(
     ("body", "key"),
     [
-        ("cut_quantity=24&batch_sizes=10+10", "cut.error.batch_sizes"),
+        ("cut_quantity=24&batch_sizes=10+0", "cut.error.batch_sizes"),
         ("cut_quantity=24&batch_sizes=dix", "cut.error.batch_sizes"),
         ("cut_quantity=abc&batch_sizes=", "cut.error.quantity"),
         ("cut_quantity=-2&batch_sizes=", "cut.error.quantity"),
@@ -153,6 +153,23 @@ def test_bad_cut_forms_show_catalog_messages(
     response = client.post(f"/ordres/1/coupe/{card_id}", content=body, headers=FORM)
     assert response.status_code == 422
     assert escape(translate("fr", key)) in response.text
+
+
+@pytest.mark.parametrize(
+    ("sizes", "key", "total", "gap"),
+    [("10+10", "cut.error.lots_short", 20, 4), ("10+20", "cut.error.lots_over", 30, 6)],
+)
+def test_wrong_total_of_lots_says_by_how_many(
+    client: TestClient, clock: Clock, sizes: str, key: str, total: int, gap: int
+) -> None:
+    card_id = _launched_order_with_cutting_card(client, clock)
+    clock.now += timedelta(minutes=40)
+    _post(client, "/pointage", f"code=C01&action=card_end&card={card_id}")
+    message = escape(translate("fr", key, total=total, quantity=24, gap=gap))
+    body = f"cut_quantity=24&batch_size=autre&batch_sizes={sizes}"
+    url = f"/ordres/1/coupe/{card_id}"
+    assert message in client.post(url, content=body, headers=FORM).text
+    assert message in client.get(f"{url}/apercu?{body}").text
 
 
 def test_unknown_order_or_card_is_404(client: TestClient, clock: Clock) -> None:
