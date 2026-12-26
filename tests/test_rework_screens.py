@@ -126,3 +126,10 @@ def test_card_of_another_kind_or_order_is_404(screen: Screen) -> None:
         batch_id = batch.id
     assert result(screen, batch_id, "1").status_code == 404
     assert result(screen, 999, "1").status_code == 404
+
+
+def test_the_decision_opens_on_the_rework_form(screen: Screen) -> None:
+    screen.ship()  # tant que des pièces sont prêtes, l'accueil propose d'abord l'envoi
+    home = screen.client.get("/").text
+    assert f'href="/ordres/{screen.order_id}#retouches"' in home
+    assert 'id="retouches"' in screen.client.get(f"/ordres/{screen.order_id}").text

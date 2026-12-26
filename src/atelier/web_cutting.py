@@ -9,6 +9,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from atelier.cutting import (
+    MAX_CUT,
     CuttingRefusedError,
     batch_cards,
     cutting_cards,
@@ -21,7 +22,6 @@ from atelier.web_orders import OWNER
 
 OTHER_SIZES = "autre"
 SIZES = (5, 10, 15, 20)  # tailles de lot proposées, avec celle du réglage
-MAX_CUT = 10_000  # au-delà, une faute de frappe : l'aperçu dessinerait trop de lots
 
 
 def _parse_sizes(text: str) -> list[int] | None:

@@ -13,6 +13,9 @@ from atelier.events import record_event
 from atelier.models import Assignment, Card, CardKind, CardStatus, OrderStatus, ProductionOrder
 from atelier.states import transition_order
 
+# Au-delà, une faute de frappe : l'aperçu des lots en dessinerait trop.
+MAX_CUT = 10_000
+
 
 class CuttingRefusedError(ValueError):
     """Saisie de coupe refusée ; `key` est la clé du message dans le catalogue."""

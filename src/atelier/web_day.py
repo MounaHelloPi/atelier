@@ -44,7 +44,14 @@ from atelier.variants import (
     variant_choices,
 )
 from atelier.web_forms import FormError, field, read_form, rows
-from atelier.web_orders import OWNER, check_pieces, check_references, order_from_form
+from atelier.web_orders import (
+    OWNER,
+    check_many,
+    check_pieces,
+    check_references,
+    many_pieces,
+    order_from_form,
+)
 from atelier.works import operation_of, read_works, typed_works, work_choices
 
 DUE_IN_WEEKS = (1, 2, 3)  # échéances proposées ; toute autre date reste possible
@@ -63,6 +70,14 @@ Form = dict[str, list[str]]
 KEPT = ("sku", "quantity", "due_date", "urgent")
 # La couleur et la taille choisies dans les listes, pas encore ajoutées aux pièces.
 CHOICE = ("color", "other_color", "size", "other_size", "new_quantity")
+# Refus qui se corrigent sur l'écran de la date ; les autres ramènent aux pièces.
+ON_DUE_PAGE = {"form.error.due_date", "form.error.past_due", "form.error.many"}
+
+
+def pieces_in(form: Form) -> int:
+    """Total des pièces demandées ; une case illisible, refusée ailleurs, compte pour zéro."""
+    quantities = (quantity.strip() for quantity in form.get("quantity", []))
+    return sum(int(quantity) for quantity in quantities if quantity.isdecimal())
 
 
 def register(
@@ -247,15 +262,20 @@ def register(
         today = workshop_day(clock())
         dates = [today + timedelta(weeks=weeks) for weeks in DUE_IN_WEEKS]
         due = field(form, "due_date")
+        other_date = field(form, "other_date") or (due if due != OTHER else "")
+        total = pieces_in(form)
+        back = {**form, "due_date": [other_date if due == OTHER else due]}
         proposed = {d.isoformat() for d in dates}
         ctx = {
             "article": article,
             "lines": list(zip(form.get("sku", []), form.get("quantity", []), strict=False)),
             "dates": list(zip(DUE_IN_WEEKS, dates, strict=True)),
             "due_date": due if due in proposed or not due else OTHER,
-            "other_date": field(form, "other_date") or (due if due != OTHER else ""),
+            "other_date": other_date,
+            "many": many_pieces(total),
+            "confirmed": field(form, "many") == str(total),
             "urgent": field(form, "urgent") == "on",
-            "back": urlencode({k: v for k, v in form.items() if k in KEPT}, doseq=True),
+            "back": urlencode({k: v for k, v in back.items() if k in KEPT}, doseq=True),
             "error": error,
         }
         return render(request, "day_due.html", ctx)
@@ -424,6 +444,7 @@ def register(
             try:
                 kept = ordered(session, article, form)
                 order = order_from_form(session, shop, article, kept, workshop_day(clock()))
+                check_many(pieces_in(kept), kept)
                 try:
                     launch_order(session, order, actor=OWNER)
                 except ValueError as exc:
@@ -434,7 +455,9 @@ def register(
                 number = order.id
             except FormError as err:
                 session.rollback()
-                if err.key in {"form.error.due_date", "form.error.past_due"}:
-                    return due_page(request, article, kept, err)
+                if err.key in ON_DUE_PAGE:
+                    # Le choix tel quel : « Une autre date » reste cochée, son champ reste ouvert.
+                    asked = {**kept, "due_date": form.get("due_date", [])}
+                    return due_page(request, article, asked, err)
                 return article_page(request, session, article, err, form)
         return go(f"/a-faire?commande={number}")

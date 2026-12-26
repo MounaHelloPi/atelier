@@ -322,3 +322,58 @@ def test_old_order_addresses_still_open(client: TestClient, old: str, new: str) 
 
 def test_orders_list_starts_an_order(client: TestClient) -> None:
     assert 'class="action" href="/ordres/nouveau"' in client.get("/ordres").text
+
+
+def _draft(client: TestClient, quantity: int = 10) -> None:
+    _setup_article_with_sheet(client)
+    body = f"article_id=1&due_date=2027-01-10&sku=H-S&quantity={quantity}"
+    assert client.post("/ordres", content=body, headers=FORM).status_code == 303
+
+
+def test_launch_is_in_plain_sight_and_keeps_what_is_typed(client: TestClient) -> None:
+    _draft(client)
+    page = client.get("/ordres/1").text
+    launch = page.index('formaction="/ordres/1/lancer"')
+    assert launch < page.index('<form id="etapes"')  # en haut, pas replié
+    # Entrée au clavier prend le premier bouton du formulaire : « Enregistrer », pas « Lancer ».
+    assert page.index('<button type="submit" form="etapes" hidden>') < launch
+
+    body = "instructions=Attention+au+zip&operation_id=1&minutes=9&operation_id=&minutes="
+    response = client.post("/ordres/1/lancer", content=body, headers=FORM)
+    assert response.headers["location"] == "/a-faire?commande=1"
+    with _session(client) as s:
+        order = s.get(ProductionOrder, 1)
+        assert order is not None and order.status is OrderStatus.LAUNCHED
+        assert order.instructions == "Attention au zip"
+        assert [st.estimated_seconds_per_piece for st in order.steps] == [540]
+
+
+def test_refused_launch_changes_nothing_and_keeps_the_form(client: TestClient) -> None:
+    _draft(client)
+    body = "instructions=Zip&operation_id=1&minutes=abc"
+    response = client.post("/ordres/1/lancer", content=body, headers=FORM)
+    assert response.status_code == 422
+    assert 'value="abc"' in response.text and ">Zip</textarea>" in response.text
+    with _session(client) as s:
+        order = s.get(ProductionOrder, 1)
+        assert order is not None and order.status is OrderStatus.DRAFT
+        assert len(order.steps) == 2
+
+
+def test_a_big_draft_is_launched_only_once_confirmed(client: TestClient) -> None:
+    _draft(client, 500)
+    refused = client.post("/ordres/1/lancer", headers=FORM)
+    assert refused.status_code == 422
+    assert escape(translate("fr", "form.error.many", count=500)) in refused.text
+    assert client.post("/ordres/1/lancer", content="many=500", headers=FORM).status_code == 303
+
+
+@pytest.mark.parametrize("quantity", ["10001", "99999999999"])
+def test_a_quantity_no_cut_can_hold_is_refused_with_a_message(
+    client: TestClient, quantity: str
+) -> None:
+    _setup_article_with_sheet(client)
+    body = f"article_id=1&due_date=2027-01-10&sku=H-S&quantity={quantity}"
+    response = client.post("/ordres", content=body, headers=FORM)
+    assert response.status_code == 422
+    assert escape(translate("fr", "form.error.too_many", max=10_000)) in response.text

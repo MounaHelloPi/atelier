@@ -378,6 +378,35 @@ def test_another_date_is_written_by_hand(client: TestClient) -> None:
         assert s.query(ProductionOrder).one().due_date == date(2027, 1, 13)
 
 
+def test_a_forgotten_date_keeps_the_other_date_open(client: TestClient) -> None:
+    url = add_article(client)
+    pieces = [("sku", "H-S"), ("quantity", 5), ("due_date", "autre")]
+    response = post(client, f"{url}/commande", *pieces, ("other_date", ""))
+    assert response.status_code == 422 and says(response.text, "form.error.due_date")
+    assert re.search(r'value="autre" required checked', response.text)
+
+
+def test_many_pieces_are_confirmed_before_the_launch(client: TestClient) -> None:
+    url = add_article(client)
+    pieces = [("sku", "H-S"), ("quantity", 300), ("sku", "H-M"), ("quantity", 200)]
+    assert 'name="many"' not in client.get(f"{url}/date?sku=H-S&quantity=499").text
+    assert 'name="many"' in client.get(f"{url}/date?sku=H-S&quantity=500").text
+    fields = [*pieces, ("due_date", "2027-01-20")]
+    refused = post(client, f"{url}/commande", *fields)
+    assert refused.status_code == 422 and says(refused.text, "form.error.many", count=500)
+    changed = post(client, f"{url}/commande", *fields, ("many", 600))  # un autre total
+    assert changed.status_code == 422
+    with client.factory() as s:  # type: ignore[attr-defined]
+        assert s.query(ProductionOrder).count() == 0
+    assert go(client, f"{url}/commande", *fields, ("many", 500))
+
+
+def test_a_huge_quantity_is_refused_on_the_pieces_screen(client: TestClient) -> None:
+    url = add_article(client)
+    response = post(client, f"{url}/pieces", ("sku", "H-S"), ("quantity", 99999999999))
+    assert response.status_code == 422 and says(response.text, "form.error.too_many", max=10_000)
+
+
 # Avancement ----------------------------------------------------------------------------
 def test_plan_must_be_done_again_when_the_workshop_changed(client: TestClient) -> None:
     ready_for_plan(client)
