@@ -887,3 +887,9 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Un envoi en attente se règle avant d'annuler, sinon des pièces seraient à la fois envoyées et gardées.
 - Choisi par la porteuse du projet : une annulation arrête aussi les lots commencés. L'annulation montre ses effets avant de confirmer. Elle ne se défait pas : l'atelier a pu avancer entre-temps.
 - Pas fait : corriger, suspendre ou annuler en le disant à l'assistant. Cela change ses consignes et demande une eval réelle.
+
+## 102. Prénoms tunisiens (26 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : des prénoms français tirés au hasard par `Faker`, qui n'en propose pas de tunisiens. Après : Hela, Emna, Sonia, Rim, Yosra et Olfa, écrits dans les données de départ. `Faker` ne servait qu'à cela : dépendance retirée.
+- Une base déjà remplie change au prochain démarrage (migration 0023), sans perdre le travail : seuls les anciens prénoms des données de départ sont remplacés. Écarté : vider la base et la remplir de nouveau.
+- Les anciens messages de la conversation gardent les anciens prénoms.
+- Pas d'eval à refaire : ni consigne, ni outil, ni cas ne change ; ses ouvrières fictives sont déjà Amina et Samira.

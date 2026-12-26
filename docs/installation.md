@@ -64,7 +64,7 @@ Le menu, à gauche (derrière le bouton **Menu** sur un téléphone), mène à t
 - une matière ou une consigne qui manque : « À faire », sur la commande, **Quelque chose manque ?** ;
 - une urgence : accueil, **Commande urgente**.
 
-**Ou le dire à l'assistant** (il faut la clé), avec les prénoms des ouvrières, tels qu'ils sont à l'écran : par exemple « Capucine est partie, reporte ses lots ». Il montre ce qu'il a compris, les effets et le nouveau plan. Rien n'est enregistré avant **Tout valider**, et **Tout annuler** revient en arrière tant que le travail n'a pas avancé. Sous la conversation, un compteur montre les tokens, le contexte et les outils appelés ; il se masque dans « Paramètres ».
+**Ou le dire à l'assistant** (il faut la clé), avec les prénoms des ouvrières, tels qu'ils sont à l'écran : par exemple « Emna est partie, reporte ses lots ». Il montre ce qu'il a compris, les effets et le nouveau plan. Rien n'est enregistré avant **Tout valider**, et **Tout annuler** revient en arrière tant que le travail n'a pas avancé. Sous la conversation, un compteur montre les tokens, le contexte et les outils appelés ; il se masque dans « Paramètres ».
 
 Pour noter ce qui ne va pas : l'écran, ce qui a été fait, ce qui était attendu. Pas de nom réel dans les notes.
 
