@@ -50,7 +50,7 @@ class OrderStatus(StrEnum):
     IN_PRODUCTION = "in_production"
     PARTIALLY_DELIVERED = "partially_delivered"
     DONE = "done"
-    CANCELLED = "cancelled"  # lot de changements annulé (ADR 0039), avant toute coupe
+    CANCELLED = "cancelled"  # par la propriétaire (ADR 0067), ou lot de changements défait
 
 
 # Plus rien à faire sur l'ordre.
@@ -156,6 +156,8 @@ class ProductionOrder(Base):
     urgent: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[OrderStatus] = mapped_column(_enum(OrderStatus), default=OrderStatus.DRAFT)
     instructions: Mapped[str] = mapped_column(Text, default="")
+    # Suspendue par la propriétaire (ADR 0067) : plus rien ne commence, l'état ne change pas.
+    suspended_at: Mapped[datetime | None] = mapped_column(DateTime)
     article: Mapped[Article] = relationship()
     lines: Mapped[list["OrderLine"]] = relationship(
         order_by="OrderLine.id", cascade="all, delete-orphan"
@@ -503,6 +505,8 @@ class BlockageCause(StrEnum):
     MATERIAL = "material"
     INSTRUCTION = "instruction"
     OTHER = "other"
+    # Lue sur la commande (ADR 0067), jamais déclarée sur une carte ni proposée par l'agent.
+    SUSPENDED = "suspended"
 
 
 class Blockage(Base):

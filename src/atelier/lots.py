@@ -64,6 +64,7 @@ class OrderWork:
     ready: int
     total: int
     lots: tuple[Lot, ...]
+    suspended: bool = False
 
     @property
     def percent(self) -> int:
@@ -159,6 +160,7 @@ def orders_with_lots(session: Session) -> list[OrderWork]:
             ready=sum(good_pieces(session, order).values()),
             total=sum(line.quantity for line in order.lines),
             lots=tuple(_lots(order, cards[order.id], stops)),
+            suspended=order.suspended_at is not None,
         )
         for order in orders
     ]

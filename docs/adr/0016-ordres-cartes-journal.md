@@ -1,6 +1,6 @@
 # ADR 0016 : États d'ordre et de carte de travail, journal en ajout seul
 
-- **Statut :** Accepté ; partiellement remplacé par 0024 (rapports d'évaluation retirés de la démo)
+- **Statut :** Accepté ; partiellement remplacé par 0024 (rapports d'évaluation retirés de la démo) ; copie figée au lancement : remplacé par 0067
 - **Date :** 2026-11-30
 - **Remplace :** ADR 0006
 

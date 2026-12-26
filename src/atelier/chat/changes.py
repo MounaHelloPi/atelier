@@ -47,7 +47,7 @@ from atelier.models import (
     Worker,
 )
 from atelier.names import worker_names
-from atelier.orders import cancel_order, create_order, launch_order, set_urgent
+from atelier.orders import create_order, launch_order, set_urgent, undo_launch
 from atelier.picks import chosen_lots, put_urgent_first, restore_choice
 from atelier.planning.service import (
     Decision,
@@ -728,7 +728,7 @@ def _undo_one(
             raise ValueError("urgency changed since")
         set_urgent(session, order, not entry["urgent"], actor=actor)
     elif kind == "order":
-        cancel_order(session, session.get_one(ProductionOrder, entry["order_id"]), actor=actor)
+        undo_launch(session, session.get_one(ProductionOrder, entry["order_id"]), actor=actor)
     elif kind == "choice":
         # Un choix refait depuis par la propriétaire est le sien : on n'y touche pas.
         day = date.fromisoformat(entry["day"])

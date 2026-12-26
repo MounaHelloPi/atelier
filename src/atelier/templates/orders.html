@@ -9,7 +9,7 @@
   <thead><tr><th>{{ t("orders.number") }}</th><th>{{ t("orders.article") }}</th><th>{{ t("orders.due_date") }}</th><th>{{ t("orders.urgent") }}</th><th>{{ t("orders.status") }}</th></tr></thead>
   <tbody>
   {% for o in orders %}
-  <tr><td><a href="/ordres/{{ o.id }}">{{ o.id }}</a></td><td>{{ o.article.name }}</td><td>{{ o.due_date.strftime("%d/%m/%Y") }}{% if due_today(o.due_date) %} <strong class="tag">{{ t("orders.due_today") }}</strong>{% endif %}</td><td>{% if o.urgent %}<strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}</td><td>{{ t(order_status_key(o.status)) }}</td></tr>
+  <tr><td><a href="/ordres/{{ o.id }}">{{ o.id }}</a></td><td>{{ o.article.name }}</td><td>{{ o.due_date.strftime("%d/%m/%Y") }}{% if due_today(o.due_date) %} <strong class="tag">{{ t("orders.due_today") }}</strong>{% endif %}</td><td>{% if o.urgent %}<strong class="tag">{{ t("orders.urgent") }}</strong>{% endif %}</td><td>{{ t(order_status_key(o.status)) }}{% if o.suspended_at %} <strong class="tag">{{ t("orders.suspended") }}</strong>{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table>
