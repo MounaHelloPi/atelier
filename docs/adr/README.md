@@ -20,7 +20,7 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0013 | Un seul agent qui construit le plan, vérifié par le code, validé par la propriétaire | Accepté ; partiellement remplacé par 0024, 0038, 0056, 0063 et 0065 |
 | 0014 | Interfaces Jinja et HTMX seulement, textes traduisibles | Accepté |
 | 0015 | Pointage par code tapé, sans QR ni coupons avant la démo | Accepté |
-| 0016 | États d'ordre et de carte de travail, journal en ajout seul | Accepté ; partiellement remplacé par 0024 |
+| 0016 | États d'ordre et de carte de travail, journal en ajout seul | Accepté ; partiellement remplacé par 0024 et 0067 |
 | 0017 | Démo locale avec Docker Compose, cloud après la démo | Accepté |
 | 0018 | Deux échanges avec la boutique derrière une interface | Accepté ; partiellement remplacé par 0064 |
 | 0019 | Départ avec un lot en cours, le lot passe en pause | Accepté |
@@ -43,7 +43,7 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0036 | L'agent propose une règle et un cas d'eval, la PR et l'eval décident | Remplacé par 0053 |
 | 0037 | Les règles vivent dans un fichier du dépôt ; adoption avec une eval réelle acceptée | Accepté ; partiellement remplacé par 0053 |
 | 0038 | Le code construit le plan, l'agent traduit le texte libre | Accepté |
-| 0039 | L'agent propose un lot de changements, simulé puis appliqué après validation | Accepté |
+| 0039 | L'agent propose un lot de changements, simulé puis appliqué après validation | Accepté ; partiellement remplacé par 0067 |
 | 0040 | Session de la propriétaire close après 15 minutes sans action | Accepté |
 | 0041 | L'agent propose des critères que le planificateur connaît, le code écrit la règle | Remplacé par 0053 |
 | 0042 | Écrans épurés, travail choisi par la propriétaire, lots laissés en attente | Accepté ; partiellement remplacé par 0058 |
@@ -71,3 +71,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0064 | Un article n'a pas besoin d'exister dans la boutique | Accepté |
 | 0065 | La propriétaire choisit le modèle de l'assistant dans « Paramètres » | Proposé |
 | 0066 | Plus de démarche guidée, une seule adresse par écran | Proposé |
+| 0067 | Une commande lancée se corrige, se suspend ou s'annule | Proposé |

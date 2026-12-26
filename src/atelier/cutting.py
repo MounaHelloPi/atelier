@@ -7,10 +7,20 @@ chaque opération de l'ordre, avec le même numéro : total des lots par étape 
 coupée. Les lots d'une variante peuvent être refaits tant qu'aucun n'a commencé.
 """
 
+from collections.abc import Collection
+
 from sqlalchemy.orm import Session
 
 from atelier.events import record_event
-from atelier.models import Assignment, Card, CardKind, CardStatus, OrderStatus, ProductionOrder
+from atelier.models import (
+    CLOSED_ORDERS,
+    Assignment,
+    Card,
+    CardKind,
+    CardStatus,
+    OrderStatus,
+    ProductionOrder,
+)
 from atelier.states import transition_order
 
 # Au-delà, une faute de frappe : l'aperçu des lots en dessinerait trop.
@@ -33,7 +43,10 @@ def propose_batch_sizes(total: int, batch_size: int) -> list[int]:
     return [batch_size] * full + ([rest] if rest else [])
 
 
-def create_cutting_cards(session: Session, order: ProductionOrder, *, actor: str) -> list[Card]:
+def create_cutting_cards(
+    session: Session, order: ProductionOrder, *, actor: str, variant_ids: Collection[int] = ()
+) -> list[Card]:
+    """Une carte par variante ; `variant_ids` : seulement celles ajoutées par une correction."""
     cards = [
         Card(
             order_id=order.id,
@@ -42,6 +55,7 @@ def create_cutting_cards(session: Session, order: ProductionOrder, *, actor: str
             quantity=line.quantity,
         )
         for line in order.lines
+        if not variant_ids or line.variant_id in variant_ids
     ]
     session.add_all(cards)
     session.flush()
@@ -58,9 +72,10 @@ def create_cutting_cards(session: Session, order: ProductionOrder, *, actor: str
 
 
 def cutting_cards(session: Session, order: ProductionOrder) -> list[Card]:
+    """Sans les coupes retirées par une correction : leur quantité est zéro (ADR 0067)."""
     return (
         session.query(Card)
-        .filter_by(order_id=order.id, kind=CardKind.CUTTING)
+        .filter(Card.order_id == order.id, Card.kind == CardKind.CUTTING, Card.quantity > 0)
         .order_by(Card.id)
         .all()
     )
@@ -91,8 +106,10 @@ def record_cut(
     actor: str,
 ) -> list[Card]:
     """Enregistre la quantité coupée et (re)crée les lots de la variante sur chaque opération."""
-    if card.kind is not CardKind.CUTTING:
+    if card.kind is not CardKind.CUTTING or card.quantity == 0:
         raise CuttingRefusedError("cut.error.not_a_cut")
+    if card.order.status in CLOSED_ORDERS:
+        raise CuttingRefusedError("cut.error.order_closed")
     if card.status is not CardStatus.DONE:
         raise CuttingRefusedError("cut.error.not_finished")
     # Coupe à 0 refusée en attendant la règle de la propriétaire : l'ordre passerait
@@ -161,8 +178,13 @@ def record_cut(
         },
     )
 
+    finish_cutting(session, order, actor=actor)
+    return created
+
+
+def finish_cutting(session: Session, order: ProductionOrder, *, actor: str) -> None:
+    """Toutes les coupes sont notées : l'ordre passe « en fabrication »."""
     if order.status is OrderStatus.CUTTING and all(
         c.cut_quantity is not None for c in cutting_cards(session, order)
     ):
         transition_order(session, order, OrderStatus.IN_PRODUCTION, actor=actor)
-    return created

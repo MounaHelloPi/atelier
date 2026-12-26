@@ -219,7 +219,7 @@ def _card_to_resume(session: Session, exit_punch: Punch, worker: Worker) -> Card
 
 def can_start(session: Session, card: Card, worker: Worker, at: datetime) -> bool:
     """Carte libre, ou en pause et qu'elle peut reprendre."""
-    if card.order.status not in _ORDER_OPEN:
+    if card.order.status not in _ORDER_OPEN or card.order.suspended_at is not None:
         return False
     if card.status is CardStatus.PAUSED:
         return can_resume(session, card, worker, at)
@@ -284,6 +284,8 @@ def punch(
                 or card.order.status not in _ORDER_OPEN
             ):
                 raise PunchRefusedError("punch.error.card_not_available")
+            if card.order.suspended_at is not None:
+                raise PunchRefusedError("punch.error.order_suspended")
             if card.status is CardStatus.PAUSED and not can_resume(session, card, worker, at):
                 raise PunchRefusedError("punch.error.card_paused_other")
         elif card.status is not CardStatus.IN_PROGRESS or started_by(session, card) != worker.id:

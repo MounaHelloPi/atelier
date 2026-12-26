@@ -6,11 +6,13 @@ from atelier.events import record_event
 from atelier.models import Card, CardStatus, OrderStatus, ProductionOrder
 
 ORDER_TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {
-    OrderStatus.DRAFT: frozenset({OrderStatus.LAUNCHED}),
+    OrderStatus.DRAFT: frozenset({OrderStatus.LAUNCHED, OrderStatus.CANCELLED}),
     OrderStatus.LAUNCHED: frozenset({OrderStatus.CUTTING, OrderStatus.CANCELLED}),
-    OrderStatus.CUTTING: frozenset({OrderStatus.IN_PRODUCTION}),
-    OrderStatus.IN_PRODUCTION: frozenset({OrderStatus.PARTIALLY_DELIVERED, OrderStatus.DONE}),
-    OrderStatus.PARTIALLY_DELIVERED: frozenset({OrderStatus.DONE}),
+    OrderStatus.CUTTING: frozenset({OrderStatus.IN_PRODUCTION, OrderStatus.CANCELLED}),
+    OrderStatus.IN_PRODUCTION: frozenset(
+        {OrderStatus.PARTIALLY_DELIVERED, OrderStatus.DONE, OrderStatus.CANCELLED}
+    ),
+    OrderStatus.PARTIALLY_DELIVERED: frozenset({OrderStatus.DONE, OrderStatus.CANCELLED}),
     OrderStatus.DONE: frozenset(),
     OrderStatus.CANCELLED: frozenset(),
 }

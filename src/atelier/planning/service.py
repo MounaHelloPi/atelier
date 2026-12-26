@@ -883,6 +883,71 @@ def release_cards(
         card_id: translate(locale, f"plan.reason.{'machine' if card_id in hers else 'waiting'}")
         for card_id in sorted(gone)
     }
+    _replace_followed(
+        session,
+        followed,
+        gone,
+        unassigned=[UnassignedCard(card_id=i, reason=r) for i, r in reasons.items()],
+        machines=[u for u in followed.machines if u.machine_id != machine.id],
+        kind="plan.released",
+        trace={"worker": user.code},
+        actor=actor,
+    )
+    return sorted(gone)
+
+
+def withdraw_cards(
+    session: Session,
+    card_ids: set[int],
+    *,
+    at: datetime,
+    min_batches: int,
+    actor: str,
+    locale: str = "fr",
+) -> None:
+    """Travail qui n'existe plus (commande annulée ou corrigée, ADR 0067) : il sort du plan suivi et
+    du plan à valider. Le reste ne bouge pas, et rien n'est redonné."""
+
+    def mentions(plan: Plan | None) -> bool:
+        return plan is not None and not card_ids.isdisjoint(
+            {a.card_id for a in plan.assignments} | {u["card_id"] for u in plan.unassigned}
+        )
+
+    pending, followed = pending_plan(session), current_plan(session)
+    if pending is not None and mentions(pending):
+        snapshot = build_snapshot(session, at, min_batches=min_batches)
+        old = plan_as_proposal(pending)
+        rest = [a for a in old.assignments if a.card_id not in card_ids]
+        board = Board(snapshot, old.model_copy(update={"assignments": rest}))
+        proposal = board.proposal(locale)
+        if violations := verify(snapshot, proposal):
+            invalidate_plan(session, pending, violations, actor=actor)
+        else:
+            _rewrite(session, pending, proposal)
+    if followed is not None and mentions(followed):
+        _replace_followed(
+            session,
+            followed,
+            card_ids,
+            unassigned=[],
+            machines=list(followed.machines),
+            kind="plan.withdrawn",
+            actor=actor,
+        )
+
+
+def _replace_followed(
+    session: Session,
+    followed: Plan,
+    gone: set[int],
+    *,
+    unassigned: list[UnassignedCard],
+    machines: list[PlanMachine],
+    kind: str,
+    actor: str,
+    trace: dict[str, Any] | None = None,
+) -> None:
+    """Le plan suivi sans les cartes `gone`, dans un nouveau plan : l'ancien reste intact."""
     kept = [a for a in followed.assignments if a.card_id not in gone]
     followed.status = PlanStatus.SUPERSEDED
     session.flush()
@@ -893,35 +958,23 @@ def release_cards(
         alerts=list(followed.alerts),
         unassigned=[
             *(u for u in followed.unassigned if u["card_id"] not in gone),
-            *(
-                UnassignedCard(card_id=i, reason=r).model_dump(mode="json")
-                for i, r in reasons.items()
-            ),
+            *(u.model_dump(mode="json") for u in unassigned),
         ],
         assignments=[
             Assignment(card_id=a.card_id, worker_id=a.worker_id, position=a.position) for a in kept
         ],
-        machines=[
-            PlanMachine(machine_id=u.machine_id, worker_id=u.worker_id)
-            for u in followed.machines
-            if u.machine_id != machine.id
-        ],
+        machines=[PlanMachine(machine_id=u.machine_id, worker_id=u.worker_id) for u in machines],
     )
     session.add(plan)
     session.flush()
     record_event(
         session,
-        kind="plan.released",
+        kind=kind,
         entity="plan",
         entity_id=plan.id,
         actor=actor,
-        payload={
-            "previous_plan_id": followed.id,
-            "worker": user.code,
-            "card_ids": sorted(gone),
-        },
+        payload={"previous_plan_id": followed.id, **(trace or {}), "card_ids": sorted(gone)},
     )
-    return sorted(gone)
 
 
 def invalidate_plan(

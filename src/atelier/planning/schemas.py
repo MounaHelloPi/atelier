@@ -61,7 +61,7 @@ class CardView(_Frozen):
     # Lot en pause (départ, ADR 0019) : code de l'ouvrière qui le reprendra.
     held_by: str | None = None
     # Blocage déclaré par la propriétaire (ADR 0026).
-    blocked: Literal["machine", "material", "instruction", "other"] | None = None
+    blocked: Literal["machine", "material", "instruction", "other", "suspended"] | None = None
     # Coupe seulement : travail qui suivra, pour l'alerte de délai du planificateur (ADR 0038).
     next: list[NextStep] = []
     # Lot dont l'étape précédente est finie : code de celle qui l'a faite, pour la

@@ -1,0 +1,3 @@
+{# Une liste, et un champ caché tant que « Une autre… » n'est pas choisi (`atelier.css`). #}
+{% macro pick(choice, name, options, label, other, which) %}<span class="pick-one"><select name="{{ name }}" aria-label="{{ label }}"><option value="">{{ label }}</option>{% for value, text in options %}<option value="{{ value }}"{% if choice[name] == value %} selected{% endif %}>{{ text }}</option>{% endfor %}<option value="autre"{% if choice[name] == "autre" %} selected{% endif %}>{{ other }}</option></select>
+      <input name="other_{{ name }}" maxlength="32" aria-label="{{ which }}" placeholder="{{ which }}" value="{{ choice["other_" ~ name] }}"></span>{% endmacro %}
