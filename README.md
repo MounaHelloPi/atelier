@@ -162,6 +162,7 @@ docs/archive/       documents remplacés
 
 - [SPEC.md](SPEC.md) : périmètre, rôles, parcours.
 - [docs/FEUILLE-DE-ROUTE.md](docs/FEUILLE-DE-ROUTE.md) : priorités avant et après la démo.
+- [docs/guide-du-code.md](docs/guide-du-code.md) : comprendre le code quand on débute en Python.
 - [docs/](docs/) : installation, démo, planification, glossaire.
 - [docs/adr/](docs/adr/README.md) : décisions d'architecture.
 - [CLAUDE.md](CLAUDE.md) : règles de travail avec Claude Code.
