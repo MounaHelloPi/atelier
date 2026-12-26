@@ -363,6 +363,9 @@ _FACTS: dict[str, Callable[[Session, Event], str | None]] = {
     ),
     "order.urgency_changed": _urgency_fact,
     "order.status_changed": _order_fact,
+    "order.suspended": lambda _, event: f"ordre {event.entity_id} : suspendu, rien n'y commence",
+    "order.resumed": lambda _, event: f"ordre {event.entity_id} : reprend",
+    "order.corrected": lambda _, event: f"ordre {event.entity_id} : corrigé par la propriétaire",
     "plan.validated": lambda _, event: "nouveau plan validé",
     "plan.restored": lambda _, event: "plan précédent remis en service",
 }

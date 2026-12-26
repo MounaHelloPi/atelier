@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_stepper.html" import stepper %}
+{% from "_pick.html" import pick %}
+{% block content %}
+<div class="ask">
+<a class="text-link" href="/ordres/{{ order.id }}">{{ t("ask.back") }}</a>
+<div><h1>{{ t("correct.title", order=order.id) }}</h1><p class="soft">{{ order.article.name }}</p></div>
+{% include "_error.html" %}
+<form method="post" action="/ordres/{{ order.id }}/corriger" class="ask-form">
+  <h2>{{ t("correct.pieces") }}</h2>
+  {% if editable %}<p class="soft">{{ t("correct.help") }}</p>{% endif %}
+  <div class="row">
+  {% for line in fixed %}<div class="size"><b>{{ line.variant.sku|variant }}</b><span class="soft">{{ t("correct.cut", count=line.quantity) }}</span></div>{% endfor %}
+  {% for sku, quantity in editable %}<div class="size"><b>{{ sku|variant }}</b><input type="hidden" name="sku" value="{{ sku }}">{{ stepper("quantity", quantity, t("day.article.pieces_of", sku=sku|variant)) }}</div>{% endfor %}
+  </div>
+  {% if can_add %}<details class="fallback"{% if choice_open %} open{% endif %}>
+    <summary>{{ t("day.article.other_sku") }}</summary>
+    <div class="size pick">
+      {{ pick(choice, "color", colors, t("day.article.color"), t("day.article.other_color"), t("day.article.which_color")) }}
+      {{ pick(choice, "size", sizes, t("day.article.size"), t("day.article.other_size"), t("day.article.which_size")) }}
+      {{ stepper("new_quantity", choice.new_quantity, t("orders.quantity")) }}
+    </div>
+  </details>{% else %}<p class="soft">{{ t("correct.all_cut") }}</p>{% endif %}
+  <label>{{ t("correct.due") }} <input name="due_date" type="date" required value="{{ due_date }}"></label>
+  {% if instructions is not none %}<label>{{ t("sheet.instructions") }} <textarea name="instructions">{{ instructions }}</textarea></label>{% endif %}
+  {% if many %}<label class="alert"><input name="many" type="checkbox" value="{{ many }}" required> {{ t("orders.many", count=many) }}</label>{% endif %}
+  <div class="foot"><button type="submit" class="big">{{ t("correct.save") }}</button></div>
+</form>
+</div>
+{% endblock %}

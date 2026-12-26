@@ -7,11 +7,13 @@ Un article n'a pas besoin d'exister dans la boutique : une référence bâtie su
 acceptée telle quelle, une autre doit être connue de la boutique (ADR 0064).
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import event, inspect
-from sqlalchemy.orm import Session, UOWTransaction
+from sqlalchemy.orm import Session, UOWTransaction, object_session
 
 from atelier.cutting import create_cutting_cards
 from atelier.events import record_event
@@ -255,15 +257,30 @@ def set_urgent(session: Session, order: ProductionOrder, urgent: bool, *, actor:
     )
 
 
-def cancel_order(session: Session, order: ProductionOrder, *, actor: str) -> None:
+def undo_launch(session: Session, order: ProductionOrder, *, actor: str) -> None:
     """Annule un ordre lancé dont aucune carte n'a commencé. Il reste en base et au journal ;
-    ses cartes ne sont plus proposées nulle part. Seulement pour défaire un lot (ADR 0039)."""
+    ses cartes ne sont plus proposées nulle part. Seulement pour défaire un lot (ADR 0039) ; la
+    propriétaire annule avec `order_changes.cancel_order`."""
     cards = session.query(Card).filter_by(order_id=order.id)
     if any(card.status is not CardStatus.TODO for card in cards):
         raise ValueError("order has started")
     transition_order(session, order, OrderStatus.CANCELLED, actor=actor)
 
 
+@contextmanager
+def correcting(session: Session, order: ProductionOrder) -> Iterator[None]:
+    """Seul passage pour changer un ordre lancé : la correction de la propriétaire (ADR 0067),
+    qui vérifie elle-même ce qui est déjà coupé."""
+    session.flush()
+    session.info[_CORRECTING] = order.id
+    try:
+        yield
+        session.flush()
+    finally:
+        del session.info[_CORRECTING]
+
+
+_CORRECTING = "order_being_corrected"
 _FROZEN_ORDER_ATTRS = ("article_id", "instructions", "steps", "lines")
 
 
@@ -306,9 +323,16 @@ def _owning_orders(session: Session, obj: OrderStep | OrderLine) -> list[Product
     return orders
 
 
+def _correction_of(order: ProductionOrder) -> int | None:
+    session = object_session(order)
+    return session.info.get(_CORRECTING) if session is not None else None
+
+
 def _is_launched_before(order: ProductionOrder) -> bool:
     """Vrai seulement pour un ordre déjà enregistré comme lancé (pas pour une insertion)."""
     state = inspect(order)
+    if order.id is not None and order.id == _correction_of(order):
+        return False
     if state.pending or state.transient:
         return False
     hist = state.attrs.status.history

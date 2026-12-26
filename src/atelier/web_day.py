@@ -80,6 +80,46 @@ def pieces_in(form: Form) -> int:
     return sum(int(quantity) for quantity in quantities if quantity.isdecimal())
 
 
+def with_choice(
+    session: Session, shop: ShopGateway, article: Article, form: Form, locale: str
+) -> Form:
+    """Le formulaire où la couleur et la taille choisies sont devenues une ligne. Leur référence
+    est déduite de l'article ; la boutique départage s'il y en a plusieurs."""
+    chosen = {name: field(form, name) for name in CHOICE}
+    # « Une autre… » abandonnée : son champ est caché, ce qu'il contient ne compte plus.
+    if not any(chosen[name] for name in ("color", "size", "new_quantity")):
+        return form
+    color, size = (
+        sku_part(chosen[f"other_{name}"]) if chosen[name] == OTHER else chosen[name]
+        for name in ("color", "size")
+    )
+    if not color or not size:
+        raise FormError("day.article.error.choose")
+    name = piece_name(color, size, locale)
+    lines = [(sku.strip(), quantity) for sku, quantity in rows(form, "sku", "quantity")]
+    prefixes = article_prefixes(session, article, (sku for sku, _ in lines))
+    possible = possible_skus(prefixes, color, size)
+    found = possible[0]
+    if len(possible) > 1:
+        found = next((sku for sku in possible if _in_shop(shop, sku)), found)
+    quantities = dict(lines)
+    if quantities.get(found, "").strip() not in {"", "0"}:
+        raise FormError("day.article.error.listed", variant=name)
+    quantities[found] = chosen["new_quantity"]
+    return {
+        **{name: values for name, values in form.items() if name not in CHOICE},
+        "sku": list(quantities),
+        "quantity": list(quantities.values()),
+    }
+
+
+def _in_shop(shop: ShopGateway, sku: str) -> bool:
+    try:
+        return shop.check_sku(sku).exists
+    except ShopUnavailableError as exc:
+        raise FormError("form.error.shop_unavailable") from exc
+
+
 def register(
     app: FastAPI,
     templates: Jinja2Templates,
@@ -280,42 +320,6 @@ def register(
         }
         return render(request, "day_due.html", ctx)
 
-    def with_choice(session: Session, article: Article, form: Form) -> Form:
-        """Le formulaire où la couleur et la taille choisies sont devenues une ligne. Leur
-        référence est déduite de l'article ; la boutique départage s'il y en a plusieurs."""
-        chosen = {name: field(form, name) for name in CHOICE}
-        # « Une autre… » abandonnée : son champ est caché, ce qu'il contient ne compte plus.
-        if not any(chosen[name] for name in ("color", "size", "new_quantity")):
-            return form
-        color, size = (
-            sku_part(chosen[f"other_{name}"]) if chosen[name] == OTHER else chosen[name]
-            for name in ("color", "size")
-        )
-        if not color or not size:
-            raise FormError("day.article.error.choose")
-        name = piece_name(color, size, settings.locale)
-        lines = [(sku.strip(), quantity) for sku, quantity in rows(form, "sku", "quantity")]
-        prefixes = article_prefixes(session, article, (sku for sku, _ in lines))
-        possible = possible_skus(prefixes, color, size)
-        found = possible[0]
-        if len(possible) > 1:
-            found = next((sku for sku in possible if in_shop(sku)), found)
-        quantities = dict(lines)
-        if quantities.get(found, "").strip() not in {"", "0"}:
-            raise FormError("day.article.error.listed", variant=name)
-        quantities[found] = chosen["new_quantity"]
-        return {
-            **{name: values for name, values in form.items() if name not in CHOICE},
-            "sku": list(quantities),
-            "quantity": list(quantities.values()),
-        }
-
-    def in_shop(sku: str) -> bool:
-        try:
-            return shop.check_sku(sku).exists
-        except ShopUnavailableError as exc:
-            raise FormError("form.error.shop_unavailable") from exc
-
     def ordered(session: Session, article: Article, form: Form) -> Form:
         """Le formulaire sans les lignes affichées laissées à zéro : elles ne sont pas
         commandées. « Une autre date » est remplacée par la date écrite à côté."""
@@ -413,7 +417,7 @@ def register(
         with factory() as session:
             article = get(session, Article, article_id)
             try:
-                chosen = with_choice(session, article, form)
+                chosen = with_choice(session, shop, article, form, settings.locale)
                 if field(form, "add"):
                     typed = {sku: 1 for sku in map(str.strip, chosen.get("sku", [])) if sku}
                     if typed:

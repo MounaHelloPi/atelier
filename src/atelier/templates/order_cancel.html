@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="ask">
+<a class="text-link" href="/ordres/{{ order.id }}">{{ t("ask.back") }}</a>
+<div><h1>{{ t("cancel.title", order=order.id) }}</h1><p class="soft">{{ order.article.name }}</p></div>
+{% if effects.pending %}
+<p role="alert" class="error">{{ t("cancel.pending") }}</p>
+<p><a class="action" href="/ordres/{{ order.id }}">{{ t("cancel.see_shipment") }}</a></p>
+{% else %}
+{% include "_error.html" %}
+<ul>
+  {% if effects.started %}<li>{{ t("cancel.unfinished") }}</li>{% else %}<li>{{ t("cancel.not_started") }}</li>{% endif %}
+  {% if effects.running %}<li>{{ t("cancel.running", count=effects.running) }}</li>{% endif %}
+  {% if effects.kept %}<li>{{ t("cancel.kept", count=effects.kept) }}{% if can_ship %} <a class="text-link" href="/ordres/{{ order.id }}">{{ t("cancel.send_first") }}</a>{% endif %}</li>{% endif %}
+  <li>{{ t("cancel.final") }}</li>
+</ul>
+<form method="post" action="/ordres/{{ order.id }}/annuler">
+  <div class="foot"><a class="action quiet" href="/ordres/{{ order.id }}">{{ t("cancel.keep") }}</a><button type="submit" class="big">{{ t("cancel.confirm") }}</button></div>
+</form>
+{% endif %}
+</div>
+{% endblock %}

@@ -878,3 +878,12 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - À partir de 500 pièces au total, une case « Oui, cette commande fait bien 500 pièces » est à cocher avant de lancer. Seuil validé par la porteuse du projet le 26 décembre (`MANY_PIECES`).
 - Au plus 10 000 pièces par taille, la limite de la coupe : au-delà, la commande n'aurait pas pu être coupée. Avant : un nombre énorme ouvrait une page technique.
 - Pas changé : une commande préparée par l'assistant n'a ni ce maximum ni cette case ; la propriétaire voit le nombre sur la proposition avant de valider.
+
+## 100. Corriger, suspendre ou annuler une commande (26 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0067)
+- « Mettre en attente » existait déjà, lot par lot et avec une cause ; l'opération suivante d'un lot n'était pas retenue. « Suspendre » vise toute la commande, en un clic, sans cause à donner.
+- Une taille se corrige tant que sa coupe n'a pas commencé. Ensuite, des pièces en plus sont une nouvelle commande, et des pièces en trop se gardent à l'envoi, comme avant.
+- Retirer une taille garde sa carte de coupe, à zéro pièce : d'anciens plans la citent.
+- La case « Oui, cette commande fait bien… » (point précédent) revient si une correction change le total et atteint 500 pièces.
+- Un envoi en attente se règle avant d'annuler, sinon des pièces seraient à la fois envoyées et gardées.
+- L'annulation montre ses effets avant de confirmer. Elle ne se défait pas : l'atelier a pu avancer entre-temps.
+- Pas fait : corriger, suspendre ou annuler en le disant à l'assistant. Cela change ses consignes et demande une eval réelle.

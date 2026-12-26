@@ -176,7 +176,10 @@ CHANGE_SCHEMAS = [
         "blockage",
         "Opération entière ou carte arrêtée.",
         **_TARGET,
-        cause={"type": "string", "enum": [c.value for c in BlockageCause]},
+        cause={
+            "type": "string",
+            "enum": [c.value for c in BlockageCause if c is not BlockageCause.SUSPENDED],
+        },
     ),
     _change("release", "Opération ou carte arrêtée qui peut reprendre.", **_TARGET),
     _change(

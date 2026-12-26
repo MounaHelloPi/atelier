@@ -3,7 +3,8 @@
 {% for cause in hold.causes %}
 <form method="post" action="/ordres/{{ o.id }}/reprise" class="hold line"><input type="hidden" name="cause" value="{{ cause }}"><span class="grow">{{ t("hold.waiting", cause=t(cause_key(cause))|lower) }}</span><button type="submit" class="quiet">{{ t("hold.solved") }}</button></form>
 {% endfor %}
-{% if hold.free %}<details class="fallback hold"{% if error and opened == o.id %} open{% endif %}>
+{% if o.suspended %}<form method="post" action="/ordres/{{ o.id }}/reprendre" class="hold line"><input type="hidden" name="liste" value="1"><span class="grow">{{ t("order.suspended") }}</span><button type="submit" class="quiet">{{ t("order.resume") }}</button></form>
+{% elif hold.free %}<details class="fallback hold"{% if error and opened == o.id %} open{% endif %}>
   <summary>{{ t("hold.question") }}</summary>
   <form method="post" action="/ordres/{{ o.id }}/attente">
     <fieldset class="chips"><legend>{{ t("hold.why") }}</legend>
