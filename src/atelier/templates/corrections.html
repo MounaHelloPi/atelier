@@ -15,29 +15,23 @@
 </form>
 
 <h2>{{ t("correction.history") }}</h2>
-{% if rows %}
-<table>
-  <thead><tr><th>{{ t("correction.when") }}</th><th>{{ t("correction.kind") }}</th><th>{{ t("cut.card") }}</th><th>{{ t("correction.state") }}</th><th>{{ t("correction.cancel") }}</th></tr></thead>
-  <tbody>
+{% for day, rows in days %}
+<details class="fallback punch-day"{% if day == opened %} open{% endif %}>
+  <summary>{{ t("correction.day", date=day.strftime("%d/%m/%Y"), count=rows|length) }}</summary>
+  <ul class="row">
   {% for r in rows %}
-  <tr>
-    <td>{{ local_time(r.punch.at) }}</td>
-    <td>{{ t(punch_action_key(r.punch.kind.value)) }}</td>
-    <td>{{ r.punch.card_id or "" }}</td>
-    <td>
-      {% if r.added_reason %}<span>{{ t("correction.added", reason=r.added_reason) }}</span>{% endif %}
-      {% if r.cancelled_reason %}<strong>{{ t("correction.cancelled", reason=r.cancelled_reason) }}</strong>{% endif %}
-    </td>
-    <td>{% if not r.cancelled_reason %}
+  <li class="punch-line"><b>{{ local_hour(r.punch.at) }}</b><span class="grow">{{ t(punch_action_key(r.punch.kind.value)) }}{% if r.punch.card_id %} <span class="soft">{{ t("correction.card", card=r.punch.card_id) }}</span>{% endif %}
+    {% if r.added_reason %}<span class="soft">{{ t("correction.added", reason=r.added_reason) }}</span>{% endif %}
+    {% if r.cancelled_reason %}<strong>{{ t("correction.cancelled", reason=r.cancelled_reason) }}</strong>{% endif %}</span>
+    {% if not r.cancelled_reason %}<details><summary aria-label="{{ t("correction.cancel_of", time=local_hour(r.punch.at)) }}">{{ t("correction.cancel_short") }}</summary>
       <form method="post" action="/ouvrieres/{{ worker.id }}/pointages/{{ r.punch.id }}/annuler">
         <label>{{ t("correction.reason") }} <input name="reason" required maxlength="{{ max_reason }}"></label>
         <button type="submit">{{ t("correction.cancel") }}</button>
-      </form>
-    {% endif %}</td>
-  </tr>
+      </form></details>{% endif %}
+  </li>
   {% endfor %}
-  </tbody>
-</table>
-{% else %}<p>{{ t("correction.none") }}</p>{% endif %}
+  </ul>
+</details>
+{% else %}<p>{{ t("correction.none") }}</p>{% endfor %}
 <p><a href="/ouvrieres">{{ t("correction.back") }}</a></p>
 {% endblock %}

@@ -22,9 +22,10 @@
 {% if many %}<label class="alert"><input form="etapes" name="many" type="checkbox" value="{{ many }}"> {{ t("orders.many", count=many) }}</label>{% endif %}
 <p><button type="submit" form="etapes" formaction="/ordres/{{ order.id }}/lancer" class="big">{{ t("order.launch") }}</button></p>
 <h2>{{ t("order.copy_editable") }}</h2>
-<form id="etapes" method="post" action="/ordres/{{ order.id }}/etapes">
-  <label>{{ t("sheet.instructions") }} <textarea name="instructions">{{ instructions }}</textarea></label>
+<form id="etapes" class="order-steps" method="post" action="/ordres/{{ order.id }}/etapes">
+  <p class="soft">{{ t("sheet.help") }}</p>
   {% include "_steps.html" %}
+  <label>{{ t("sheet.instructions") }} <textarea name="instructions">{{ instructions }}</textarea></label>
   <button type="submit" class="quiet">{{ t("sheet.save") }}</button>
 </form>
 {% else %}

@@ -43,11 +43,21 @@ def test_the_question_comes_before_the_shipment_button(screen: Screen) -> None:
 def test_shipment_button_is_hidden_while_counting(screen: Screen) -> None:
     """Sinon des nombres tapés mais pas enregistrés seraient perdus, et les pièces envoyées."""
     css = screen.client.get("/static/atelier.css").text
-    assert ".defects[open] + form { display: none; }" in css
+    assert ".defects[open] ~ :is(.confirm-send, .ship-choice) { display: none; }" in css
     after = screen.page().split('class="fallback defects"')[1].split("</details>")[1]
-    assert after.strip().startswith(
-        f'<form method="post" action="/ordres/{screen.order_id}/envois"'
-    )
+    assert after.strip().startswith('<details class="send confirm-send">')
+    assert f'action="/ordres/{screen.order_id}/envois"' in after
+
+
+def test_shipping_asks_before_sending(screen: Screen) -> None:
+    """Un envoi ne s'annule pas : le premier clic ouvre la question, sans rien envoyer."""
+    for page in (screen.page(), screen.client.get("/envois").text):
+        first, question = page.split('<details class="send confirm-send">')[1].split(
+            "</summary>", 1
+        )
+        assert "<form" not in first and "<button" not in first
+        assert has(question, "shipment.confirm_help")
+        assert has(question, "shipment.confirm", quantity=12)
 
 
 def test_noted_pieces_are_shown_and_not_shipped(screen: Screen) -> None:

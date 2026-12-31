@@ -901,3 +901,13 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Une base déjà remplie change au prochain démarrage (migration 0023), sans perdre le travail : seuls les anciens prénoms des données de départ sont remplacés. Écarté : vider la base et la remplir de nouveau.
 - Les anciens messages de la conversation gardent les anciens prénoms.
 - Pas d'eval à refaire : ni consigne, ni outil, ni cas ne change ; ses ouvrières fictives sont déjà Amina et Samira.
+
+## 103. Suite du test des formulaires (31 décembre 2026, demandée par la porteuse du projet, le détail **décidé par Claude**)
+- Envoyer se fait en deux gestes : le premier clic ouvre la question, « Oui, envoyer 8 pièces » envoie. Un envoi ne s'annule pas. Garder toutes les pièces en trop reste en un clic : rien ne part.
+- Une opération se crée avec son nom seul ; le code interne s'en déduit. La liste ne montre plus les codes. L'assistant demande encore un code : le changer demande une eval réelle.
+- « Robe » et « robe », ou « été » et « ete », sont le même nom : refusé dans les formulaires. Les doublons déjà là restent. L'assistant n'a pas encore ce contrôle.
+- Une virgule sépare deux travaux dans « Ouvrières » et « Opérations ». Là où l'on donne des minutes, elle est refusée : un seul temps pour deux travaux n'aurait pas de sens.
+- Plan à la main : une carte par travail, et l'ordre commence à 1 à l'écran (0 dans la base, sans changement).
+- Pointages d'une ouvrière : un jour par ligne, le dernier ouvert ; le motif n'apparaît qu'après « Annuler… ».
+- « Nouvelle ouvrière » passe en haut de l'écran : le message d'un refus et le formulaire se lisent ensemble.
+- Bouton rond de l'assistant : une marge à droite sur ordinateur, un bandeau en bas sur téléphone. Il ne recouvre plus rien, mais prend un peu de place.

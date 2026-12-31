@@ -15,7 +15,7 @@ from atelier.board import without_task
 from atelier.clock import workshop_day
 from atelier.config import Settings
 from atelier.corrections import CorrectionError, set_presence
-from atelier.day import Day, build_day, ensure_operation, suggested_code
+from atelier.day import Day, build_day, ensure_operation, split_names, suggested_code
 from atelier.i18n import translate
 from atelier.llm.port import LanguageModel
 from atelier.models import (
@@ -26,7 +26,6 @@ from atelier.models import (
     Worker,
 )
 from atelier.orders import (
-    create_article,
     get_tech_sheet,
     launch_order,
     save_tech_sheet,
@@ -56,6 +55,7 @@ from atelier.web_orders import (
     check_pieces,
     check_references,
     many_pieces,
+    new_article,
     order_from_form,
 )
 from atelier.works import operation_of, read_works, typed_works, work_choices
@@ -200,7 +200,7 @@ def register(
             operation_of(session, value, settings.locale, actor=OWNER)
             for value in form.get("operation_id", [])
         }
-        if new_name := field(form, "new_operation"):
+        for new_name in split_names(field(form, "new_operation")):
             known.add(ensure_operation(session, new_name, actor=OWNER).id)
         set_skills(session, worker, known, can_cut=field(form, "can_cut") == "on", actor=OWNER)
 
@@ -399,10 +399,10 @@ def register(
         form = await read_form(request)
         with factory() as session:
             try:
-                article = create_article(session, field(form, "name"), actor=OWNER)
-            except ValueError:
+                article = new_article(session, field(form, "name"))
+            except FormError as err:
                 session.rollback()
-                return choice_page(request, session, FormError("form.error.article_name"))
+                return choice_page(request, session, err)
             session.commit()
             return go(f"/ordres/nouveau/articles/{article.id}")
 

@@ -1,0 +1,2 @@
+{# Envoi à la boutique en deux gestes : il ne s'annule pas. Sans JavaScript aussi. #}
+{% macro send(action, label, quantity, choice="", quiet=false) %}<details class="send confirm-send"><summary class="action{% if quiet %} quiet{% endif %}">{{ label }}</summary><form method="post" action="{{ action }}"><p>{{ t("shipment.confirm_help") }}</p>{% if choice %}<input type="hidden" name="choix" value="{{ choice }}">{% endif %}<button type="submit">{{ t("shipment.confirm", quantity=quantity) }}</button></form></details>{% endmacro %}

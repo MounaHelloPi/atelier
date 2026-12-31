@@ -158,7 +158,7 @@ def _choices(page: str) -> None:
 def test_order_screen_offers_both_choices(client: TestClient) -> None:
     page = client.get("/ordres/1").text
     _choices(page)
-    assert escape(translate("fr", "shipment.validate")) not in page
+    assert escape(translate("fr", "shipment.send", quantity=14)) not in page
 
 
 def test_order_screen_sends_the_order_only(client: TestClient) -> None:

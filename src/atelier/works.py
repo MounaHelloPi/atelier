@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from atelier.day import ensure_operation, same_name
+from atelier.day import ensure_operation, same_name, split_names
 from atelier.i18n import translate
 from atelier.models import Operation
 from atelier.orders import StepInput
@@ -58,6 +58,8 @@ def read_works(session: Session, form: Form, locale: str, *, actor: str) -> list
         # Une ligne est un travail de la liste, ou un nouveau : jamais les deux, jamais aucun.
         if bool(value) == bool(new_name):
             raise FormError("day.error.step")
+        if len(split_names(new_name)) > 1:  # un seul nombre de minutes pour deux travaux
+            raise FormError("day.error.one_work")
         try:
             seconds = seconds_from_minutes(minutes)
             operation_id = (

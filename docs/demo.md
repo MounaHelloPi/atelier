@@ -125,7 +125,7 @@ C'est le cœur de la démo.
 
 - **Écran :** menu, **Envois** (un « 1 » à côté : une commande à envoyer).
 - **À voir :** « Veste brodée, commande 3 », Bleu nuit, taille 50 : 8, **Envoyer 8 pièces**, puis « Déjà partis » avec l'historique de la semaine.
-- **Faire :** **Envoyer 8 pièces**.
+- **Faire :** **Envoyer 8 pièces**, puis **Oui, envoyer 8 pièces**.
 - **À voir :** « C'est envoyé : la boutique a reçu 8 pièces de Veste brodée, commande 3. », puis « Aucune pièce prête », et en tête de « Déjà partis » : Veste brodée, commande 3, 15/01/2027, 8 pièces.
 - **À dire :** « Les huit bonnes pièces entrent en stock à la boutique. Ici, c'est une boutique factice, sur ce poste : rien ne part vers la vraie. »
 

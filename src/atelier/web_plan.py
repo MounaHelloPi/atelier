@@ -529,13 +529,15 @@ def register(
         """`typed` : la saisie refusée, montrée telle quelle pour être corrigée."""
         snapshot = build_snapshot(session, clock(), min_batches=min_batches)
         base = pending_plan(session) or current_plan(session)
+        present = [w for w in snapshot.workers if w.present]
+        codes = {w.code for w in present}
         prefill: dict[int, ManualEntry] = {
-            a.card_id: ManualEntry(a.worker_code, str(a.position))
+            a.card_id: ManualEntry(a.worker_code, str(a.position + 1))
             for a in (plan_as_proposal(base).assignments if base else [])
+            if a.worker_code in codes  # absente : ni son nom ni une place sans nom
         }
         if typed is not None:
             prefill = typed
-        present = [w for w in snapshot.workers if w.present]
         who_can = {
             card.id: [w.code for w in present if competent(w, card)] for card in snapshot.cards
         }
@@ -584,7 +586,7 @@ def register(
                             )
                         )
                     elif position.strip():
-                        rank = int(position)
+                        rank = int(position) - 1  # à l'écran, le premier travail porte le 1
                         planned.append(
                             PlannedCard(card_id=int(card), worker_code=code, position=rank)
                         )

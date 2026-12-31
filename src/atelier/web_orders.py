@@ -4,7 +4,7 @@ Les formulaires sont lus avec la bibliothèque standard (`application/x-www-form
 sans dépendance nouvelle. Les messages viennent du catalogue.
 """
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from datetime import date, datetime
 from typing import Any
@@ -19,7 +19,13 @@ from sqlalchemy.orm import Session
 
 from atelier.clock import to_local, utc_now, workshop_day
 from atelier.cutting import MAX_CUT
-from atelier.day import unknown_work
+from atelier.day import (
+    article_named,
+    ensure_operation,
+    operation_named,
+    split_names,
+    unknown_work,
+)
 from atelier.models import (
     CLOSED_ORDERS,
     PRODUCING,
@@ -28,9 +34,11 @@ from atelier.models import (
     CardKind,
     Operation,
     OrderStatus,
+    OrderStep,
     ProductionOrder,
     Shipment,
     ShipmentStatus,
+    TechSheetStep,
     Variant,
 )
 from atelier.orders import (
@@ -38,7 +46,6 @@ from atelier.orders import (
     StepInput,
     UnknownSkuError,
     create_article,
-    create_operation,
     create_order,
     get_tech_sheet,
     launch_order,
@@ -82,7 +89,7 @@ from atelier.shop import (
 from atelier.web_forms import FormError, minutes_text, rows, seconds_from_minutes
 from atelier.web_forms import field as _one
 from atelier.web_forms import read_form as _form
-from atelier.works import operation_of, read_works, typed_works
+from atelier.works import operation_of, read_works, typed_works, work_choices
 
 OWNER = "owner"
 EMPTY_ROWS = 5
@@ -113,6 +120,10 @@ def _steps(form: dict[str, list[str]], operation: Callable[[str], int]) -> list[
         except ValidationError as exc:
             raise FormError("form.error.estimate") from exc
     return steps
+
+
+def _shown_steps(steps: Iterable[TechSheetStep | OrderStep]) -> list[tuple[str, str]]:
+    return [(str(s.operation_id), minutes_text(s.estimated_seconds_per_piece)) for s in steps]
 
 
 def _typed_steps(form: dict[str, list[str]]) -> list[tuple[str, str]]:
@@ -159,6 +170,26 @@ def ship_choice(session: Session, order: ProductionOrder) -> dict[str, Any]:
         "send_order": sum(ready.values()) - sum(extra.values()),
         "send_all": sum(ready.values()),
     }
+
+
+def new_article(session: Session, name: str) -> Article:
+    if (known := article_named(session, name)) is not None:
+        raise FormError("form.error.article_known", name=known.name)
+    try:
+        return create_article(session, name, actor=OWNER)
+    except ValueError as exc:
+        raise FormError("form.error.article_name") from exc
+
+
+def new_operations(session: Session, text: str) -> None:
+    """Un nom, ou plusieurs séparés par des virgules ; le code interne se déduit du nom."""
+    names = split_names(text)
+    if not names:
+        raise FormError("form.error.operation")
+    for name in names:
+        if (known := operation_named(session, name)) is not None:
+            raise FormError("form.error.operation_known", name=known.name)
+        ensure_operation(session, name, actor=OWNER)
 
 
 def choice_of(form: dict[str, list[str]]) -> ShipmentChoice | None:
@@ -279,11 +310,11 @@ def register(
         request: Request,
         session: Session,
         error: FormError | None = None,
+        typed: str = "",
     ) -> Response:
-        ops = session.query(Operation).order_by(Operation.code).all()
-        return render(
-            request, "operations.html", {"operations": ops, "error": error}, 422 if error else 200
-        )
+        ops = session.query(Operation).order_by(Operation.name).all()
+        ctx = {"operations": ops, "error": error, "typed": typed}
+        return render(request, "operations.html", ctx, 422 if error else 200)
 
     @app.get("/operations", response_class=HTMLResponse)
     def list_operations(request: Request) -> Response:
@@ -295,12 +326,25 @@ def register(
         form = await _form(request)
         with db() as session:
             try:
-                create_operation(session, _one(form, "code"), _one(form, "name"), actor=OWNER)
+                new_operations(session, _one(form, "name"))
                 session.commit()
-            except (ValueError, IntegrityError):
+            except FormError as err:
                 session.rollback()
-                return operations_page(request, session, FormError("form.error.operation"))
+                return operations_page(request, session, err, _one(form, "name"))
+            except IntegrityError:  # ajoutée en même temps depuis un autre écran
+                session.rollback()
+                error = FormError("form.error.operation_known", name=_one(form, "name"))
+                return operations_page(request, session, error, _one(form, "name"))
         return see_other("/operations")
+
+    def chosen_work(session: Session) -> Callable[[str], int]:
+        def number(value: str) -> int:
+            try:
+                return operation_of(session, value, locale, actor=OWNER)
+            except ValueError as exc:
+                raise FormError("form.error.number") from exc
+
+        return number
 
     # Articles et fiches --------------------------------------------------
     def articles_page(
@@ -327,10 +371,10 @@ def register(
         form = await _form(request)
         with db() as session:
             try:
-                article = create_article(session, _one(form, "name"), actor=OWNER)
-            except ValueError:
+                article = new_article(session, _one(form, "name"))
+            except FormError as err:
                 session.rollback()
-                return articles_page(request, session, FormError("form.error.article_name"))
+                return articles_page(request, session, err)
             session.commit()
             return see_other(f"/articles/{article.id}/fiche")
 
@@ -346,6 +390,7 @@ def register(
             "article": article,
             "instructions": sheet.instructions if sheet else "",
             "steps": list(sheet.steps) if sheet else [],
+            "typed_steps": _shown_steps(sheet.steps) if sheet else [],
             **typed_works(session, typed, locale),
             "empty_rows": EMPTY_ROWS,
             "error": error,
@@ -365,12 +410,6 @@ def register(
             before = get_tech_sheet(session, article)
             first = before is None or not before.steps
 
-            def chosen(value: str) -> int:
-                try:
-                    return operation_of(session, value, locale, actor=OWNER)
-                except ValueError as exc:
-                    raise FormError("form.error.number") from exc
-
             try:
                 save_tech_sheet(
                     session,
@@ -378,7 +417,7 @@ def register(
                     instructions=_one(form, "instructions"),
                     steps=read_works(session, form, locale, actor=OWNER)
                     if "new_operation" in form  # première saisie : `_works.html`
-                    else _steps(form, chosen),
+                    else _steps(form, chosen_work(session)),
                     actor=OWNER,
                 )
             except FormError as err:
@@ -452,12 +491,10 @@ def register(
             "instructions": order.instructions
             if steps_form is None
             else _one(steps_form, "instructions"),
-            "typed_steps": [
-                (str(st.operation_id), minutes_text(st.estimated_seconds_per_piece))
-                for st in order.steps
-            ]
+            "typed_steps": _shown_steps(order.steps)
             if steps_form is None
             else _typed_steps(steps_form),
+            "works": [(work, "") for work in work_choices(session, locale)],
             "times": {
                 st.id: operation_time(
                     session,
@@ -467,7 +504,6 @@ def register(
                 )
                 for st in order.steps
             },
-            "operations": session.query(Operation).order_by(Operation.code).all(),
             "min_batches": min_batches,
             "empty_rows": EMPTY_ROWS,
             "error": error,
@@ -512,7 +548,7 @@ def register(
             update_order_steps(
                 session,
                 order,
-                _steps(form, _int),
+                _steps(form, chosen_work(session)),
                 instructions=_one(form, "instructions"),
                 actor=OWNER,
             )

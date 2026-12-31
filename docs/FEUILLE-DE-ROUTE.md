@@ -21,7 +21,7 @@ La seule liste de priorités du projet, à jour le 31 décembre 2026. Critères 
 | 12 | Atelier d'essai sur internet, données fictives (ADR 0057, `docs/hebergement.md`) | Claude, puis la porteuse du projet pour ses comptes | fait le 25 décembre : en ligne, assistant compris ; la démo reste sur le poste |
 | 13 | Assistant : fournisseur isolé et API gratuites de secours (tâche 8.28, ADR 0063), modèle choisi à l'écran (tâche 8.31, ADR 0065) | Claude, puis la porteuse du projet pour les clés et l'eval | fusionnées le 25 décembre ; jamais essayé avec un vrai modèle de secours |
 | 14 | Commandes : une entrée de menu, article inconnu de la boutique, corriger, suspendre ou annuler (tâches 8.29, 8.30, 8.32 et 8.33, ADR 0064, 0066 et 0067) | Claude | fait, fusionné les 25 et 26 décembre |
-| 15 | Formulaires : défauts et messages relevés au test du 26 décembre (tâche 8.34) | Claude | défauts et messages fusionnés, PR 184 et 186 ; reste la suite du rapport, « À corriger ensuite » |
+| 15 | Formulaires : défauts et messages relevés au test du 26 décembre (tâches 8.34 et 8.36) | Claude | fait |
 
 Les n° 7 et 10 ne se sautent pas. Si le temps manque, réduire d'abord le n° 15.
 

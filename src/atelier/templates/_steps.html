@@ -1,17 +1,10 @@
-<table>
-  <thead><tr><th>{{ t("steps.operation") }}</th><th>{{ t("steps.minutes") }}</th></tr></thead>
-  <tbody>
-  {% for chosen, minutes in typed_steps %}
-  <tr>
-    <td><select name="operation_id"><option value=""></option>{% for op in operations %}<option value="{{ op.id }}" {% if op.id|string == chosen %}selected{% endif %}>{{ op.name }}</option>{% endfor %}</select></td>
-    <td><input name="minutes" inputmode="decimal" value="{{ minutes }}"></td>
-  </tr>
-  {% endfor %}
-  {% for _ in range(empty_rows) %}
-  <tr>
-    <td><select name="operation_id"><option value=""></option>{% for op in operations %}<option value="{{ op.id }}">{{ op.name }}</option>{% endfor %}</select></td>
-    <td><input name="minutes" inputmode="decimal"></td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
+{# Étapes de fabrication, une par ligne : fiche d'un article et commande à lancer.
+   `typed_steps` : (travail, minutes) ; `works` : travaux proposés. #}
+{% from "_stepper.html" import stepper %}
+{% macro step(rank, chosen, minutes) %}<div class="size"><span class="rank">{{ rank }}</span><select name="operation_id" aria-label="{{ t("sheet.step", rank=rank) }}"><option value="">{{ t("sheet.no_step") }}</option>{% for work, _ in works %}<option value="{{ work.value }}"{% if work.value == chosen %} selected{% endif %}>{{ work.name }}</option>{% endfor %}</select>{{ stepper("minutes", minutes, t("sheet.minutes", rank=rank), decimal=true) }}</div>{% endmacro %}
+<div class="row" id="sheet-steps">{% for chosen, minutes in typed_steps %}{{ step(loop.index, chosen, minutes) }}{% endfor %}</div>
+{# Un clic, une étape (`atelier.js`). Sans JavaScript, toutes les lignes vides s'ouvrent d'un coup. #}
+<details class="fallback" data-adds-to="sheet-steps">
+  <summary>{{ t("sheet.add_steps") }}</summary>
+  {% for n in range(empty_rows) %}{{ step(typed_steps|length + n + 1, "", "") }}{% endfor %}
+</details>
