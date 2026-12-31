@@ -595,7 +595,7 @@ form:not(:has(table)) > button { margin-bottom: 0.75rem; }
 button:disabled { opacity: 0.6; cursor: wait; }
 .fallback { margin: 1rem 0; }
 /* Saisie ouverte : « Valider l'envoi » se cache, sinon les nombres tapés seraient perdus. */
-.defects[open] + form { display: none; }
+.defects[open] ~ :is(.confirm-send, .ship-choice) { display: none; }
 .fallback summary { padding: 0.75rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }
 /* Rien ne se déplie quand le script ajoute les lignes une à une : un « + » à la place du triangle. */
 .js [data-adds-to] > summary { list-style: none; }
@@ -612,8 +612,14 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .owner:has(.chat-side:popover-open) .chat-fab { display: none; }
 /* Le bouton rond ne cache rien : place libre en bas de page et à droite des barres collées en bas. */
 .owner:has(.chat-fab) main { padding-bottom: 6.5rem; }
-@media (max-width: 1500px) { .owner:has(.chat-fab):not(:has(.chat-side:popover-open)) :is(.foot, .decision-bar) { padding-right: 5.5rem; } }
-@media (max-width: 760px) { .chat-fab { right: 1rem; bottom: 1rem; } }
+/* Il ne recouvre aucun bouton : une marge à droite sur ordinateur ; sur téléphone, un bandeau en
+   bas, ou la place laissée dans la barre du formulaire. */
+@media (min-width: 761px) and (max-width: 1560px) { .owner:has(.chat-fab):not(:has(.chat-side:popover-open)) main { padding-right: 6.25rem; } }
+@media (max-width: 760px) {
+  .chat-fab { right: 1rem; bottom: 0.5rem; width: 3rem; height: 3rem; }
+  .owner:has(.chat-fab) :is(.foot, .decision-bar) { padding-right: 4.75rem; }
+  .owner:has(.chat-fab):not(:has(.foot, .decision-bar))::after { content: ""; position: fixed; inset: auto 0 0; z-index: 9; height: 4rem; background: var(--card); box-shadow: 0 -2px 20px rgb(56 47 94 / 14%); }
+}
 .chat-side .chat { flex: 1; min-height: 0; padding: 0; box-shadow: none; }
 .chat-side .chat-scroll { flex: 1 1 auto; max-height: none; }
 @media (max-width: 760px) { .chat-side { width: 100vw; border: 0; } }
@@ -709,3 +715,35 @@ fieldset.chips { margin: 0; padding: 0; border: 0; }
 .meter summary { min-height: 2.75rem; display: flex; align-items: center; color: var(--accent); font-weight: 600; cursor: pointer; }
 .meter ol { margin: 0; padding-left: 1.25rem; }
 .meter code { color: var(--soft-ink); font-size: 0.8125rem; }
+
+/* Envoyer en deux gestes : le premier clic ouvre la question, le second envoie. */
+.confirm-send > summary { list-style: none; cursor: pointer; text-align: center; }
+.confirm-send > summary::-webkit-details-marker { display: none; }
+.confirm-send[open] > summary { display: none; }
+.owner .confirm-send form { display: grid; justify-items: start; gap: 0.625rem; margin: 0; }
+.owner .confirm-send :is(p, button) { margin: 0; }
+
+/* Ajouter une ouvrière : en haut de l'écran, avec le message d'un refus juste au-dessus. */
+.add-worker > summary { list-style: none; cursor: pointer; }
+.add-worker > summary::-webkit-details-marker { display: none; }
+.add-worker[open] > summary { margin-bottom: 0.75rem; }
+
+/* Commandes : toute la ligne ouvre la commande. */
+.whole-link { position: relative; }
+.whole-link:hover { background: var(--muted); }
+.whole-link a::after { content: ""; position: absolute; inset: 0; }
+
+/* Commande à lancer, plan à la main, pointages : une carte par ligne, comme les autres écrans. */
+.owner form.order-steps { display: grid; gap: 1rem; max-width: 42.5rem; }
+.order-steps > * { margin: 0; }
+.order-steps > button { justify-self: start; }
+.manual { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 1rem; padding: 0.75rem 1.125rem; }
+.manual > .grow { flex: 1 1 16rem; }
+.manual > :is(label, p) { margin: 0; }
+.manual select { min-width: 11rem; }
+.manual input[type="number"] { width: 6rem; }
+.punch-day > ul { margin: 0; padding: 0; list-style: none; }
+.punch-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; padding: 0.125rem 1.125rem; }
+.punch-line + .punch-line { border-top: 1px solid var(--hairline); }
+.punch-line > details[open] { flex: 1 1 100%; }
+.punch-line .soft { margin-left: 0.25rem; }

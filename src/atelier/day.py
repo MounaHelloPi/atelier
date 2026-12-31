@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from atelier.models import (
     CLOSED_ORDERS,
+    Article,
     Operation,
     Plan,
     ProductionOrder,
@@ -102,11 +103,23 @@ def same_name(one: str, other: str) -> bool:
     return _plain(one) == _plain(other)
 
 
+def operation_named(session: Session, name: str) -> Operation | None:
+    return next((op for op in session.query(Operation) if same_name(op.name, name)), None)
+
+
+def article_named(session: Session, name: str) -> Article | None:
+    return next((a for a in session.query(Article) if same_name(a.name, name)), None)
+
+
+def split_names(text: str) -> list[str]:
+    """« Repassage, Boutons » : deux travaux."""
+    return [name for part in re.split("[,;]", text) if (name := part.strip())]
+
+
 def ensure_operation(session: Session, name: str, *, actor: str) -> Operation:
     """Opération de ce nom, créée si besoin : la propriétaire n'a pas de code à inventer."""
-    for op in session.query(Operation):
-        if same_name(op.name, name):
-            return op
+    if (known := operation_named(session, name)) is not None:
+        return known
     base = re.sub(r"[^A-Z0-9]", "", _plain(name).upper())[:_CODE_LENGTH] or "OP"
     taken = {code for (code,) in session.query(Operation.code)}
     code, number = base, 2

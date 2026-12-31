@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_garment.html" import garment %}
+{% from "_send.html" import send %}
 {% from "_stepper.html" import stepper %}
 {% macro name(order) %}{{ garment(garment_of(order.article.name)) }}<div class="grow"><h3><a href="/ordres/{{ order.id }}">{{ t("order.name", article=order.article.name, order=order.id) }}</a></h3>{% endmacro %}
 {% macro of(lines) %}{% for line in lines %}<span>{{ t("shipment.line", sku=line.variant.sku|variant, quantity=line.quantity) }}</span> {% endfor %}{% endmacro %}
@@ -27,7 +28,7 @@
   <ul class="rows">
   {% for order, lines, choice in ready %}{% set action = "/ordres/" ~ order.id ~ "/envois?liste=1" %}
   <li class="row shipment"><div class="line">{{ name(order) }}<p class="soft">{% for variant, quantity in lines %}<span>{{ t("shipment.line", sku=variant.sku|variant, quantity=quantity) }}</span> {% endfor %}</p></div>
-    {% if not choice.surplus %}<form method="post" action="{{ action }}" class="send"><button type="submit" class="big">{{ t("shipment.send", quantity=choice.send_all) }}</button></form>{% endif %}</div>
+    {% if not choice.surplus %}{{ send(action, t("shipment.send", quantity=choice.send_all), choice.send_all) }}{% endif %}</div>
     {% if choice.surplus %}<div class="send surplus">{% include "_ship_choice.html" %}</div>{% endif %}
     <details class="defects"{% if defect_order == order.id %} open{% endif %}><summary>{{ t("quality.question") }}</summary>
     <form method="post" action="/ordres/{{ order.id }}/pieces-abimees?liste=1">

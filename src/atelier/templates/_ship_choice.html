@@ -1,11 +1,12 @@
 {# Boutons d'envoi : `action` et `choice` (ship_choice). Avec un surplus, la propriétaire choisit. #}
+{% from "_send.html" import send %}
 {% if choice.surplus %}
 <ul>{% for sku, quantity in choice.surplus %}<li>{{ t("shipment.surplus", sku=sku|variant, quantity=quantity) }}</li>{% endfor %}</ul>
 <p class="soft">{{ t("shipment.surplus_note") }}</p>
 <div class="ship-choice">
-  <form method="post" action="{{ action }}"><input type="hidden" name="choix" value="commande"><button type="submit">{% if choice.send_order %}{{ t("shipment.validate_order", quantity=choice.send_order) }}{% else %}{{ t("shipment.keep_only") }}{% endif %}</button></form>
-  <form method="post" action="{{ action }}"><input type="hidden" name="choix" value="tout"><button type="submit" class="quiet">{{ t("shipment.validate_all", quantity=choice.send_all) }}</button></form>
+  {% if choice.send_order %}{{ send(action, t("shipment.validate_order", quantity=choice.send_order), choice.send_order, "commande") }}
+  {% else %}<form method="post" action="{{ action }}"><input type="hidden" name="choix" value="commande"><button type="submit">{{ t("shipment.keep_only") }}</button></form>{% endif %}
+  {{ send(action, t("shipment.validate_all", quantity=choice.send_all), choice.send_all, "tout", quiet=true) }}
 </div>
-{% else %}
-<form method="post" action="{{ action }}"><button type="submit">{{ t("shipment.validate") }}</button></form>
+{% else %}{{ send(action, t("shipment.send", quantity=choice.send_all), choice.send_all) }}
 {% endif %}

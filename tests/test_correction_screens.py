@@ -47,7 +47,8 @@ def _post(client: TestClient, url: str, body: str) -> object:
 def test_link_from_workers_and_history(client: TestClient) -> None:
     assert f'href="{_url(client)}"' in client.get("/ouvrieres").text
     page = client.get(_url(client)).text
-    assert "04/01/2027 09:00" in page  # heure de l'atelier
+    assert escape(translate("fr", "correction.day", date="04/01/2027", count=1)) in page
+    assert "<b>09:00</b>" in page  # heure de l'atelier
     assert escape(translate("fr", "punch.arrival")) in page
 
 

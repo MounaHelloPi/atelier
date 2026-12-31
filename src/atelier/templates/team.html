@@ -11,6 +11,17 @@
 <div class="stack">
 <div class="page-head"><div><h1>{{ t("workers.title") }}</h1><p class="soft">{{ t("day.team.help") }}</p></div></div>
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+<details class="add-worker"{% if not workers or typed %} open{% endif %}>
+  <summary class="action quiet">{{ t("day.team.add") }}</summary>
+  <form method="post" action="/ouvrieres" class="row new-worker">
+    <label>{{ t("workers.first_name") }} <input name="first_name" required maxlength="100" value="{{ typed.first_name[0] if typed.first_name else "" }}"></label>
+    <label>{{ t("workers.code") }} <input name="code" required maxlength="16" pattern="[A-Za-z0-9]{2,16}" title="{{ t('workers.code_format') }}" aria-describedby="code-help" value="{{ typed.code[0] if typed.code else code }}"></label>
+    <p id="code-help" class="soft">{{ t("day.team.code_help") }}</p>
+    <b>{{ t("day.team.skills") }}</b>
+    {{ skill_chips(typed.can_cut, typed.operation_id or [], typed.new_operation[0] if typed.new_operation else "") }}
+    <button type="submit">{{ t("workers.add") }}</button>
+  </form>
+</details>
 {% if added %}<p role="status" class="all-good">{{ t("workers.added", name=added.first_name, code=added.code) }}</p>{% endif %}
 {% include "_review_plan.html" %}
 {% if nobody_cuts %}<p class="alert">{{ t("day.team.nobody_cuts") }}</p>{% endif %}
@@ -35,16 +46,5 @@
   {% endfor %}
 </ul>
 {% else %}<p>{{ t("day.team.empty") }}</p>{% endif %}
-<details class="fallback"{% if not workers or typed %} open{% endif %}>
-  <summary>{{ t("day.team.add") }}</summary>
-  <form method="post" action="/ouvrieres" class="row new-worker">
-    <label>{{ t("workers.first_name") }} <input name="first_name" required maxlength="100" value="{{ typed.first_name[0] if typed.first_name else "" }}"></label>
-    <label>{{ t("workers.code") }} <input name="code" required maxlength="16" pattern="[A-Za-z0-9]{2,16}" title="{{ t('workers.code_format') }}" aria-describedby="code-help" value="{{ typed.code[0] if typed.code else code }}"></label>
-    <p id="code-help" class="soft">{{ t("day.team.code_help") }}</p>
-    <b>{{ t("day.team.skills") }}</b>
-    {{ skill_chips(typed.can_cut, typed.operation_id or [], typed.new_operation[0] if typed.new_operation else "") }}
-    <button type="submit">{{ t("workers.add") }}</button>
-  </form>
-</details>
 </div>
 {% endblock %}

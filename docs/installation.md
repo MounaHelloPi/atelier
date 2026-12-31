@@ -54,7 +54,7 @@ Le menu, à gauche (derrière le bouton **Menu** sur un téléphone), mène à t
 8. **Planifier** de nouveau : **Préparer le plan** pour placer les lots, puis **Valider ce plan**.
 9. **Grand écran** (http://localhost:8000/grand-ecran), dans un autre onglet : chaque ouvrière présente, son travail en cours et le suivant.
 10. **Production** : au pointage, pour chaque lot, le code puis **Je commence**, ensuite le code puis **J'ai fini ce lot**. L'écran propose le bon lot ; **Commencer un autre lot** montre les autres lots possibles.
-11. **Envois** (http://localhost:8000/envois) : **Envoyer 25 pièces**. Quand toutes les pièces sont envoyées, la commande est « Terminé » (« À faire », **Toutes les commandes, même terminées**).
+11. **Envois** (http://localhost:8000/envois) : **Envoyer 25 pièces**, puis **Oui, envoyer 25 pièces**. Quand toutes les pièces sont envoyées, la commande est « Terminé » (« À faire », **Toutes les commandes, même terminées**).
 12. **Stock à la boutique** : vérifier ce que la boutique factice a reçu, par exemple http://localhost:8081/_mock/stock/HOOD-MOL-BLEU-48. À faire **juste après l'envoi, sans redémarrer** : après un redémarrage, la boutique factice affiche 0 même si l'envoi a bien eu lieu. Un SKU mal tapé affiche « SKU inconnu ».
 
 **Quand quelque chose change**, il y a un formulaire là où ça se passe :

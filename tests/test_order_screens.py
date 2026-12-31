@@ -4,12 +4,13 @@ from datetime import datetime
 import pytest
 from fastapi.testclient import TestClient
 from markupsafe import escape
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from atelier.db import create_all
 from atelier.i18n import translate
 from atelier.main import create_app
-from atelier.models import OrderStatus, ProductionOrder
+from atelier.models import Article, Operation, OrderStatus, ProductionOrder
 from atelier.shop import FakeShop
 from tests.database import database_url
 from tests.owner import login_owner
@@ -190,9 +191,60 @@ def test_order_without_steps_cannot_launch(client: TestClient) -> None:
     assert escape(translate("fr", "form.error.launch")) in response.text
 
 
-def test_duplicate_operation_code_refused(client: TestClient) -> None:
-    client.post("/operations", content="code=ASM&name=A", headers=FORM)
-    assert client.post("/operations", content="code=asm&name=B", headers=FORM).status_code == 422
+def _names(client: TestClient, model: type[Article] | type[Operation]) -> list[str]:
+    with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
+        return [row.name for row in s.query(model).order_by(model.id)]
+
+
+def test_operation_needs_only_a_name(client: TestClient) -> None:
+    assert 'name="code"' not in client.get("/operations").text
+    client.post("/operations", content="name=Surjet", headers=FORM)
+    again = client.post("/operations", content="name=+surjet", headers=FORM)
+    assert again.status_code == 422
+    assert escape(translate("fr", "form.error.operation_known", name="Surjet")) in again.text
+    assert 'value="surjet"' in again.text  # la saisie reste
+    assert client.post("/operations", content="name=+,+", headers=FORM).status_code == 422
+    client.post("/operations", content="name=Repassage%2C+Boutons", headers=FORM)
+    assert _names(client, Operation) == ["Surjet", "Repassage", "Boutons"]
+
+
+def test_two_operations_are_added_together_or_not_at_all(client: TestClient) -> None:
+    client.post("/operations", content="name=Boutons", headers=FORM)
+    response = client.post("/operations", content="name=Repassage%2C+boutons", headers=FORM)
+    assert response.status_code == 422
+    assert _names(client, Operation) == ["Boutons"]
+
+
+@pytest.mark.parametrize("url", ["/articles", "/ordres/nouveau/articles"])
+def test_article_already_known_is_refused(client: TestClient, url: str) -> None:
+    client.post("/articles", content="name=Robe+%C3%A9t%C3%A9", headers=FORM)
+    response = client.post(url, content="name=robe+ete", headers=FORM)
+    assert response.status_code == 422
+    assert escape(translate("fr", "form.error.article_known", name="Robe été")) in response.text
+    assert _names(client, Article) == ["Robe été"]
+
+
+def test_order_steps_use_the_sheet_rows(client: TestClient) -> None:
+    _setup_article_with_sheet(client)
+    client.post(
+        "/ordres", content="article_id=1&due_date=2027-01-10&sku=H-S&quantity=1", headers=FORM
+    )
+    page = client.get("/ordres/1").text
+    listed, spare = page.split('data-adds-to="sheet-steps"')
+    assert listed.count('name="operation_id"') == 2 and 'data-step="1"' in listed
+    assert 'name="operation_id"' in spare
+    # Un travail courant encore jamais utilisé se choisit aussi.
+    body = "instructions=&operation_id=1&minutes=5&operation_id=work.embroidery&minutes=4"
+    assert client.post("/ordres/1/etapes", content=body, headers=FORM).status_code == 303
+    assert translate("fr", "work.embroidery") in _names(client, Operation)
+
+
+def test_whole_order_line_opens_the_order(client: TestClient) -> None:
+    _setup_article_with_sheet(client)
+    client.post(
+        "/ordres", content="article_id=1&due_date=2027-01-10&sku=H-S&quantity=1", headers=FORM
+    )
+    assert '<tr class="whole-link"><td><a href="/ordres/1"' in client.get("/ordres").text
 
 
 def test_unknown_order_is_404(client: TestClient) -> None:
@@ -223,38 +275,16 @@ def test_unreadable_form_is_refused_without_500(client: TestClient) -> None:
     assert response.status_code == 422
 
 
-def test_operation_code_duplicate_at_database_level_is_a_form_error(
+def test_operation_added_at_the_same_time_is_a_form_error(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    client.post("/operations", content="code=ASM&name=A", headers=FORM)
-    import atelier.orders
+    def taken(*_args: object, **_kw: object) -> None:
+        raise IntegrityError("insert", None, Exception("unique"))
 
-    monkeypatch.setattr(atelier.orders.Session, "query", _no_duplicate_found, raising=True)
-    response = client.post("/operations", content="code=ASM&name=B", headers=FORM)
+    monkeypatch.setattr("atelier.web_orders.ensure_operation", taken)
+    response = client.post("/operations", content="name=Surjet", headers=FORM)
     assert response.status_code == 422
-
-
-def _no_duplicate_found(self: Session, *entities: object) -> object:
-    from sqlalchemy.orm import Query
-
-    query = Query(entities, self)
-    if entities and getattr(entities[0], "__name__", "") == "Operation":
-        return _EmptyQuery(query)
-    return query
-
-
-class _EmptyQuery:
-    def __init__(self, query: object) -> None:
-        self._query = query
-
-    def filter_by(self, **_kw: object) -> "_EmptyQuery":
-        return self
-
-    def first(self) -> None:
-        return None
-
-    def __getattr__(self, name: str) -> object:
-        return getattr(self._query, name)
+    assert escape(translate("fr", "form.error.operation_known", name="Surjet")) in response.text
 
 
 def test_demo_skus_setting_feeds_the_default_shop(monkeypatch: pytest.MonkeyPatch) -> None:

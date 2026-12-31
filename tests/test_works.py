@@ -69,3 +69,18 @@ def test_a_usual_work_is_recorded_once(client: TestClient) -> None:
 def test_a_work_outside_the_list_is_refused(client: TestClient, value: str) -> None:
     answer = post(client, "/machines", ("name", "Machine"), ("operation", value))
     assert answer.status_code == 422
+
+
+def test_a_comma_separates_two_works(client: TestClient) -> None:
+    worker = [("code", "C01"), ("first_name", "Fictive"), ("new_operation", "Repassage, Boutons")]
+    go(client, "/ouvrieres", *worker)
+    with client.factory() as s:  # type: ignore[attr-defined]
+        assert [op.name for op in s.query(Operation).order_by(Operation.id)] == [
+            "Repassage",
+            "Boutons",
+        ]
+        assert s.query(Skill).count() == 2
+    sheet = go(client, "/articles", ("name", "Veste"))
+    two = [("operation_id", ""), ("new_operation", "Lavage, Pliage"), ("minutes", "3")]
+    answer = post(client, sheet, *two)
+    assert answer.status_code == 422 and says(answer.text, "day.error.one_work")

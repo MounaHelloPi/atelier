@@ -189,13 +189,13 @@ def test_manual_plan_refuses_a_forgotten_card(client: TestClient) -> None:
     cards = _cards(client)
     assert client.get("/plan/manuel").status_code == 200
     body = (
-        f"card_id={cards['ASM']}&worker_code=A1&position=0"
-        f"&card_id={cards['FIN']}&worker_code=B2&position=0"
+        f"card_id={cards['ASM']}&worker_code=A1&position=1"
+        f"&card_id={cards['FIN']}&worker_code=B2&position=1"
     )
     assert _post(client, "/plan/manuel", body).status_code == 303  # type: ignore[attr-defined]
     forgotten = (
-        f"card_id={cards['ASM']}&worker_code=A1&position=0"
-        f"&card_id={cards['FIN']}&worker_code=&position=0"
+        f"card_id={cards['ASM']}&worker_code=A1&position=1"
+        f"&card_id={cards['FIN']}&worker_code=&position=1"
     )
     refused = client.post("/plan/manuel", content=forgotten, headers=FORM)
     assert refused.status_code == 422
@@ -300,7 +300,7 @@ def test_manual_plan_blank_rank_goes_after_the_typed_ones(client: TestClient) ->
     cards = _cards(client)
     body = (
         f"card_id={cards['FIN']}&worker_code=A1&position="
-        f"&card_id={cards['ASM']}&worker_code=A1&position=0"
+        f"&card_id={cards['ASM']}&worker_code=A1&position=1"
     )
     assert _post(client, "/plan/manuel", body).status_code == 303  # type: ignore[attr-defined]
     with client.app_state.session_factory() as s:  # type: ignore[attr-defined]
@@ -311,7 +311,7 @@ def test_manual_plan_blank_rank_goes_after_the_typed_ones(client: TestClient) ->
 
 def _row(page: str, card_id: int) -> str:
     start = page.index(f'name="card_id" value="{card_id}"')
-    return page[start : page.index("</tr>", start)]
+    return page[start : page.index("</li>", start)]
 
 
 def test_refused_manual_plan_keeps_what_was_typed(client: TestClient) -> None:
@@ -358,7 +358,7 @@ def test_manual_plan_offers_only_who_can_do_the_card(client: TestClient) -> None
 # Colonnes (tâche 3.9) ------------------------------------------------------------------------
 def _propose(client: TestClient, *assignments: tuple[int, str, int]) -> str:
     """Plan précis, posé par l'écran du plan à la main."""
-    lines = [f"card_id={c}&worker_code={w}&position={p}" for c, w, p in assignments]
+    lines = [f"card_id={c}&worker_code={w}&position={p + 1}" for c, w, p in assignments]
     assert _post(client, "/plan/manuel", "&".join(lines)).status_code == 303  # type: ignore[attr-defined]
     return client.get("/plan").text
 
