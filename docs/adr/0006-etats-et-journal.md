@@ -1,6 +1,6 @@
 # ADR 0006 : Machine à états par lot et journal d'événements en ajout seul
 
-- **Statut :** Accepté
+- **Statut :** Remplacé par 0016
 - **Date :** 2026-11-23
 
 ## Contexte

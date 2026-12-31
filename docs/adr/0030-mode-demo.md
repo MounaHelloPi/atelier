@@ -1,6 +1,6 @@
 # ADR 0030 : Le mode démo joue une semaine fictive et simule la date
 
-- **Statut :** Accepté
+- **Statut :** Accepté ; partiellement remplacé par 0049 et 0052
 - **Date :** 2026-12-12
 - **Complète :** ADR 0017 (démo locale et secours), ADR 0024 (une semaine de données, boutique suspendue)
 - **Complété par :** ADR 0044 (mode choisi à l'écran, deux bases)

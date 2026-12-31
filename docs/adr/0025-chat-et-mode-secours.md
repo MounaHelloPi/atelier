@@ -1,6 +1,6 @@
 # ADR 0025 : Chat avec l'agent comme accueil, formulaires en mode secours
 
-- **Statut :** Accepté
+- **Statut :** Accepté ; partiellement remplacé par 0038
 - **Date :** 2026-12-12
 - **Complète :** ADR 0013, ADR 0014, ADR 0022
 

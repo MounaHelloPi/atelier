@@ -1,6 +1,6 @@
 # ADR 0002 : Base SQLite puis PostgreSQL
 
-- **Statut :** Accepté
+- **Statut :** Remplacé par 0048
 - **Date :** 2026-11-23
 
 ## Contexte

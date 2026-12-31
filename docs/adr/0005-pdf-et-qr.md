@@ -1,6 +1,6 @@
 # ADR 0005 : PDF avec ReportLab, QR avec qrcode, identifiants opaques
 
-- **Statut :** Accepté
+- **Statut :** Remplacé par 0015
 - **Date :** 2026-11-23
 
 ## Contexte

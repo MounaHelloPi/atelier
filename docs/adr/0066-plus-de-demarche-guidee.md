@@ -1,6 +1,6 @@
 # ADR 0066 : Plus de démarche guidée, une seule adresse par écran
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-25
 - **Remplace :** ADR 0031 (démarche guidée « Préparer ma journée »)
 

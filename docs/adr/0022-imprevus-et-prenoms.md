@@ -1,6 +1,6 @@
 # ADR 0022 : Imprévus en texte libre envoyés au modèle, prénoms refusés avant l'envoi
 
-- **Statut :** Accepté
+- **Statut :** Accepté ; partiellement remplacé par 0062
 - **Date :** 2026-12-10
 - **Complète :** ADR 0013
 - **Modifié par :** ADR 0045 (plus d'écran Soucis)

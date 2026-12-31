@@ -9,7 +9,7 @@
 | Variante | Article + taille + couleur, identifiée par un SKU. À l'écran : « Bleu, taille 48 » | SKU, variante (à l'écran) |
 | Fiche technique | Dossier technique d'un article : opérations ordonnées, consigne, temps estimés | gamme |
 | Opération | Étape de fabrication choisie dans la liste gérée par la propriétaire | |
-| Mode démo | Affichage du compteur de l'assistant : contexte, tokens, outils appelés (ADR 0049) | atelier de démo |
+| Mode démo | Affichage du compteur de l'assistant : contexte, tokens, coût estimé, outils appelés (ADR 0049) | atelier de démo |
 | Données de départ | Semaine fictive qui remplit une base vide, terminée la veille au soir (ADR 0049) | base de démo |
 | Machine | Machine de l'atelier, liée à une opération ou à la coupe, en marche ou en panne (ADR 0043) ; son ouvrière habituelle est la valeur par défaut de chaque jour, la machine du jour est dans le plan (ADR 0060) | poste |
 | Sans tâche | Ouvrière présente, sans lot en cours ni lot suivant dans le plan suivi ; calculé, montré à la propriétaire seulement (ADR 0056) | inactive, inoccupée |
@@ -19,7 +19,7 @@
 | Plan | Affectation des cartes aux ouvrières, construite et vérifiée par le code, validée par la propriétaire | planning |
 | Règles du plan | Règles de priorité en français (`regles.txt`), lues par le code, modifiées dans le dépôt | |
 | Lot de changements | Demande en texte libre traduite par l'agent : faits, nouveau plan et effets de bord, validés ou annulés ensemble | lot (réservé aux pièces) |
-| Chat | Conversation unique de la propriétaire avec l'agent, présente sur tous ses écrans | assistant, bot |
+| Chat | Conversation unique de la propriétaire avec l'agent, présente sur tous ses écrans. À l'écran : « Assistant » | bot, chat (à l'écran) |
 | Carte de confirmation | Modification préparée par l'agent, vérifiée par le code, enregistrée seulement si la propriétaire confirme | |
 | Mode secours | Bandeau qui dit pourquoi l'agent est en panne, avec les formulaires ; ceux-ci servent aussi en temps normal | mode dégradé |
 | Connexion | Entrée de la propriétaire par son mot de passe, écran `/connexion` ; les ouvrières ne se connectent pas | login, authentification (à l'écran) |
