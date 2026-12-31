@@ -24,6 +24,7 @@ Le menu mène à tous les écrans, dans cet ordre :
 |---|---|
 | **Accueil** | Voir la prochaine chose à faire et les décisions en attente. |
 | **À faire** | Suivre les commandes, chacune avec ses lots, et noter ce qui manque. |
+| **Commandes** | Ajouter une commande ; la corriger, la suspendre ou l'annuler, même lancée. |
 | **Planifier** | Choisir le travail du jour, par clic ou glisser-déposer. |
 | **Plan du jour** | Voir qui fait quoi, changer une ouvrière, valider ou refuser le plan. |
 | **Envois** | Envoyer en stock les pièces prêtes. |

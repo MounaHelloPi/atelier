@@ -1,6 +1,6 @@
 # ADR 0026 : Un blocage déclaré par la propriétaire retient les cartes dans le plan
 
-- **Statut :** Accepté
+- **Statut :** Accepté ; partiellement remplacé par 0038 et 0056
 - **Date :** 2026-12-12
 - **Complète :** ADR 0013 (vérification du plan), ADR 0024 (blocages et leur cause)
 - **Modifié par :** ADR 0045 (plus d'écran Soucis), ADR 0056 (lot en cours après une panne)

@@ -1,6 +1,6 @@
 # ADR 0008 : Intégration boutique par le contrat 0.2.1 et un serveur factice
 
-- **Statut :** Accepté
+- **Statut :** Remplacé par 0018
 - **Date :** 2026-11-23
 
 ## Contexte

@@ -6,7 +6,7 @@ Seulement ce que Claude ne peut pas faire ou décider seul, et les écarts connu
 - [x] **Mettre l'atelier d'essai sur internet** (`docs/hebergement.md`) : en ligne le 25 décembre 2026, assistant compris.
 - [x] **Lancer l'eval réelle des tâches 8.14, 8.21 et 8.26** : acceptée le 25 décembre 2026 sur les 39 cas, environ 0,42 $ (`docs/CHOIX.md`, section 93).
 - [x] **Déposer le rapport complet de l'eval** : `docs/eval/machines.md` et `docs/eval/machines.json`, déposés le 25 décembre 2026. La prochaine eval s'y compare.
-- [ ] **Mettre à jour le poste Windows** et essayer la version finale : `git pull`, puis `docker compose up -d --build` (`docs/installation.md`).
+- [ ] **Mettre à jour le poste Windows** et essayer la version finale : `git pull`, puis `docker compose up -d --build` (`docs/installation.md`). À essayer surtout, car changés depuis la répétition du 25 décembre : les nouveaux prénoms, les messages des formulaires, et une commande corrigée, suspendue ou annulée.
 - [ ] **Faire essayer l'outil** à une ou deux personnes qui ne le connaissent pas, 10 minutes, sans les aider : partir de l'accueil sur une base vide, puis le pointage. Noter où elles hésitent.
 - [x] **Jouer la démo complète** dans Docker, connectée, avec le vrai assistant (`docs/demo.md`) : réussie le 25 décembre 2026.
 - [ ] **Assistant de secours gratuit** (facultatif, ADR 0063) : créer une clé Gemini sur https://aistudio.google.com/apikey, sans carte ; la noter `ATELIER_GEMINI_API_KEY` ; lancer `python -m tools.eval --secours gemini --nom secours-gemini` (gratuit, au moins un quart d'heure). Si le verdict est « accepté », garder la clé dans l'atelier. Sinon, la retirer et montrer le rapport à Claude.
@@ -28,4 +28,6 @@ Seulement ce que Claude ne peut pas faire ou décider seul, et les écarts connu
 - « Typage complet » n'est vérifié par aucun outil en CI.
 - Versions non figées : outils de développement et dépendances indirectes de la boutique factice.
 - `WEBHOOK_SECRETS` reste dans `.env.example` et dans un test, alors que le webhook est abandonné (ADR 0018).
+- Corriger, suspendre ou annuler une commande ne se dit pas à l'assistant, seulement par formulaire : l'ajouter change ses consignes et demande une eval réelle (ADR 0067).
+- La page d'une commande ne confirme pas un envoi fait depuis elle ; l'écran « Envois » le fait.
 - L'eval réelle note neuf cas de plan construits par l'agent. Depuis la suppression de l'écran Soucis (ADR 0045), ces cas ne servent plus qu'aux tests du code : les retirer de l'eval payante, et revoir l'ADR 0037 qui exige une eval réelle pour changer une règle.

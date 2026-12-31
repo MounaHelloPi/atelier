@@ -1,6 +1,6 @@
 # ADR 0003 : Agents avec le SDK Anthropic direct, droits limités
 
-- **Statut :** Accepté
+- **Statut :** Remplacé par 0013
 - **Date :** 2026-11-23
 
 ## Contexte

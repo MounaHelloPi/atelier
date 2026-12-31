@@ -1,6 +1,6 @@
 # ADR 0007 : Hébergement cloud, région à choisir en phase 0b
 
-- **Statut :** Accepté
+- **Statut :** Remplacé par 0017
 - **Date :** 2026-11-23
 
 ## Contexte

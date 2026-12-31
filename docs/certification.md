@@ -45,7 +45,7 @@ Couverture : **couvert** (une tâche le traite) · **partiel** · **non couvert*
 |---|---|---|
 | Outils à droits limités, entrées et sorties typées | couvert | Tâche 1.6, ADR 0013 |
 | Interdits par construction (payer, commander, publier…) | couvert | CLAUDE.md (invariants) |
-| Aucune donnée personnelle vers l'agent | couvert | ADR 0013, ADR 0015 |
+| Données personnelles vers l'agent réduites | partiel | Ni code ni motif d'absence ; le prénom, fictif, part chez le fournisseur depuis l'ADR 0062 |
 | Erreurs d'outil structurées | partiel | Tâche 1.1 (RFC 7807), côté API seulement |
 | Serveur ou client MCP | non couvert | Exclu (ADR 0010) |
 
@@ -53,7 +53,7 @@ Couverture : **couvert** (une tâche le traite) · **partiel** · **non couvert*
 | Thème | Couverture | Où |
 |---|---|---|
 | Validation humaine, ancien plan suivi en attente | couvert | Tâche 1.6 |
-| Repli quand le modèle est en panne | couvert | Étape 7 (plan et formulaires sans agent), tâche 3.4 (mode secours) |
+| Repli quand le modèle est en panne | couvert | Étape 7 (plan et formulaires sans agent), tâche 3.4 (mode secours), modèle de secours (ADR 0063, pas encore essayé avec un vrai modèle) |
 | Trace complète, journal en ajout seul, décisions rejouables | couvert | Tâches 1.1, 1.6 ; ADR 0016 |
 | Idempotence et rejeu | couvert | Tâches 1.2, 1.8 ; ADR 0018 |
 | Suivi des tokens, limite d'étapes | couvert | Tâche 1.6, ADR 0013 |

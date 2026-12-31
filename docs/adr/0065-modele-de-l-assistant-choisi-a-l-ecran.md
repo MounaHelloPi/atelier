@@ -1,6 +1,6 @@
 # ADR 0065 : La propriétaire choisit le modèle de l'assistant dans « Paramètres »
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2026-12-25
 - **Remplace en partie :** ADR 0013 (modèle fixé par le réglage, tout changement précédé d'une eval) et ADR 0063 (Claude toujours essayé en premier)
 

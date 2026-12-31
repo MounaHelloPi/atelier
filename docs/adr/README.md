@@ -69,6 +69,6 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0062 | Les prénoms remplacent les codes, à l'écran et chez l'assistant | Accepté ; partiellement remplacé par 0063 |
 | 0063 | Le métier ne connaît pas le fournisseur du modèle, et une API gratuite prend le relais de Claude | Accepté ; partiellement remplacé par 0065 |
 | 0064 | Un article n'a pas besoin d'exister dans la boutique | Accepté |
-| 0065 | La propriétaire choisit le modèle de l'assistant dans « Paramètres » | Proposé |
-| 0066 | Plus de démarche guidée, une seule adresse par écran | Proposé |
+| 0065 | La propriétaire choisit le modèle de l'assistant dans « Paramètres » | Accepté |
+| 0066 | Plus de démarche guidée, une seule adresse par écran | Accepté |
 | 0067 | Une commande lancée se corrige, se suspend ou s'annule | Accepté |

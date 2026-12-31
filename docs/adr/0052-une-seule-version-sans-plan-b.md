@@ -1,6 +1,6 @@
 # ADR 0052 : Une seule version de l'atelier, sans plan B
 
-- **Statut :** Accepté
+- **Statut :** Accepté ; partiellement remplacé par 0054
 - **Date :** 2026-12-24
 - **Remplace en partie :** ADR 0034 point 7 (`ATELIER_AUTH=desactivee`), ADR 0030 (`ATELIER_DEMO_NOW`, date simulée), ADR 0048 et 0049 (plan B sur une base SQLite à part)
 - **Remplacé en partie par :** ADR 0054 (plus de SQLite)
