@@ -47,14 +47,14 @@ Le menu, à gauche (derrière le bouton **Menu** sur un téléphone), mène à t
 1. **Ouvrières** (http://localhost:8000/ouvrieres) : ajouter deux ou trois ouvrières fictives, avec un prénom, un code et ce qu'elles savent faire. Au moins une sait couper, et chaque travail a au moins une ouvrière.
 2. **Machines** (http://localhost:8000/machines), facultatif : un nom et le travail qu'elle fait. Une panne arrête un travail seulement si aucune autre machine ne le fait.
 3. **Articles** (http://localhost:8000/articles) : ajouter « Hoodie oversize », **Continuer**, puis les minutes par pièce, par exemple Assemblage 10 et Finition 4. Laisser à zéro ce qui ne sert pas. **Enregistrer**.
-4. **Commande** (« À faire », **Nouvelle commande**) : choisir l'article, écrire le nombre de pièces à côté de la couleur et de la taille, par exemple « Bleu, taille 48 » du hoodie, 25 pièces, **Continuer**, choisir la date, puis **Lancer la commande**. « Une autre taille ou couleur » se choisit dans deux listes ; la boutique factice n'en connaît d'autres que pour le pantalon large (blanc, noir, bleu, du 46 au 54). Un choix qu'elle n'a pas est accepté : à l'envoi, ces pièces attendent que la boutique les connaisse, ou se gardent à l'atelier d'un clic.
+4. **Commandes** (http://localhost:8000/ordres), **Nouvelle commande** : choisir l'article, écrire le nombre de pièces à côté de la couleur et de la taille, par exemple « Bleu, taille 48 » du hoodie, 25 pièces, **Continuer**, choisir la date, puis **Lancer la commande**. « Une autre taille ou couleur » se choisit dans deux listes ; la boutique factice n'en connaît d'autres que pour le pantalon large (blanc, noir, bleu, du 46 au 54). Un choix qu'elle n'a pas est accepté : à l'envoi, ces pièces attendent que la boutique les connaisse, ou se gardent à l'atelier d'un clic.
 5. **Pointage** (http://localhost:8000/pointage), dans un autre onglet : chaque ouvrière tape son code, **Continuer**, puis **J'arrive**.
 6. **Planifier** (http://localhost:8000/planifier) : ajouter la commande par **Ajouter** ou en la glissant (sans choix, le plan prend tout), **Préparer le plan**, puis **Valider ce plan**. Le code construit le plan, sans agent. Pour donner un travail à une autre ouvrière : cliquer dessus ou le glisser.
 7. **Coupe** : au pointage, la coupeuse tape son code, **Je commence**, puis, une fois la coupe faite, son code et **J'ai fini ce lot**. Dans « À faire », **Préparer les lots** : vérifier les pièces coupées et la taille des lots, puis **Créer les lots**.
 8. **Planifier** de nouveau : **Préparer le plan** pour placer les lots, puis **Valider ce plan**.
 9. **Grand écran** (http://localhost:8000/grand-ecran), dans un autre onglet : chaque ouvrière présente, son travail en cours et le suivant.
 10. **Production** : au pointage, pour chaque lot, le code puis **Je commence**, ensuite le code puis **J'ai fini ce lot**. L'écran propose le bon lot ; **Commencer un autre lot** montre les autres lots possibles.
-11. **Envois** (http://localhost:8000/envois) : **Envoyer 25 pièces**, puis **Oui, envoyer 25 pièces**. Quand toutes les pièces sont envoyées, la commande est « Terminé » (« À faire », **Toutes les commandes, même terminées**).
+11. **Envois** (http://localhost:8000/envois) : **Envoyer 25 pièces**, puis **Oui, envoyer 25 pièces**. Quand toutes les pièces sont envoyées, la commande est « Terminée » dans **Commandes**.
 12. **Stock à la boutique** : vérifier ce que la boutique factice a reçu, par exemple http://localhost:8081/_mock/stock/HOOD-MOL-BLEU-48. À faire **juste après l'envoi, sans redémarrer** : après un redémarrage, la boutique factice affiche 0 même si l'envoi a bien eu lieu. Un SKU mal tapé affiche « SKU inconnu ».
 
 **Quand quelque chose change**, il y a un formulaire là où ça se passe :
@@ -62,9 +62,10 @@ Le menu, à gauche (derrière le bouton **Menu** sur un téléphone), mène à t
 - une absence : « Ouvrières », **Noter absente** ;
 - une panne : « Machines », **Noter en panne** ;
 - une matière ou une consigne qui manque : « À faire », sur la commande, **Quelque chose manque ?** ;
-- une urgence : accueil, **Commande urgente**.
+- une urgence : accueil, **Commande urgente** ;
+- une commande à changer : « Commandes », ouvrir la commande, puis **Corriger**, **Suspendre** ou **Annuler la commande**, même après son lancement. Une taille dont la coupe a commencé ne change plus ; une commande annulée ne se rouvre pas.
 
-**Ou le dire à l'assistant** (il faut la clé), avec les prénoms des ouvrières, tels qu'ils sont à l'écran : par exemple « Emna est partie, reporte ses lots ». Il montre ce qu'il a compris, les effets et le nouveau plan. Rien n'est enregistré avant **Tout valider**, et **Tout annuler** revient en arrière tant que le travail n'a pas avancé. Sous la conversation, un compteur montre les tokens, le contexte et les outils appelés ; il se masque dans « Paramètres ».
+**Ou le dire à l'assistant** (il faut la clé), avec les prénoms des ouvrières, tels qu'ils sont à l'écran : par exemple « Emna est partie, reporte ses lots ». Il montre ce qu'il a compris, les effets et le nouveau plan. Rien n'est enregistré avant **Tout valider**, et **Tout annuler** revient en arrière tant que le travail n'a pas avancé. Sous la conversation, un compteur montre les tokens, le coût estimé, le contexte et les outils appelés ; il se masque dans « Paramètres ».
 
 Pour noter ce qui ne va pas : l'écran, ce qui a été fait, ce qui était attendu. Pas de nom réel dans les notes.
 
@@ -145,13 +146,13 @@ Changer le mot de passe : refaire l'une ou l'autre. Mot de passe oublié : refai
 |---|---|
 | `docker` n'est pas reconnu, ou « Cannot connect to the Docker daemon » | Lancer Docker Desktop et attendre « Engine running ». |
 | « port is already allocated » ou « ports are not available » | Un autre programme utilise le port 8000 ou 8081 (par exemple un autre serveur de l'atelier lancé à la main) : le fermer, ou redémarrer le poste. Si c'est le port 5433 (la base), en choisir un autre dans `.env`, par exemple `ATELIER_DB_PORT=5434`, puis `docker compose up -d`. |
-| La clé est dans `.env` mais « aucune clé API » s'affiche | Vérifier que le fichier ne s'appelle pas `.env.txt` (voir l'étape 3 de l'installation), puis `docker compose up -d`. |
+| La clé est dans `.env`, mais l'assistant dit qu'il lui manque sa clé | Vérifier que le fichier ne s'appelle pas `.env.txt` (voir l'étape 3 de l'installation), puis `docker compose up -d`. |
 | « L'assistant n'est pas encore réglé sur ce poste : il lui manque sa clé. » | Docker n'a pas reçu la clé : démarrer avec `tools/docker/demarrer.ps1` (étape 2), puis « Réessayer l'assistant » dans le chat. Hors Docker, l'atelier lit seul la clé du compte Windows ; s'il affiche quand même ce message, il a été lancé avec la variable vide, exprès (essai sans agent). |
 | `env_file` ou `required` refusé au démarrage | Docker Compose trop ancien : mettre à jour Docker Desktop. |
-| Le stock de la boutique factice affiche 0 alors que l'ordre est « terminé » | Normal après un redémarrage : la boutique factice a tout oublié, l'envoi a bien eu lieu. Refaire un ordre pour revoir l'entrée en stock. |
+| Le stock de la boutique factice affiche 0 alors que la commande est « Terminée » | Normal après un redémarrage : la boutique factice a tout oublié, l'envoi a bien eu lieu. Refaire une commande pour revoir l'entrée en stock. |
 | L'atelier redémarre sans fin, et ses messages parlent de `password authentication failed` | `ATELIER_DB_PASSWORD` a changé après le premier démarrage : remettre l'ancienne valeur dans `.env`. |
 | La page ne s'ouvre pas juste après le démarrage | Attendre quelques secondes, une à deux minutes la première fois ; `docker compose ps` doit montrer l'atelier `healthy`. |
-| « L'agent est injoignable », « la clé API est refusée » ou « le crédit est épuisé » | Vérifier internet, la clé ou le solde du crédit API, puis « Réessayer l'assistant ». En attendant, les formulaires et **Planifier** marchent sans agent. |
+| « L'assistant est injoignable », « sa clé est refusée » ou « son crédit est épuisé » | Vérifier internet, la clé ou le solde du crédit API, puis « Réessayer l'assistant ». En attendant, les formulaires et **Planifier** marchent sans agent. |
 | « La boutique ne répond pas » | `docker compose ps` : la boutique doit être `running`. Sinon `docker compose up -d`. |
 | « Mot de passe à créer sur le poste de l'atelier » | La page est ouverte depuis un autre appareil ou une autre adresse : ouvrir http://localhost:8000 sur le poste de l'atelier. |
 | « Connexion refusée » à la connexion | Mot de passe faux (la réponse prend exprès 2 secondes). Mot de passe perdu : le redéfinir (§4 bis). |
@@ -168,6 +169,6 @@ L'eval demande la base de Docker (`docker compose up -d postgres`) : elle y cré
 
 `--a-blanc` vérifie les cas sans appeler le modèle. L'eval réelle consomme du crédit API ; elle lit la clé dans `ANTHROPIC_API_KEY`, pas dans `.env`, et peut se comparer à un rapport précédent :
 
-    python -m tools.eval --nom essai --comparer docs/eval/lot-agent.json
+    python -m tools.eval --nom essai --comparer docs/eval/machines.json
 
 Le rapport s'écrit dans `docs/eval/`. Verdicts et options : `tools/eval/README.md`.

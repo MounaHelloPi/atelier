@@ -1,6 +1,6 @@
 # ADR 0004 : Interface atelier Jinja et HTMX, tableau de bord Streamlit
 
-- **Statut :** Accepté
+- **Statut :** Remplacé par 0014
 - **Date :** 2026-11-23
 
 ## Contexte

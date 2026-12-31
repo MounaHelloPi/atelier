@@ -1,6 +1,6 @@
 # ADR 0049 : Une seule base, remplie avec des données de départ
 
-- **Statut :** Accepté
+- **Statut :** Accepté ; partiellement remplacé par 0052
 - **Date :** 2026-12-24
 - **Remplace :** ADR 0044 et ADR 0046
 - **Modifie :** ADR 0030 (la date simulée ne sert plus qu'au plan B)

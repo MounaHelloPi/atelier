@@ -42,12 +42,12 @@ Les prénoms sont fictifs, toujours les mêmes. Au pointage, chacune tape son co
 ### 1. L'accueil (1 minute)
 
 - **Écran :** Accueil.
-- **À voir :** « Vendredi 15 janvier », « Que fait-on aujourd'hui ? », « Ouvrières présentes : 5. » « À vous de décider » : des pièces à retoucher (commandes 2 et 3), une commande prête à démarrer (commande 8). À gauche, cinq entrées : Accueil, À faire, Planifier, Assistant, Plus.
+- **À voir :** « Vendredi 15 janvier », « Que fait-on aujourd'hui ? », « Ouvrières présentes : 5. » « À vous de décider » : des pièces à retoucher (commandes 2 et 3), une commande prête à démarrer (commande 8). À gauche, le menu mène à tous les écrans.
 - **À dire :** « Nous sommes vendredi matin, après une semaine de travail. L'accueil pose une question à la fois, et montre ce qui attend une décision de la propriétaire. »
 
 ### 2. Une arrivée au pointage (1 minute 30)
 
-- **Écran :** onglet **Pointage**, « Bonjour, qui êtes-vous ? ». Taper `C06` dans « Mon code », **Continuer**, puis **J'arrive**.
+- **Écran :** onglet **Pointage**, « Bonjour, votre code ? ». Taper `C06` dans « Mon code », **Continuer**, puis **J'arrive**.
 - **À voir :** « … arrivée enregistrée à 09:0x. », puis « Votre prochain lot », « Broderie · lot 4 » : son lot commencé hier. L'écran revient seul à la saisie du code après 30 secondes.
 - **À dire :** « La brodeuse arrive. Chaque ouvrière pointe elle-même avec son code ; en cas d'oubli, la propriétaire corrige en un clic dans « Ouvrières ». »
 - **Écran :** onglet **Accueil** (il se met à jour seul en 30 secondes ; sinon, recharger).
@@ -61,7 +61,7 @@ Les prénoms sont fictifs, toujours les mêmes. Au pointage, chacune tape son co
 - **À dire :** « Elle peut choisir une commande entière ou quelques lots, d'un clic ou en les glissant. Ici elle ne choisit rien : le plan prend tout. »
 - **Ne rien ajouter :** avec un choix, les chiffres de l'étape 5 ne sont plus les mêmes.
 - **Faire :** **Préparer le plan**.
-- **À voir :** « Ce plan vous convient ? », tout de suite. Une colonne par ouvrière : les six broderies chez Olfa, les finitions chez Emna et Yosra, les assemblages chez Hela et Sonia, la coupe chez Rim. Sous chaque nom, sa machine du jour. À gauche, « Sans ouvrière » : la coupe du hoodie, « Bloquée : Matière. »
+- **À voir :** « Ce plan vous convient ? », tout de suite. Une colonne par ouvrière : les six broderies chez Olfa, les finitions chez Emna et Yosra, les assemblages chez Hela et Sonia, la coupe chez Rim. Sous chaque nom, sa machine du jour et son temps prévu ; celui d'Olfa, 10 h, porte « Plus d'une journée ». À gauche, « Sans ouvrière » : la coupe du hoodie, « Bloquée : Matière. »
 - **À dire :** « Aucune intelligence artificielle ici : le code lit les règles écrites en français, construit le plan, puis le vérifie : absentes, compétences, ordre des opérations, cartes oubliées ou en double, lot en cours non déplacé. L'atelier tourne sans agent, sans clé et sans coût. »
 - **Facultatif, 20 secondes :** cliquer sur une finition d'Emna. En bas, « Donner à : » ne propose que celles qui savent la faire. **Annuler** referme sans rien changer.
 - **Faire :** **Valider ce plan**.
@@ -71,7 +71,7 @@ Les prénoms sont fictifs, toujours les mêmes. Au pointage, chacune tape son co
 ### 4. Le pointage et le grand écran (1 minute 30)
 
 - **Écran :** onglet **Pointage**. Le code se tape sur le pavé tactile ou au clavier : `C06`, **Continuer**.
-- **À voir :** « Votre prochain lot », « Broderie · lot 4 », « Veste brodée, 10 pièces », gros bouton **Je commence**. Cliquer **Je commence** : « C'est noté …, lot commencé à 09:0x. », puis retour à « Bonjour, qui êtes-vous ? ».
+- **À voir :** « Votre prochain lot », « Broderie · lot 4 », « Veste brodée, 10 pièces », gros bouton **Je commence**. Cliquer **Je commence** : « C'est noté …, lot commencé à 09:0x. », puis retour à « Bonjour, votre code ? ».
 - **À dire :** « Aucun numéro à taper : l'écran propose le bon lot. Le code n'apparaît ni dans l'adresse ni à l'écran suivant. »
 - **Faire :** taper `C02`, **Je commence**, puis de nouveau `C02` et **J'ai fini ce lot** : sa finition commencée hier est terminée. Les pièces servent à l'étape 7.
 - **Écran :** onglet **Grand écran**.
@@ -126,7 +126,7 @@ C'est le cœur de la démo.
 - **Écran :** menu, **Envois** (un « 1 » à côté : une commande à envoyer).
 - **À voir :** « Veste brodée, commande 3 », Bleu nuit, taille 50 : 8, **Envoyer 8 pièces**, puis « Déjà partis » avec l'historique de la semaine.
 - **Faire :** **Envoyer 8 pièces**, puis **Oui, envoyer 8 pièces**.
-- **À voir :** « Aucune pièce prête », et en tête de « Déjà partis » : Veste brodée, commande 3, 15/01/2027, 8 pièces.
+- **À voir :** « C'est envoyé : la boutique a reçu 8 pièces de Veste brodée, commande 3. », puis « Aucune pièce prête », et en tête de « Déjà partis » : Veste brodée, commande 3, 15/01/2027, 8 pièces.
 - **À dire :** « Les huit bonnes pièces entrent en stock à la boutique. Ici, c'est une boutique factice, sur ce poste : rien ne part vers la vraie. »
 
 ### 9. L'écran « À faire » (30 secondes)
@@ -156,7 +156,7 @@ Une seule version de l'atelier, celle de la démo (ADR 0052). Le dernier recours
 | Toutes | Un onglet de la propriétaire affiche la connexion au milieu de la démo | Session close (déconnexion, 15 minutes sans action de la propriétaire, ou 8 heures après la connexion) : se reconnecter, la page demandée revient ensuite. |
 | Toutes | Les données ne sont plus celles du début (répétition, fausse manœuvre) | Refaire la base (« Avant la démo », point 2). Compter une à deux minutes. |
 | 1, 2 | La page ne s'ouvre pas | Attendre quelques secondes ; `docker compose ps` doit montrer l'atelier `healthy`. Sinon `docs/installation.md` §5. |
-| 5 | Agent en panne : « L'assistant n'est pas encore réglé sur ce poste : il lui manque sa clé. » ou « L'assistant ne répond pas. » | L'assistant garde le message et propose les formulaires. Dire : « Si l'agent tombe, l'atelier continue : ce sont les mêmes fonctions. » Menu, **Ouvrières** : **Noter absente** sur la ligne d'Olfa. Accueil, **Nouvelle commande** : **Pantalon large**, 5 pièces de `PANT-LARGE-BLANC-46`, **Continuer**, « vendredi 22 janvier », cocher « C'est urgent », **Lancer la commande**. Puis **Choisir le travail du jour**, **Préparer le plan**, **Valider ce plan**. Une seule référence suffit ; les autres étapes se passent pareil, avec une carte de retouche d'un autre numéro. |
+| 5 | Agent en panne : « L'assistant n'est pas encore réglé sur ce poste : il lui manque sa clé. » ou « L'assistant ne répond pas. » | L'assistant garde le message et propose les formulaires. Dire : « Si l'agent tombe, l'atelier continue : ce sont les mêmes fonctions. » Menu, **Ouvrières** : **Noter absente** sur la ligne d'Olfa. Accueil, **Nouvelle commande** : **Pantalon large**, 5 pièces à côté de « Blanc, taille 46 », **Continuer**, « vendredi 22 janvier », cocher « C'est urgent », **Lancer la commande**. Puis **Choisir le travail du jour**, **Préparer le plan**, **Valider ce plan**. Une seule taille suffit ; les autres étapes se passent pareil, avec une carte de retouche d'un autre numéro. |
 | 5 | L'agent ne pose pas la question, ou en pose une autre | Lire « Ce que j'ai compris » à voix haute : le total affiché montre comment il a lu la phrase. Si c'est faux, **Ne pas le faire** et préciser dans l'assistant. |
 | 3 | « Aucun plan calculé : des règles de planification ne sont pas comprises. » | `regles.txt` a été modifié : l'écran nomme la ligne à corriger. En attendant, « Autres actions », **Faire le plan à la main**. |
 | 3 | Un choix de travail a été fait par erreur | « Planifier », **Retirer** chaque lot, puis **Préparer le plan**. |
@@ -177,7 +177,7 @@ Décisions de la propriétaire (`CLAUDE.md`) : aucune évaluation individuelle, 
 - Ne pas dire que l'agent décide, valide ou enregistre : il propose, la propriétaire décide, le code vérifie et calcule.
 - Ne pas dire que des pièces sont parties dans la vraie boutique, ni que les ouvrières pointent sur tablette : la démo tourne sur ce poste seul.
 - Ne pas dire que l'eval prouve que l'agent ne se trompe jamais.
-- Pas de nom de personne réelle à l'écran ni dans le chat : seulement les codes.
+- Pas de nom de personne réelle à l'écran ni dans l'assistant : seulement les prénoms fictifs des données de départ.
 
 **À dire à la place :** « On regarde ce qui bloque, pas qui. » « Le temps estimé est le même pour toutes, puis la médiane de l'atelier après cinq lots. » « L'agent propose, la propriétaire décide. »
 
@@ -188,6 +188,10 @@ Enregistrer l'écran pendant une répétition complète, en suivant ce déroulé
 ## Ce qui a été vérifié pour écrire ce document
 
 Le plan B sans connexion cité dans ces essais a été supprimé le 24 décembre 2026 (ADR 0052).
+
+Le 31 décembre 2026, dans un navigateur, hors Docker, connectée, sur PostgreSQL et les données de départ du jour, sans clé ni boutique factice : étapes 0 à 4 et 6 à 9, menu, libellés et nombres. **Pas vérifié :** l'étape 5 avec l'assistant, donc les nombres des étapes 6 à 9 après elle, et Docker.
+
+Le 25 décembre 2026, répétition complète dans Docker, connectée, avec le vrai assistant, réussie par la porteuse du projet. Les prénoms des ouvrières et quelques messages ont changé depuis.
 
 Le 24 décembre 2026, dans Docker sous Linux, connectée, sur PostgreSQL et les données de départ du jour : étapes 0 à 4, pièces abîmées (7) et envoi à la boutique factice (8), dans un navigateur ; plan B sans PostgreSQL ; nombres de l'étape 5 par un test, agent simulé. **Pas vérifié :** Windows, le vrai modèle, les dix étapes à la suite.
 
