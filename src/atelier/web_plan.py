@@ -150,12 +150,38 @@ def register(
     templates.env.globals["violation_key"] = lambda v: (
         f"plan.violation.{v['code'] if isinstance(v, dict) else v.code}"
     )
+    # Le même refus sur les écrans du plan, avec le nom du travail.
+    templates.env.globals["refusal_key"] = lambda v: f"plan.refusal.{v.code}"
     templates.env.globals["plan_error_key"] = lambda e: (
         f"chat.outage.{e}" if e in OUTAGES else f"plan.error.{e}"
     )
     # Refus d'un plan : un code inconnu, tapé dans le formulaire, reste montré tel quel.
     templates.env.filters["worker_name"] = lambda code, names: names.get(code, code)
     min_batches = settings.median_min_batches
+
+    def works_named(session: Session, refusal: list[Violation] | None) -> dict[int, str]:
+        """Le travail de chaque refus en toutes lettres : la propriétaire ne connaît pas les
+        numéros de carte."""
+        ids = {v.card_id for v in refusal or [] if v.card_id is not None}
+        named = {}
+        for card in session.query(Card).filter(Card.id.in_(ids)):
+            work = (
+                card.operation.name
+                if card.operation
+                else translate(settings.locale, "plan.cutting")
+            )
+            key = "plan.card.order" if card.batch_number is None else "plan.card.lot"
+            place = translate(
+                settings.locale,
+                key,
+                article=card.order.article.name,
+                order=card.order_id,
+                batch=card.batch_number,
+            )
+            named[card.id] = translate(
+                settings.locale, "plan.card.name", operation=work, article=place
+            )
+        return named
 
     def render(request: Request, name: str, ctx: dict[str, Any], status: int = 200) -> Response:
         return templates.TemplateResponse(request, name, ctx, status_code=status)
@@ -229,6 +255,7 @@ def register(
             "operation_names": {o.id: o.name for o in session.query(Operation)},
             "pending": pending,
             "refusal": refusal or [],
+            "refused_works": works_named(session, refusal),
             "change_refused": change_refused,
             "urgent_order": urgent_order,
             "urgent_planned": urgent_planned,
@@ -523,6 +550,7 @@ def register(
             "prefill": prefill,
             "worker_names": worker_names(session),
             "refusal": refusal or [],
+            "refused_works": works_named(session, refusal),
             "error": error,
         }
         return render(request, "plan_manual.html", ctx, 422 if (refusal or error) else 200)

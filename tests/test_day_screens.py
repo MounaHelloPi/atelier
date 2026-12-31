@@ -86,7 +86,7 @@ def says(page: str, key: str, **params: object) -> bool:
 
 def add_worker(client: TestClient, code: str = "C01", *more: tuple[str, object]) -> None:
     fields = [("code", code), ("first_name", f"Fictive{code}"), ("can_cut", "on"), *more]
-    assert go(client, "/ouvrieres", *fields) == "/ouvrieres"
+    assert go(client, "/ouvrieres", *fields).startswith("/ouvrieres?ajoutee=")
 
 
 def arrive(client: TestClient, code: str = "C01") -> None:
@@ -405,6 +405,15 @@ def test_a_huge_quantity_is_refused_on_the_pieces_screen(client: TestClient) -> 
     url = add_article(client)
     response = post(client, f"{url}/pieces", ("sku", "H-S"), ("quantity", 99999999999))
     assert response.status_code == 422 and says(response.text, "form.error.too_many", max=10_000)
+
+
+def test_an_added_worker_is_confirmed_and_a_taken_code_is_named(client: TestClient) -> None:
+    fields = [("code", "C01"), ("first_name", "Amel"), ("can_cut", "on")]
+    page = client.get(go(client, "/ouvrieres", *fields)).text
+    assert says(page, "workers.added", name="Amel", code="C01")
+    taken = post(client, "/ouvrieres", ("code", "c01"), ("first_name", "Sonia"))
+    assert taken.status_code == 422 and says(taken.text, "workers.error.code_taken")
+    assert 'value="Sonia"' in taken.text
 
 
 # Avancement ----------------------------------------------------------------------------

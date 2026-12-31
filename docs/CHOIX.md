@@ -879,11 +879,19 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Au plus 10 000 pièces par taille, la limite de la coupe : au-delà, la commande n'aurait pas pu être coupée. Avant : un nombre énorme ouvrait une page technique.
 - Pas changé : une commande préparée par l'assistant n'a ni ce maximum ni cette case ; la propriétaire voit le nombre sur la proposition avant de valider.
 
+## 100. Messages des formulaires (26 décembre 2026, suite du test UX, **décidé par Claude**)
+- Un envoi reçu par la boutique, des pièces abîmées notées et une ouvrière ajoutée se confirment en haut de l'écran. Rien n'est confirmé tant que la boutique n'a pas répondu.
+- Un code déjà pris est nommé comme tel. Avant : le même message que pour un code mal écrit.
+- Des lots au mauvais total disent combien de pièces manquent ou sont en trop, dès l'aperçu.
+- Un plan refusé nomme le travail (« Coupe, Pantalon droit, commande 8 »), plus un numéro de carte.
+- L'assistant garde ses phrases à lui (`plan.violation.*`, `cut.error.batch_sizes`) : les changer demanderait une eval réelle.
+- Pas changé : la page d'une commande ne confirme pas encore un envoi fait depuis elle.
+
 ## 101. Corriger, suspendre ou annuler une commande (26 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0067)
 - « Mettre en attente » existait déjà, lot par lot et avec une cause ; l'opération suivante d'un lot n'était pas retenue. « Suspendre » vise toute la commande, en un clic, sans cause à donner.
 - Une taille se corrige tant que sa coupe n'a pas commencé. Ensuite, des pièces en plus sont une nouvelle commande, et des pièces en trop se gardent à l'envoi, comme avant.
 - Retirer une taille garde sa carte de coupe, à zéro pièce : d'anciens plans la citent.
-- La case « Oui, cette commande fait bien… » (point précédent) revient si une correction change le total et atteint 500 pièces.
+- La case « Oui, cette commande fait bien… » (point 99) revient si une correction change le total et atteint 500 pièces.
 - Un envoi en attente se règle avant d'annuler, sinon des pièces seraient à la fois envoyées et gardées.
 - Choisi par la porteuse du projet : une annulation arrête aussi les lots commencés. L'annulation montre ses effets avant de confirmer. Elle ne se défait pas : l'atelier a pu avancer entre-temps.
 - Pas fait : corriger, suspendre ou annuler en le disant à l'assistant. Cela change ses consignes et demande une eval réelle.

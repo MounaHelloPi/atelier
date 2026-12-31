@@ -111,5 +111,6 @@ def test_damaged_pieces_are_counted_from_the_shipments_list(screen: Screen) -> N
     assert refused.status_code == 422 and has(refused.text, "quality.error.too_many")
     assert 'class="defects" open' in refused.text and 'value="9"' in refused.text
     noted = screen.client.post(url, content=body.replace("=9", "=1"), headers=FORM)
-    assert noted.headers["location"] == "/envois"
-    assert has(screen.client.get("/envois").text, "shipment.send", quantity=10)
+    assert noted.headers["location"] == f"/envois?abimees={screen.order_id}"
+    page = screen.client.get(noted.headers["location"]).text
+    assert has(page, "shipment.send", quantity=10) and "1 à retoucher, 1 à jeter" in page

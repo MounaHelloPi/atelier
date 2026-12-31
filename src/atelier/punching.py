@@ -85,6 +85,10 @@ def normalize_code(code: str) -> str:
     return code.strip().upper()
 
 
+class CodeTakenError(ValueError):
+    """Ce code sert déjà à une autre ouvrière."""
+
+
 class SameNameError(ValueError):
     """Une ouvrière porte déjà ce prénom : les écrans et l'assistant ne la distingueraient pas."""
 
@@ -94,7 +98,7 @@ def create_worker(session: Session, code: str, first_name: str, *, actor: str) -
     if not CODE_PATTERN.match(code) or not first_name:
         raise ValueError("invalid worker")
     if session.query(Worker).filter_by(code=code).first() is not None:
-        raise ValueError("duplicate worker code")
+        raise CodeTakenError(code)
     if fold_name(first_name) in {fold_name(n) for (n,) in session.query(Worker.first_name)}:
         raise SameNameError(first_name)
     worker = Worker(code=code, first_name=first_name)

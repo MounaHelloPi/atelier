@@ -7,6 +7,8 @@
 <div class="stack">
 <div class="page-head"><div><h1>{{ t("shipment.title") }}</h1><p class="soft">{{ t("shipment.help") }}</p></div></div>
 {% include "_error.html" %}
+{% if arrived %}<p role="status" class="all-good">{{ t("shipment.arrived", quantity=arrived.sent_lines|sum(attribute="quantity"), order=t("order.name", article=arrived.order.article.name, order=arrived.order_id)) }}</p>{% endif %}
+{% if noted %}<p role="status" class="all-good">{{ t("quality.noted", order=t("order.name", article=noted.order.article.name, order=noted.order.id), rework=noted.rework, scrap=noted.scrap) }}</p>{% endif %}
 {% if pending %}
 <section aria-labelledby="ship-pending">
   <h2 id="ship-pending">{{ t("shipment.pending_title") }}</h2>
