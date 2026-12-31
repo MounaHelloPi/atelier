@@ -14,7 +14,7 @@ L'atelier suit le travail d'un atelier de 12 personnes au plus, de l'ordre de fa
 - **Tout se fait par formulaire**, sans agent : commande, travail du jour choisi par tickets, présence, machine en panne, matière manquante.
 - **Un seul agent**, l'assistant, traduit le texte libre en appels aux mêmes fonctions que les formulaires. Il montre ce qu'il a compris, les effets et le nouveau plan ; rien n'est enregistré avant la validation, et tout s'annule tant que le travail n'a pas avancé.
 - **La propriétaire valide** chaque plan et chaque mise à jour. Si elle refuse un plan, elle dit ce qui ne va pas : le code en refait un qui en tient compte, ou explique pourquoi il ne change pas.
-- **Les ouvrières pointent** avec un code, sans nom.
+- **Les ouvrières pointent** avec un code. Partout ailleurs, on les désigne par leur prénom.
 
 ## Les écrans
 
@@ -61,7 +61,7 @@ flowchart LR
 | Principe | Ce que cela veut dire |
 |---|---|
 | L'agent propose | La propriétaire décide. L'agent n'écrit jamais en base : il appelle des fonctions du backend à droits limités. |
-| Codes sans noms | L'agent ne reçoit que des codes d'ouvrières, jamais de nom. |
+| Prénoms, pas de codes | L'assistant désigne les ouvrières par leur prénom, comme les écrans ; le code ne sert qu'à pointer (ADR 0062). |
 | Tout est tracé | Chaque décision de l'agent est tracée et rejouable. Le journal est en ajout seul. |
 | Pas d'évaluation individuelle | Ni rendement, ni retard, ni classement par ouvrière. On montre les blocages et leur cause. |
 | Calculs en code | Totaux, durées, médianes et blocages sont calculés par le code, pas par le modèle. |
@@ -162,6 +162,7 @@ docs/archive/       documents remplacés
 
 - [SPEC.md](SPEC.md) : périmètre, rôles, parcours.
 - [docs/FEUILLE-DE-ROUTE.md](docs/FEUILLE-DE-ROUTE.md) : priorités avant et après la démo.
+- [docs/guide-du-code.md](docs/guide-du-code.md) : comprendre le code quand on débute en Python.
 - [docs/](docs/) : installation, démo, planification, glossaire.
 - [docs/adr/](docs/adr/README.md) : décisions d'architecture.
 - [CLAUDE.md](CLAUDE.md) : règles de travail avec Claude Code.

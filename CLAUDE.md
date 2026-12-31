@@ -109,7 +109,7 @@ Propriétaire (saisit, valide, contrôle, règle) et ouvrières (pointent par co
 - Les règles se modifient dans le dépôt, pas à l'écran ; toute modification passe le script d'eval avant fusion. Chaque décision de l'agent est tracée et rejouable.
 
 ## Données et secrets
-- Uniquement des données fictives (`Faker`, graine fixe). Aucune donnée personnelle réelle.
+- Uniquement des données fictives (prénoms fictifs dans `starting_data.py`, graine fixe). Aucune donnée personnelle réelle.
 - Secrets (clé API Anthropic, clés de la boutique) en variables d'environnement, jamais lus, affichés ni commités. Modèle : `.env.example`.
 - Les tests automatisés n'appellent jamais le vrai modèle.
 - Ni nom de personne ni budget dans le dépôt.

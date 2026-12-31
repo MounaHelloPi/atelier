@@ -171,3 +171,29 @@ def test_migration_0014_upgrades_existing_0013_database(tmp_path: Path) -> None:
         head = ScriptDirectory.from_config(cfg).get_current_head()
         assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == head
     engine.dispose()
+
+
+def test_migration_0023_renames_only_the_starting_workers(tmp_path: Path) -> None:
+    """Un prénom changé ou ajouté par la propriétaire reste ; jamais deux fois le même."""
+    url = _upgrade(tmp_path)
+    cfg = Config(str(ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(ROOT / "migrations"))
+    cfg.set_main_option("sqlalchemy.url", url)
+    cfg.attributes["ignore_env"] = True
+    command.downgrade(cfg, "0022")
+    engine = create_engine(url)
+    before = {"C01": "Henriette", "C02": "Salma", "C06": "Véronique", "C07": "olfa"}
+    with engine.begin() as conn:
+        for code, name in before.items():
+            conn.execute(
+                text(
+                    "INSERT INTO worker (code, first_name, active, can_cut) "
+                    "VALUES (:code, :name, true, false)"
+                ),
+                {"code": code, "name": name},
+            )
+    command.upgrade(cfg, "head")
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT code, first_name FROM worker")).all()
+    engine.dispose()
+    assert {code: name for code, name in rows} == {**before, "C01": "Hela"}
