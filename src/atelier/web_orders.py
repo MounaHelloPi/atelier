@@ -20,9 +20,12 @@ from sqlalchemy.orm import Session
 from atelier.clock import to_local, utc_now, workshop_day
 from atelier.cutting import MAX_CUT
 from atelier.day import (
+    KnownNameError,
     article_named,
     ensure_operation,
     operation_named,
+    rename_article,
+    rename_operation,
     split_names,
     unknown_work,
 )
@@ -192,6 +195,26 @@ def new_operations(session: Session, text: str) -> None:
         ensure_operation(session, name, actor=OWNER)
 
 
+def renamed_operation(session: Session, operation: Operation, name: str) -> None:
+    if len(split_names(name)) > 1:
+        raise FormError("operations.error.one_name")
+    try:
+        rename_operation(session, operation, name, actor=OWNER)
+    except KnownNameError as exc:
+        raise FormError("form.error.operation_known", name=exc.name) from exc
+    except ValueError as exc:
+        raise FormError("form.error.operation") from exc
+
+
+def renamed_article(session: Session, article: Article, name: str) -> None:
+    try:
+        rename_article(session, article, name, actor=OWNER)
+    except KnownNameError as exc:
+        raise FormError("form.error.article_known", name=exc.name) from exc
+    except ValueError as exc:
+        raise FormError("form.error.article_name") from exc
+
+
 def choice_of(form: dict[str, list[str]]) -> ShipmentChoice | None:
     raw = _one(form, "choix")
     return ShipmentChoice(raw) if raw in ShipmentChoice.__members__.values() else None
@@ -311,9 +334,11 @@ def register(
         session: Session,
         error: FormError | None = None,
         typed: str = "",
+        opened: int | None = None,
     ) -> Response:
+        """`opened` : opération dont le nouveau nom, `typed`, vient d'être refusé."""
         ops = session.query(Operation).order_by(Operation.name).all()
-        ctx = {"operations": ops, "error": error, "typed": typed}
+        ctx = {"operations": ops, "error": error, "typed": typed, "opened": opened}
         return render(request, "operations.html", ctx, 422 if error else 200)
 
     @app.get("/operations", response_class=HTMLResponse)
@@ -335,6 +360,18 @@ def register(
                 session.rollback()
                 error = FormError("form.error.operation_known", name=_one(form, "name"))
                 return operations_page(request, session, error, _one(form, "name"))
+        return see_other("/operations")
+
+    @app.post("/operations/{operation_id}/nom")
+    async def post_operation_name(request: Request, operation_id: int) -> Response:
+        name = _one(await _form(request), "name")
+        with db() as session:
+            try:
+                renamed_operation(session, _get(session, Operation, operation_id), name)
+                session.commit()
+            except FormError as err:
+                session.rollback()
+                return operations_page(request, session, err, name, operation_id)
         return see_other("/operations")
 
     def chosen_work(session: Session) -> Callable[[str], int]:
@@ -388,6 +425,7 @@ def register(
         sheet = get_tech_sheet(session, article)
         ctx = {
             "article": article,
+            "name": _one(typed, "name") if typed and "name" in typed else article.name,
             "instructions": sheet.instructions if sheet else "",
             "steps": list(sheet.steps) if sheet else [],
             "typed_steps": _shown_steps(sheet.steps) if sheet else [],
@@ -409,8 +447,9 @@ def register(
             article = _get(session, Article, article_id)
             before = get_tech_sheet(session, article)
             first = before is None or not before.steps
-
             try:
+                if "name" in form:
+                    renamed_article(session, article, _one(form, "name"))
                 save_tech_sheet(
                     session,
                     article,

@@ -10,6 +10,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
+from atelier.events import record_event
 from atelier.models import (
     CLOSED_ORDERS,
     Article,
@@ -28,6 +29,7 @@ from atelier.planning.verifier import verify
 # Raisons de refaire le plan suivi. L'ordre choisi par une ouvrière au pointage n'en est pas une.
 _OUTDATED = {"absent", "skill", "machine", "blocked", "forgotten"}
 _CODE_LENGTH = 8
+MAX_NAME = 200  # d'un article ou d'une opération
 
 
 @dataclass(frozen=True)
@@ -103,12 +105,64 @@ def same_name(one: str, other: str) -> bool:
     return _plain(one) == _plain(other)
 
 
-def operation_named(session: Session, name: str) -> Operation | None:
-    return next((op for op in session.query(Operation) if same_name(op.name, name)), None)
+def operation_named(
+    session: Session, name: str, *, but: Operation | None = None
+) -> Operation | None:
+    return next(
+        (op for op in session.query(Operation) if op is not but and same_name(op.name, name)), None
+    )
 
 
-def article_named(session: Session, name: str) -> Article | None:
-    return next((a for a in session.query(Article) if same_name(a.name, name)), None)
+def article_named(session: Session, name: str, *, but: Article | None = None) -> Article | None:
+    return next(
+        (a for a in session.query(Article) if a is not but and same_name(a.name, name)), None
+    )
+
+
+def rename_article(session: Session, article: Article, name: str, *, actor: str) -> None:
+    """Les références déjà faites ne changent pas : la boutique les connaît. `KnownNameError` : un
+    autre article s'appelle ainsi."""
+    _rename(session, article, name, article_named(session, name, but=article), actor=actor)
+
+
+def rename_operation(session: Session, operation: Operation, name: str, *, actor: str) -> None:
+    """Le code interne ne change pas. `KnownNameError` : une autre opération s'appelle ainsi."""
+    _rename(session, operation, name, operation_named(session, name, but=operation), actor=actor)
+
+
+class KnownNameError(ValueError):
+    """`name` : ce nom, tel qu'il est déjà écrit dans la liste."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__(name)
+        self.name = name
+
+
+def _rename(
+    session: Session,
+    named: Article | Operation,
+    name: str,
+    known: Article | Operation | None,
+    *,
+    actor: str,
+) -> None:
+    if name.strip() == named.name:
+        return  # même un nom en double d'avant le contrôle
+    name = " ".join(name.split())
+    if not name or len(name) > MAX_NAME:
+        raise ValueError("invalid name")
+    if known is not None:
+        raise KnownNameError(known.name)
+    before, named.name = named.name, name
+    session.flush()
+    record_event(
+        session,
+        kind=f"{named.__tablename__}.renamed",
+        entity=named.__tablename__,
+        entity_id=named.id,
+        actor=actor,
+        payload={"before": before, "after": name},
+    )
 
 
 def split_names(text: str) -> list[str]:

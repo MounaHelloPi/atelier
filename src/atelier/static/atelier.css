@@ -201,6 +201,8 @@ a.row:hover { background: var(--muted); }
 .people .fallback form, .owner form.new-worker { display: grid; justify-items: start; gap: 0.875rem; margin: 0 0 0.5rem; }
 .owner form.new-worker { padding: 1.125rem; }
 .people .fallback form > *, .new-worker > * { margin: 0; }
+.people.no-initial .fallback { padding-left: 1.125rem; }
+.people .worker-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0.5rem 0; }
 .review { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
 .review p { flex: 1 1 14rem; margin: 0; }
 .owner .review form, .owner .review button { margin: 0; }

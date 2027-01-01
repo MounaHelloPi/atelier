@@ -45,6 +45,7 @@ from atelier.names import fold_name
 from atelier.states import transition_card
 
 CODE_PATTERN = re.compile(r"^[A-Z0-9]{2,16}$")
+MAX_FIRST_NAME = 100
 _DAY_KINDS = frozenset({PunchKind.ARRIVAL, PunchKind.DEPARTURE, PunchKind.EXIT, PunchKind.RETURN})
 # Intervalles travaillés sur un lot : ouverts par un début de lot ou un retour qui le reprend,
 # fermés par une fin de lot, un arrêt (panne de sa machine), ou par un départ ou une sortie qui le
@@ -90,18 +91,29 @@ class CodeTakenError(ValueError):
 
 
 class SameNameError(ValueError):
-    """Une ouvrière porte déjà ce prénom : les écrans et l'assistant ne la distingueraient pas."""
+    """Une ouvrière de l'équipe porte déjà ce prénom : ni les écrans ni l'assistant ne les
+    distingueraient."""
+
+
+def checked_first_name(session: Session, first_name: str, *, but: Worker | None = None) -> str:
+    """Le prénom sans espaces en trop. Celui d'une ouvrière retirée est libre (ADR 0068) ;
+    `but` : celle qu'on corrige."""
+    first_name = " ".join(first_name.split())
+    if not first_name or len(first_name) > MAX_FIRST_NAME:
+        raise ValueError("invalid first name")
+    others = session.query(Worker).filter_by(active=True)
+    if any(w is not but and fold_name(w.first_name) == fold_name(first_name) for w in others):
+        raise SameNameError(first_name)
+    return first_name
 
 
 def create_worker(session: Session, code: str, first_name: str, *, actor: str) -> Worker:
-    code, first_name = normalize_code(code), first_name.strip()
-    if not CODE_PATTERN.match(code) or not first_name:
+    code = normalize_code(code)
+    if not CODE_PATTERN.match(code):
         raise ValueError("invalid worker")
     if session.query(Worker).filter_by(code=code).first() is not None:
         raise CodeTakenError(code)
-    if fold_name(first_name) in {fold_name(n) for (n,) in session.query(Worker.first_name)}:
-        raise SameNameError(first_name)
-    worker = Worker(code=code, first_name=first_name)
+    worker = Worker(code=code, first_name=checked_first_name(session, first_name))
     session.add(worker)
     session.flush()
     # Le journal ne garde que le code, jamais le prénom.

@@ -4,9 +4,16 @@
 <div class="page-head"><div><h1>{{ t("operations.title") }}</h1><p class="soft">{{ t("operations.help") }}</p></div></div>
 {% include "_error.html" %}
 <form method="post" action="/operations">
-  <label>{{ t("operations.name") }} <input name="name" required maxlength="200" value="{{ typed }}"></label>
+  <label>{{ t("operations.name") }} <input name="name" required maxlength="200" value="{{ "" if opened else typed }}"></label>
   <button type="submit">{{ t("operations.add") }}</button>
 </form>
-{% if operations %}<ul class="rows">{% for op in operations %}<li class="row line">{{ op.name }}</li>{% endfor %}</ul>{% endif %}
+{% if operations %}<ul class="rows people no-initial">{% for op in operations %}<li class="row"><div class="line"><b class="grow">{{ op.name }}</b></div>
+  <details class="fallback"{% if opened == op.id %} open{% endif %}>
+    <summary aria-label="{{ t("operations.rename_of", name=op.name) }}">{{ t("operations.rename") }}</summary>
+    <form method="post" action="/operations/{{ op.id }}/nom">
+      <label>{{ t("operations.new_name") }} <input name="name" required maxlength="200" value="{{ typed if opened == op.id else op.name }}"></label>
+      <button type="submit">{{ t("skills.save") }}</button>
+    </form>
+  </details></li>{% endfor %}</ul>{% endif %}
 </div>
 {% endblock %}

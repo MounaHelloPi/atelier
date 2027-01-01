@@ -8,6 +8,7 @@
 {% include "_error.html" %}
 <form method="post" action="/articles/{{ article.id }}/fiche" class="ask-form">
   <input type="hidden" name="instructions" value="{{ instructions }}">
+  <label>{{ t("articles.name") }} <input name="name" required maxlength="200" value="{{ name }}"></label>
   {% include "_works.html" %}
   <div class="foot"><button type="submit" class="big">{{ t("works.save") }}</button></div>
 </form>
@@ -15,6 +16,7 @@
 <div class="line sheet-head">{{ garment(garment_of(article.name)) }}<div class="grow"><h1>{{ article.name }}</h1><p class="soft">{{ t("sheet.total", minutes=steps|sum(attribute="estimated_seconds_per_piece")|minutes) }}</p></div></div>
 {% include "_error.html" %}
 <form method="post" action="/articles/{{ article.id }}/fiche" class="ask-form">
+  <label>{{ t("articles.name") }} <input name="name" required maxlength="200" value="{{ name }}"></label>
   <div><h2>{{ t("sheet.steps") }}</h2><p class="soft">{{ t("sheet.help") }}</p></div>
   {% include "_steps.html" %}
   <label>{{ t("sheet.instructions") }} <textarea name="instructions" rows="3">{{ instructions }}</textarea></label>

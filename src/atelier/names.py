@@ -1,7 +1,8 @@
 """Prénoms des ouvrières, pour les écrans et l'assistant (ADR 0062). Le code reste l'identifiant
 interne, et ce que l'ouvrière tape pour pointer.
 
-Deux ouvrières au même prénom ne se créent plus ; s'il y en a déjà, leur code les distingue."""
+Deux ouvrières de l'équipe au même prénom ne se créent plus ; s'il y en a déjà, leur code les
+distingue. Une ouvrière retirée laisse son prénom à celle qui arrive (ADR 0068)."""
 
 import re
 import unicodedata
@@ -20,12 +21,16 @@ def fold_name(text: str) -> str:
 
 
 def worker_names(session: Session) -> dict[str, str]:
-    """Code -> prénom de chaque ouvrière ; « Prénom (code) » si deux portent le même."""
-    first_names = {w.code: w.first_name for w in session.query(Worker).order_by(Worker.code)}
-    shared = Counter(fold_name(name) for name in first_names.values())
+    """Code -> prénom de chaque ouvrière, retirées comprises : d'anciens plans les citent.
+    « Prénom (code) » si deux portent le même ; celle de l'équipe garde son prénom seul."""
+    workers = session.query(Worker).order_by(Worker.code).all()
+    everyone = Counter(fold_name(w.first_name) for w in workers)
+    team = Counter(fold_name(w.first_name) for w in workers if w.active)
     return {
-        code: f"{name} ({code})" if shared[fold_name(name)] > 1 else name
-        for code, name in first_names.items()
+        w.code: f"{w.first_name} ({w.code})"
+        if (team if w.active else everyone)[fold_name(w.first_name)] > 1
+        else w.first_name
+        for w in workers
     }
 
 

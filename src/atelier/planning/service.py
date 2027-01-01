@@ -896,6 +896,56 @@ def release_cards(
     return sorted(gone)
 
 
+def release_worker(
+    session: Session, worker: Worker, *, at: datetime, min_batches: int, actor: str, locale: str
+) -> None:
+    """Ouvrière retirée (ADR 0068) : ses cartes pas finies et la suite de leurs lots n'ont plus
+    d'ouvrière, dans le plan suivi et dans le plan à valider. Comme pour une panne, le plan suivi
+    est remplacé par un autre, qui n'est pas vérifié : ses cartes attendent d'être redonnées."""
+    snapshot = build_snapshot(session, at, min_batches=min_batches)
+    board = Board(snapshot, PlanProposal(assignments=[]))
+
+    def hers(plan: Plan) -> set[int]:
+        mine = (a.card_id for a in plan.assignments if a.worker_id == worker.id)
+        return {card_id for card_id in mine if card_id in board.cards}
+
+    def concerns(plan: Plan | None) -> bool:
+        return plan is not None and (
+            bool(hers(plan)) or any(use.worker_id == worker.id for use in plan.machines)
+        )
+
+    pending, followed = pending_plan(session), current_plan(session)
+    if pending is not None and concerns(pending):
+        proposal = Board(snapshot, plan_as_proposal(pending)).proposal(locale)
+        if violations := verify(snapshot, proposal):
+            invalidate_plan(session, pending, violations, actor=actor)
+        else:
+            _rewrite(session, pending, proposal)
+    if followed is None or not concerns(followed):
+        return
+    running = {w.current_card_id for w in snapshot.workers}
+    left = hers(followed)
+    given = {a.card_id for a in followed.assignments}
+    after = {later for card_id in left for later in board.later(board.cards[card_id])}
+    gone = left | ((after & given) - running)
+    _replace_followed(
+        session,
+        followed,
+        gone,
+        unassigned=[
+            UnassignedCard(
+                card_id=card_id,
+                reason=translate(locale, f"plan.reason.{'left' if card_id in left else 'waiting'}"),
+            )
+            for card_id in sorted(gone)
+        ],
+        machines=[use for use in followed.machines if use.worker_id != worker.id],
+        kind="plan.released",
+        trace={"worker": worker.code},
+        actor=actor,
+    )
+
+
 def withdraw_cards(
     session: Session,
     card_ids: set[int],

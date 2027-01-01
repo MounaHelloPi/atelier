@@ -60,6 +60,7 @@ Construit par le code (ADR 0038), sans agent ni clé API :
 - Imprévus en texte libre : dits à l'assistant, qui propose un lot de changements avec son plan (ADR 0039 et 0045). Rappel à l'écran de ne pas écrire de nom.
 - Sortie en cours de journée : code à la sortie et au retour ; durée seule, jamais le motif ; temps déduit du lot en cours. Le lot peut être repris par une autre. Un nouveau plan est proposé après 30 minutes sans retour (réglable) ; bouton « replanifier » disponible avant.
 - La propriétaire corrige les pointages (tracé, motif).
+- La propriétaire corrige le prénom d'une ouvrière, la retire de l'équipe ou la reprend ; retirée, son travail est à redonner et ses pointages sont gardés (ADR 0068).
 - Consigne fausse : bouton « pause » sur l'opération, correction tracée, replanification. Hors démo : après la démo (ADR 0024).
 
 ### Défauts, retouche et stock

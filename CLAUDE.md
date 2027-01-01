@@ -53,6 +53,7 @@ Données fictives. Étape en cours : **7, planification autonome** (`docs/planif
 - **Atelier d'essai sur internet (25 décembre 2026, ADR 0057)** : données fictives seulement, pour essayer sans être devant le poste (`docs/hebergement.md`). La démo reste sur le poste.
 - **Pas d'écran Soucis (24 décembre 2026, ADR 0045)** : un souci se note par le formulaire de l'écran concerné (« Machines », « Ouvrières », « À faire ») ou se dit à l'assistant.
 - **Corriger, suspendre ou annuler une commande (26 décembre 2026, ADR 0067)** : par formulaire, même lancée. Annulée, tout s'arrête tout de suite, lots commencés compris ; les pièces finies pas encore envoyées restent à l'atelier.
+- **Corriger ou retirer une ouvrière, renommer un article ou une opération (1er janvier 2027, ADR 0068)** : par formulaire. Une ouvrière retirée n'est pas effacée : son travail est à redonner, et elle peut revenir.
 
 ## Règles de travail
 1. Une seule étape à la fois. Une idée hors étape va dans `docs/planification.md` (section « Idées »), pas dans le code.

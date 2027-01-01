@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from atelier.day import ensure_operation, same_name, split_names
 from atelier.i18n import translate
-from atelier.models import Operation
+from atelier.models import Event, Operation
 from atelier.orders import StepInput
 from atelier.web_forms import FormError, rows, seconds_from_minutes
 
@@ -26,12 +26,20 @@ class Work:
 
 
 def work_choices(session: Session, locale: str) -> list[Work]:
-    """Travaux courants d'abord, dans l'ordre de fabrication, puis les autres de l'atelier."""
+    """Travaux courants d'abord, dans l'ordre de fabrication, puis les autres de l'atelier. Un
+    travail courant que la propriétaire a renommé n'est pas proposé une seconde fois."""
     known = session.query(Operation).order_by(Operation.id).all()
+    renamed = {
+        event.payload["before"]: event.entity_id
+        for event in session.query(Event).filter_by(kind="operation.renamed").order_by(Event.id)
+    }
     choices, listed = [], set()
     for key in USUAL:
         name = translate(locale, key)
         found = next((op for op in known if same_name(op.name, name)), None)
+        if found is None:
+            old = {pk for before, pk in renamed.items() if same_name(before, name)}
+            found = next((op for op in known if op.id in old), None)
         choices.append(Work(str(found.id), found.name) if found else Work(key, name))
         if found:
             listed.add(found.id)

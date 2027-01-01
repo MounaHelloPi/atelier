@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="ask">
+<a class="text-link" href="/ouvrieres">{{ t("ask.back") }}</a>
+<h1>{{ t("retire.title", name=worker.first_name) }}</h1>
+{% include "_error.html" %}
+{% if effects.only_she_cuts %}<p class="alert">{{ t("retire.only_she_cuts") }}</p>{% endif %}
+{% if effects.only_she_knows %}<p class="alert">{{ t("retire.only_she_knows", works=effects.only_she_knows|join(", ")) }}</p>{% endif %}
+<ul>
+  <li>{{ t("retire.code") }}</li>
+  {% if effects.present %}<li>{{ t("retire.present") }}</li>{% endif %}
+  {% if effects.running %}<li>{{ t("retire.running") }}</li>{% endif %}
+  {% if effects.planned %}<li>{{ t("retire.planned", count=effects.planned) }}</li>{% endif %}
+  <li>{{ t("retire.kept") }}</li>
+  <li>{{ t("retire.back") }}</li>
+</ul>
+<form method="post" action="/ouvrieres/{{ worker.id }}/retirer">
+  <div class="foot"><a class="action quiet" href="/ouvrieres">{{ t("retire.keep") }}</a><button type="submit" class="big">{{ t("retire.confirm") }}</button></div>
+</form>
+</div>
+{% endblock %}

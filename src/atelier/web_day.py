@@ -34,12 +34,14 @@ from atelier.picks import put_urgent_first
 from atelier.planning.service import set_skills
 from atelier.punching import (
     CodeTakenError,
+    PunchRefusedError,
     SameNameError,
     create_worker,
     exit_in_progress,
     is_present,
 )
 from atelier.shop import ShopGateway, ShopUnavailableError
+from atelier.team import rename_worker, restore_worker, retire_effects, retire_worker
 from atelier.variants import (
     article_prefixes,
     piece_name,
@@ -167,7 +169,10 @@ def register(
         typed: Form | None = None,
         opened: int | None = None,
         added: int | None = None,
+        retired: int | None = None,
+        edited: Form | None = None,
     ) -> Response:
+        """`edited` : saisie refusée pour l'ouvrière `opened`, remise dans ses cases."""
         now = clock()
         workers = session.query(Worker).filter_by(active=True).order_by(Worker.first_name).all()
         skills: dict[int, set[int]] = {}
@@ -190,10 +195,22 @@ def register(
             "code": suggested_code(session),
             "typed": typed or {},
             "error": error,
-            "opened": opened,  # ouvrière dont le savoir-faire est déplié
+            "opened": opened,  # ouvrière dont la fiche est dépliée
+            "edited": edited or {},
+            "gone": session.query(Worker)
+            .filter_by(active=False)
+            .order_by(Worker.first_name, Worker.id)
+            .all(),
+            "just_retired": session.get(Worker, retired) if retired is not None else None,
             "added": session.get(Worker, added) if added is not None else None,
         }
         return render(request, "team.html", ctx)
+
+    def in_team(session: Session, worker_id: int) -> Worker:
+        worker = get(session, Worker, worker_id)
+        if not worker.active:
+            raise HTTPException(404)
+        return worker
 
     def save_skills(session: Session, worker: Worker, form: Form) -> None:
         known = {
@@ -206,12 +223,16 @@ def register(
 
     @app.get(WORKERS, response_class=HTMLResponse)
     def show_team(
-        request: Request, ouverte: int | None = None, ajoutee: int | None = None
+        request: Request,
+        ouverte: int | None = None,
+        ajoutee: int | None = None,
+        retiree: int | None = None,
     ) -> Response:
         """`ouverte` : ouvrière dont le savoir-faire est montré, depuis une carte de l'assistant ;
-        `ajoutee` : celle qui vient d'être ajoutée."""
+        `ajoutee` : celle qui vient d'arriver ou de revenir ; `retiree` : celle qui vient de
+        partir."""
         with factory() as session:
-            return team_page(request, session, opened=ouverte, added=ajoutee)
+            return team_page(request, session, opened=ouverte, added=ajoutee, retired=retiree)
 
     @app.post(WORKERS)
     async def post_worker(request: Request) -> Response:
@@ -239,14 +260,69 @@ def register(
     async def post_worker_skills(request: Request, worker_id: int) -> Response:
         form = await read_form(request)
         with factory() as session:
-            worker = get(session, Worker, worker_id)
+            worker = in_team(session, worker_id)
+            error = "skills.error"
             try:
+                if "first_name" in form:
+                    error = "workers.error.first_name"
+                    rename_worker(session, worker, field(form, "first_name"), actor=OWNER)
+                    error = "skills.error"
                 save_skills(session, worker, form)
                 session.commit()
+            except SameNameError:
+                session.rollback()
+                error = "workers.error.same_name"
+                return team_page(request, session, error, opened=worker_id, edited=form)
             except (ValueError, IntegrityError):
                 session.rollback()
-                return team_page(request, session, "skills.error", opened=worker_id)
+                return team_page(request, session, error, opened=worker_id, edited=form)
         return go(WORKERS)
+
+    def retire_page(
+        request: Request, session: Session, worker: Worker, error: FormError | None = None
+    ) -> Response:
+        ctx = {
+            "worker": worker,
+            "effects": retire_effects(session, worker, clock()),
+            "error": error,
+        }
+        return render(request, "worker_retire.html", ctx)
+
+    @app.get("/ouvrieres/{worker_id}/retirer", response_class=HTMLResponse)
+    def show_retire(request: Request, worker_id: int) -> Response:
+        with factory() as session:
+            worker = get(session, Worker, worker_id)
+            return retire_page(request, session, worker) if worker.active else go(WORKERS)
+
+    @app.post("/ouvrieres/{worker_id}/retirer")
+    def post_retire(request: Request, worker_id: int) -> Response:
+        with factory() as session:
+            worker = get(session, Worker, worker_id)
+            try:
+                retire_worker(
+                    session,
+                    worker,
+                    at=clock(),
+                    min_batches=min_batches,
+                    actor=OWNER,
+                    locale=settings.locale,
+                )
+                session.commit()
+            except PunchRefusedError as err:
+                session.rollback()
+                return retire_page(request, session, worker, FormError(err.key))
+        return go(f"{WORKERS}?retiree={worker_id}")
+
+    @app.post("/ouvrieres/{worker_id}/reprendre")
+    def post_restore(request: Request, worker_id: int) -> Response:
+        with factory() as session:
+            try:
+                restore_worker(session, get(session, Worker, worker_id), actor=OWNER)
+                session.commit()
+            except SameNameError:
+                session.rollback()
+                return team_page(request, session, "workers.error.name_taken_since")
+        return go(f"{WORKERS}?ajoutee={worker_id}")
 
     @app.post("/ouvrieres/{worker_id}/presence")
     async def post_presence(request: Request, worker_id: int) -> Response:
