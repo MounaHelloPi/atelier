@@ -30,6 +30,8 @@ class Provider:
     """Fiche d'un fournisseur : son adresse et ses particularités."""
 
     id: str
+    name: str  # à l'écran
+    key_url: str  # page où créer la clé
     base_url: str
     model: str  # modèle par défaut, gratuit
     per_minute: int  # appels par minute de l'offre gratuite, pour espacer ceux de l'eval

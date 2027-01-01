@@ -79,6 +79,7 @@ Demande de la porteuse du projet (25 décembre 2026, ADR 0056), plan validé le 
 - ☐ **8.40 Réponses de l'assistant concises et précises** (demande du 1er janvier 2027). *Critères :* la réponse d'abord, quatre phrases au plus, chiffres et dates exacts des outils ; alertes, refus et questions gardés. Codée, simulée par des agents (26 sur 27) ; reste l'eval réelle.
 - ☑ **8.41 Lots de la veille** (ADR 0070, demande du 1er janvier 2027). *Critères :* un lot commencé compte pour ce qui reste à faire, dans le plan et dans le total ; une nuit sans départ pointé ne compte pas ; le lendemain, un départ oublié est à corriger depuis l'accueil, il ne manque que l'heure ; les lots en pause sont comptés à l'accueil, sans prénom ; rien ne change pour l'assistant.
 - ☑ **8.42 Nuit d'un départ oublié** (ADR 0071, demande du 1er janvier 2027). *Critères :* un lot fini le lendemain sans départ noté n'entre pas dans la médiane ; un lot en pause la nuit est mesuré comme avant.
+- ☑ **8.43 Modèles de secours toujours visibles** (ADR 0072, demande du 1er janvier 2027). *Critères :* « Paramètres » montre tous les secours, dans l'ordre d'essai ; sans clé, « Clé manquante » et comment l'ajouter, sans bouton « Utiliser » ; aucune clé affichée.
 
 ## Auto-apprentissage : retiré (ADR 0053)
 Tâches A.1 à A.3, lancées le 21 décembre 2026 et retirées par la porteuse du projet le 24 décembre 2026, avant tout essai réel.

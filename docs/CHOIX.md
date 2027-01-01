@@ -952,3 +952,9 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 ## 109. Nuit d'un départ oublié (1er janvier 2027, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0071)
 - Avant : un lot fini le lendemain d'un départ oublié comptait toute la nuit. Après : ce temps est inconnu, et le lot n'entre pas dans la médiane.
 - Écarté : bloquer la fin du lot au pointage, ou inventer une heure de départ.
+
+## 110. Modèles de secours toujours visibles (1er janvier 2027, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0072)
+- Avant : un modèle de secours sans clé n'apparaissait pas dans « Paramètres », et rien ne disait pourquoi. Après : il porte « Clé manquante », avec trois étapes pour ajouter la clé.
+- Deux parties à l'écran : le modèle de l'assistant, puis les secours gratuits dans l'ordre d'essai.
+- Vérifié avec `docker compose config` : une clé de secours écrite dans `.env` arrive dans l'atelier.
+- Pas fait : saisir une clé à l'écran, car elle serait enregistrée en base.

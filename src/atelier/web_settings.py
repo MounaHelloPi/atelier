@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from atelier.chat.meter import meter_on, set_meter
 from atelier.chat.model_choice import choose_model, chosen_model
 from atelier.config import Settings
-from atelier.llm.providers import available_models
+from atelier.llm.providers import available_models, sources
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
 
@@ -23,13 +23,19 @@ def register(app: FastAPI, templates: Jinja2Templates, settings: Settings) -> No
 
     @app.get(SETTINGS, response_class=HTMLResponse)
     def show_settings(request: Request) -> Response:
-        models = available_models(settings)
+        providers = sources(settings)
         with factory() as session:
             chosen, meter = chosen_model(session), meter_on(session)
         # Le modèle essayé en premier : un choix dont la clé a disparu ne compte plus.
-        names = [m.model for m in models]
+        names = [m.model for p in providers if p.ready for m in p.models]
         used = chosen if chosen in names else next(iter(names), None)
-        ctx = {"meter": meter, "models": models, "used": used}
+        ctx = {
+            "meter": meter,
+            "claude": providers[:1],
+            "backups": providers[1:],
+            "used": used,
+            "hosted": settings.hosted,
+        }
         return templates.TemplateResponse(request, "settings.html", ctx)
 
     @app.post(f"{SETTINGS}/modele")
