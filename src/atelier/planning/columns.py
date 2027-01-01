@@ -27,9 +27,10 @@ class PlanCard:
     rework: bool
     sku: str
     quantity: int
-    minutes: int | None  # temps estimé, le même pour toutes ; None : lot fini
+    minutes: int | None  # temps estimé qui reste, le même pour toutes ; None : lot fini
     urgent: bool
     in_progress: bool
+    started: bool = False  # commencé : `minutes` est ce qui reste (ADR 0070)
     done: bool = False  # lot terminé depuis la validation du plan
     moved_from: str | None = None  # ouvrière dans le plan suivi, si elle change
     is_new: bool = False  # absente du plan suivi
@@ -46,7 +47,7 @@ class Column:
     reordered: bool  # mêmes cartes, autre ordre que dans le plan suivi
     idle: bool = False  # présente, sans lot en cours ni lot suivant (ADR 0056)
     machines: list[str] = field(default_factory=list)  # les siennes dans ce plan (ADR 0060)
-    minutes: int = 0  # total estimé de ses lots pas finis (ADR 0061)
+    minutes: int = 0  # total estimé de ce qui lui reste (ADR 0061 et 0070)
 
     @property
     def over_a_day(self) -> bool:
@@ -140,6 +141,7 @@ def build_columns(
             minutes=card_minutes(views[card_id]) if card_id in views else None,
             urgent=card.order.urgent,
             in_progress=card.status is CardStatus.IN_PROGRESS,
+            started=card_id in views and views[card_id].worked_minutes > 0,
             done=card.status is CardStatus.DONE,
             moved_from=workers[old] if old is not None and old != code else None,
             is_new=followed is not None and old is None and code is not None,

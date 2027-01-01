@@ -67,12 +67,14 @@ class CardView(_Frozen):
     # Lot dont l'étape précédente est finie : code de celle qui l'a faite, pour la
     # demande « un lot change trop de mains » (ADR 0050).
     previous_worker: str | None = None
+    # Temps déjà passé sur ce lot, d'après les pointages (ADR 0070) ; 0 : pas commencé.
+    worked_minutes: int = 0
     # Rang dans le travail choisi pour la journée (ADR 0042) ; None : pas choisie.
     choice: int | None = None
 
 
 # Champs d'une carte qui ne servent qu'au code : l'agent ne les reçoit pas.
-CODE_ONLY = frozenset({"next", "previous_worker", "choice"})
+CODE_ONLY = frozenset({"next", "previous_worker", "choice", "worked_minutes"})
 
 
 class Snapshot(_Frozen):

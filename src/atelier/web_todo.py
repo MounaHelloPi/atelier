@@ -22,7 +22,7 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
 
     def waiting() -> dict[str, int]:
         with factory() as session:
-            return build_waiting(session)
+            return build_waiting(session, clock())
 
     templates.env.globals["waiting_counts"] = waiting
     templates.env.globals["lot_name_key"] = lambda lot: f"lot.{lot.kind.value}"

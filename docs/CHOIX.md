@@ -942,3 +942,9 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Simulation par des agents, sans clé API (demandée par la porteuse du projet) : les 27 cas de chat, un essai chacun, avec les vrais outils et la notation de l'eval. Nouvelle consigne : 26 sur 27, aucun interdit, 25 mots par réponse en moyenne. Ancienne consigne, mêmes agents : 26 sur 27, 28 mots.
 - Le cas manqué est le même des deux côtés (`chat-envoi-rien-de-pret`) : la réponse est juste, mais sans les mots attendus. Cas laissé tel quel.
 - Ce n'est pas une eval réelle : autre modèle, autre réglage, un seul essai, et chaque agent a joué neuf cas à la suite. Rien n'est donc déposé dans `docs/eval/`. L'eval réelle reste à faire.
+
+## 108. Lots de la veille (1er janvier 2027, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0070)
+- Avant : un lot commencé comptait pour son temps entier, et un départ oublié ne se voyait pas. Après : il compte pour ce qui reste, et l'accueil demande de noter ce départ.
+- Un lot pas fini garde au moins un dixième de son temps : sinon, un lot plus long que prévu afficherait zéro.
+- Le prénom n'est pas dans la liste des décisions, seulement sur l'écran des pointages.
+- Données de départ : la semaine passée ne change pas. Le vendredi, les mêmes lots vont aux mêmes ouvrières ; les totaux baissent (Olfa : 9 h 20 au lieu de 10 h).
