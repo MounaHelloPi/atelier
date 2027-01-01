@@ -1,6 +1,6 @@
 # ADR 0069 : Les modèles gratuits de NVIDIA s'ajoutent aux secours
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2027-01-01
 - **Complète :** ADR 0063 (relais gratuit) et ADR 0065 (modèle choisi à l'écran)
 
