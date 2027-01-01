@@ -31,4 +31,6 @@ services:
         sync: false
       - key: ATELIER_OPENROUTER_API_KEY
         sync: false
+      - key: ATELIER_NVIDIA_API_KEY
+        sync: false
       # Pas d'ATELIER_SHOP_URL : boutique fictive en mémoire, jamais la vraie.

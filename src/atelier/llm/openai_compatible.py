@@ -33,7 +33,11 @@ class Provider:
     base_url: str
     model: str  # modèle par défaut, gratuit
     per_minute: int  # appels par minute de l'offre gratuite, pour espacer ceux de l'eval
-    sends_effort: bool = False
+    # Autres modèles gratuits de la même clé, proposés dans « Paramètres » (ADR 0069).
+    others: tuple[str, ...] = ()
+    # Modèles qui acceptent nos niveaux d'effort. Un autre garde son réglage par défaut : un
+    # niveau inconnu ferait refuser la demande.
+    effort_models: tuple[str, ...] = ()
     # Joint au premier appel d'outil d'une étape écrite par un autre modèle, si ce fournisseur
     # refuse une étape qu'il n'a pas signée.
     unsigned_call: dict[str, Any] | None = None
@@ -225,7 +229,7 @@ class OpenAICompatibleModel:
             "stream": True,
             "stream_options": {"include_usage": True},
         }
-        if self.provider.sends_effort:
+        if self.name in self.provider.effort_models:
             body["reasoning_effort"] = request.effort
         return body
 

@@ -3,7 +3,7 @@
 # Les clés ne sont ni affichées ni écrites : elles passent seulement à `docker compose` le temps du lancement.
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..\..')
-$keys = 'ANTHROPIC_API_KEY', 'ATELIER_GEMINI_API_KEY', 'ATELIER_OPENROUTER_API_KEY'
+$keys = 'ANTHROPIC_API_KEY', 'ATELIER_GEMINI_API_KEY', 'ATELIER_OPENROUTER_API_KEY', 'ATELIER_NVIDIA_API_KEY'
 foreach ($key in $keys) {
     if (-not [Environment]::GetEnvironmentVariable($key)) {
         $value = [Environment]::GetEnvironmentVariable($key, 'User')

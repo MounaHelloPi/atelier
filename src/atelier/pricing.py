@@ -37,6 +37,9 @@ PRICES: dict[str, Price] = {
     "claude-haiku-4-5": Price(1, 5, 0.10, 1.25),
     "gemini-3.5-flash-lite": Price(0, 0, 0, 0),
     "z-ai/glm-5.3:free": Price(0, 0, 0, 0),
+    "nvidia/nemotron-3-ultra-550b-a55b": Price(0, 0, 0, 0),
+    "z-ai/glm-5.3-flash": Price(0, 0, 0, 0),
+    "moonshotai/kimi-k3.1-pro": Price(0, 0, 0, 0),
 }
 # Ce modèle coûte plus cher dès qu'un appel lit plus de 100 000 tokens, cache compris.
 LONG_PROMPT = 100_000

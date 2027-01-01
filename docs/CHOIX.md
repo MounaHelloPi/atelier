@@ -929,3 +929,9 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - « Annuler… » n'apparaît que là où l'annulation est possible. La règle ne change pas (ADR 0023) : un début ou une fin de lot ne s'annule pas.
 - Une fin de lot oubliée avant un départ se corrige en trois gestes : annuler le départ, ajouter la fin, remettre le départ. Le message le dit.
 - Pas changé : « 1 pièces » et « 1 pointages » restent au pluriel, et une retouche mal saisie ne se corrige pas.
+
+## 106. Modèles gratuits de NVIDIA (1er janvier 2027, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0069)
+- Trois modèles seulement, sur tout le catalogue : Nemotron 3 Ultra, GLM 5.3 Flash et Kimi K3.1 Pro. Nemotron 3 Ultra par défaut, car NVIDIA déclare le français parmi ses langues.
+- NVIDIA passe après Gemini et OpenRouter : ses conditions ne permettent que l'essai.
+- Un seul modèle NVIDIA sert de relais : trois essais de suite avec la même clé feraient attendre la propriétaire.
+- Pas vérifié : aucun appel réel, faute de clé.

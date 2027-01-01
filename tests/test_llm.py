@@ -23,6 +23,7 @@ from atelier.llm.providers import (
     CLAUDE,
     GEMINI,
     NAMES,
+    NVIDIA,
     OPENROUTER,
     available_models,
     default_model,
@@ -113,7 +114,14 @@ def ask(server: Server, provider: Provider = GEMINI, **options: Any) -> Any:
 
 # Métier isolé ------------------------------
 def test_only_the_adapters_know_the_providers() -> None:
-    names = ("import anthropic", "from anthropic", "httpx2", "generativelanguage", "openrouter.ai")
+    names = (
+        "import anthropic",
+        "from anthropic",
+        "httpx2",
+        "generativelanguage",
+        "openrouter.ai",
+        "api.nvidia.com",
+    )
     found = {
         str(path.relative_to(SOURCES))
         for path in SOURCES.rglob("*.py")
@@ -381,7 +389,8 @@ def test_only_models_with_a_key_are_offered(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_every_offered_model_has_a_name_and_a_price() -> None:
-    for model in (*CLAUDE, GEMINI.model, OPENROUTER.model):
+    backups = [name for p in BACKUPS.values() for name in (p.model, *p.others)]
+    for model in (*CLAUDE, *backups):
         assert model in NAMES and price_of(model) is not None
 
 
@@ -402,6 +411,34 @@ def test_the_chosen_model_is_tried_first(
     model = default_model(chosen=chosen)
     assert isinstance(model, FallbackModel)
     assert [m.name for m in model.models] == order
+
+
+def test_nvidia_offers_several_models_with_one_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    _keys(monkeypatch, ATELIER_NVIDIA_API_KEY="factice")
+    assert [m.model for m in available_models()] == [NVIDIA.model, *NVIDIA.others]
+    assert all(m.price is not None and not m.checked for m in available_models())
+    # Sans choix, un seul modèle NVIDIA sert de relais ; choisi, un autre passe devant lui.
+    assert default_model().name == NVIDIA.model
+    chosen = default_model(chosen=NVIDIA.others[0])
+    assert isinstance(chosen, FallbackModel)
+    assert [m.name for m in chosen.models] == [NVIDIA.others[0], NVIDIA.model]
+
+
+def test_effort_goes_only_to_the_models_which_accept_it() -> None:
+    http_server = Server(text("a"), text("b"))
+    http = httpx.Client(transport=httpx.MockTransport(http_server))
+    request = Request(system="S", messages=QUESTION, tools=[TOOL], effort="medium")
+    for name in (NVIDIA.model, NVIDIA.others[1]):
+        OpenAICompatibleModel(NVIDIA, "cle-factice", name, http=http).complete(request)
+    assert http_server.body(0)["reasoning_effort"] == "medium"
+    assert "reasoning_effort" not in http_server.body(1)
+
+
+def test_reasoning_is_never_shown_as_the_answer() -> None:
+    chunks = (piece(reasoning_content="Je réfléchis."), piece("stop", content="Oui."))
+    reply = ask(Server(stream(*chunks)), NVIDIA)
+    assert reply.content == [{"type": "text", "text": "Oui."}]
 
 
 def test_owner_chooses_the_model(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

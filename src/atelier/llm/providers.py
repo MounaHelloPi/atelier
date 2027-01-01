@@ -10,14 +10,15 @@ from atelier.llm.openai_compatible import OpenAICompatibleModel, Provider
 from atelier.llm.port import LanguageModel
 from atelier.pricing import Price, price_of
 
-# Offres gratuites, relevées le 25 décembre 2026, dans l'ordre d'essai. Une offre ne sert que si
-# sa clé est donnée ; une clé porte le nom de l'atelier, pour ne jamais en prendre une par hasard.
+# Offres gratuites, relevées le 25 décembre 2026 (NVIDIA : 1er janvier 2027), dans l'ordre
+# d'essai. Une offre ne sert que si sa clé est donnée ; une clé porte le nom de l'atelier, pour
+# ne jamais en prendre une par hasard.
 GEMINI = Provider(
     id="gemini",
     base_url="https://generativelanguage.googleapis.com/v1beta/openai",
     model="gemini-3.5-flash-lite",
     per_minute=15,
-    sends_effort=True,
+    effort_models=("gemini-3.5-flash-lite",),
     # Valeur prévue par Google pour une étape reprise d'un autre modèle :
     # https://ai.google.dev/gemini-api/docs/generate-content/thought-signatures
     unsigned_call={"google": {"thought_signature": "skip_thought_signature_validator"}},
@@ -28,7 +29,16 @@ OPENROUTER = Provider(
     model="z-ai/glm-5.3:free",
     per_minute=20,
 )
-BACKUPS = {p.id: p for p in (GEMINI, OPENROUTER)}
+# Offre d'essai : données personnelles et usage réel interdits par NVIDIA (ADR 0069).
+NVIDIA = Provider(
+    id="nvidia",
+    base_url="https://integrate.api.nvidia.com/v1",
+    model="nvidia/nemotron-3-ultra-550b-a55b",
+    per_minute=40,
+    others=("z-ai/glm-5.3-flash", "moonshotai/kimi-k3.1-pro"),
+    effort_models=("nvidia/nemotron-3-ultra-550b-a55b",),
+)
+BACKUPS = {p.id: p for p in (GEMINI, OPENROUTER, NVIDIA)}
 
 # Modèles Claude proposés dans « Paramètres », en plus de celui de `ATELIER_AGENT_MODEL`.
 CLAUDE = ("claude-sonnet-5-5", "claude-sonnet-5-6", "claude-haiku-5-5", "claude-opus-5-6")
@@ -39,6 +49,9 @@ NAMES = {
     "claude-opus-5-6": "Claude Opus 5.6",
     "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
     "z-ai/glm-5.3:free": "GLM 5.3 (OpenRouter)",
+    "nvidia/nemotron-3-ultra-550b-a55b": "Nemotron 3 Ultra (NVIDIA)",
+    "z-ai/glm-5.3-flash": "GLM 5.3 Flash (NVIDIA)",
+    "moonshotai/kimi-k3.1-pro": "Kimi K3.1 Pro (NVIDIA)",
 }
 # Eval réelle acceptée avec les consignes en cours (docs/eval/) : à compléter après chaque eval.
 CHECKED = {"claude-sonnet-5-5"}
@@ -73,13 +86,15 @@ def main_model(settings: Settings | None = None) -> LanguageModel:
     return AnthropicModel(anthropic_client(), settings.agent_model)  # type: ignore[arg-type]
 
 
-def backup_model(provider: Provider, settings: Settings | None = None) -> LanguageModel | None:
-    """Un modèle de secours ; None sans clé."""
+def backup_model(
+    provider: Provider, settings: Settings | None = None, model: str | None = None
+) -> LanguageModel | None:
+    """Un modèle de secours, celui du réglage ou de la fiche si `model` est vide ; None sans clé."""
     settings = settings or load_settings()
     key = secret(key_name(provider))
     if key is None:
         return None
-    return OpenAICompatibleModel(provider, key, settings.backup_models.get(provider.id))
+    return OpenAICompatibleModel(provider, key, model or settings.backup_models.get(provider.id))
 
 
 @dataclass(frozen=True)
@@ -103,8 +118,9 @@ def available_models(settings: Settings | None = None) -> list[Choice]:
     with suppress(RuntimeError):  # sans clé Anthropic : les secours seulement
         anthropic_client()
         models += [settings.agent_model, *CLAUDE]
-    backups = (backup_model(p, settings) for p in BACKUPS.values())
-    models += [m.name for m in backups if m is not None]
+    for provider in BACKUPS.values():
+        if (backup := backup_model(provider, settings)) is not None:
+            models += [backup.name, *provider.others]
     return [_choice(m) for m in dict.fromkeys(models)]
 
 
@@ -113,7 +129,14 @@ def default_model(settings: Settings | None = None, chosen: str | None = None) -
     dont la clé est donnée. Un choix qui n'est plus disponible est ignoré.
     `RuntimeError` si aucun modèle n'est configuré : tout reste faisable par formulaire."""
     settings = settings or load_settings()
-    backups = [m for p in BACKUPS.values() if (m := backup_model(p, settings)) is not None]
+    backups: list[LanguageModel] = []
+    for provider in BACKUPS.values():
+        if (backup := backup_model(provider, settings)) is None:
+            continue
+        # Les autres modèles du fournisseur ne servent que choisis : un seul relais par clé.
+        if chosen in provider.others and chosen != backup.name:
+            backups += [m for m in (backup_model(provider, settings, chosen),) if m is not None]
+        backups.append(backup)
     models: list[LanguageModel] = []
     try:
         # Avec un relais, un seul nouvel essai : la propriétaire attend devant l'écran.
