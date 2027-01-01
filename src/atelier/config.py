@@ -145,7 +145,7 @@ def load_settings() -> Settings:
         agent_model=os.environ.get("ATELIER_AGENT_MODEL") or "claude-sonnet-5-5",
         backup_models={
             provider: model
-            for provider in ("gemini", "openrouter")
+            for provider in ("gemini", "openrouter", "nvidia")
             if (model := (os.environ.get(f"ATELIER_{provider.upper()}_MODEL") or "").strip())
         },
         # Nombre maximal d'appels au modèle pour un plan.

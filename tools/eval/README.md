@@ -11,7 +11,7 @@ python -m tools.eval --regles tools/eval/regles/echeance-avant-urgence.txt --nom
 python -m tools.eval --secours gemini --nom secours-gemini   # un modèle de secours, seul
 ```
 
-`--secours` note un modèle de secours gratuit au lieu de Claude (ADR 0063), avec la clé `ATELIER_GEMINI_API_KEY` ou `ATELIER_OPENROUTER_API_KEY`. Les appels sont espacés pour respecter l'offre gratuite : compter au moins un quart d'heure avec Gemini. OpenRouter n'accepte que 50 appels par jour : l'eval complète n'y tient pas, choisir des cas avec `--cas`.
+`--secours` note un modèle de secours gratuit au lieu de Claude (ADR 0063), avec la clé `ATELIER_GEMINI_API_KEY`, `ATELIER_OPENROUTER_API_KEY` ou `ATELIER_NVIDIA_API_KEY`. `ATELIER_NVIDIA_MODEL` choisit lequel des modèles de NVIDIA est noté. Les appels sont espacés pour respecter l'offre gratuite : compter au moins un quart d'heure avec Gemini. OpenRouter n'accepte que 50 appels par jour : l'eval complète n'y tient pas, choisir des cas avec `--cas`.
 
 Un autre modèle Claude se note avec la variable `ATELIER_AGENT_MODEL` (payant). Après un verdict « accepté », l'ajouter à `CHECKED` dans `src/atelier/llm/providers.py` : « Paramètres » le montre alors « vérifié pour l'atelier ».
 
