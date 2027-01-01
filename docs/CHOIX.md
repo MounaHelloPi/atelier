@@ -952,3 +952,6 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 ## 109. Nuit d'un départ oublié (1er janvier 2027, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0071)
 - Avant : un lot fini le lendemain d'un départ oublié comptait toute la nuit. Après : ce temps est inconnu, et le lot n'entre pas dans la médiane.
 - Écarté : bloquer la fin du lot au pointage, ou inventer une heure de départ.
+
+## 110. Glisser un travail quand un autre est choisi (1er janvier 2027, demandé par la porteuse du projet)
+- Avant : sur un plan à valider, rien ne se glissait tant que « Donner à » était ouvert. Après : on peut toujours glisser ; le choix se referme.

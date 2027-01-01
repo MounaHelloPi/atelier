@@ -75,4 +75,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0068 | Une ouvrière se corrige, se retire et se reprend ; un article et une opération se renomment | Proposé |
 | 0069 | Les modèles gratuits de NVIDIA s'ajoutent aux secours | Proposé |
 | 0070 | Un lot commencé compte pour ce qui reste, et se signale le lendemain | Accepté |
-| 0071 | La nuit d'un départ oublié n'entre pas dans le temps mesuré | Proposé |
+| 0071 | La nuit d'un départ oublié n'entre pas dans le temps mesuré | Accepté |

@@ -455,6 +455,7 @@ def test_nothing_is_offered_before_a_card_in_progress(client: TestClient) -> Non
     _propose(client, (cards["ASM"], "A1", 0), (cards["FIN"], "A1", 1))
     page = client.get(f"/plan?carte={cards['FIN']}").text
     assert 'name="place"' not in page  # ni plus tôt, ni plus tard
+    assert page.count("data-drop-form") == 1  # une carte choisie n'empêche pas de glisser
     assert f"?carte={cards['ASM']}" not in page  # le travail en cours ne se donne pas
     # Déposée tout en haut, la carte se range derrière le travail en cours.
     client.post(
