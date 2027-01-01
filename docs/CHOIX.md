@@ -948,3 +948,7 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Un lot pas fini garde au moins un dixième de son temps : sinon, un lot plus long que prévu afficherait zéro.
 - Le prénom n'est pas dans la liste des décisions, seulement sur l'écran des pointages.
 - Données de départ : la semaine passée ne change pas. Le vendredi, les mêmes lots vont aux mêmes ouvrières ; les totaux baissent (Olfa : 9 h 20 au lieu de 10 h).
+
+## 109. Nuit d'un départ oublié (1er janvier 2027, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0071)
+- Avant : un lot fini le lendemain d'un départ oublié comptait toute la nuit. Après : ce temps est inconnu, et le lot n'entre pas dans la médiane.
+- Écarté : bloquer la fin du lot au pointage, ou inventer une heure de départ.

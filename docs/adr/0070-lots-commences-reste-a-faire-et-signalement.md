@@ -1,6 +1,6 @@
 # ADR 0070 : Un lot commencé compte pour ce qui reste, et se signale le lendemain
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2027-01-01
 - **Remplace en partie :** ADR 0061 (« un lot commencé compte pour son temps entier »)
 - **Complète :** ADR 0019 et 0021 (lot en pause, départ oublié)
@@ -22,4 +22,4 @@ Le plan reprend les lots commencés la veille, mais comptait leur temps entier :
 
 ## Conséquences
 - Le reste est une estimation : il suppose que le travail avance au rythme prévu.
-- Si l'ouvrière finit le lot avant que son départ oublié soit noté, la nuit compte encore dans la durée de ce lot.
+- Si l'ouvrière finit le lot avant que son départ oublié soit noté, la nuit compte encore dans la durée de ce lot (corrigé par l'ADR 0071).

@@ -30,7 +30,7 @@ from atelier.models import (
 from atelier.planning.planner import card_minutes
 from atelier.planning.schemas import CardView
 from atelier.planning.service import build_snapshot, set_skills
-from atelier.punching import create_worker, punch
+from atelier.punching import create_worker, operation_time, punch, worked_time
 from tests.database import database_url
 from tests.owner import login_owner
 
@@ -93,6 +93,31 @@ def test_a_lot_longer_than_planned_keeps_a_tenth(session: Session) -> None:
 def test_a_forgotten_night_is_not_working_time(session: Session) -> None:
     _start(session, _lot(session))
     assert card_minutes(_view(session, TOMORROW)) == 60
+
+
+def test_a_night_never_enters_the_measured_time(session: Session) -> None:
+    """Départ oublié, puis lot fini le lendemain avant toute correction (ADR 0071)."""
+    card = _lot(session)
+    _start(session, card)
+    punch(session, "A1", PunchKind.ARRIVAL, at=TOMORROW)
+    punch(session, "A1", PunchKind.CARD_END, at=TOMORROW + timedelta(minutes=10), card_id=card.id)
+    time = worked_time(session, card)
+    assert (time.seconds, time.complete) == (0, False)
+    measured = operation_time(
+        session, card.operation_id or 0, estimated_seconds_per_piece=60, min_batches=1
+    )
+    assert measured.batches_measured == 0 and measured.used_seconds_per_piece == 60
+
+
+def test_a_lot_paused_at_night_is_still_measured(session: Session) -> None:
+    card = _lot(session)
+    _start(session, card)
+    punch(session, "A1", PunchKind.DEPARTURE, at=T0 + timedelta(minutes=45))
+    punch(session, "A1", PunchKind.ARRIVAL, at=TOMORROW)
+    punch(session, "A1", PunchKind.CARD_START, at=TOMORROW, card_id=card.id)
+    punch(session, "A1", PunchKind.CARD_END, at=TOMORROW + timedelta(minutes=15), card_id=card.id)
+    time = worked_time(session, card)
+    assert (time.seconds, time.complete) == (3600, True)
 
 
 def test_morning_counts_lots_paused_the_day_before(session: Session) -> None:

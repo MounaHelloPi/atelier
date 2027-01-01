@@ -22,7 +22,7 @@ La seule liste de priorités du projet, à jour le 1er janvier 2027. Critères d
 | 13 | Assistant : fournisseur isolé et API gratuites de secours (tâche 8.28, ADR 0063), modèle choisi à l'écran (tâche 8.31, ADR 0065), modèles gratuits de NVIDIA (tâche 8.39, ADR 0069) | Claude, puis la porteuse du projet pour les clés et l'eval | 8.28 et 8.31 fusionnées le 25 décembre, 8.39 codée le 1er janvier ; jamais essayé avec un vrai modèle de secours |
 | 14 | Commandes : une entrée de menu, article inconnu de la boutique, corriger, suspendre ou annuler (tâches 8.29, 8.30, 8.32 et 8.33, ADR 0064, 0066 et 0067) | Claude | fait, fusionné les 25 et 26 décembre |
 | 15 | Formulaires : défauts et messages relevés au test du 26 décembre (tâches 8.34, 8.36, 8.37 et 8.38) | Claude | fait |
-| 16 | Lots de la veille : temps qui reste, départ oublié signalé (tâche 8.41, ADR 0070) | Claude | codé le 1er janvier, à fusionner |
+| 16 | Lots de la veille : temps qui reste, départ oublié signalé (tâche 8.41, ADR 0070), nuit non mesurée (tâche 8.42, ADR 0071) | Claude | 8.41 fusionnée le 1er janvier, 8.42 codée |
 
 Les n° 7 et 10 ne se sautent pas. Si le temps manque, réduire d'abord le n° 15.
 
