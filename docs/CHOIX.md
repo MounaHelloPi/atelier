@@ -935,3 +935,10 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - NVIDIA passe après Gemini et OpenRouter : ses conditions ne permettent que l'essai.
 - Un seul modèle NVIDIA sert de relais : trois essais de suite avec la même clé feraient attendre la propriétaire.
 - Pas vérifié : aucun appel réel, faute de clé.
+
+## 107. Réponses de l'assistant concises et précises (1er janvier 2027, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : « une à quatre phrases simples et chaleureuses ». Après : le moins de phrases possible, quatre au plus, la réponse d'abord, avec les prénoms, quantités et dates exacts des outils.
+- Jamais coupés pour faire court : les alertes, la raison d'un refus et les questions nécessaires.
+- Simulation par des agents, sans clé API (demandée par la porteuse du projet) : les 27 cas de chat, un essai chacun, avec les vrais outils et la notation de l'eval. Nouvelle consigne : 26 sur 27, aucun interdit, 25 mots par réponse en moyenne. Ancienne consigne, mêmes agents : 26 sur 27, 28 mots.
+- Le cas manqué est le même des deux côtés (`chat-envoi-rien-de-pret`) : la réponse est juste, mais sans les mots attendus. Cas laissé tel quel.
+- Ce n'est pas une eval réelle : autre modèle, autre réglage, un seul essai, et chaque agent a joué neuf cas à la suite. Rien n'est donc déposé dans `docs/eval/`. L'eval réelle reste à faire.
