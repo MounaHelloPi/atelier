@@ -99,7 +99,7 @@ def create_rework(
     return card
 
 
-def record_result(session: Session, card: Card, *, sellable: int, actor: str) -> None:
+def record_result(session: Session, card: Card, *, sellable: int, actor: str) -> ReworkResult:
     """Pièces bonnes à vendre après la retouche ; les autres sont jetées. Une seule fois."""
     if card.checked_at is not None:
         raise ReworkRefusedError("rework.error.already")
@@ -109,11 +109,10 @@ def record_result(session: Session, card: Card, *, sellable: int, actor: str) ->
         raise ReworkRefusedError("rework.error.result")
     scrap = card.quantity - sellable
     card.checked_at = utcnow()
-    session.add(
-        ReworkResult(
-            order_id=card.order_id, variant_id=card.variant_id, sellable=sellable, scrap=scrap
-        )
+    result = ReworkResult(
+        order_id=card.order_id, variant_id=card.variant_id, sellable=sellable, scrap=scrap
     )
+    session.add(result)
     session.flush()
     record_event(
         session,
@@ -125,3 +124,4 @@ def record_result(session: Session, card: Card, *, sellable: int, actor: str) ->
     )
     # Dernières pièces jetées : plus aucun envoi ne viendra terminer l'ordre.
     complete_order_if_all_sent(session, card.order, actor=actor)
+    return result

@@ -39,6 +39,7 @@ from atelier.models import (
     OrderStatus,
     OrderStep,
     ProductionOrder,
+    ReworkResult,
     Shipment,
     ShipmentStatus,
     TechSheetStep,
@@ -172,6 +173,28 @@ def ship_choice(session: Session, order: ProductionOrder) -> dict[str, Any]:
         "surplus": [(skus[v], q) for v, q in extra.items()],
         "send_order": sum(ready.values()) - sum(extra.values()),
         "send_all": sum(ready.values()),
+    }
+
+
+def arrived_shipment(
+    session: Session, shipment_id: int | None, order: ProductionOrder | None = None
+) -> Shipment | None:
+    """L'envoi à confirmer, seulement si la boutique l'a reçu ; `order` : de cette commande."""
+    shipment = session.get(Shipment, shipment_id) if shipment_id is not None else None
+    if shipment is None or shipment.status is not ShipmentStatus.SENT:
+        return None
+    return shipment if order is None or shipment.order_id == order.id else None
+
+
+def noted_defects(session: Session, order: ProductionOrder | None) -> dict[str, Any] | None:
+    """La dernière saisie de pièces abîmées de cette commande, à confirmer."""
+    entry = (last_defects(session, order) or []) if order is not None else []
+    if not entry:
+        return None
+    return {
+        "order": order,
+        "rework": sum(d.rework for d in entry),
+        "scrap": sum(d.scrap for d in entry),
     }
 
 
@@ -519,9 +542,15 @@ def register(
         defect_form: dict[str, list[str]] | None = None,
         rework_form: dict[str, list[str]] | None = None,
         steps_form: dict[str, list[str]] | None = None,
+        sent_now: int | None = None,
+        defects_noted: bool = False,
+        result_noted: int | None = None,
     ) -> Response:
-        """`steps_form` : consigne et étapes refusées, remises dans leurs cases."""
+        """`steps_form` : consigne et étapes refusées, remises dans leurs cases. Ce qui vient
+        d'être fait se confirme en haut : `sent_now`, envoi reçu par la boutique ;
+        `defects_noted`, pièces abîmées ; `result_noted`, résultat d'une retouche."""
         defects = defect_totals(session, order)
+        result = session.get(ReworkResult, result_noted) if result_noted is not None else None
         ctx = {
             "order": order,
             "editable": order.status is OrderStatus.DRAFT,
@@ -546,6 +575,9 @@ def register(
             "min_batches": min_batches,
             "empty_rows": EMPTY_ROWS,
             "error": error,
+            "arrived": arrived_shipment(session, sent_now, order),
+            "noted": noted_defects(session, order if defects_noted else None),
+            "result": result if result is not None and result.order_id == order.id else None,
             "can_ship": order.status in PRODUCING,
             "ready": [
                 (_get(session, Variant, v), q) for v, q in ready_to_ship(session, order).items()
@@ -578,9 +610,23 @@ def register(
         return render(request, "order.html", ctx, 422 if error else 200)
 
     @app.get("/ordres/{order_id}", response_class=HTMLResponse)
-    def show_order(request: Request, order_id: int) -> Response:
+    def show_order(
+        request: Request,
+        order_id: int,
+        envoye: int | None = None,
+        abimees: bool = False,
+        resultat: int | None = None,
+    ) -> Response:
+        """Ce qui vient d'être fait depuis cette page : `envoye`, `abimees`, `resultat`."""
         with db() as session:
-            return order_page(request, session, _get(session, ProductionOrder, order_id))
+            return order_page(
+                request,
+                session,
+                _get(session, ProductionOrder, order_id),
+                sent_now=envoye,
+                defects_noted=abimees,
+                result_noted=resultat,
+            )
 
     def save_steps(session: Session, order: ProductionOrder, form: dict[str, list[str]]) -> None:
         try:
@@ -666,9 +712,7 @@ def register(
         """`defect_order` : commande dont les pièces abîmées viennent d'être refusées ;
         `sent_now` : envoi que la boutique vient de recevoir ; `noted_order` : commande dont
         les pièces abîmées viennent d'être notées."""
-        arrived = session.get(Shipment, sent_now) if sent_now is not None else None
         noted = session.get(ProductionOrder, noted_order) if noted_order is not None else None
-        entry = (last_defects(session, noted) or []) if noted is not None else []
         producing = (
             session.query(ProductionOrder)
             .filter(ProductionOrder.status.in_(PRODUCING))
@@ -678,16 +722,8 @@ def register(
         ctx = {
             "error": error,
             "defect_order": defect_order,
-            "arrived": arrived
-            if arrived is not None and arrived.status is ShipmentStatus.SENT
-            else None,
-            "noted": {
-                "order": noted,
-                "rework": sum(d.rework for d in entry),
-                "scrap": sum(d.scrap for d in entry),
-            }
-            if entry
-            else None,
+            "arrived": arrived_shipment(session, sent_now),
+            "noted": noted_defects(session, noted),
             "typed": _typed_defects(defect_form),
             "pending": shipments.filter_by(status=ShipmentStatus.PENDING)
             .order_by(Shipment.id)
@@ -732,7 +768,8 @@ def register(
             if from_list:
                 return shipments_page(request, session, error)
             return order_page(request, session, order, error)
-        return see_other(f"/envois?envoye={shipment.id}" if from_list else f"/ordres/{order.id}")
+        page = "/envois" if from_list else f"/ordres/{order.id}"
+        return see_other(f"{page}?envoye={shipment.id}")
 
     @app.post("/ordres/{order_id}/pieces-abimees")
     async def post_defects(request: Request, order_id: int, liste: bool = False) -> Response:
@@ -747,7 +784,9 @@ def register(
                     return shipments_page(request, session, FormError(err.key), order_id, form)
                 return order_page(request, session, order, FormError(err.key), form)
             session.commit()
-        return see_other(f"/envois?abimees={order_id}" if liste else f"/ordres/{order_id}")
+        return see_other(
+            f"/envois?abimees={order_id}" if liste else f"/ordres/{order_id}?abimees=1"
+        )
 
     @app.post("/ordres/{order_id}/pieces-abimees/annuler")
     def post_cancel_defects(request: Request, order_id: int) -> Response:
@@ -781,7 +820,7 @@ def register(
                 session.rollback()
                 return order_page(request, session, order, FormError(err.key), rework_form=form)
             session.commit()
-        return see_other(f"/ordres/{order_id}")
+        return see_other(f"/ordres/{order_id}#retouches-en-cours")
 
     @app.post("/ordres/{order_id}/retouches/{card_id}")
     async def post_rework_result(request: Request, order_id: int, card_id: int) -> Response:
@@ -793,12 +832,12 @@ def register(
                 raise HTTPException(404)
             try:
                 sellable = _number(form, "sellable", "rework.error.result")
-                record_result(session, card, sellable=sellable, actor=OWNER)
+                result = record_result(session, card, sellable=sellable, actor=OWNER)
             except (FormError, ReworkRefusedError) as err:
                 session.rollback()
                 return order_page(request, session, order, FormError(err.key))
             session.commit()
-        return see_other(f"/ordres/{order_id}")
+            return see_other(f"/ordres/{order_id}?resultat={result.id}")
 
     def ship(
         request: Request, order_id: int, liste: bool, choice: ShipmentChoice | None

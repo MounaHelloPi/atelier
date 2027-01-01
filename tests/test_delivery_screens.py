@@ -212,3 +212,40 @@ def test_the_owner_keeps_pieces_unknown_to_the_shop(from_list: bool) -> None:
     kept = translate("fr", "shipment.kept_line", sku=M_NAME, quantity=12)
     assert str(escape(kept)) in page
     assert screen.client.post(f"/ordres/99/envois/{shipment_id}/garder").status_code == 404
+
+
+# Confirmation sur la page de la commande (1er janvier 2027) ---------------------------------
+def test_order_page_confirms_what_the_shop_received(screen: Screen) -> None:
+    sent = screen.ship()
+    url = f"/ordres/{screen.order_id}?envoye=1"
+    assert sent.headers["location"] == url  # type: ignore[attr-defined]
+    assert "la boutique a reçu 12 pièces" in _main(screen.client.get(url).text)
+    assert "la boutique a reçu" not in _main(screen.page())
+
+
+def test_order_page_confirms_nothing_before_the_shop_answers(screen: Screen) -> None:
+    screen.shop.available = False
+    refused = _main(screen.ship().text)  # type: ignore[attr-defined]
+    assert str(escape(translate("fr", "shipment.pending_alert"))) not in refused  # un seul message
+    [(_, shipment_id)] = screen.shipments()
+    page = _main(screen.client.get(f"/ordres/{screen.order_id}?envoye={shipment_id}").text)
+    assert "la boutique a reçu" not in page
+    assert str(escape(translate("fr", "shipment.pending_alert"))) in page
+
+
+def test_order_page_ignores_the_shipment_of_another_order(screen: Screen) -> None:
+    screen.ship()
+    with screen.app.state.session_factory() as s:
+        first = s.get_one(ProductionOrder, screen.order_id)
+        other = ProductionOrder(article=first.article, due_date=first.due_date)
+        other.status = OrderStatus.LAUNCHED
+        s.add(other)
+        s.commit()
+        other_id = other.id
+    page = _main(screen.client.get(f"/ordres/{other_id}?envoye=1").text)
+    assert "la boutique a reçu" not in page
+
+
+def test_the_decision_opens_on_the_shipment(screen: Screen) -> None:
+    assert f'href="/ordres/{screen.order_id}#envois"' in screen.client.get("/").text
+    assert 'id="envois"' in screen.page()

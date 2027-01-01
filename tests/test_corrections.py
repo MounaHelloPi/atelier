@@ -155,7 +155,7 @@ def test_added_punch_refusals(session: Session, setup: dict[str, Card]) -> None:
     assert refused(PunchKind.ARRIVAL, NOW + timedelta(minutes=1)) == "correction.error.future"
     assert refused(PunchKind.EXIT, T0) == "correction.error.kind"
     assert refused(PunchKind.CARD_END, T0, card.id) == "correction.error.card"
-    assert refused(PunchKind.CARD_START, T0) == "correction.error.card"
+    assert refused(PunchKind.CARD_START, T0) == "correction.error.no_card"
     with pytest.raises(CorrectionError):
         add_punch(session, "ZZ9", PunchKind.ARRIVAL, at=T0, now=NOW, reason=WHY, actor="owner")
 

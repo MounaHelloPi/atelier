@@ -1,16 +1,21 @@
 {% extends "base.html" %}
+{% macro work(card) %}{{ card.operation.name if card.operation else t("plan.cutting") }}{% if card.batch_number %} {{ t("punch.batch", number=card.batch_number) }}{% elif card.kind.value == "rework" %} {{ t("punch.rework") }}{% endif %}{{ t("correction.of_order") }} {{ t("order.name", article=card.order.article.name, order=card.order_id) }}{% endmacro %}
+{% macro choices(cards, kind) %}{% for card in cards %}<option value="{{ card.id }}"{% if typed.kind == kind and typed.card == card.id|string %} selected{% endif %}>{{ work(card) }}</option>{% endfor %}{% endmacro %}
 {% block content %}
 <h1>{{ t("correction.title", name=name) }}</h1>
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
+{% if done %}<p role="status" class="all-good">{{ t(done[0], punch=t(punch_action_key(done[1].kind.value)), date=local_day(done[1].at), time=local_hour(done[1].at)) }}</p>{% endif %}
 <p>{{ t("correction.help") }}</p>
 
 <h2>{{ t("correction.add_title") }}</h2>
-<form method="post" action="/ouvrieres/{{ worker.id }}/pointages">
-  <label>{{ t("correction.kind") }} <select name="kind">{% for k in kinds %}<option value="{{ k.value }}">{{ t(punch_action_key(k.value)) }}</option>{% endfor %}</select></label>
-  <label>{{ t("correction.date") }} <input name="date" type="date" required></label>
-  <label>{{ t("correction.time") }} <input name="time" type="time" required></label>
-  <label>{{ t("punch.card") }} <input name="card" inputmode="numeric"></label>
-  <label>{{ t("correction.reason") }} <input name="reason" required maxlength="{{ max_reason }}"></label>
+<form class="punch-add" method="post" action="/ouvrieres/{{ worker.id }}/pointages">
+  <label>{{ t("correction.kind") }} <select name="kind">{% for k in kinds %}<option value="{{ k.value }}"{% if typed.kind == k.value %} selected{% endif %}>{{ t(punch_action_key(k.value)) }}</option>{% endfor %}</select></label>
+  <label>{{ t("correction.date") }} <input name="date" type="date" required value="{{ typed.date }}" max="{{ today }}"></label>
+  <label>{{ t("correction.time") }} <input name="time" type="time" required value="{{ typed.time }}"></label>
+  {# Une liste par sens, seule celle du pointage choisi se voit (`atelier.css`). #}
+  <label class="of-start">{{ t("correction.start_card") }} <select name="start_card"><option value="">{{ t("correction.choose_card") }}</option>{{ choices(to_start, "card_start") }}</select></label>
+  <label class="of-end">{{ t("correction.end_card") }} <select name="end_card"><option value="">{{ t("correction.choose_card") }}</option>{{ choices(to_end, "card_end") }}</select></label>
+  <label>{{ t("correction.reason") }} <input name="reason" required maxlength="{{ max_reason }}" value="{{ typed.reason }}"></label>
   <button type="submit">{{ t("correction.add") }}</button>
 </form>
 
@@ -20,10 +25,10 @@
   <summary>{{ t("correction.day", date=day.strftime("%d/%m/%Y"), count=rows|length) }}</summary>
   <ul class="row">
   {% for r in rows %}
-  <li class="punch-line"><b>{{ local_hour(r.punch.at) }}</b><span class="grow">{{ t(punch_action_key(r.punch.kind.value)) }}{% if r.punch.card_id %} <span class="soft">{{ t("correction.card", card=r.punch.card_id) }}</span>{% endif %}
+  <li class="punch-line"><b>{{ local_hour(r.punch.at) }}</b><span class="grow">{{ t(punch_action_key(r.punch.kind.value)) }}{% if r.punch.card_id %} <span class="soft">{{ work(cards[r.punch.card_id]) }}</span>{% endif %}
     {% if r.added_reason %}<span class="soft">{{ t("correction.added", reason=r.added_reason) }}</span>{% endif %}
     {% if r.cancelled_reason %}<strong>{{ t("correction.cancelled", reason=r.cancelled_reason) }}</strong>{% endif %}</span>
-    {% if not r.cancelled_reason %}<details><summary aria-label="{{ t("correction.cancel_of", time=local_hour(r.punch.at)) }}">{{ t("correction.cancel_short") }}</summary>
+    {% if r.can_cancel %}<details><summary aria-label="{{ t("correction.cancel_of", time=local_hour(r.punch.at)) }}">{{ t("correction.cancel_short") }}</summary>
       <form method="post" action="/ouvrieres/{{ worker.id }}/pointages/{{ r.punch.id }}/annuler">
         <label>{{ t("correction.reason") }} <input name="reason" required maxlength="{{ max_reason }}"></label>
         <button type="submit">{{ t("correction.cancel") }}</button>
