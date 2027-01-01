@@ -958,3 +958,6 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Deux parties à l'écran : le modèle de l'assistant, puis les secours gratuits dans l'ordre d'essai.
 - Vérifié avec `docker compose config` : une clé de secours écrite dans `.env` arrive dans l'atelier.
 - Pas fait : saisir une clé à l'écran, car elle serait enregistrée en base.
+
+## 111. Glisser un travail quand un autre est choisi (1er janvier 2027, demandé par la porteuse du projet)
+- Avant : sur un plan à valider, rien ne se glissait tant que « Donner à » était ouvert. Après : on peut toujours glisser ; le choix se referme.

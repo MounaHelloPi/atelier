@@ -1,6 +1,6 @@
 # ADR 0071 : La nuit d'un départ oublié n'entre pas dans le temps mesuré
 
-- **Statut :** Proposé
+- **Statut :** Accepté
 - **Date :** 2027-01-01
 - **Complète :** ADR 0019 (durée d'un lot) et ADR 0070 (départ oublié signalé)
 
