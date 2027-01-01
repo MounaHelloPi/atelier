@@ -335,10 +335,13 @@ def punch(
     return p
 
 
-def card_duration_seconds(session: Session, card: Card) -> int:
+def card_duration_seconds(session: Session, card: Card, *, until: datetime | None = None) -> int:
     """Somme des intervalles travaillés, en secondes réelles : chaque intervalle va d'un début
     de lot (ou d'un retour qui le reprend) à sa fin, à son arrêt, ou au départ ou à la sortie
-    qui l'a mis en pause. La nuit et le temps de sortie ne sont jamais comptés."""
+    qui l'a mis en pause. La nuit et le temps de sortie ne sont jamais comptés.
+
+    `until` : compte aussi le travail en cours jusqu'à cette heure, sauf s'il est ouvert depuis un
+    autre jour (départ oublié) : sa durée n'est alors pas connue."""
     punches = (
         valid_punches(session)
         .filter(Punch.card_id == card.id, Punch.kind.in_(_OPENS | _CLOSES))
@@ -352,6 +355,8 @@ def card_duration_seconds(session: Session, card: Card) -> int:
         elif started is not None:
             total += int((p.at - started).total_seconds())
             started = None
+    if started is not None and until is not None and workshop_day(started) == workshop_day(until):
+        total += max(0, int((until - started).total_seconds()))
     return total
 
 

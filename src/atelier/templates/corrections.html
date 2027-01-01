@@ -5,7 +5,7 @@
 <h1>{{ t("correction.title", name=name) }}</h1>
 {% if error %}<p role="alert" class="error">{{ t(error) }}</p>{% endif %}
 {% if done %}<p role="status" class="all-good">{{ t(done[0], punch=t(punch_action_key(done[1].kind.value)), date=local_day(done[1].at), time=local_hour(done[1].at)) }}</p>{% endif %}
-<p>{{ t("correction.help") }}</p>
+<p>{{ t("correction.forgotten", date=forgotten.strftime("%d/%m/%Y")) if forgotten else t("correction.help") }}</p>
 
 <h2>{{ t("correction.add_title") }}</h2>
 <form class="punch-add" method="post" action="/ouvrieres/{{ worker.id }}/pointages">
@@ -15,7 +15,7 @@
   {# Une liste par sens, seule celle du pointage choisi se voit (`atelier.css`). #}
   <label class="of-start">{{ t("correction.start_card") }} <select name="start_card"><option value="">{{ t("correction.choose_card") }}</option>{{ choices(to_start, "card_start") }}</select></label>
   <label class="of-end">{{ t("correction.end_card") }} <select name="end_card"><option value="">{{ t("correction.choose_card") }}</option>{{ choices(to_end, "card_end") }}</select></label>
-  <label>{{ t("correction.reason") }} <input name="reason" required maxlength="{{ max_reason }}" value="{{ typed.reason }}"></label>
+  <label>{{ t("correction.reason") }} <input name="reason" required maxlength="{{ max_reason }}" value="{{ typed.reason or (t("correction.forgotten_reason") if forgotten else "") }}"></label>
   <button type="submit">{{ t("correction.add") }}</button>
 </form>
 

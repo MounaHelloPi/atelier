@@ -79,7 +79,7 @@ def build_todo(session: Session, at: datetime) -> Todo:
         Shipment.status == ShipmentStatus.SENT, Shipment.sent_at >= start, Shipment.sent_at < end
     )
     return Todo(
-        decisions=build_decisions(session),
+        decisions=build_decisions(session, at),
         orders=orders_with_lots(session),
         finished=_grouped(session.scalars(done.order_by(Card.order_id, Card.id))),
         sent=[

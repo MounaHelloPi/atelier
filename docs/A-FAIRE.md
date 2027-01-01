@@ -21,7 +21,6 @@ Seulement ce que Claude ne peut pas faire ou décider seul, et les écarts connu
 | Horaires et jours de travail de l'atelier ? Sans eux, l'alerte de délai ne signale que les retards certains. | Les donner après la démo. |
 | Temps de coupe : 2 minutes par pièce, valeur supposée ? | Garder pour la démo, mesurer ensuite. |
 | Essayer un modèle local, sans API ? | Après la démo, seulement si l'indépendance compte plus que le coût. |
-| Signaler chaque matin les lots restés en cours la veille ? | Après la démo. |
 
 ## Écarts connus, à corriger plus tard
 - **Avant toute donnée réelle sur internet** (essai fictif : ADR 0057) : reste de l'étape 6 bis ; sauvegarde automatique de la base ; données de départ retirées du démarrage (ADR 0049).

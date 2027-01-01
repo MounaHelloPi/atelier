@@ -503,6 +503,7 @@ def test_columns_show_nothing_to_compare_workers() -> None:
         "minutes",
         "urgent",
         "in_progress",
+        "started",
         "done",
         "moved_from",
         "is_new",

@@ -42,7 +42,7 @@ Les prénoms sont fictifs, toujours les mêmes. Au pointage, chacune tape son co
 ### 1. L'accueil (1 minute)
 
 - **Écran :** Accueil.
-- **À voir :** « Vendredi 15 janvier », « Que fait-on aujourd'hui ? », « Ouvrières présentes : 5. » « À vous de décider » : des pièces à retoucher (commandes 2 et 3), une commande prête à démarrer (commande 8). À gauche, le menu mène à tous les écrans.
+- **À voir :** « Vendredi 15 janvier », « Que fait-on aujourd'hui ? », « Ouvrières présentes : 5. » « À vous de décider » : des pièces à retoucher (commandes 2 et 3), une commande prête à démarrer (commande 8). Dessous, « Lots commencés un autre jour, pas encore finis : 4. » À gauche, le menu mène à tous les écrans.
 - **À dire :** « Nous sommes vendredi matin, après une semaine de travail. L'accueil pose une question à la fois, et montre ce qui attend une décision de la propriétaire. »
 
 ### 2. Une arrivée au pointage (1 minute 30)
@@ -61,7 +61,7 @@ Les prénoms sont fictifs, toujours les mêmes. Au pointage, chacune tape son co
 - **À dire :** « Elle peut choisir une commande entière ou quelques lots, d'un clic ou en les glissant. Ici elle ne choisit rien : le plan prend tout. »
 - **Ne rien ajouter :** avec un choix, les chiffres de l'étape 5 ne sont plus les mêmes.
 - **Faire :** **Préparer le plan**.
-- **À voir :** « Ce plan vous convient ? », tout de suite. Une colonne par ouvrière : les six broderies chez Olfa, les finitions chez Emna et Yosra, les assemblages chez Hela et Sonia, la coupe chez Rim. Sous chaque nom, sa machine du jour et son temps prévu ; celui d'Olfa, 10 h, porte « Plus d'une journée ». À gauche, « Sans ouvrière » : la coupe du hoodie, « Bloquée : Matière. »
+- **À voir :** « Ce plan vous convient ? », tout de suite. Une colonne par ouvrière : les six broderies chez Olfa, les finitions chez Emna et Yosra, les assemblages chez Hela et Sonia, la coupe chez Rim. Sous chaque nom, sa machine du jour et son temps prévu ; celui d'Olfa, 9 h 20, porte « Plus d'une journée ». À gauche, « Sans ouvrière » : la coupe du hoodie, « Bloquée : Matière. »
 - **À dire :** « Aucune intelligence artificielle ici : le code lit les règles écrites en français, construit le plan, puis le vérifie : absentes, compétences, ordre des opérations, cartes oubliées ou en double, lot en cours non déplacé. L'atelier tourne sans agent, sans clé et sans coût. »
 - **Facultatif, 20 secondes :** cliquer sur une finition d'Emna. En bas, « Donner à : » ne propose que celles qui savent la faire. **Annuler** referme sans rien changer.
 - **Faire :** **Valider ce plan**.

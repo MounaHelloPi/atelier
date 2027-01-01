@@ -25,6 +25,7 @@ from atelier.models import (
 from atelier.planning.service import pending_plan
 from atelier.rework import awaits_result, rework_cards
 from atelier.shipments import defect_totals, pending_shipment, ready_to_ship
+from atelier.unfinished import missing_departures, unfinished_lots
 
 
 @dataclass(frozen=True)
@@ -40,6 +41,7 @@ class Decision:
 class Home:
     decisions: list[Decision]
     team: list[BoardRow]
+    unfinished: int  # lots en pause depuis un autre jour (ADR 0070)
 
 
 def order_decision(session: Session, order: ProductionOrder) -> Decision | None:
@@ -73,22 +75,31 @@ def _open_orders(session: Session) -> list[ProductionOrder]:
     )
 
 
-def build_decisions(session: Session) -> list[Decision]:
+def build_decisions(session: Session, at: datetime) -> list[Decision]:
     """Ce qui attend la propriétaire : le même à l'accueil, dans « À faire » et dans le menu."""
     decisions: list[Decision] = []
     if pending_plan(session) is not None:
         decisions.append(Decision("plan", "/plan", {}))
+    for missing in missing_departures(session, at):
+        order = missing.card.order
+        url = f"/ouvrieres/{missing.worker_id}/pointages?depart_oublie={missing.day.isoformat()}"
+        params: dict[str, object] = {"order": order.id, "article": order.article.name}
+        decisions.append(Decision("departure", url, params))
     found = (order_decision(session, order) for order in _open_orders(session))
     return decisions + [decision for decision in found if decision is not None]
 
 
 def build_home(session: Session, at: datetime) -> Home:
-    return Home(decisions=build_decisions(session), team=build_board(session, at))
+    return Home(
+        decisions=build_decisions(session, at),
+        team=build_board(session, at),
+        unfinished=unfinished_lots(session, at),
+    )
 
 
-def build_waiting(session: Session) -> dict[str, int]:
+def build_waiting(session: Session, at: datetime) -> dict[str, int]:
     """Les nombres du menu : décisions, commandes à envoyer, machines en panne."""
-    kinds = [d.kind for d in build_decisions(session)]
+    kinds = [d.kind for d in build_decisions(session, at)]
     return {
         "all": len(kinds),
         "shipments": sum(kind in {"ship", "resend"} for kind in kinds),

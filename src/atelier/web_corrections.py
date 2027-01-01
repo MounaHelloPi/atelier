@@ -51,6 +51,7 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
         refused: Punch | None = None,
         typed: dict[str, str] | None = None,
         done: tuple[str, Punch] | None = None,
+        forgotten: date | None = None,
     ) -> Response:
         """Un jour par ligne, le dernier ouvert ; `refused` : pointage dont l'annulation échoue ;
         `typed` : ajout refusé, remis dans ses cases ; `done` : correction qui vient d'être faite,
@@ -76,6 +77,7 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
             "today": today,
             "typed": typed or {"date": today},
             "done": done,
+            "forgotten": forgotten,
             "local_day": lambda at: to_local(at).strftime("%d/%m/%Y"),
             "local_hour": lambda at: to_local(at).strftime("%H:%M"),
             "kinds": ADDABLE,
@@ -86,16 +88,27 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
 
     @app.get("/ouvrieres/{worker_id}/pointages", response_class=HTMLResponse)
     def show_corrections(
-        request: Request, worker_id: int, ajoute: int | None = None, annule: int | None = None
+        request: Request,
+        worker_id: int,
+        ajoute: int | None = None,
+        annule: int | None = None,
+        depart_oublie: date | None = None,
     ) -> Response:
-        """`ajoute`, `annule` : pointage qui vient d'être corrigé."""
+        """`ajoute`, `annule` : pointage qui vient d'être corrigé. `depart_oublie` : jour du départ
+        à ajouter ; il ne reste que l'heure à écrire."""
         with factory() as session:
             worker = _worker(session, worker_id)
             punch_id, key = (annule, "cancelled") if annule is not None else (ajoute, "added")
             p = session.get(Punch, punch_id) if punch_id is not None else None
             mine = p is not None and p.worker_id == worker.id
             done = (f"correction.done_{key}", p) if p is not None and mine else None
-            return page(request, session, worker, done=done)
+            typed = None
+            if depart_oublie is not None:
+                typed = {
+                    "kind": PunchKind.DEPARTURE.value,
+                    "date": depart_oublie.isoformat(),
+                }
+            return page(request, session, worker, typed=typed, done=done, forgotten=depart_oublie)
 
     @app.post("/ouvrieres/{worker_id}/pointages")
     async def post_add(request: Request, worker_id: int) -> Response:

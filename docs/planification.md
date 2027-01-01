@@ -77,6 +77,7 @@ Demande de la porteuse du projet (25 décembre 2026, ADR 0056), plan validé le 
 - ☑ **8.38 Confirmer un envoi, et trois parcours testés** (demande du 1er janvier 2027, `docs/CHOIX.md` §105). *Critères :* la page d'une commande confirme un envoi reçu, des pièces abîmées et le résultat d'une retouche ; une correction de pointage se confirme, un refus garde la saisie, le lot se choisit par son nom ; un envoi refusé par la boutique ne montre qu'une consigne.
 - ☑ **8.39 Modèles gratuits de NVIDIA** (ADR 0069, demande du 1er janvier 2027). *Critères :* avec la clé `ATELIER_NVIDIA_API_KEY`, trois modèles de plus dans « Paramètres » ; sans elle, rien ne change ; un seul sert de relais, après Gemini et OpenRouter ; `--secours nvidia` le note. Reste l'essai réel, avec une clé.
 - ☐ **8.40 Réponses de l'assistant concises et précises** (demande du 1er janvier 2027). *Critères :* la réponse d'abord, quatre phrases au plus, chiffres et dates exacts des outils ; alertes, refus et questions gardés. Codée, simulée par des agents (26 sur 27) ; reste l'eval réelle.
+- ☑ **8.41 Lots de la veille** (ADR 0070, demande du 1er janvier 2027). *Critères :* un lot commencé compte pour ce qui reste à faire, dans le plan et dans le total ; une nuit sans départ pointé ne compte pas ; le lendemain, un départ oublié est à corriger depuis l'accueil, il ne manque que l'heure ; les lots en pause sont comptés à l'accueil, sans prénom ; rien ne change pour l'assistant.
 
 ## Auto-apprentissage : retiré (ADR 0053)
 Tâches A.1 à A.3, lancées le 21 décembre 2026 et retirées par la porteuse du projet le 24 décembre 2026, avant tout essai réel.
@@ -115,7 +116,6 @@ Interface en React (décision de la porteuse du projet du 12 décembre 2026) : d
 ## Idées (hors étape)
 - CI : le test de contrat de l'adaptateur HTTP tourne en CI depuis la tâche 1.8 (`tests/test_shop_http.py`) ; les tests propres au serveur factice (`tools/boutique-mock/tests`) restent hors CI.
 - Envoi : quantités choisies par la propriétaire (aujourd'hui toutes les pièces prêtes partent ensemble) ; nouvel essai automatique après `Retry-After` (aujourd'hui bouton « Renvoyer »).
-- Carte oubliée en cours la veille : corrigée par la propriétaire depuis la tâche 2.4 (départ ajouté). Reste à décider : signaler à la propriétaire, chaque matin, les lots restés en cours la veille ?
 - Seuil de la médiane réglable à l'écran (aujourd'hui variable `ATELIER_MEDIAN_MIN_BATCHES`).
 - Coupe : quantité coupée à 0, refusée pour l'instant ; règle à confirmer par la propriétaire. (Le surplus de coupe est décidé : `docs/CHOIX.md` §26.)
 - Taille de lot par défaut réglable à l'écran (aujourd'hui variable `ATELIER_DEFAULT_BATCH_SIZE`).

@@ -6,7 +6,7 @@ pas les données de départ. Les plans demandés dans l'atelier, eux, viennent d
 (`atelier.planning.planner`).
 """
 
-from atelier.planning.planner import card_minutes
+from atelier.planning.planner import full_minutes
 from atelier.planning.schemas import CardView, PlannedCard, PlanProposal, Snapshot, UnassignedCard
 from atelier.planning.stations import Stations, work_of
 
@@ -46,7 +46,7 @@ def past_plan(snapshot: Snapshot) -> PlanProposal:
                 stuck.add(lot)
             unassigned.append(UnassignedCard(card_id=card.id, reason=REASON))
             continue
-        busy[worker] = max(busy[worker], ready.get(lot, 0) if batch else 0) + card_minutes(card)
+        busy[worker] = max(busy[worker], ready.get(lot, 0) if batch else 0) + full_minutes(card)
         if batch:
             ready[lot] = busy[worker]
         stations.take(worker, work_of(card))

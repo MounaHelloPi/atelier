@@ -18,6 +18,7 @@
   {% with decisions = home.decisions[:shown] %}{% include "_decisions.html" %}{% endwith %}
   {% if home.decisions|length > shown %}<p><a class="text-link" href="/a-faire">{{ t("home.all_decisions", count=home.decisions|length) }}</a></p>{% endif %}
   {% else %}<p class="all-good">{{ t("home.no_decision") }}</p>{% endif %}
+  {% if home.unfinished %}<p>{{ t("home.unfinished", count=home.unfinished) }} <a class="text-link" href="/a-faire">{{ t("home.unfinished.see") }}</a></p>{% endif %}
 </section>
 </div><!-- /today -->
 <section aria-labelledby="say-title">

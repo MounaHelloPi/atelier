@@ -66,6 +66,7 @@ from atelier.planning.stations import with_machines
 from atelier.planning.verifier import verify
 from atelier.punching import (
     OperationTime,
+    card_duration_seconds,
     current_card,
     exit_in_progress,
     is_available,
@@ -284,6 +285,11 @@ def build_snapshot(session: Session, at: datetime, *, min_batches: int) -> Snaps
                 next=coming,
                 previous_worker=previous_worker(card),
                 choice=rank_of(card) if rank_of else None,
+                worked_minutes=(
+                    card_duration_seconds(session, card, until=at) // 60
+                    if card.id in holders
+                    else 0
+                ),
             )
         )
     return Snapshot(

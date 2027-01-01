@@ -46,10 +46,18 @@ WORKDAY_MINUTES = 450
 Lot = tuple[int, str, int | None]
 
 
-def card_minutes(card: CardView) -> int:
+def full_minutes(card: CardView) -> int:
+    """Temps estimé du lot entier."""
     if card.estimated_minutes is not None:
         return card.estimated_minutes
     return CUT_MINUTES_PER_PIECE * card.quantity
+
+
+def card_minutes(card: CardView) -> int:
+    """Temps qui reste à prévoir : le lot entier, moins le temps déjà passé (ADR 0070). Un lot pas
+    fini garde au moins un dixième de son temps, même s'il a déjà pris plus que prévu."""
+    full = full_minutes(card)
+    return max(full - card.worked_minutes, math.ceil(full / 10))
 
 
 @dataclass(frozen=True)
