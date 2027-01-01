@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from atelier.cutting import on_card_started
 from atelier.events import record_event
+from atelier.lots import orders_with_lots
 from atelier.models import (
     Card,
     CardStatus,
@@ -113,6 +114,9 @@ def add_punch(
         raise CorrectionError("correction.error.kind")
     if at > now:
         raise CorrectionError("correction.error.future")
+    same = valid_punches(session).filter_by(worker_id=worker.id, kind=kind, at=at)
+    if same.first() is not None:  # double clic
+        raise CorrectionError("correction.error.already_added")
 
     card: Card | None = None
     target: CardStatus | None = None
@@ -125,7 +129,7 @@ def add_punch(
     elif kind in {PunchKind.CARD_START, PunchKind.CARD_END}:
         card = session.get(Card, card_id) if card_id is not None else None
         if card is None:
-            raise CorrectionError("correction.error.card")
+            raise CorrectionError("correction.error.no_card")
         if kind is PunchKind.CARD_START:
             resumable = card.status is CardStatus.PAUSED and started_by(session, card) == worker.id
             if not (card.status is CardStatus.TODO or resumable):
@@ -135,6 +139,8 @@ def add_punch(
             target = CardStatus.IN_PROGRESS
         else:
             start = _last_start(session, card)
+            if card.status is CardStatus.PAUSED and started_by(session, card) == worker.id:
+                raise CorrectionError("correction.error.paused")
             if (
                 card.status is not CardStatus.IN_PROGRESS
                 or started_by(session, card) != worker.id
@@ -189,6 +195,22 @@ def _is_cancelled(session: Session, punch_id: int) -> bool:
     )
 
 
+def can_cancel(session: Session, p: Punch) -> bool:
+    """Pointage sans lot, ou dernier pointage d'un lot qui peut revenir à son état d'avant."""
+    if p.card_id is None:
+        return True
+    card = session.get(Card, p.card_id)
+    if card is None or p.kind not in _REVERSIBLE or card.status is not _REVERSIBLE[p.kind][0]:
+        return False
+    last_on_card = (
+        valid_punches(session)
+        .filter(Punch.card_id == p.card_id)
+        .order_by(Punch.at.desc(), Punch.id.desc())
+        .first()
+    )
+    return last_on_card is not None and last_on_card.id == p.id
+
+
 def cancel_punch(session: Session, punch_id: int, *, reason: str, actor: str) -> None:
     """Annule un pointage erroné. Un pointage qui a changé l'état d'une carte ne s'annule que
     s'il s'agit d'un départ ou d'une sortie (la carte reprend) ou d'un retour (elle se remet en
@@ -199,24 +221,29 @@ def cancel_punch(session: Session, punch_id: int, *, reason: str, actor: str) ->
         raise CorrectionError("correction.error.unknown")
     if _is_cancelled(session, punch_id):
         raise CorrectionError("correction.error.already_cancelled")
+    if not can_cancel(session, p):
+        raise CorrectionError("correction.error.card")
     if p.card_id is not None:
-        card = session.get(Card, p.card_id)
-        last_on_card = (
-            valid_punches(session)
-            .filter(Punch.card_id == p.card_id)
-            .order_by(Punch.at.desc(), Punch.id.desc())
-            .first()
-        )
-        if (
-            card is None
-            or p.kind not in _REVERSIBLE
-            or card.status is not _REVERSIBLE[p.kind][0]
-            or last_on_card is None
-            or last_on_card.id != p.id
-        ):
-            raise CorrectionError("correction.error.card")
+        card = session.get_one(Card, p.card_id)
         transition_card(session, card, _REVERSIBLE[p.kind][1], actor=actor)
     _trace(session, p, CorrectionAction.CANCEL, reason, actor)
+
+
+def correctable_cards(session: Session, worker: Worker) -> tuple[list[Card], list[Card]]:
+    """Lots dont la fin, puis le début, peut avoir été oublié par cette ouvrière. Son lot en pause
+    est dans les deux listes : en choisir la fin explique comment faire."""
+    started, free = [], []
+    for order in orders_with_lots(session):
+        for lot in order.lots:
+            card = session.get(Card, lot.card_id) if lot.card_id is not None else None
+            if card is None:
+                continue
+            hers = card.status is not CardStatus.TODO and started_by(session, card) == worker.id
+            if hers:
+                started.append(card)
+            if card.status is CardStatus.TODO or (hers and card.status is CardStatus.PAUSED):
+                free.append(card)
+    return started, free
 
 
 @dataclass(frozen=True)
@@ -224,6 +251,7 @@ class HistoryRow:
     punch: Punch
     added_reason: str | None
     cancelled_reason: str | None
+    can_cancel: bool
 
 
 def punch_history(session: Session, worker: Worker, limit: int = 200) -> list[HistoryRow]:
@@ -246,6 +274,8 @@ def punch_history(session: Session, worker: Worker, limit: int = 200) -> list[Hi
             punch=p,
             added_reason=corrections.get((p.id, CorrectionAction.ADD)),
             cancelled_reason=corrections.get((p.id, CorrectionAction.CANCEL)),
+            can_cancel=(p.id, CorrectionAction.CANCEL) not in corrections
+            and can_cancel(session, p),
         )
         for p in punches
     ]

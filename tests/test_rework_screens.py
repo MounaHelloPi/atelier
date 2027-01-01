@@ -133,3 +133,14 @@ def test_the_decision_opens_on_the_rework_form(screen: Screen) -> None:
     home = screen.client.get("/").text
     assert f'href="/ordres/{screen.order_id}#retouches"' in home
     assert 'id="retouches"' in screen.client.get(f"/ordres/{screen.order_id}").text
+
+
+def test_noted_result_is_confirmed(screen: Screen) -> None:
+    create(screen)
+    card_id = finish(screen)
+    noted = result(screen, card_id, "1")
+    page = screen.client.get(noted.headers["location"]).text
+    with screen.app.state.session_factory() as s:
+        quantity = s.get_one(Card, card_id).quantity
+    said = {"sellable": 1, "scrap": quantity - 1}
+    assert has(page, "rework.noted", **said) and not has(screen.page(), "rework.noted", **said)

@@ -744,6 +744,7 @@ fieldset.chips { margin: 0; padding: 0; border: 0; }
 .manual > :is(label, p) { margin: 0; }
 .manual select { min-width: 11rem; }
 .manual input[type="number"] { width: 6rem; }
+.punch-add:not(:has([value="card_start"]:checked)) .of-start, .punch-add:not(:has([value="card_end"]:checked)) .of-end { display: none; }
 .punch-day > ul { margin: 0; padding: 0; list-style: none; }
 .punch-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; padding: 0.125rem 1.125rem; }
 .punch-line + .punch-line { border-top: 1px solid var(--hairline); }

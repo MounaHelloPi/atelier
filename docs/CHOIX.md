@@ -885,7 +885,7 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Des lots au mauvais total disent combien de pièces manquent ou sont en trop, dès l'aperçu.
 - Un plan refusé nomme le travail (« Coupe, Pantalon droit, commande 8 »), plus un numéro de carte.
 - L'assistant garde ses phrases à lui (`plan.violation.*`, `cut.error.batch_sizes`) : les changer demanderait une eval réelle.
-- Pas changé : la page d'une commande ne confirme pas encore un envoi fait depuis elle.
+- La page d'une commande confirme aussi un envoi fait depuis elle depuis le 1er janvier 2027 (point 105).
 
 ## 101. Corriger, suspendre ou annuler une commande (26 décembre 2026, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0067)
 - « Mettre en attente » existait déjà, lot par lot et avec une cause ; l'opération suivante d'un lot n'était pas retenue. « Suspendre » vise toute la commande, en un clic, sans cause à donner.
@@ -918,3 +918,14 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - L'écran prévient avant de confirmer si plus personne ne saura couper ou faire un travail. Il ne bloque pas.
 - L'article se renomme sur sa fiche, l'opération dans sa liste. Un travail courant renommé (« Assemblage » devenu « Montage ») n'est pas proposé une seconde fois sous son ancien nom.
 - Pas fait : changer le code pour pointer, supprimer un article ou une opération, et dire ces corrections à l'assistant (ses consignes changeraient, avec une eval réelle).
+
+## 105. Confirmer un envoi, et trois parcours testés (1er janvier 2027, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Testés dans un navigateur avec la boutique factice : corriger un pointage, noter le résultat d'une retouche, envoi refusé (boutique arrêtée, trop de demandes, quantités différentes). Les données étaient justes ; les défauts étaient à l'écran.
+- La page d'une commande confirme en haut un envoi reçu, des pièces abîmées et le résultat d'une retouche. Prévoir une retouche ramène sur la liste des retouches.
+- « Envoyer » et « Renvoyer », à l'accueil, arrivent sur la partie « Envois » de la commande. Avant : en haut de la page, sans bouton visible.
+- Après un refus de la boutique, seul le message du refus s'affiche. Avant : « vérifier avec la boutique » et « Renvoyez » ensemble.
+- Pointages : le lot se choisit dans une liste, par son nom, et l'historique le nomme aussi. Avant : un numéro de carte, que la propriétaire ne connaît pas.
+- Pointages : un ajout refusé garde la saisie, une correction se confirme, le même pointage ne s'ajoute pas deux fois.
+- « Annuler… » n'apparaît que là où l'annulation est possible. La règle ne change pas (ADR 0023) : un début ou une fin de lot ne s'annule pas.
+- Une fin de lot oubliée avant un départ se corrige en trois gestes : annuler le départ, ajouter la fin, remettre le départ. Le message le dit.
+- Pas changé : « 1 pièces » et « 1 pointages » restent au pluriel, et une retouche mal saisie ne se corrige pas.

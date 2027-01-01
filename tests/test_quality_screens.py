@@ -124,3 +124,9 @@ def test_damaged_pieces_are_counted_from_the_shipments_list(screen: Screen) -> N
     assert noted.headers["location"] == f"/envois?abimees={screen.order_id}"
     page = screen.client.get(noted.headers["location"]).text
     assert has(page, "shipment.send", quantity=10) and "1 à retoucher, 1 à jeter" in page
+
+
+def test_damaged_pieces_noted_from_the_order_page_are_confirmed(screen: Screen) -> None:
+    noted = post(screen, M, "2", "1")
+    page = screen.client.get(noted.headers["location"]).text
+    assert "2 à retoucher, 1 à jeter." in page.split("<h2", 1)[0]

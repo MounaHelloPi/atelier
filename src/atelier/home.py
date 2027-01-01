@@ -53,12 +53,12 @@ def order_decision(session: Session, order: ProductionOrder) -> Decision | None:
     ):
         return Decision("cut", f"{url}/coupe", params)
     if pending_shipment(session, order) is not None:
-        return Decision("resend", url, params)
+        return Decision("resend", f"{url}#envois", params)
     if order.status in PRODUCING:
         if any(awaits_result(c) for c in rework_cards(session, order)):
             return Decision("rework_result", f"{url}#retouches-en-cours", params)
         if ready_to_ship(session, order):
-            return Decision("ship", url, params)
+            return Decision("ship", f"{url}#envois", params)
         if any(total.waiting for total in defect_totals(session, order).values()):
             return Decision("rework", f"{url}#retouches", params)
     return None

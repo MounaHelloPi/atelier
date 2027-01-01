@@ -220,7 +220,7 @@ def test_every_screen_opens_and_the_ready_order_ships(demo_file: str) -> None:
             assert bool(re.search(r"\bC0\d\b", shown)) == (path.split("?")[0] == "/ouvrieres"), path
         assert "15 janvier" in client.get("/").text
         ready = next(d for d in _home(app).decisions if d.kind == "ship")
-        sent = client.post(f"{ready.url}/envois", follow_redirects=False)
+        sent = client.post(f"{ready.url.split('#')[0]}/envois", follow_redirects=False)
         assert sent.status_code == 303  # la boutique en mémoire connaît les références
 
 

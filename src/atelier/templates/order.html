@@ -2,6 +2,8 @@
 {% block content %}
 <h1>{{ t("order.title", number=order.id, article=order.article.name) }}</h1>
 {% include "_error.html" %}
+{% include "_confirmed.html" %}
+{% if result %}<p role="status" class="all-good">{{ t("rework.noted", sellable=result.sellable, scrap=result.scrap) }}</p>{% endif %}
 {% if order.suspended_at and not closed %}<p role="status">{{ t("order.suspended") }}</p>{% endif %}
 <p class="meta"><span>{{ t("orders.due_date") }} {{ order.due_date.strftime("%d/%m/%Y") }}</span>{% if due_today(order.due_date) %} <strong class="tag">{{ t("orders.due_today") }}</strong>{% endif %}{% if order.urgent %} <strong>{{ t("orders.urgent") }}</strong>{% endif %} <span>{{ t(order_status_key(order.status)) }}</span></p>
 {% if not closed %}<div class="page-actions">
@@ -45,10 +47,10 @@
   {% endfor %}
   </tbody>
 </table>
-<h2>{{ t("shipment.title") }}</h2>
+<h2 id="envois">{{ t("shipment.title") }}</h2>
 {% if order.status.value == "done" %}<p role="status">{{ t("shipment.order_done_kept" if kept else "shipment.order_done_scrap" if defects else "shipment.order_done") }}</p>{% endif %}
 {% if pending %}
-<p role="status">{{ t("shipment.pending_alert") }}</p>
+{% if not error %}<p role="status">{{ t("shipment.pending_alert") }}</p>{% endif %}
 <form method="post" action="/ordres/{{ order.id }}/envois/{{ pending.id }}/renvoyer"><button type="submit">{{ t("shipment.replay") }}</button></form>
 {% with shipment = pending, list_query = "" %}{% include "_keep_unknown.html" %}{% endwith %}
 {% elif can_ship and ready %}
@@ -100,7 +102,7 @@
   <fieldset>
     <legend>{{ t("rework.variant", sku=variant.sku|variant, count=waiting) }}</legend>
     <input type="hidden" name="variant_id" value="{{ variant.id }}"><input type="hidden" name="waiting" value="{{ waiting }}">
-    <label>{{ t("rework.quantity") }} <input name="quantity" type="number" min="1" inputmode="numeric" required value="{{ values.quantity|default(waiting) }}"></label>
+    <label>{{ t("rework.quantity") }} <input name="quantity" type="number" min="1" max="{{ waiting }}" inputmode="numeric" required value="{{ values.quantity|default(waiting) }}"></label>
     <label>{{ t("rework.operation") }} <select name="operation_id" required><option value=""></option>{% for s in order.steps %}<option value="{{ s.operation_id }}"{% if values.operation_id == s.operation_id|string %} selected{% endif %}>{{ s.operation.name }}</option>{% endfor %}</select></label>
     <label>{{ t("rework.minutes") }} <input name="minutes" type="number" min="1" inputmode="numeric" required value="{{ values.minutes }}"></label>
     <button type="submit">{{ t("rework.create") }}</button>
@@ -115,7 +117,7 @@
   <li>{{ t("rework.card", card=card.id, operation=card.operation.name, sku=card.variant.sku|variant, count=card.quantity, minutes=card.estimated_minutes) }} <strong>{{ t("rework.checked") if card.checked_at else t(card_status_key(card.status)) }}</strong>
   {% if awaits_result(card) %}
   <form method="post" action="/ordres/{{ order.id }}/retouches/{{ card.id }}">
-    <label>{{ t("rework.sellable", count=card.quantity) }} <input name="sellable" type="number" min="0" inputmode="numeric" required></label>
+    <label>{{ t("rework.sellable", count=card.quantity) }} <input name="sellable" type="number" min="0" max="{{ card.quantity }}" inputmode="numeric" required></label>
     <p>{{ t("rework.sellable_help") }}</p>
     <button type="submit">{{ t("rework.save") }}</button>
   </form>

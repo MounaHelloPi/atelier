@@ -22,9 +22,10 @@ from atelier.corrections import (
     HistoryRow,
     add_punch,
     cancel_punch,
+    correctable_cards,
     punch_history,
 )
-from atelier.models import Punch, PunchKind, Worker
+from atelier.models import Card, Punch, PunchKind, Worker
 from atelier.names import worker_names
 from atelier.web_forms import field, read_form
 from atelier.web_orders import OWNER
@@ -48,19 +49,34 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
         worker: Worker,
         error: str | None = None,
         refused: Punch | None = None,
+        typed: dict[str, str] | None = None,
+        done: tuple[str, Punch] | None = None,
     ) -> Response:
-        """Un jour par ligne, le dernier ouvert ; `refused` : pointage dont l'annulation échoue."""
+        """Un jour par ligne, le dernier ouvert ; `refused` : pointage dont l'annulation échoue ;
+        `typed` : ajout refusé, remis dans ses cases ; `done` : correction qui vient d'être faite,
+        avec sa phrase."""
         history = punch_history(session, worker)
         days: list[tuple[date, list[HistoryRow]]] = [
             (day, list(rows))
             for day, rows in groupby(history, key=lambda r: to_local(r.punch.at).date())
         ]
-        shown = to_local(refused.at).date() if refused else days[0][0] if days else None
+        about = refused or (done[1] if done else None)
+        shown = to_local(about.at).date() if about else days[0][0] if days else None
+        today = to_local(clock()).date().isoformat()
+        to_end, to_start = correctable_cards(session, worker)
+        card_ids = {row.punch.card_id for row in history if row.punch.card_id is not None}
         ctx = {
             "worker": worker,
             "name": worker_names(session)[worker.code],
             "days": days,
             "opened": shown,
+            "cards": {c.id: c for c in session.query(Card).filter(Card.id.in_(card_ids))},
+            "to_end": to_end,
+            "to_start": to_start,
+            "today": today,
+            "typed": typed or {"date": today},
+            "done": done,
+            "local_day": lambda at: to_local(at).strftime("%d/%m/%Y"),
             "local_hour": lambda at: to_local(at).strftime("%H:%M"),
             "kinds": ADDABLE,
             "max_reason": MAX_REASON,
@@ -69,13 +85,24 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
         return render(request, "corrections.html", ctx, 422 if error else 200)
 
     @app.get("/ouvrieres/{worker_id}/pointages", response_class=HTMLResponse)
-    def show_corrections(request: Request, worker_id: int) -> Response:
+    def show_corrections(
+        request: Request, worker_id: int, ajoute: int | None = None, annule: int | None = None
+    ) -> Response:
+        """`ajoute`, `annule` : pointage qui vient d'être corrigé."""
         with factory() as session:
-            return page(request, session, _worker(session, worker_id))
+            worker = _worker(session, worker_id)
+            punch_id, key = (annule, "cancelled") if annule is not None else (ajoute, "added")
+            p = session.get(Punch, punch_id) if punch_id is not None else None
+            mine = p is not None and p.worker_id == worker.id
+            done = (f"correction.done_{key}", p) if p is not None and mine else None
+            return page(request, session, worker, done=done)
 
     @app.post("/ouvrieres/{worker_id}/pointages")
     async def post_add(request: Request, worker_id: int) -> Response:
         form = await read_form(request)
+        typed = {name: field(form, name) for name in ("kind", "date", "time", "reason")}
+        start = typed["kind"] == PunchKind.CARD_START.value
+        typed["card"] = field(form, "start_card" if start else "end_card")
         with factory() as session:
             worker = _worker(session, worker_id)
             try:
@@ -84,10 +111,9 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
                     f"{field(form, 'date')} {field(form, 'time')}", "%Y-%m-%d %H:%M"
                 )
             except ValueError:
-                return page(request, session, worker, "correction.error.time")
-            card_text = field(form, "card")
+                return page(request, session, worker, "correction.error.time", typed=typed)
             try:
-                add_punch(
+                added = add_punch(
                     session,
                     worker.code,
                     kind,
@@ -95,13 +121,14 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
                     now=clock(),
                     reason=field(form, "reason"),
                     actor=OWNER,
-                    card_id=int(card_text) if card_text.isdigit() else None,
+                    card_id=int(typed["card"]) if typed["card"].isdecimal() else None,
                 )
                 session.commit()
             except CorrectionError as err:
                 session.rollback()
-                return page(request, session, worker, err.key)
-        return RedirectResponse(f"/ouvrieres/{worker_id}/pointages", status_code=303)
+                return page(request, session, worker, err.key, typed=typed)
+            url = f"/ouvrieres/{worker_id}/pointages?ajoute={added.id}"
+        return RedirectResponse(url, status_code=303)
 
     @app.post("/ouvrieres/{worker_id}/pointages/{punch_id}/annuler")
     async def post_cancel(request: Request, worker_id: int, punch_id: int) -> Response:
@@ -117,4 +144,5 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
             except CorrectionError as err:
                 session.rollback()
                 return page(request, session, worker, err.key, p)
-        return RedirectResponse(f"/ouvrieres/{worker_id}/pointages", status_code=303)
+        url = f"/ouvrieres/{worker_id}/pointages?annule={punch_id}"
+        return RedirectResponse(url, status_code=303)
