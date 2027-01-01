@@ -459,6 +459,22 @@ def test_owner_chooses_the_model(client: TestClient, monkeypatch: pytest.MonkeyP
     assert event.payload == {"model": GEMINI.model}
 
 
+def test_every_backup_is_shown_with_its_state(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR 0071 : un secours sans clé se voit, avec ce qui lui manque ; une clé, jamais."""
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    _keys(monkeypatch, ANTHROPIC_API_KEY="cle-claude", ATELIER_GEMINI_API_KEY="cle-gemini")
+    page = client.get("/parametres").text
+    assert page.count(translate("fr", "settings.key.missing")) == 2
+    for provider in (OPENROUTER, NVIDIA):
+        assert key_name(provider) in page and provider.key_url in page
+        assert all(NAMES[m] in page for m in (provider.model, *provider.others))
+        assert f'value="{provider.model}"' not in page
+    assert key_name(GEMINI) not in page and f'value="{GEMINI.model}"' in page
+    assert "cle-claude" not in page and "cle-gemini" not in page
+
+
 def test_a_model_without_key_is_refused(client: TestClient) -> None:
     body = f"modele={GEMINI.model}"
     assert client.post("/parametres/modele", content=body, headers=FORM).status_code == 422

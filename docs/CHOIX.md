@@ -948,3 +948,9 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Un lot pas fini garde au moins un dixième de son temps : sinon, un lot plus long que prévu afficherait zéro.
 - Le prénom n'est pas dans la liste des décisions, seulement sur l'écran des pointages.
 - Données de départ : la semaine passée ne change pas. Le vendredi, les mêmes lots vont aux mêmes ouvrières ; les totaux baissent (Olfa : 9 h 20 au lieu de 10 h).
+
+## 109. Modèles de secours toujours visibles (1er janvier 2027, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0071)
+- Avant : un modèle de secours sans clé n'apparaissait pas dans « Paramètres », et rien ne disait pourquoi. Après : il porte « Clé manquante », avec trois étapes pour ajouter la clé.
+- Deux parties à l'écran : le modèle de l'assistant, puis les secours gratuits dans l'ordre d'essai.
+- Vérifié avec `docker compose config` : une clé de secours écrite dans `.env` arrive dans l'atelier.
+- Pas fait : saisir une clé à l'écran, car elle serait enregistrée en base.

@@ -22,7 +22,7 @@ L'atelier, sa base et la boutique ne s'ouvrent **que sur ce poste** : ni tablett
 
    Ce fichier reste sur le poste : il n'est jamais envoyé dans le dépôt ni dans l'image. Sans lui, tout fonctionne par formulaire, plan compris ; seul le texte libre, dans l'assistant, demande l'agent.
 
-4. *Facultatif :* un assistant de secours gratuit, qui répond quand Claude est en panne ou sans crédit (ADR 0063). Créer une clé sur https://aistudio.google.com/apikey et l'enregistrer au même endroit que l'autre, sous le nom `ATELIER_GEMINI_API_KEY`. **Données fictives seulement :** Google peut lire et réutiliser ce qu'il reçoit gratuitement. Le compteur de l'assistant montre le modèle qui a répondu, et « Paramètres » permet de choisir celui qui répond en premier. NVIDIA propose aussi des modèles gratuits (ADR 0069) : clé sur https://build.nvidia.com, enregistrée sous le nom `ATELIER_NVIDIA_API_KEY`, pour des essais seulement et sans données personnelles.
+4. *Facultatif :* un assistant de secours gratuit, qui répond quand Claude est en panne ou sans crédit (ADR 0063). Créer une clé sur https://aistudio.google.com/apikey et l'enregistrer au même endroit que l'autre, sous le nom `ATELIER_GEMINI_API_KEY`. **Données fictives seulement :** Google peut lire et réutiliser ce qu'il reçoit gratuitement. « Paramètres » montre les secours à qui il manque une clé, et comment l'ajouter. Le compteur de l'assistant montre le modèle qui a répondu, et « Paramètres » permet de choisir celui qui répond en premier. NVIDIA propose aussi des modèles gratuits (ADR 0069) : clé sur https://build.nvidia.com, enregistrée sous le nom `ATELIER_NVIDIA_API_KEY`, pour des essais seulement et sans données personnelles.
 
 ## 2. Démarrer
 

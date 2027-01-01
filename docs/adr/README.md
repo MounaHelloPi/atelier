@@ -69,9 +69,10 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0062 | Les prénoms remplacent les codes, à l'écran et chez l'assistant | Accepté ; partiellement remplacé par 0063 |
 | 0063 | Le métier ne connaît pas le fournisseur du modèle, et une API gratuite prend le relais de Claude | Accepté ; partiellement remplacé par 0065 |
 | 0064 | Un article n'a pas besoin d'exister dans la boutique | Accepté |
-| 0065 | La propriétaire choisit le modèle de l'assistant dans « Paramètres » | Accepté |
+| 0065 | La propriétaire choisit le modèle de l'assistant dans « Paramètres » | Accepté ; partiellement remplacé par 0071 |
 | 0066 | Plus de démarche guidée, une seule adresse par écran | Accepté |
 | 0067 | Une commande lancée se corrige, se suspend ou s'annule | Accepté |
 | 0068 | Une ouvrière se corrige, se retire et se reprend ; un article et une opération se renomment | Proposé |
-| 0069 | Les modèles gratuits de NVIDIA s'ajoutent aux secours | Proposé |
+| 0069 | Les modèles gratuits de NVIDIA s'ajoutent aux secours | Accepté |
 | 0070 | Un lot commencé compte pour ce qui reste, et se signale le lendemain | Proposé |
+| 0071 | Les modèles de secours se voient dans « Paramètres », même sans clé | Proposé |
