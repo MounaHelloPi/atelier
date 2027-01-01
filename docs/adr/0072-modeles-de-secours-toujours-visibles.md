@@ -1,4 +1,4 @@
-# ADR 0071 : Les modèles de secours se voient dans « Paramètres », même sans clé
+# ADR 0072 : Les modèles de secours se voient dans « Paramètres », même sans clé
 
 - **Statut :** Proposé
 - **Date :** 2027-01-01

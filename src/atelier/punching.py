@@ -335,35 +335,52 @@ def punch(
     return p
 
 
-def card_duration_seconds(session: Session, card: Card, *, until: datetime | None = None) -> int:
+@dataclass(frozen=True)
+class WorkedTime:
+    seconds: int
+    complete: bool  # faux : une partie du travail n'a pas de durée connue (départ oublié)
+
+
+def worked_time(session: Session, card: Card, *, until: datetime | None = None) -> WorkedTime:
     """Somme des intervalles travaillés, en secondes réelles : chaque intervalle va d'un début
     de lot (ou d'un retour qui le reprend) à sa fin, à son arrêt, ou au départ ou à la sortie
     qui l'a mis en pause. La nuit et le temps de sortie ne sont jamais comptés.
 
-    `until` : compte aussi le travail en cours jusqu'à cette heure, sauf s'il est ouvert depuis un
-    autre jour (départ oublié) : sa durée n'est alors pas connue."""
+    Un intervalle qui finit un autre jour que celui où il commence cache un départ oublié : sa durée
+    n'est pas connue, il n'est pas compté et le temps est incomplet (ADR 0071).
+    `until` : compte aussi le travail en cours jusqu'à cette heure."""
     punches = (
         valid_punches(session)
         .filter(Punch.card_id == card.id, Punch.kind.in_(_OPENS | _CLOSES))
         .order_by(Punch.at, Punch.id)
         .all()
     )
-    total, started = 0, None
+    spans: list[tuple[datetime, datetime]] = []
+    started = None
     for p in punches:
         if p.kind in _OPENS:
             started = p.at
         elif started is not None:
-            total += int((p.at - started).total_seconds())
+            spans.append((started, p.at))
             started = None
-    if started is not None and until is not None and workshop_day(started) == workshop_day(until):
-        total += max(0, int((until - started).total_seconds()))
-    return total
+    if started is not None and until is not None and started <= until:
+        spans.append((started, until))
+    known = [(a, b) for a, b in spans if workshop_day(a) == workshop_day(b)]
+    return WorkedTime(
+        seconds=sum(int((b - a).total_seconds()) for a, b in known),
+        complete=len(known) == len(spans),
+    )
+
+
+def card_duration_seconds(session: Session, card: Card, *, until: datetime | None = None) -> int:
+    return worked_time(session, card, until=until).seconds
 
 
 def operation_time(
     session: Session, operation_id: int, *, estimated_seconds_per_piece: int, min_batches: int
 ) -> OperationTime:
-    """Temps par pièce : estimation, puis médiane des lots terminés dès `min_batches` lots."""
+    """Temps par pièce : estimation, puis médiane des lots terminés dès `min_batches` lots. Un lot
+    dont le temps est incomplet n'est pas mesuré (ADR 0071)."""
     if min_batches < 1:
         raise ValueError("min_batches must be >= 1")
     cards = (
@@ -376,7 +393,8 @@ def operation_time(
         )
         .all()
     )
-    per_piece = [card_duration_seconds(session, c) / c.quantity for c in cards]
+    times = [(worked_time(session, c), c.quantity) for c in cards]
+    per_piece = [time.seconds / quantity for time, quantity in times if time.complete]
     measured = round(statistics.median(per_piece)) if len(per_piece) >= min_batches else None
     return OperationTime(
         estimated_seconds_per_piece=estimated_seconds_per_piece,

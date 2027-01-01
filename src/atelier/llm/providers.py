@@ -131,7 +131,7 @@ class Source:
 
 
 def sources(settings: Settings | None = None) -> list[Source]:
-    """Claude d'abord, puis les secours dans l'ordre d'essai (ADR 0071)."""
+    """Claude d'abord, puis les secours dans l'ordre d'essai (ADR 0072)."""
     settings = settings or load_settings()
     ready = False
     with suppress(RuntimeError):

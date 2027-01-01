@@ -462,7 +462,7 @@ def test_owner_chooses_the_model(client: TestClient, monkeypatch: pytest.MonkeyP
 def test_every_backup_is_shown_with_its_state(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """ADR 0071 : un secours sans clé se voit, avec ce qui lui manque ; une clé, jamais."""
+    """ADR 0072 : un secours sans clé se voit, avec ce qui lui manque ; une clé, jamais."""
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
     _keys(monkeypatch, ANTHROPIC_API_KEY="cle-claude", ATELIER_GEMINI_API_KEY="cle-gemini")
     page = client.get("/parametres").text
