@@ -72,3 +72,4 @@ Numérotation continue. Un ADR accepté ne se modifie pas : on le remplace par u
 | 0065 | La propriétaire choisit le modèle de l'assistant dans « Paramètres » | Accepté |
 | 0066 | Plus de démarche guidée, une seule adresse par écran | Accepté |
 | 0067 | Une commande lancée se corrige, se suspend ou s'annule | Accepté |
+| 0068 | Une ouvrière se corrige, se retire et se reprend ; un article et une opération se renomment | Proposé |

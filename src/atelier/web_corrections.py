@@ -38,7 +38,7 @@ def register(app: FastAPI, templates: Jinja2Templates, clock: Callable[[], datet
 
     def _worker(session: Session, worker_id: int) -> Worker:
         worker = session.get(Worker, worker_id)
-        if worker is None:
+        if worker is None or not worker.active:  # retirée : ses pointages ne changent plus
             raise HTTPException(404)
         return worker
 

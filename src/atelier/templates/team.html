@@ -23,6 +23,7 @@
   </form>
 </details>
 {% if added %}<p role="status" class="all-good">{{ t("workers.added", name=added.first_name, code=added.code) }}</p>{% endif %}
+{% if just_retired and not just_retired.active %}<p role="status" class="all-good">{{ t("workers.retired", name=just_retired.first_name) }}</p>{% endif %}
 {% include "_review_plan.html" %}
 {% if nobody_cuts %}<p class="alert">{{ t("day.team.nobody_cuts") }}</p>{% endif %}
 {% if workers %}
@@ -38,13 +39,25 @@
       {% if present %}<button type="submit" name="present" value="non" class="quiet" aria-label="{{ t("day.team.set_absent_of", name=w.first_name) }}">{{ t("day.team.set_absent") }}</button>{% endif %}
     </form></div>
     <details class="fallback"{% if opened == w.id %} open{% endif %}>
-      <summary aria-label="{{ t("day.team.skills_of", name=w.first_name) }}">{{ t("day.team.skills") }}</summary>
-      <form method="post" action="/ouvrieres/{{ w.id }}">{{ skill_chips(w.can_cut, known|map("string")|list, "") }}<button type="submit">{{ t("skills.save") }}</button></form>
-      <a class="text-link" href="/ouvrieres/{{ w.id }}/pointages">{{ t("day.team.fix_punches") }}</a>
+      <summary aria-label="{{ t("day.team.edit_of", name=w.first_name) }}">{{ t("day.team.edit") }}</summary>
+      {% set again = edited if opened == w.id else {} %}
+      <form method="post" action="/ouvrieres/{{ w.id }}">
+        <label>{{ t("workers.first_name") }} <input name="first_name" required maxlength="100" value="{{ again.first_name[0] if again.first_name else w.first_name }}"></label>
+        <b>{{ t("day.team.skills") }}</b>
+        {% if again %}{{ skill_chips(again.can_cut, again.operation_id or [], again.new_operation[0] if again.new_operation else "") }}{% else %}{{ skill_chips(w.can_cut, known|map("string")|list, "") }}{% endif %}
+        <button type="submit">{{ t("skills.save") }}</button>
+      </form>
+      <p class="worker-links"><a class="text-link" href="/ouvrieres/{{ w.id }}/pointages">{{ t("day.team.fix_punches") }}</a> <a class="text-link" href="/ouvrieres/{{ w.id }}/retirer">{{ t("day.team.retire") }}</a></p>
     </details>
   </li>
   {% endfor %}
 </ul>
 {% else %}<p>{{ t("day.team.empty") }}</p>{% endif %}
+{% if gone %}<details class="fallback"{% if error == "workers.error.name_taken_since" %} open{% endif %}>
+  <summary>{{ t("day.team.gone") }}</summary>
+  <ul class="rows people">{% for w in gone %}
+  <li class="row"><div class="line"><b class="grow">{{ w.first_name }}</b><form method="post" action="/ouvrieres/{{ w.id }}/reprendre" class="inline-actions"><button type="submit" class="quiet" aria-label="{{ t("day.team.restore_of", name=w.first_name) }}">{{ t("day.team.restore") }}</button></form></div></li>
+  {% endfor %}</ul>
+</details>{% endif %}
 </div>
 {% endblock %}

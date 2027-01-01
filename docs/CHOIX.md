@@ -911,3 +911,10 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - Pointages d'une ouvrière : un jour par ligne, le dernier ouvert ; le motif n'apparaît qu'après « Annuler… ».
 - « Nouvelle ouvrière » passe en haut de l'écran : le message d'un refus et le formulaire se lisent ensemble.
 - Bouton rond de l'assistant : une marge à droite sur ordinateur, un bandeau en bas sur téléphone. Il ne recouvre plus rien, mais prend un peu de place.
+
+## 104. Corriger ou retirer une ouvrière, renommer un article ou une opération (1er janvier 2027, demandé par la porteuse du projet, le détail **décidé par Claude**, ADR 0068)
+- Le prénom et le savoir-faire se corrigent ensemble, dans « Corriger ou retirer », avec un seul bouton.
+- « Retirer » plutôt que « supprimer » : rien n'est effacé, et elle se reprend en bas de l'écran « Ouvrières ».
+- L'écran prévient avant de confirmer si plus personne ne saura couper ou faire un travail. Il ne bloque pas.
+- L'article se renomme sur sa fiche, l'opération dans sa liste. Un travail courant renommé (« Assemblage » devenu « Montage ») n'est pas proposé une seconde fois sous son ancien nom.
+- Pas fait : changer le code pour pointer, supprimer un article ou une opération, et dire ces corrections à l'assistant (ses consignes changeraient, avec une eval réelle).
