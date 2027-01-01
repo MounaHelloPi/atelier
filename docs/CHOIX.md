@@ -935,3 +935,8 @@ aucun vérificateur de types · dépendances non verrouillées · authentificati
 - NVIDIA passe après Gemini et OpenRouter : ses conditions ne permettent que l'essai.
 - Un seul modèle NVIDIA sert de relais : trois essais de suite avec la même clé feraient attendre la propriétaire.
 - Pas vérifié : aucun appel réel, faute de clé.
+
+## 107. Réponses de l'assistant concises et précises (1er janvier 2027, demandé par la porteuse du projet, le détail **décidé par Claude**)
+- Avant : « une à quatre phrases simples et chaleureuses ». Après : le moins de phrases possible, quatre au plus, la réponse d'abord, avec les prénoms, quantités et dates exacts des outils.
+- Jamais coupés pour faire court : les alertes, la raison d'un refus et les questions nécessaires.
+- Pas vérifié avec le vrai modèle : la consigne change, donc eval réelle avant la fusion.
